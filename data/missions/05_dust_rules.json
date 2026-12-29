@@ -2,7 +2,7 @@
  "id": "dust_rules",
  "name": "Dust Rules",
  "act": 2,
- "minutes": 35,
+ "minutes": 45,
  "blurb": "The convoy is stronger than you. So do not let it see you.",
  "teaches": "Ambush: hold still in dust, rocks or ice, and strike first from close in.",
  "brief": [
@@ -78,6 +78,16 @@
    "present": false,
    "locked": true,
    "task": {"k": "go", "path": [[430, 0, 140], [330, 0, 165], [200, 0, 150], [330, 0, 250], [500, 0, 340], [592, 0, 340]]}
+  },
+  {
+   "key": "coll",
+   "side": 1,
+   "name": "Debt collectors",
+   "ships": [{"stock": "shrike_lance", "hurt": 0.2}, {"stock": "wren_cutter", "n": 2}, {"stock": "wren_racks"}],
+   "at": [592, 0, 300],
+   "present": false,
+   "locked": true,
+   "task": {"k": "attack", "squad": "mules"}
   }
  ],
  "objectives": [
@@ -96,6 +106,14 @@
    "main": true,
    "shown": false,
    "goal": {"k": "destroy", "squad": "convoy"}
+  },
+  {
+   "id": "crates",
+   "text": "Bring a wreck home with the crates in it",
+   "hint": "Send Long Division, and send guns with it. Ember wants the wages back and will go for the hauler.",
+   "main": true,
+   "shown": false,
+   "goal": {"k": "salvage", "n": 1}
   },
   {"id": "clean", "text": "Lose no ships doing it", "hint": "", "main": false, "shown": true, "goal": {"k": "none"}}
  ],
@@ -167,10 +185,41 @@
     {"a": "goal", "id": "hide", "state": "done"},
     {"a": "goal", "id": "stop", "state": "done"},
     {"a": "say", "who": "kettle", "text": "There's forty crates out here with people's names on them."},
-    {"a": "say", "who": "tarrow", "text": "Then we'd better read them."}
+    {"a": "say", "who": "tarrow", "text": "Then we'd better read them."},
+    {"a": "goal", "id": "crates", "state": "open"}
    ]
   },
-  {"id": "win", "when": [{"k": "after", "trigger": "won", "s": 4}], "then": [{"a": "win"}]},
+  {
+   "id": "coll",
+   "when": [{"k": "after", "trigger": "won", "s": 30}],
+   "then": [
+    {"a": "arrive", "squad": "coll"},
+    {"a": "say", "who": "sefa", "text": "Four, from the south-east. Fast. They're after the crates."},
+    {"a": "say", "who": "pask", "text": "They will expect you to stand over the wreck and wait. I should be in the dust, facing the other way."}
+   ]
+  },
+  {
+   "id": "crates",
+   "when": [{"k": "after", "trigger": "won", "s": 0}, {"k": "salvaged", "n": 1}],
+   "then": [
+    {"a": "goal", "id": "crates", "state": "done"},
+    {"a": "say", "who": "kettle", "text": "They're in! Forty crates. This one's for a Mrs Odell. This one says 'and Biscuit'."}
+   ]
+  },
+  {
+   "id": "nocoll",
+   "when": [{"k": "after", "trigger": "coll", "s": 0}, {"k": "lost", "squad": "coll"}],
+   "then": [{"a": "say", "who": "sefa", "text": "Collectors have stopped collecting."}]
+  },
+  {
+   "id": "win",
+   "when": [
+    {"k": "after", "trigger": "won", "s": 4},
+    {"k": "after", "trigger": "nocoll", "s": 4},
+    {"k": "any", "of": [{"k": "after", "trigger": "crates", "s": 0}, {"k": "after", "trigger": "won", "s": 600}]}
+   ],
+   "then": [{"a": "win"}]
+  },
   {
    "id": "lost",
    "when": [{"k": "after", "trigger": "convoy", "s": 0}, {"k": "reach", "at": [12, 0, 350], "r": 16, "side": 0, "squad": "convoy"}],
