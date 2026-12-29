@@ -206,6 +206,7 @@ pub struct Shot {
     pub p0: V3,
     pub p1: V3,
     /// Extra points at even time steps between p0 and p1, for things that curve.
+    /// For beams: two points, where the line started and ended at `t1` (both ships move while it burns).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub path: Vec<V3>,
     pub outcome: Outcome,
@@ -241,6 +242,10 @@ pub enum What {
     FighterLost,
     BaseGunLost { gun: u8 },
     BaseWallsDown,
+    /// A hulk (index into `Record::obstacles`) with live ammo went up. It is gone afterwards.
+    HulkExploded { hulk: u16 },
+    /// Hit a rock, a hulk or another ship (`with`: ship index, or 255).
+    Collided { with: u8 },
     TimeUp,
 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -301,7 +306,7 @@ pub enum Verdict {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Outcomes {
     pub verdict: Verdict,
-    /// "destroyed", "withdrew", "time", "mutual"
+    /// "destroyed", "withdrew", "time", "mutual"; "spent" when nobody left could hurt anybody.
     pub how: String,
     pub ticks: u32,
     pub ships: Vec<ShipResult>,
@@ -312,7 +317,8 @@ pub struct Outcomes {
 pub struct Obstacle {
     pub pos: V3,
     pub radius: f32,
-    /// Look variation, and for hulks whether live ammo is aboard.
+    /// Look variation 0..7. Add 16 for ice, 32 for a dead hulk, 48 for a hulk with live ammo aboard.
+    /// 100 is the rock a base stands on (always obstacle 0 when there is a base).
     pub kind: u8,
 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -323,6 +329,7 @@ pub struct Record {
     /// Owner ship index of each fighter.
     pub fighters: Vec<u8>,
     pub obstacles: Vec<Obstacle>,
+    /// Middle of the base's yard, on top of its rock.
     pub base_pos: Option<V3>,
     /// Base turret positions, world.
     pub base_guns: Vec<V3>,
@@ -330,6 +337,7 @@ pub struct Record {
     pub shots: Vec<Shot>,
     pub events: Vec<Event>,
     pub moments: Vec<Moment>,
+    /// One to three for each side that took harm; `Advice::ship` says whose.
     pub advice: Vec<Advice>,
     pub outcome: Outcomes,
     /// Hash of every tick's state; equal hashes mean equal battles.

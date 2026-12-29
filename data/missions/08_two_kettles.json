@@ -1,0 +1,225 @@
+{
+ "id": "two_kettles",
+ "name": "Two Kettles",
+ "act": 2,
+ "minutes": 50,
+ "blurb": "Two bases, one fleet, and Ember can count.",
+ "teaches": "Defending more than one place: walls buy time, mines buy more, and haste costs fuel.",
+ "brief": [
+  {"who": "sefa", "text": "Big movement. Everything Ember's got on this side. They're splitting it between Slip Four and Kiln."},
+  {"who": "tarrow", "text": "Then we split too."},
+  {"who": "pask", "text": "Then we lose twice. Walls hold for a while without us. Use the while."},
+  {"who": "kettle", "text": "My gran ran two cafes. She used to say you can't watch two kettles, but you can listen for one."},
+  {"who": "tarrow", "text": "Was that about defence in depth, Bram?"},
+  {"who": "kettle", "text": "It was about kettles, Wyn. But she never burned one."}
+ ],
+ "debrief": [
+  {"who": "tarrow", "text": "Both still there. I went round and touched the doors."},
+  {"who": "sefa", "text": "Tallow's asking if the shelters are staying open. I said yes. Was that right? I'd already said it.", "if": "shelter"},
+  {
+   "who": "sorrel",
+   "text": "Halyard. I have told the Director that this cannot be done quickly. He has thanked me for my service and given the fleet to a scheduling machine. I thought you should hear it from me."
+  },
+  {"who": "pask", "text": "The Foreman."},
+  {"who": "tarrow", "text": "God help it."}
+ ],
+ "size": [600, 440],
+ "sides": [
+  {"name": "Halyard", "faction": "halyard", "tokens": 2},
+  {"name": "Ember", "faction": "ember", "unlocked": ["shrike", "sprint_engine", "torpedo", "gunner"], "ai": {"stance": "full", "no_building": true}}
+ ],
+ "zones": [{"env": "rocks", "at": [220, 0, 215], "r": 60}, {"env": "dust", "at": [400, 0, 110], "r": 60}, {"env": "ice", "at": [380, 0, 330], "r": 56}],
+ "bases": [
+  {
+   "key": "slip4",
+   "name": "Slip Four",
+   "kind": "slip",
+   "side": 0,
+   "at": [110, 0, 90],
+   "walls": 1.0,
+   "known": true,
+   "stock": {"scrap": 3800, "fuel": 1500, "ammo": 5000, "parts": {"pd_m": 2, "gun_m": 2}}
+  },
+  {"key": "kiln", "name": "Kiln", "kind": "depot", "side": 0, "at": [130, 0, 345], "walls": 1.0, "known": true, "stock": {"scrap": 1800, "fuel": 2000, "ammo": 5000}}
+ ],
+ "squads": [
+  {
+   "key": "lark",
+   "side": 0,
+   "name": "Lark squad",
+   "ships": [{"stock": "lark_standard", "name": "Stubborn"}, {"stock": "lark_gunline"}, {"stock": "wren_picket", "n": 2}],
+   "dock": "slip4",
+   "carry": 4
+  },
+  {"key": "second", "side": 0, "name": "Second shift", "ships": [{"stock": "lark_escort"}, {"stock": "wren_racks", "n": 2}], "dock": "kiln", "carry": 3},
+  {"key": "mules", "side": 0, "name": "Mule squad", "ships": [{"stock": "mule_pack", "name": "Long Division"}], "dock": "slip4"},
+  {
+   "key": "a1",
+   "side": 1,
+   "name": "First wave",
+   "ships": [{"stock": "wren_picket", "n": 2}, {"stock": "lark_racks", "hurt": 0.2}],
+   "at": [592, 0, 60],
+   "present": false,
+   "locked": true,
+   "task": {"k": "raid", "base": "slip4"}
+  },
+  {
+   "key": "a2",
+   "side": 1,
+   "name": "Second wave",
+   "ships": [{"stock": "anvil_drop", "n": 2}, {"stock": "wren_racks", "n": 2}],
+   "at": [592, 0, 380],
+   "present": false,
+   "locked": true,
+   "task": {"k": "raid", "base": "kiln"}
+  },
+  {
+   "key": "a3",
+   "side": 1,
+   "name": "Third wave",
+   "ships": [{"stock": "shrike_hunter"}, {"stock": "lark_brawler"}, {"stock": "wren_cutter"}],
+   "at": [592, 0, 120],
+   "present": false,
+   "locked": true,
+   "task": {"k": "raid", "base": "slip4"}
+  },
+  {
+   "key": "a4",
+   "side": 1,
+   "name": "Fourth wave",
+   "ships": [{"stock": "anvil_plated", "n": 2}, {"stock": "lark_standard"}, {"stock": "wren_picket"}],
+   "at": [592, 0, 330],
+   "present": false,
+   "locked": true,
+   "task": {"k": "raid", "base": "kiln"}
+  },
+  {"key": "a5", "side": 1, "name": "Tower crew", "ships": [{"stock": "mule_pack"}], "at": [596, 0, 370], "present": false}
+ ],
+ "objectives": [
+  {"id": "slip", "text": "Keep Slip Four", "hint": "", "main": true, "shown": true, "goal": {"k": "hold", "base": "slip4"}},
+  {"id": "kiln", "text": "Keep Kiln", "hint": "", "main": true, "shown": true, "goal": {"k": "hold", "base": "kiln"}},
+  {"id": "waves", "text": "Outlast the attack", "hint": "Four waves. You will hear about each one before it arrives.", "main": true, "shown": true, "goal": {"k": "none"}},
+  {"id": "shelter", "text": "Open Kiln's shelters to Tallow", "hint": "", "main": false, "shown": false, "goal": {"k": "none"}}
+ ],
+ "choices": [
+  {
+   "id": "shelter",
+   "who": "sefa",
+   "text": "Tallow's right under the flight path. The town is asking to come into Kiln's shelters until it's over. It'd take the power we use to mend the walls.",
+   "options": [["Open the shelters", "Kiln's walls drop by a third. A town sleeps safely."], ["Keep the walls up", "Kiln stays strong. Tallow takes its chances."]]
+  }
+ ],
+ "triggers": [
+  {
+   "id": "open",
+   "when": [{"k": "time", "s": 0}],
+   "then": [
+    {"a": "clock", "text": "First wave", "s": 85},
+    {"a": "say", "who": "pask", "text": "Your squads carry mines after a night in dock. Put them on the road, not on the doorstep."},
+    {"a": "say", "who": "sefa", "text": "First one's for Slip Four. The rest I'm still counting."}
+   ]
+  },
+  {"id": "ask", "when": [{"k": "time", "s": 25}], "then": [{"a": "goal", "id": "shelter", "state": "open"}, {"a": "ask", "choice": "shelter"}]},
+  {
+   "id": "sheltered",
+   "when": [{"k": "chose", "choice": "shelter", "option": 0}],
+   "then": [
+    {"a": "goal", "id": "shelter", "state": "done"},
+    {"a": "flag", "flag": "shelter", "n": 1},
+    {"a": "flag", "flag": "conduct", "n": 1},
+    {"a": "weaken", "base": "kiln", "walls": 0.65},
+    {"a": "say", "who": "kettle", "text": "They've brought their own mugs. That's how you know they're nice."}
+   ]
+  },
+  {
+   "id": "shut",
+   "when": [{"k": "chose", "choice": "shelter", "option": 1}],
+   "then": [{"a": "goal", "id": "shelter", "state": "failed"}, {"a": "say", "who": "sefa", "text": "Okay. I'll say we're full."}]
+  },
+  {
+   "id": "a1",
+   "when": [{"k": "time", "s": 85}],
+   "then": [{"a": "arrive", "squad": "a1"}, {"a": "clock", "text": "Second wave", "s": 155}, {"a": "say", "who": "sefa", "text": "First wave. Three. Straight for Slip Four."}]
+  },
+  {
+   "id": "a2",
+   "when": [{"k": "time", "s": 240}],
+   "then": [
+    {"a": "arrive", "squad": "a2"},
+    {"a": "clock", "text": "Third wave", "s": 180},
+    {"a": "say", "who": "sefa", "text": "Second wave, and it's Kiln this time. Bombers in front."},
+    {"a": "say", "who": "tarrow", "text": "Walls hold. You've time to choose. You haven't time to choose twice."}
+   ]
+  },
+  {
+   "id": "a3",
+   "when": [{"k": "time", "s": 420}],
+   "then": [{"a": "arrive", "squad": "a3"}, {"a": "say", "who": "sefa", "text": "Third wave. Slip Four again. There's a Shrike with them."}]
+  },
+  {
+   "id": "a4",
+   "when": [{"k": "time", "s": 505}],
+   "then": [
+    {"a": "arrive", "squad": "a4"},
+    {"a": "arrive", "squad": "a5"},
+    {"a": "say", "who": "sefa", "text": "Fourth, right behind it. Kiln. And a hauler. They think they're moving in."},
+    {"a": "say", "who": "kettle", "text": "Rude."}
+   ]
+  },
+  {
+   "id": "lull",
+   "when": [{"k": "after", "trigger": "a4", "s": 0}, {"k": "lost", "squad": "a1"}, {"k": "lost", "squad": "a2"}, {"k": "lost", "squad": "a3"}],
+   "then": [{"a": "say", "who": "pask", "text": "One left. Do not be clever now. Clever is for the beginning."}]
+  },
+  {
+   "id": "letter",
+   "when": [{"k": "after", "trigger": "a2", "s": 70}],
+   "then": [{"a": "say", "who": "crane", "text": "To the occupants of Slip Four and Kiln. I have costed the repairs. I would like you to consider who will be asked to do them."}]
+  },
+  {
+   "id": "over",
+   "when": [{"k": "after", "trigger": "a4", "s": 0}, {"k": "lost", "squad": "a1"}, {"k": "lost", "squad": "a2"}, {"k": "lost", "squad": "a3"}, {"k": "lost", "squad": "a4"}],
+   "then": [{"a": "goal", "id": "waves", "state": "done"}, {"a": "say", "who": "sefa", "text": "That's all of them. Screen's empty. I'm just going to look at it for a bit."}]
+  },
+  {
+   "id": "tired",
+   "when": [{"k": "after", "trigger": "a4", "s": 590}],
+   "then": [{"a": "goal", "id": "waves", "state": "done"}, {"a": "say", "who": "sorrel", "text": "All Ember ships: break off. We are out of night."}]
+  },
+  {
+   "id": "ks",
+   "when": [{"k": "any", "of": [{"k": "after", "trigger": "over", "s": 0}, {"k": "after", "trigger": "tired", "s": 0}]}, {"k": "held", "base": "slip4", "side": 0}],
+   "then": [{"a": "goal", "id": "slip", "state": "done"}]
+  },
+  {
+   "id": "kk",
+   "when": [{"k": "any", "of": [{"k": "after", "trigger": "over", "s": 0}, {"k": "after", "trigger": "tired", "s": 0}]}, {"k": "held", "base": "kiln", "side": 0}],
+   "then": [{"a": "goal", "id": "kiln", "state": "done"}]
+  },
+  {
+   "id": "win",
+   "when": [
+    {"k": "any", "of": [{"k": "after", "trigger": "over", "s": 5}, {"k": "after", "trigger": "tired", "s": 5}]},
+    {"k": "held", "base": "slip4", "side": 0},
+    {"k": "held", "base": "kiln", "side": 0}
+   ],
+   "then": [{"a": "win"}]
+  },
+  {
+   "id": "back",
+   "when": [{"k": "held", "base": "kiln", "side": 1}],
+   "then": [{"a": "say", "who": "tarrow", "text": "They've got Kiln. Walls down, Mule in. We know how this goes. Take it back."}]
+  },
+  {
+   "id": "back2",
+   "when": [{"k": "held", "base": "slip4", "side": 1}],
+   "then": [{"a": "say", "who": "tarrow", "text": "They're in Slip Four. No. Not that one. Get it back."}]
+  },
+  {
+   "id": "lost",
+   "when": [{"k": "not", "of": {"k": "bases", "side": 0, "n": 1}}],
+   "then": [{"a": "lose", "text": "Both kettles boiled over. Ember holds Slip Four and Kiln."}]
+  }
+ ],
+ "rewards": ["pilot"]
+}

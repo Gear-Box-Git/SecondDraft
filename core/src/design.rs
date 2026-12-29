@@ -237,7 +237,7 @@ impl Check {
 pub const SPEED_K: f32 = 62.0;
 pub const TURN_K: f32 = 1.9;
 /// Map units travelled per unit of fuel for a ship of mass 100.
-pub const RANGE_K: f32 = 26.0;
+pub const RANGE_K: f32 = 75.0;
 
 impl Design {
     pub fn new(name: &str, hull: &str) -> Self {

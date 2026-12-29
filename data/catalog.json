@@ -11,8 +11,8 @@
    "length": 7,
    "width": 4,
    "mass": 60,
-   "strength": 120,
-   "evade": 1.35,
+   "strength": 165,
+   "evade": 2.1,
    "lift": {
     "x": 4,
     "z": 1
@@ -121,8 +121,8 @@
    "length": 9,
    "width": 4,
    "mass": 56,
-   "strength": 105,
-   "evade": 1.45,
+   "strength": 150,
+   "evade": 2.2,
    "lift": {
     "x": 4,
     "z": 1
@@ -222,8 +222,8 @@
    "length": 9,
    "width": 5,
    "mass": 105,
-   "strength": 190,
-   "evade": 0.9,
+   "strength": 250,
+   "evade": 1.2,
    "lift": {
     "x": 5,
     "z": 2
@@ -336,8 +336,8 @@
    "length": 10,
    "width": 5,
    "mass": 92,
-   "strength": 160,
-   "evade": 1.05,
+   "strength": 210,
+   "evade": 1.5,
    "lift": {
     "x": 5,
     "z": 2
@@ -2436,6 +2436,7 @@
  "outside": [
   {
    "id": "gun_s",
+   "rounds": 5,
    "kind": "gun",
    "size": "S",
    "name": "Light gun",
@@ -2450,7 +2451,7 @@
     "bottom"
    ],
    "barrels": 1,
-   "damage": 7,
+   "damage": 13,
    "pierce": 1.0,
    "reload": 1.0,
    "range": 170,
@@ -2461,6 +2462,7 @@
   },
   {
    "id": "gun_m",
+   "rounds": 6,
    "kind": "gun",
    "size": "M",
    "name": "Twin gun",
@@ -2475,7 +2477,7 @@
     "bottom"
    ],
    "barrels": 2,
-   "damage": 13,
+   "damage": 16,
    "pierce": 1.2,
    "reload": 1.7,
    "range": 220,
@@ -2486,6 +2488,7 @@
   },
   {
    "id": "gun_l",
+   "rounds": 5,
    "kind": "gun",
    "size": "L",
    "name": "Quad gun",
@@ -2500,13 +2503,13 @@
     "bottom"
    ],
    "barrels": 4,
-   "damage": 20,
+   "damage": 25,
    "pierce": 1.4,
    "reload": 3.0,
    "range": 270,
    "speed": 210,
    "ammo": 4,
-   "spread": 1.05,
+   "spread": 1.15,
    "turn": 24
   },
   {
@@ -2525,7 +2528,7 @@
     "bottom"
    ],
    "barrels": 1,
-   "damage": 44,
+   "damage": 82,
    "pierce": 2.6,
    "reload": 4.2,
    "range": 300,
@@ -2550,7 +2553,7 @@
     "bottom"
    ],
    "barrels": 1,
-   "damage": 105,
+   "damage": 204,
    "pierce": 3.2,
    "reload": 6.5,
    "range": 350,
@@ -2574,7 +2577,7 @@
     "top",
     "bottom"
    ],
-   "damage": 9,
+   "damage": 16,
    "pierce": 1.8,
    "reload": 2.2,
    "range": 120,
@@ -2596,7 +2599,7 @@
     "top",
     "bottom"
    ],
-   "damage": 32,
+   "damage": 56,
    "pierce": 2.2,
    "reload": 3.4,
    "range": 170,
@@ -2618,7 +2621,7 @@
     "top",
     "bottom"
    ],
-   "damage": 88,
+   "damage": 146,
    "pierce": 2.6,
    "reload": 5.2,
    "range": 215,
@@ -2763,7 +2766,7 @@
     "starboard"
    ],
    "tubes": 2,
-   "damage": 110,
+   "damage": 135,
    "pierce": 1.3,
    "reload": 20,
    "range": 230,
@@ -2999,20 +3002,52 @@
   }
  ],
  "fighter": {
-  "hp": 14,
+  "hp": 17,
   "speed": 46,
-  "damage": 3,
+  "damage": 4.5,
   "reload": 0.6,
   "range": 38,
   "scrap": 6,
   "pierce": 0.7
  },
  "bomb": {
-  "damage": 90,
+  "damage": 130,
   "pierce": 1.5,
   "burst": 2,
-  "speed": 26,
-  "range": 70,
-  "reload": 4.0
+  "speed": 34,
+  "range": 90,
+  "reload": 3.0
+ },
+ "battle": {
+  "start_apart": 300,
+  "aim_base": 0.0185,
+  "aim_miss": 0.0095,
+  "evade": 5.5,
+  "sight": 270,
+  "shield": 1.0,
+  "shield_regen": 0.010,
+  "shield_wait": 14,
+  "armour": 1.5,
+  "soak": 1.0,
+  "empty_soak": 2.4,
+  "hull_room": 0.25,
+  "hull_empty": 0.51,
+  "hull_through": 0.3,
+  "fire_chance": 0.006,
+  "fire_damage": 1.6,
+  "fire_time": 11.0,
+  "blast_rooms": 1.0,
+  "blast_hull": 1.4,
+  "blast_cap": 0.34,
+  "repair": 1.0,
+  "engine_burn": 0.0025,
+  "booster_burn": 0.05,
+  "wall_hp": 600,
+  "wall_shells": 0.36,
+  "wall_bombs": 1.5,
+  "turret_hp": 170,
+  "turret_damage": 24,
+  "turret_reload": 2.0,
+  "turret_range": 230
  }
 }

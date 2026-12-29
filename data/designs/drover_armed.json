@@ -1,0 +1,234 @@
+{
+  "id": "drover_armed",
+  "about": "A hauler that shoots back.",
+  "good_at": "A twin gun, plate and a proper shield.",
+  "weak_at": "Slower than a Mule and a good deal dearer.",
+  "unlock": "drover",
+  "design": {
+    "name": "Rough Trade",
+    "hull": "hauler_drover",
+    "inside": [
+      {
+        "part": "computer_m",
+        "deck": 1,
+        "x": 4,
+        "z": 2,
+        "rot": false
+      },
+      {
+        "part": "generator_m",
+        "deck": 1,
+        "x": 6,
+        "z": 3,
+        "rot": false
+      },
+      {
+        "part": "computer_s",
+        "deck": 0,
+        "x": 0,
+        "z": 2,
+        "rot": false
+      },
+      {
+        "part": "generator_m",
+        "deck": 0,
+        "x": 0,
+        "z": 0,
+        "rot": false
+      },
+      {
+        "part": "ammo_m",
+        "deck": 0,
+        "x": 6,
+        "z": 1,
+        "rot": false
+      },
+      {
+        "part": "cargo_l",
+        "deck": 0,
+        "x": 2,
+        "z": 0,
+        "rot": false
+      },
+      {
+        "part": "engine_l",
+        "deck": 1,
+        "x": 1,
+        "z": 2,
+        "rot": false
+      },
+      {
+        "part": "shield_core_m",
+        "deck": 0,
+        "x": 0,
+        "z": 3,
+        "rot": false
+      },
+      {
+        "part": "fuel_long",
+        "deck": 1,
+        "x": 1,
+        "z": 0,
+        "rot": false
+      },
+      {
+        "part": "repair_s",
+        "deck": 0,
+        "x": 1,
+        "z": 2,
+        "rot": false
+      },
+      {
+        "part": "battery_s",
+        "deck": 1,
+        "x": 0,
+        "z": 3,
+        "rot": false
+      },
+      {
+        "part": "cargo_long",
+        "deck": 0,
+        "x": 2,
+        "z": 3,
+        "rot": false
+      },
+      {
+        "part": "cargo_long",
+        "deck": 0,
+        "x": 5,
+        "z": 3,
+        "rot": false
+      },
+      {
+        "part": "shield_core_m",
+        "deck": 1,
+        "x": 4,
+        "z": 0,
+        "rot": false
+      },
+      {
+        "part": "engine_m",
+        "deck": 1,
+        "x": 6,
+        "z": 0,
+        "rot": false
+      },
+      {
+        "part": "engine_s",
+        "deck": 1,
+        "x": 0,
+        "z": 1,
+        "rot": false
+      },
+      {
+        "part": "engine_s",
+        "deck": 1,
+        "x": 0,
+        "z": 2,
+        "rot": false
+      },
+      {
+        "part": "repair_s",
+        "deck": 0,
+        "x": 8,
+        "z": 1,
+        "rot": false
+      },
+      {
+        "part": "engine_s",
+        "deck": 1,
+        "x": 5,
+        "z": 4,
+        "rot": false
+      },
+      {
+        "part": "engine_s",
+        "deck": 1,
+        "x": 4,
+        "z": 4,
+        "rot": false
+      },
+      {
+        "part": "engine_s",
+        "deck": 0,
+        "x": 5,
+        "z": 2,
+        "rot": false
+      },
+      {
+        "part": "engine_s",
+        "deck": 0,
+        "x": 7,
+        "z": 0,
+        "rot": false
+      },
+      {
+        "part": "generator_s",
+        "deck": 1,
+        "x": 6,
+        "z": 2,
+        "rot": false
+      }
+    ],
+    "outside": [
+      {
+        "mount": "top1",
+        "part": "gun_m"
+      },
+      {
+        "mount": "bottom1",
+        "part": "pd_s"
+      },
+      {
+        "mount": "port2",
+        "part": "emitter_m"
+      },
+      {
+        "mount": "starboard2",
+        "part": "emitter_m"
+      },
+      {
+        "mount": "port1",
+        "part": "armour_m"
+      },
+      {
+        "mount": "starboard1",
+        "part": "armour_m"
+      }
+    ],
+    "power_order": [
+      "computer",
+      "weapons",
+      "shields",
+      "engines",
+      "repair",
+      "sensors"
+    ],
+    "orders": {
+      "far": {
+        "movement": "keep_away",
+        "target": "nearest",
+        "fire": "fire_all"
+      },
+      "middle": {
+        "movement": "keep_away",
+        "target": "nearest",
+        "fire": "fire_all"
+      },
+      "near": {
+        "movement": "keep_away",
+        "target": "nearest",
+        "fire": "fire_all"
+      },
+      "condition": [
+        "ammo_low",
+        {
+          "movement": "keep_away",
+          "target": "nearest",
+          "fire": "save_ammo"
+        }
+      ]
+    },
+    "main": null
+  }
+}

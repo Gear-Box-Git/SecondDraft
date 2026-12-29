@@ -1,0 +1,246 @@
+{
+ "id": "short_commons",
+ "name": "Short Commons",
+ "act": 3,
+ "minutes": 60,
+ "blurb": "The last battle will be won by whoever has fuel left to go to it.",
+ "teaches": "Supply routes: standing hauls, guards on the road, and the other side's larder.",
+ "brief": [
+  {"who": "tarrow", "text": "One more. The Crucible. Everything Ember has comes out of it. We can beat it, if we get there with full tanks."},
+  {
+   "who": "pask",
+   "text": "A siege will want five thousand of fuel and twelve thousand shells at Bell Yard. Bell's own pumps stop at two thousand. The rest goes by Mule."
+  },
+  {"who": "kettle", "text": "At last. LAST. A plan with haulers in the middle of it. I've drawn it in three colours."},
+  {
+   "who": "sorrel",
+   "text": "Halyard, this is Sorrel. They have given me my fleet back, now the machine is gone. I am going to come for your haulers, because in your place that is what I would be afraid of."
+  },
+  {
+   "who": "foreman",
+   "text": "I still have her schedule. She will come by the north road first. She dislikes the dust. I am not sure whether telling you this is allowed.",
+   "if": "shared"
+  },
+  {
+   "who": "sefa",
+   "text": "Tallow's cold. It's been cold since we pulled the cores. They've not asked for anything. They've just stopped saying good morning.",
+   "if": "cut"
+  },
+  {"who": "sefa", "text": "Tallow's short as well. Nobody's fuelled a town in a month.", "if": "!cut"}
+ ],
+ "debrief": [
+  {"who": "kettle", "text": "Every tank full. Every shell counted. I'd like it known that nobody fired a haul route. We DROVE it."},
+  {"who": "sefa", "text": "Tallow's lights are on. You can see them from the slip if you know where to look. I know where to look.", "if": "tallow"},
+  {"who": "tarrow", "text": "Tallow didn't get its fuel. We needed it. I keep doing the sum again to see if we did.", "if": "!tallow"},
+  {"who": "sorrel", "text": "That was well run. I have sent the Director my report. I left the good parts in."}
+ ],
+ "size": [760, 460],
+ "sides": [
+  {"name": "Halyard", "faction": "halyard", "tokens": 2},
+  {
+   "name": "Ember",
+   "faction": "ember",
+   "unlocked": ["shrike", "sprint_engine", "gunner", "torpedo", "vaulted_ammo", "pilot", "halberd", "rail"],
+   "ai": {"stance": "full", "no_building": true, "counters": true}
+  }
+ ],
+ "zones": [
+  {"env": "rocks", "at": [330, 0, 120], "r": 66},
+  {"env": "dust", "at": [430, 0, 290], "r": 74},
+  {"env": "ice", "at": [560, 0, 90], "r": 48},
+  {"env": "wreckfield", "at": [220, 0, 380], "r": 46},
+  {"env": "giant", "at": [400, 0, 560], "r": 150}
+ ],
+ "bases": [
+  {"key": "slip4", "name": "Slip Four", "kind": "slip", "side": 0, "at": [75, 0, 110], "walls": 1.0, "known": true, "stock": {"scrap": 3600, "fuel": 1200, "ammo": 9500}},
+  {"key": "kiln", "name": "Kiln", "kind": "depot", "side": 0, "at": [95, 0, 350], "walls": 1.0, "known": true, "stock": {"scrap": 900, "fuel": 5200, "ammo": 3000}},
+  {
+   "key": "tallow",
+   "name": "Tallow",
+   "kind": "depot",
+   "side": 0,
+   "at": [330, 0, 385],
+   "walls": 0.5,
+   "known": true,
+   "stock": {"scrap": 100, "fuel": 0, "ammo": 0},
+   "guns": 0
+  },
+  {"key": "bell", "name": "Bell Yard", "kind": "yard", "side": 0, "at": [620, 0, 215], "walls": 1.0, "known": true, "stock": {"scrap": 4200, "fuel": 1100, "ammo": 4500}},
+  {
+   "key": "larder",
+   "name": "The Larder",
+   "kind": "depot",
+   "side": 1,
+   "at": [430, 0, 65],
+   "walls": 0.7,
+   "known": false,
+   "stock": {"scrap": 700, "fuel": 1900, "ammo": 4000}
+  }
+ ],
+ "squads": [
+  {
+   "key": "lark",
+   "side": 0,
+   "name": "Lark squad",
+   "ships": [{"stock": "lark_standard", "name": "Stubborn"}, {"stock": "lark_gunline"}, {"stock": "lark_escort"}, {"stock": "wren_picket"}],
+   "dock": "bell",
+   "carry": 4
+  },
+  {
+   "key": "second",
+   "side": 0,
+   "name": "Second shift",
+   "ships": [{"stock": "lark_escort"}, {"stock": "lark_racks"}, {"stock": "wren_picket", "n": 2}],
+   "dock": "slip4",
+   "carry": 4
+  },
+  {"key": "mules", "side": 0, "name": "Mule squad", "ships": [{"stock": "mule_pack", "name": "Long Division"}, {"stock": "mule_pack"}], "dock": "kiln"},
+  {"key": "mules2", "side": 0, "name": "Packhorses", "ships": [{"stock": "mule_pack", "n": 2}], "dock": "slip4"},
+  {"key": "keep", "side": 1, "name": "Larder watch", "ships": [{"stock": "wren_racks"}, {"stock": "lark_brawler", "hurt": 0.2}], "dock": "larder"},
+  {
+   "key": "r1",
+   "side": 1,
+   "name": "North road",
+   "ships": [{"stock": "wren_cutter", "n": 2}, {"stock": "shrike_hunter", "hurt": 0.2}],
+   "at": [420, 0, 15],
+   "present": false
+  },
+  {"key": "r2", "side": 1, "name": "Long knives", "ships": [{"stock": "shrike_hunter"}, {"stock": "wren_racks", "n": 2}], "at": [752, 0, 410], "present": false},
+  {
+   "key": "r3",
+   "side": 1,
+   "name": "Marshal's own",
+   "ships": [{"stock": "shrike_lance", "name": "Fair Warning"}, {"stock": "lark_racks"}, {"stock": "lark_standard"}],
+   "at": [752, 0, 60],
+   "present": false
+  },
+  {
+   "key": "fleet",
+   "side": 1,
+   "name": "Spring fleet",
+   "ships": [{"stock": "bastion_town"}, {"stock": "anvil_drop", "n": 2}, {"stock": "lark_gunline", "n": 2}],
+   "at": [755, 0, 300],
+   "present": false,
+   "locked": true,
+   "task": {"k": "raid", "base": "bell"}
+  }
+ ],
+ "objectives": [
+  {
+   "id": "fuel",
+   "text": "Bring Bell Yard's fuel to 5,000",
+   "hint": "Kiln has plenty. Send the Mules, and send something with guns along with them.",
+   "main": true,
+   "shown": true,
+   "goal": {"k": "supply", "base": "bell", "item": "fuel", "amount": 5000}
+  },
+  {
+   "id": "ammo",
+   "text": "Bring Bell Yard's ammo to 12,000",
+   "hint": "Slip Four has been filling shells for a month.",
+   "main": true,
+   "shown": true,
+   "goal": {"k": "supply", "base": "bell", "item": "ammo", "amount": 12000}
+  },
+  {
+   "id": "tallow",
+   "text": "Send 800 fuel to Tallow",
+   "hint": "It is a town, not a depot. It will not be sending any back.",
+   "main": false,
+   "shown": true,
+   "goal": {"k": "supply", "base": "tallow", "item": "fuel", "amount": 800}
+  },
+  {
+   "id": "larder",
+   "text": "Take Ember's Larder",
+   "hint": "What they have stored there, they cannot eat at the Crucible.",
+   "main": false,
+   "shown": false,
+   "goal": {"k": "capture", "base": "larder"}
+  }
+ ],
+ "triggers": [
+  {
+   "id": "open",
+   "when": [{"k": "time", "s": 0}],
+   "then": [
+    {"a": "clock", "text": "Spring fleet", "s": 2100},
+    {"a": "say", "who": "kettle", "text": "Kiln has fuel. Slip Four has shells. Bell Yard has a hole in it shaped like both. Off we go."},
+    {"a": "say", "who": "sefa", "text": "Ember's bringing a fleet up for the spring. Twenty-five minutes. I'd like us to be full by then."}
+   ]
+  },
+  {"id": "r1", "when": [{"k": "time", "s": 110}], "then": [{"a": "arrive", "squad": "r1"}, {"a": "say", "who": "sefa", "text": "Raiders. North road. Three."}]},
+  {
+   "id": "tip",
+   "when": [{"k": "after", "trigger": "r1", "s": 30}, {"k": "flag", "flag": "shared", "n": 1}],
+   "then": [
+    {"a": "give", "base": "bell", "stock": {"ammo": 1200}},
+    {"a": "say", "who": "foreman", "text": "I have found twelve hundred shells at Bell Yard, listed under stationery. I thought you would like them."}
+   ]
+  },
+  {
+   "id": "r2",
+   "when": [{"k": "time", "s": 460}],
+   "then": [
+    {"a": "arrive", "squad": "r2"},
+    {"a": "say", "who": "sefa", "text": "Three more, from the far corner. They're going for the road, not the bases."},
+    {"a": "say", "who": "pask", "text": "A hauler lost is a journey lost, and the ship, and the next journey. Guard the road."}
+   ]
+  },
+  {
+   "id": "larder",
+   "when": [{"k": "time", "s": 280}],
+   "then": [
+    {"a": "goal", "id": "larder", "state": "open"},
+    {"a": "reveal", "at": [430, 0, 65], "r": 30},
+    {"a": "say", "who": "sefa", "text": "Found where they eat. Depot on the north road. They call it the Larder."}
+   ]
+  },
+  {
+   "id": "larderwon",
+   "when": [{"k": "held", "base": "larder", "side": 0}],
+   "then": [{"a": "goal", "id": "larder", "state": "done"}, {"a": "say", "who": "kettle", "text": "It's full of tinned peaches! And four thousand shells. But PEACHES."}]
+  },
+  {
+   "id": "r3",
+   "when": [{"k": "time", "s": 870}],
+   "then": [{"a": "arrive", "squad": "r3"}, {"a": "say", "who": "sorrel", "text": "Fair Warning, on station. That is the name of the ship, Halyard. It is also what this is."}]
+  },
+  {
+   "id": "tallow",
+   "when": [{"k": "base_stock", "base": "tallow", "item": "fuel", "n": 800}],
+   "then": [
+    {"a": "goal", "id": "tallow", "state": "done"},
+    {"a": "flag", "flag": "tallow", "n": 1},
+    {"a": "flag", "flag": "conduct", "n": 2},
+    {"a": "say", "who": "sefa", "text": "Tallow's lit. The whole south side. Oh, that's pretty."}
+   ]
+  },
+  {
+   "id": "fuel",
+   "when": [{"k": "base_stock", "base": "bell", "item": "fuel", "n": 5000}],
+   "then": [{"a": "goal", "id": "fuel", "state": "done"}, {"a": "say", "who": "pask", "text": "Fuel is in. That is one half of a siege."}]
+  },
+  {
+   "id": "ammo",
+   "when": [{"k": "base_stock", "base": "bell", "item": "ammo", "n": 12000}],
+   "then": [{"a": "goal", "id": "ammo", "state": "done"}, {"a": "say", "who": "pask", "text": "Twelve thousand. Kindly nobody smoke."}]
+  },
+  {
+   "id": "fleet",
+   "when": [{"k": "time", "s": 2100}],
+   "then": [
+    {"a": "arrive", "squad": "fleet"},
+    {"a": "say", "who": "sefa", "text": "That's the spring fleet. Heading for Bell Yard."},
+    {"a": "say", "who": "tarrow", "text": "Then we're having the last battle early."}
+   ]
+  },
+  {
+   "id": "win",
+   "when": [{"k": "objective", "id": "fuel"}, {"k": "objective", "id": "ammo"}],
+   "then": [{"a": "say", "who": "tarrow", "text": "That's it. That's enough. Everybody rest. Tomorrow's long."}, {"a": "win"}]
+  },
+  {"id": "lost", "when": [{"k": "held", "base": "bell", "side": 1}], "then": [{"a": "lose", "text": "Bell Yard is gone, and the siege with it."}]}
+ ],
+ "rewards": []
+}

@@ -1,0 +1,190 @@
+{
+ "id": "kiln",
+ "name": "Kiln",
+ "act": 1,
+ "minutes": 60,
+ "blurb": "Ember keeps its fuel in a cloud of burning dust. Go and get it.",
+ "teaches": "Breaking a base: bombers for the walls, warships for the guards, a hauler for the tower.",
+ "brief": [
+  {"who": "tarrow", "text": "We've nine days of fuel. I have been saying nine days for a week."},
+  {"who": "sefa", "text": "Kiln. Fuel depot. Inside the burn, so you can't see it until you're nearly on it. It can't see you either."},
+  {"who": "pask", "text": "Guns will chip at walls all day. Bombs do it in an afternoon. There is an Anvil in the berth, and I have left you room to draw a better one."},
+  {"who": "pask", "text": "If they cannot dodge, bomb them. If they can, do not. That is the whole of bombing."},
+  {"who": "kettle", "text": "And when it's flat, call me, and I'll bring a Mule and be charming at the tower."}
+ ],
+ "debrief": [
+  {"who": "tarrow", "text": "Two bases. That's not a walkout any more, is it."},
+  {"who": "pask", "text": "No. I believe the word is 'side'."},
+  {"who": "kettle", "text": "The Kiln lot sent a cake up in the hauler. It says NO HARD FEELINGS and then it runs out of icing.", "if": "kiln_warm"},
+  {"who": "sefa", "text": "Kiln's quarters are on half heat. They're not saying anything about it. That's how I know.", "if": "!kiln_warm"},
+  {"who": "crane", "text": "I have been asked by the shareholders whether you are a labour matter or a military one. I said I would let you choose."}
+ ],
+ "size": [600, 380],
+ "sides": [
+  {"name": "Halyard", "faction": "halyard", "tokens": 2},
+  {"name": "Ember", "faction": "ember", "unlocked": ["foamed_fuel", "kestrel"], "ai": {"stance": "guard", "no_building": true}}
+ ],
+ "zones": [{"env": "dust", "at": [480, 0, 170], "r": 128}, {"env": "rocks", "at": [260, 0, 110], "r": 55}, {"env": "rocks", "at": [290, 0, 300], "r": 50}],
+ "bases": [
+  {
+   "key": "slip4",
+   "name": "Slip Four",
+   "kind": "slip",
+   "side": 0,
+   "at": [80, 0, 200],
+   "walls": 1.0,
+   "known": true,
+   "stock": {"scrap": 3400, "fuel": 1300, "ammo": 4200, "parts": {"bomb_bay_m": 2, "gun_m": 2}},
+   "berth": [{"stock": "anvil_drop", "name": "Heavy Hand"}]
+  },
+  {
+   "key": "kiln",
+   "name": "Kiln",
+   "kind": "depot",
+   "side": 1,
+   "at": [480, 0, 175],
+   "walls": 1.0,
+   "known": true,
+   "stock": {"scrap": 600, "fuel": 1800, "ammo": 2500, "parts": {"fuel_foam_m": 4}}
+  }
+ ],
+ "squads": [
+  {
+   "key": "lark",
+   "side": 0,
+   "name": "Lark squad",
+   "ships": [{"stock": "lark_standard", "name": "Stubborn"}, {"stock": "lark_escort"}, {"stock": "wren_picket"}],
+   "dock": "slip4",
+   "carry": 3
+  },
+  {"key": "mules", "side": 0, "name": "Mule squad", "ships": [{"stock": "mule_pack", "name": "Long Division"}], "dock": "slip4"},
+  {"key": "guards", "side": 1, "name": "Kiln guard", "ships": [{"stock": "lark_escort"}, {"stock": "wren_picket", "n": 2}, {"stock": "wren_racks"}], "dock": "kiln"},
+  {
+   "key": "tanker",
+   "side": 1,
+   "name": "Tanker Six",
+   "ships": [{"stock": "mule_pack"}, {"stock": "wren_picket"}],
+   "at": [590, 0, 330],
+   "present": false,
+   "locked": true,
+   "task": {"k": "go", "path": [[440, 0, 330], [300, 0, 350], [140, 0, 370], [10, 0, 372]]}
+  }
+ ],
+ "wrecks": [],
+ "objectives": [
+  {
+   "id": "walls",
+   "text": "Break Kiln's walls",
+   "hint": "Walls stay down for a good while after a raid. You can go home, load up and come back.",
+   "main": true,
+   "shown": true,
+   "goal": {"k": "capture", "base": "kiln"}
+  },
+  {"id": "take", "text": "Take Kiln", "hint": "Twenty seconds at the tower with a hauler.", "main": true, "shown": false, "goal": {"k": "capture", "base": "kiln"}},
+  {
+   "id": "tanker",
+   "text": "Stop Tanker Six before it leaves the map",
+   "hint": "It is running fuel out by the south side, lightly guarded.",
+   "main": false,
+   "shown": false,
+   "goal": {"k": "destroy", "squad": "tanker"}
+  }
+ ],
+ "choices": [
+  {
+   "id": "heat",
+   "who": "sefa",
+   "text": "Kiln's quarters are asking about their heating fuel. Two hundred people live there. It's about a third of the tank.",
+   "options": [["Leave it with them", "Kiln loses 600 fuel. The people who live there stay warm."], ["Take it all", "You keep every drop. They will be cold for a month."]]
+  }
+ ],
+ "triggers": [
+  {
+   "id": "open",
+   "when": [{"k": "time", "s": 0}],
+   "then": [
+    {"a": "say", "who": "tarrow", "text": "Take your time. Kiln isn't going anywhere. That's what makes it a depot."},
+    {"a": "say", "who": "pask", "text": "One raid may not be enough. It does not have to be. Broken walls take a long time to grow back."}
+   ]
+  },
+  {
+   "id": "inside",
+   "when": [{"k": "reach", "at": [480, 0, 175], "r": 120, "side": 0}],
+   "then": [{"a": "say", "who": "sefa", "text": "You're in the burn. I've got about half my usual range. Everything in there is hiding a bit, including you."}]
+  },
+  {
+   "id": "tanker",
+   "when": [{"k": "time", "s": 280}],
+   "then": [
+    {"a": "arrive", "squad": "tanker"},
+    {"a": "goal", "id": "tanker", "state": "open"},
+    {"a": "say", "who": "sefa", "text": "Something's leaving by the south. Tanker, one escort."},
+    {"a": "say", "who": "kettle", "text": "That's OUR fuel. I mean it will be."}
+   ]
+  },
+  {
+   "id": "tanked",
+   "when": [{"k": "after", "trigger": "tanker", "s": 0}, {"k": "lost", "squad": "tanker"}],
+   "then": [
+    {"a": "goal", "id": "tanker", "state": "done"},
+    {"a": "give", "base": "slip4", "stock": {"fuel": 500}},
+    {"a": "say", "who": "kettle", "text": "Got it. I'll have that decanted by teatime."}
+   ]
+  },
+  {
+   "id": "gone",
+   "when": [{"k": "after", "trigger": "tanker", "s": 0}, {"k": "reach", "at": [10, 0, 372], "r": 14, "side": 0, "squad": "tanker"}],
+   "then": [{"a": "goal", "id": "tanker", "state": "failed"}, {"a": "say", "who": "sefa", "text": "Tanker's away."}]
+  },
+  {
+   "id": "down",
+   "when": [{"k": "open", "base": "kiln"}],
+   "then": [
+    {"a": "goal", "id": "walls", "state": "done"},
+    {"a": "goal", "id": "take", "state": "open"},
+    {"a": "say", "who": "pask", "text": "The walls are down. Note how the bombs did it, and also who had to stand in front of the bombers while they did."},
+    {"a": "say", "who": "kettle", "text": "Charm on its way."}
+   ]
+  },
+  {
+   "id": "taken",
+   "when": [{"k": "held", "base": "kiln", "side": 0}],
+   "then": [
+    {"a": "goal", "id": "walls", "state": "done"},
+    {"a": "goal", "id": "take", "state": "done"},
+    {"a": "ask", "choice": "heat"},
+    {
+     "a": "say",
+     "who": "sorrel",
+     "text": "Kiln, Ember Guard. Stand down, all of you, that's enough. Halyard: there are families in the lower quarters. I would take it as a courtesy."
+    }
+   ]
+  },
+  {
+   "id": "warm",
+   "when": [{"k": "chose", "choice": "heat", "option": 0}],
+   "then": [
+    {"a": "flag", "flag": "kiln_warm", "n": 1},
+    {"a": "flag", "flag": "conduct", "n": 1},
+    {"a": "give", "base": "kiln", "stock": {"fuel": -600}},
+    {"a": "say", "who": "sorrel", "text": "Thank you. I'll remember who I had to say that to."},
+    {"a": "say", "who": "tarrow", "text": "They're yard people. They just live nearer the furnace."}
+   ]
+  },
+  {
+   "id": "cold",
+   "when": [{"k": "chose", "choice": "heat", "option": 1}],
+   "then": [
+    {"a": "say", "who": "sefa", "text": "I'll tell them. No, it's fine. I'll tell them."},
+    {"a": "say", "who": "tarrow", "text": "It's nine days. It was always going to be somebody's nine days."}
+   ]
+  },
+  {"id": "win", "when": [{"k": "any", "of": [{"k": "after", "trigger": "warm", "s": 6}, {"k": "after", "trigger": "cold", "s": 6}]}], "then": [{"a": "win"}]},
+  {
+   "id": "lost",
+   "when": [{"k": "not", "of": {"k": "held", "base": "slip4", "side": 0}}, {"k": "any", "of": [{"k": "held", "base": "slip4", "side": 1}]}],
+   "then": [{"a": "lose", "text": "Slip Four has fallen while everyone was looking at Kiln."}]
+  }
+ ],
+ "rewards": ["kestrel", "foamed_fuel"]
+}

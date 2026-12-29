@@ -1,0 +1,220 @@
+{
+ "id": "dead_weight",
+ "name": "Dead Weight",
+ "act": 2,
+ "minutes": 40,
+ "blurb": "A cruiser wants to come home. It has no engines to speak of.",
+ "teaches": "Escort: be where the trouble will be, not where it is.",
+ "brief": [
+  {"who": "sefa", "text": "I've got a voice on the old yard channel. It's a ship. It says it's called Patience and it would like to resign."},
+  {"who": "pask", "text": "Patience is a Halberd. I drew her stern. She was on the locked side of the door when we left."},
+  {"who": "sefa", "text": "She walked out by herself. Took fire the whole way. No engines, one shield, and she's leaking something every sensor in the belt can follow."},
+  {"who": "tarrow", "text": "A computer decided to join a strike."},
+  {"who": "pask", "text": "A computer worked beside us for nine years and drew a conclusion."},
+  {"who": "kettle", "text": "So we're going to go and get her. That wasn't a question. I just noticed nobody had said it."}
+ ],
+ "debrief": [
+  {"who": "kettle", "text": "She's in. She's actually in the slip. She said 'thank you, that was adequate.' I think I'm in love."},
+  {"who": "pask", "text": "I have asked her what she would like changed. She has sent me a list. It is very good."},
+  {"who": "sefa", "text": "The ferry people sent a drawing. One of the kids. It's Patience with a face on.", "if": "ferry_safe"},
+  {"who": "foreman", "text": "Yard schedule, Ember Foundries. Item: one cruiser absent without leave. Item: absence is not a category I have for cruisers. Noted."}
+ ],
+ "size": [760, 360],
+ "sides": [
+  {"name": "Halyard", "faction": "halyard", "tokens": 2},
+  {"name": "Ember", "faction": "ember", "unlocked": ["shrike", "sprint_engine"], "ai": {"stance": "guard", "no_building": true}}
+ ],
+ "zones": [
+  {"env": "rocks", "at": [300, 0, 190], "r": 64},
+  {"env": "ice", "at": [430, 0, 110], "r": 52},
+  {"env": "dust", "at": [560, 0, 240], "r": 66},
+  {"env": "giant", "at": [380, 0, 430], "r": 130}
+ ],
+ "bases": [
+  {"key": "slip4", "name": "Slip Four", "kind": "slip", "side": 0, "at": [690, 0, 190], "walls": 1.0, "known": true, "stock": {"scrap": 3000, "fuel": 1400, "ammo": 4500}}
+ ],
+ "squads": [
+  {
+   "key": "patience",
+   "side": 0,
+   "name": "Patience",
+   "ships": [{"stock": "halberd_side", "name": "Patience", "hurt": 0.72}],
+   "at": [70, 0, 180],
+   "locked": true,
+   "fuel": 0.8,
+   "ammo": 0.25
+  },
+  {
+   "key": "lark",
+   "side": 0,
+   "name": "Lark squad",
+   "ships": [{"stock": "lark_standard", "name": "Stubborn"}, {"stock": "lark_escort"}, {"stock": "wren_picket"}],
+   "at": [110, 0, 170],
+   "carry": 3
+  },
+  {"key": "second", "side": 0, "name": "Second shift", "ships": [{"stock": "wren_racks"}, {"stock": "wren_picket", "n": 2}], "at": [120, 0, 205], "carry": 1},
+  {
+   "key": "h1",
+   "side": 1,
+   "name": "Hounds",
+   "ships": [{"stock": "wren_picket"}, {"stock": "wren_racks"}],
+   "at": [190, 0, 40],
+   "present": false,
+   "locked": true,
+   "task": {"k": "attack", "squad": "patience"}
+  },
+  {
+   "key": "h2",
+   "side": 1,
+   "name": "Night bailiffs",
+   "ships": [{"stock": "lark_brawler", "hurt": 0.2}, {"stock": "wren_cutter", "n": 2}],
+   "at": [330, 0, 300],
+   "present": false,
+   "locked": true,
+   "task": {"k": "attack", "squad": "patience"}
+  },
+  {
+   "key": "h3",
+   "side": 1,
+   "name": "Hammer line",
+   "ships": [{"stock": "anvil_drop", "n": 2}, {"stock": "wren_picket"}],
+   "at": [560, 0, 20],
+   "present": false,
+   "locked": true,
+   "task": {"k": "attack", "squad": "patience"}
+  },
+  {
+   "key": "h4",
+   "side": 1,
+   "name": "Marshal's own",
+   "ships": [{"stock": "shrike_hunter", "hurt": 0.35}, {"stock": "wren_racks"}],
+   "at": [745, 0, 330],
+   "present": false,
+   "locked": true,
+   "task": {"k": "attack", "squad": "patience"}
+  },
+  {
+   "key": "ferry",
+   "side": 0,
+   "name": "Low Fare",
+   "ships": [{"stock": "mule_quick", "name": "Low Fare"}],
+   "at": [430, 0, 322],
+   "present": false,
+   "locked": true,
+   "fuel": 0.0
+  }
+ ],
+ "objectives": [
+  {
+   "id": "bring",
+   "text": "Bring Patience home to Slip Four",
+   "hint": "She makes her own way, slowly. The hunters know where she is, so you always know where they are going.",
+   "main": true,
+   "shown": true,
+   "goal": {"k": "escort", "squad": "patience"}
+  },
+  {
+   "id": "ferry",
+   "text": "Go to the ferry Low Fare",
+   "hint": "A company ferry, adrift near the planet, with forty people asleep in it. It only needs a squad to stand by it while it restarts.",
+   "main": false,
+   "shown": false,
+   "goal": {"k": "reach", "at": [430, 0, 322], "r": 24}
+  }
+ ],
+ "triggers": [
+  {
+   "id": "open",
+   "when": [{"k": "time", "s": 0}],
+   "then": [
+    {"a": "order", "squad": "patience", "task": {"k": "go", "path": [[230, 0, 170], [400, 0, 185], [560, 0, 190], [690, 0, 190]]}},
+    {"a": "say", "who": "sefa", "text": "There she is. She says hello. She says it very slowly."},
+    {"a": "say", "who": "tarrow", "text": "How long to Slip Four?"},
+    {"a": "say", "who": "pask", "text": "At that speed? Put the kettle on, and then buy another kettle."}
+   ]
+  },
+  {
+   "id": "w1",
+   "when": [{"k": "any", "of": [{"k": "reach", "at": [170, 0, 175], "r": 30, "side": 0, "squad": "patience"}, {"k": "time", "s": 180}]}],
+   "then": [{"a": "arrive", "squad": "h1"}, {"a": "say", "who": "sefa", "text": "Two behind and above. Light. They're following the leak."}]
+  },
+  {
+   "id": "tip",
+   "when": [{"k": "after", "trigger": "w1", "s": 25}],
+   "then": [{"a": "say", "who": "pask", "text": "You have two squads. One stays beside her. The other goes to meet people."}]
+  },
+  {
+   "id": "ferry",
+   "when": [{"k": "any", "of": [{"k": "reach", "at": [250, 0, 175], "r": 30, "side": 0, "squad": "patience"}, {"k": "time", "s": 335}]}],
+   "then": [
+    {"a": "arrive", "squad": "ferry"},
+    {"a": "goal", "id": "ferry", "state": "open"},
+    {"a": "say", "who": "sefa", "text": "Mayday. Not one of ours, not one of theirs. The Tallow ferry. Low Fare. There ARE people on that one."},
+    {"a": "say", "who": "tarrow", "text": "How many?"},
+    {"a": "say", "who": "sefa", "text": "Forty. Power's out and it's drifting low. It needs someone to stand by while it restarts. It's a long way off our road."}
+   ]
+  },
+  {
+   "id": "w2",
+   "when": [{"k": "any", "of": [{"k": "reach", "at": [310, 0, 180], "r": 32, "side": 0, "squad": "patience"}, {"k": "time", "s": 450}]}],
+   "then": [
+    {"a": "arrive", "squad": "h2"},
+    {"a": "say", "who": "sefa", "text": "South side of the rocks. A destroyer and two cutters. Cutters are beams: they like to be close."},
+    {"a": "say", "who": "kettle", "text": "So don't be close."}
+   ]
+  },
+  {
+   "id": "ferried",
+   "when": [{"k": "after", "trigger": "ferry", "s": 0}, {"k": "reach", "at": [430, 0, 322], "r": 26, "side": 0}],
+   "then": [
+    {"a": "goal", "id": "ferry", "state": "done"},
+    {"a": "flag", "flag": "ferry_safe", "n": 1},
+    {"a": "flag", "flag": "conduct", "n": 1},
+    {"a": "order", "squad": "ferry", "task": {"k": "go", "path": [[560, 0, 350], [752, 0, 352]]}},
+    {"a": "say", "who": "sefa", "text": "Ferry's lit. It's moving. Somebody on board is singing."},
+    {"a": "say", "who": "tarrow", "text": "Good. Now get back to work, the lot of you."}
+   ]
+  },
+  {
+   "id": "w3",
+   "when": [{"k": "any", "of": [{"k": "reach", "at": [440, 0, 188], "r": 34, "side": 0, "squad": "patience"}, {"k": "time", "s": 660}]}],
+   "then": [{"a": "arrive", "squad": "h3"}, {"a": "say", "who": "pask", "text": "Bombers. She cannot dodge, so to them she is a base with a name. They must not reach her."}]
+  },
+  {
+   "id": "w4",
+   "when": [{"k": "any", "of": [{"k": "reach", "at": [560, 0, 190], "r": 34, "side": 0, "squad": "patience"}, {"k": "time", "s": 870}]}],
+   "then": [
+    {"a": "arrive", "squad": "h4"},
+    {
+     "a": "say",
+     "who": "sorrel",
+     "text": "Halyard escort, this is Sorrel. That is a company cruiser and I am required to stop it. I'm telling you so because I would rather it was a proper fight."
+    },
+    {"a": "say", "who": "tarrow", "text": "She sent warning. Who sends warning?"},
+    {"a": "say", "who": "sefa", "text": "Two, ahead, coming fast."}
+   ]
+  },
+  {
+   "id": "half",
+   "when": [{"k": "reach", "at": [400, 0, 186], "r": 20, "side": 0, "squad": "patience"}],
+   "then": [{"a": "say", "who": "kettle", "text": "Halfway! She's past halfway. I've told the slip to get the big blankets out. Yes, I know she's a ship."}]
+  },
+  {
+   "id": "noferry",
+   "when": [{"k": "reach", "at": [690, 0, 190], "r": 16, "side": 0, "squad": "patience"}, {"k": "not", "of": {"k": "flag", "flag": "ferry_safe", "n": 1}}],
+   "then": [{"a": "goal", "id": "ferry", "state": "failed"}]
+  },
+  {
+   "id": "home",
+   "when": [{"k": "reach", "at": [690, 0, 190], "r": 16, "side": 0, "squad": "patience"}],
+   "then": [
+    {"a": "goal", "id": "bring", "state": "done"},
+    {"a": "flag", "flag": "patience", "n": 1},
+    {"a": "say", "who": "pask", "text": "Patience is in the slip. Welcome back. Wipe your feet."},
+    {"a": "win"}
+   ]
+  },
+  {"id": "lost", "when": [{"k": "lost", "squad": "patience"}], "then": [{"a": "lose", "text": "Patience is gone. She had asked for very little."}]}
+ ],
+ "rewards": ["sprint_engine", "halberd"]
+}
