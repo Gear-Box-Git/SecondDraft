@@ -244,7 +244,7 @@ impl Ship<'_> {
     }
     /// Aim lost to being shot at. Half of it comes quickly and it never passes the limit, so the second and third ship
     /// firing at one target add little: a fleet that leaves an enemy alone lets it shoot in peace.
-    fn shaken(&self) -> f32 {
+    pub fn shaken(&self) -> f32 {
         let n = &catalog().battle;
         n.rattle * self.rattled / (self.rattled + n.rattle_at)
     }

@@ -216,7 +216,7 @@ impl World<'_> {
             + s.bombs as f32 * 4.0
             + self.craft.iter().filter(|c| c.owner == j && c.alive).count() as f32 * 2.0
     }
-    fn choose(&mut self, i: usize) {
+    pub fn choose(&mut self, i: usize) {
         let s = &self.ships[i];
         let order = s.order;
         let bomber = s.hull.class == HullClass::Bomber && s.bombs > 0;

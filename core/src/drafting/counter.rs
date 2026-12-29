@@ -180,7 +180,7 @@ fn ideas(seen: &[Design], hull: &str, unlocked: &[String], seed: u64, most: usiz
     let mut angles: Vec<(f32, Angle)> = vec![];
     if t.ships > 0 {
         angles = vec![
-            (if t.missiles > 0.3 { t.missiles * 2.0 } else { 0.0 }, Angle::Missiles),
+            (if t.missiles > 0.3 { t.missiles * 2.6 } else { 0.0 }, Angle::Missiles),
             (t.fighters * 1.6, Angle::Fighters),
             (t.beams * 1.4, Angle::Beams),
             (if t.reach > 235.0 { (t.reach - 200.0) / 90.0 } else { 0.0 }, Angle::Reach),

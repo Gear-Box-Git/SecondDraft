@@ -44,7 +44,7 @@ impl World<'_> {
         best
     }
     /// One-sigma miss distance, in units, for a shot of flight time `tof` over `dist`.
-    fn scatter_of(&self, i: usize, aim: Aim, dist: f32, tof: f32, part: &OutsidePart) -> f32 {
+    pub fn scatter_of(&self, i: usize, aim: Aim, dist: f32, tof: f32, part: &OutsidePart) -> f32 {
         let s = &self.ships[i];
         let far = if dist > 180.0 && s.has(Trait::LongEye) { 6.0 } else { 0.0 };
         let (giant, dodge, hull) = match aim {
@@ -131,7 +131,7 @@ impl World<'_> {
     }
     /// The best thing for one mount to shoot at. Better computers let guns that cannot bear on the
     /// main target pick another.
-    fn mount_aim(&self, i: usize, m: usize, main: Aim, sweep: f32) -> Aim {
+    pub fn mount_aim(&self, i: usize, m: usize, main: Aim, sweep: f32) -> Aim {
         let s = &self.ships[i];
         let mt = &s.mounts[m];
         let from = s.world(mt.pos);

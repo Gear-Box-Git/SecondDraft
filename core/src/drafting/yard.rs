@@ -39,23 +39,23 @@ const SHEETS: &[Sheet] = &[
         p.speed *= 1.2;
         p.fuel *= 1.4;
     }),
-    s("dart_twin", "corvette_dart", Style::Skirmisher, "Swift Half", "A twin gun on a hull that was never meant to carry one.", "A proper gun on a small target.", "One gun. Lose it and you are just passing by.", |p| {
+    s("dart_twin", "corvette_dart", Style::Skirmisher, "Swift Half", "A twin gun on a hull that was never meant to carry one.", "A proper gun on a small target.", "Two guns. Lose the big one and you are just passing by.", |p| {
         p.side = vec![Booster, Emitter];
         p.top = vec![Gun];
     }),
     s("anvil_drop", "bomber_anvil", Style::Bomber, "Drop Hammer", "The standard answer to a base with too many guns.", "A belly full of bombs for walls and slow ships.", "Quick ships will simply step aside.", |_| {}),
-    s("anvil_plated", "bomber_anvil", Style::Bomber, "Thick Coat", "Fewer bombs, more plate, better odds of getting there.", "Takes fire on the run in and keeps going.", "Less than half the bombs of a Drop Hammer, and no quicker.", |p| {
+    s("anvil_plated", "bomber_anvil", Style::Bomber, "Thick Coat", "Fewer bombs, more plate, better odds of getting there.", "Takes fire on the run in and keeps going.", "Half the bombs of a Drop Hammer, and no quicker.", |p| {
         p.side = vec![Armour, Emitter];
         p.bay = 0.09;
         p.shield = 1.0;
-        p.speed *= 0.8;
+        p.speed *= 0.62;
     }),
-    s("kestrel_dash", "bomber_kestrel", Style::Bomber, "Window Cleaner", "In fast, drop the lot, out before the kettle boils.", "Fast for a bomber, with a wide shield for the run in.", "One light gun. Everything else is bombs and hurry.", |p| {
+    s("kestrel_dash", "bomber_kestrel", Style::Bomber, "Window Cleaner", "In fast, drop the lot, out before the kettle boils.", "Fast for a bomber, with a wide shield for the run in.", "One twin gun. Everything else is bombs and hurry.", |p| {
         p.side = vec![Booster, Emitter];
         p.speed *= 1.3;
         p.shield *= 0.8;
     }),
-    s("lark_standard", "destroyer_lark", Style::Balanced, "Yard Standard", "Guns, missiles, shield and a turret for incoming.", "No obvious hole. A good drawing to change.", "Not the best at anything.", |_| {}),
+    s("lark_standard", "destroyer_lark", Style::Balanced, "Yard Standard", "Guns, a beam, missiles, a shield and a turret for incoming.", "No obvious hole. A good drawing to change.", "Not the best at anything.", |_| {}),
     s("lark_gunline", "destroyer_lark", Style::Gunline, "Long Table", "Four guns and enough ammo to keep them talking.", "Steady fire at long range, all battle.", "Big ammo stores in the middle. Mind the bang.", |p| {
         p.side = vec![Emitter, Armour, Emitter];
         p.ammo = 160.0;
@@ -78,16 +78,16 @@ const SHEETS: &[Sheet] = &[
     }),
     s("shrike_hunter", "destroyer_shrike", Style::Gunline, "Second Opinion", "Two quad guns, above and below, on a thin hull.", "Two big guns, one always pointing the right way.", "Small emitters. The shield only half covers it.", |p| p.side = vec![Emitter, Booster, Booster]),
     s("shrike_lance", "destroyer_shrike", Style::Lancer, "Letter Opener", "Two heavy lances with a power plant attached.", "Cuts past the outer rooms to the ones that matter.", "Its shield only half covers it, and no power means no beams.", |_| {}),
-    s("bastion_town", "cruiser_bastion", Style::Balanced, "Town Hall", "The flagship most yards start with.", "Big guns, big racks, good shield, room to spare.", "Costs nearly as much as two destroyers.", |_| {}),
+    s("bastion_town", "cruiser_bastion", Style::Balanced, "Town Hall", "The flagship most yards start with.", "Big guns, a heavy lance, big racks and a good shield.", "Costs nearly as much as two destroyers.", |_| {}),
     s("bastion_fort", "cruiser_bastion", Style::Bulwark, "Sea Fort", "Mostly shield. Park it in the middle of the line.", "Outlasts nearly anything it can see.", "Slow. Enemies can choose not to fight it.", |p| p.side = vec![Emitter, Armour, Emitter, Armour]),
     s("bastion_racks", "cruiser_bastion", Style::Missileer, "Rain Dance", "Two fifteen racks, four six racks, and guns for afters.", "A first volley of more than fifty missiles.", "Goes through ammo quickly, and its shield only half covers it.", |p| p.side = vec![Missile, Missile, Emitter, Missile]),
     s("halberd_side", "cruiser_halberd", Style::Balanced, "Cold Shoulder", "Shows you its side, which is the end with the racks.", "Four fifteen racks and one great gun.", "Nearly all its strength is in missiles. Flak hurts it badly.", |p| p.side = vec![Missile, Emitter, Missile]),
     s("rookery_wings", "carrier_rookery", Style::Carrier, "Dovecote", "Hangars first, everything else after.", "A crowd of fighters, sent from well out of reach.", "Very slow, with few guns of its own.", |p| {
-        p.bay = 0.17;
+        p.bay = 0.135;
         p.top = vec![Pd, Pd, Gun];
     }),
     s("rookery_guard", "carrier_rookery", Style::Carrier, "Hen House", "Fewer wings, stout walls.", "Looks after itself while the fighters are out.", "Less than half the fighters of a Dovecote.", |p| {
-        p.bay = 0.06;
+        p.bay = 0.055;
         p.shield = 0.9;
         p.top = vec![Gun, Gun, Pd];
         p.side = vec![Emitter, Missile, Emitter];

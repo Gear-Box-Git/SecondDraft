@@ -114,31 +114,24 @@
         "rot": false
       },
       {
-        "part": "engine_m",
-        "deck": 0,
-        "x": 3,
+        "part": "cargo_long",
+        "deck": 1,
+        "x": 5,
         "z": 0,
         "rot": false
       },
       {
-        "part": "cargo_long",
-        "deck": 1,
-        "x": 5,
-        "z": 3,
-        "rot": false
-      },
-      {
         "part": "battery_s",
-        "deck": 0,
-        "x": 4,
-        "z": 2,
+        "deck": 1,
+        "x": 3,
+        "z": 4,
         "rot": false
       },
       {
         "part": "repair_s",
         "deck": 1,
-        "x": 6,
-        "z": 2,
+        "x": 4,
+        "z": 4,
         "rot": false
       },
       {
@@ -149,45 +142,73 @@
         "rot": false
       },
       {
-        "part": "generator_s",
+        "part": "fuel_s",
+        "deck": 0,
+        "x": 0,
+        "z": 3,
+        "rot": false
+      },
+      {
+        "part": "cargo_m",
+        "deck": 0,
+        "x": 3,
+        "z": 0,
+        "rot": false
+      },
+      {
+        "part": "engine_s",
         "deck": 0,
         "x": 0,
         "z": 2,
         "rot": false
       },
       {
-        "part": "engine_m",
-        "deck": 1,
-        "x": 5,
-        "z": 0,
-        "rot": false
-      },
-      {
-        "part": "fuel_s",
-        "deck": 0,
-        "x": 0,
-        "z": 3,
-        "rot": false
-      },
-      {
         "part": "shield_core_s",
         "deck": 0,
-        "x": 9,
-        "z": 3,
+        "x": 4,
+        "z": 2,
+        "rot": false
+      },
+      {
+        "part": "generator_s",
+        "deck": 1,
+        "x": 2,
+        "z": 0,
         "rot": false
       },
       {
         "part": "fuel_s",
         "deck": 1,
-        "x": 7,
-        "z": 0,
+        "x": 5,
+        "z": 4,
         "rot": false
       },
       {
         "part": "ammo_s",
         "deck": 1,
-        "x": 9,
-        "z": 1,
+        "x": 7,
+        "z": 3,
+        "rot": false
+      },
+      {
+        "part": "engine_s",
+        "deck": 1,
+        "x": 1,
+        "z": 0,
+        "rot": false
+      },
+      {
+        "part": "repair_s",
+        "deck": 1,
+        "x": 7,
+        "z": 4,
+        "rot": false
+      },
+      {
+        "part": "engine_s",
+        "deck": 1,
+        "x": 6,
+        "z": 4,
         "rot": false
       }
     ],

@@ -388,11 +388,18 @@ impl Fitter {
                 return true;
             }
         }
+        // No more fighters than the deck crews can fly.
+        let berths = if kind == InsideKind::Hangar {
+            let have: f32 = self.d.inside.iter().filter_map(|p| catalog().inside(&p.part)).filter(|p| p.kind == kind).map(|p| p.output).sum();
+            self.hull.wing as f32 - have
+        } else {
+            f32::MAX
+        };
         // Big hulls are better off with fewer, larger rooms than with crumbs.
         let slack = if self.hull.squares >= 150 { 2.6 } else { 1.4 };
         for p in self.choices(kind) {
             let over = if p.w * p.d <= 4 { slack } else { 1.4 };
-            if p.output > want * over && p.w * p.d > 1 {
+            if p.output > want * over && p.w * p.d > 1 || p.output > berths {
                 continue;
             }
             if let Some(at) = self.find(p) {
@@ -400,7 +407,7 @@ impl Fitter {
             }
         }
         // Nothing small enough fits: take the smallest that does.
-        for p in self.choices(kind).into_iter().rev() {
+        for p in self.choices(kind).into_iter().rev().filter(|p| p.output <= berths) {
             if let Some(at) = self.find(p) {
                 return self.place(at);
             }

@@ -517,6 +517,18 @@ mod tests {
         assert_eq!(d.fed_ammo(|i| i != 0), Vec::<usize>::new());
     }
     #[test]
+    fn a_deck_has_room_for_only_so_many_wings() {
+        let mut d = Design::new("t", "carrier_gantry");
+        let wing = d.hull().unwrap().wing;
+        d.inside = (0..4).map(|k| put("hangar_l", k, 0, 0)).collect();
+        let c = d.check();
+        assert_eq!(c.stats.fighters, wing);
+        let p = c.problems.iter().find(|p| p.code == "wing").unwrap();
+        assert!(p.severity == Severity::Warning && p.text.contains(&format!("{wing} fighters")) && p.text.contains(&format!("other {}", 32 - wing)));
+        d.inside.pop();
+        assert!(!d.check().problems.iter().any(|p| p.code == "wing"));
+    }
+    #[test]
     fn placement_reasons_are_plain() {
         let mut d = Design::new("t", "corvette_wren");
         d.inside.push(put("generator_m", 0, 0, 0));

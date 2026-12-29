@@ -2550,7 +2550,7 @@
     "bottom"
    ],
    "barrels": 1,
-   "damage": 78,
+   "damage": 74,
    "pierce": 2.6,
    "reload": 4.2,
    "range": 300,
@@ -2575,7 +2575,7 @@
     "bottom"
    ],
    "barrels": 1,
-   "damage": 240,
+   "damage": 218,
    "pierce": 3.2,
    "reload": 6.5,
    "range": 350,
@@ -3083,8 +3083,8 @@
   "one_kind": 0.84,
   "beam_lag": 0.34,
   "repair_tired": 0.3,
-  "one_missiles": 0.55,
-  "high_ground": 0.15,
+  "one_missiles": 0.45,
+  "high_ground": 0.2,
   "mast": 0.06
  }
 }

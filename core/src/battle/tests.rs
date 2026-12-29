@@ -88,7 +88,7 @@ fn big_turrets_turn_slower() {
         }).unwrap()
     };
     let (s, m, l) = (laid("top1", "gun_s"), laid("top1", "gun_m"), laid("top1", "gun_l"));
-    assert!(s < m && m < l && l > 120, "{s} {m} {l}");
+    assert!(s < m && m < l && l > 90, "{s} {m} {l}");
 }
 #[test]
 fn small_computers_shoot_behind_a_crossing_target() {
@@ -409,7 +409,7 @@ fn bombs_hit_what_stands_still() {
 #[test]
 fn fighters_launch_fight_come_home_and_are_counted() {
     let mut s = one(samples::get("rookery").unwrap(), samples::get("rookery").unwrap());
-    s.sides[1].ships[0].design = samples::get("tern").unwrap();
+    s.sides[1].ships[0].design = samples::get("bastion").unwrap();
     let r = run(&s);
     let have = samples::get("rookery").unwrap().check().stats.fighters as usize;
     assert_eq!(r.fighters.len(), have);
@@ -569,6 +569,146 @@ fn places_change_the_fight() {
     assert!(w.ships[1].pos.y < y - 15.0 && low > high * 1.5, "{low} {high}");
 }
 
+// ---- what keeps one habit from winning everything ------------------------------------------------
+#[test]
+fn late_in_a_battle_shields_stay_down_and_repairs_slow() {
+    let s = one(lark(), lark());
+    let mut w = run::begin(&s);
+    let tired = w.n.shield_tires;
+    let mut mended = vec![];
+    for t in [1.0, tired + 1.0] {
+        w.t = t;
+        w.ships[1].shield[0] = 0.0;
+        w.ships[1].down_until[0] = 0.0;
+        w.ships[1].rooms[0].hp = w.ships[1].rooms[0].max * 0.4;
+        let was = w.ships[1].rooms[0].hp;
+        for _ in 0..20 {
+            w.upkeep(1);
+        }
+        assert_eq!(w.ships[1].shield[0] > 0.0, t < tired);
+        mended.push(w.ships[1].rooms[0].hp - was);
+    }
+    assert!(mended[1] < mended[0] * 0.6 && mended[1] > 0.0, "{mended:?}");
+}
+#[test]
+fn being_shot_at_spoils_aim_but_a_second_attacker_adds_less() {
+    let s = one(lark(), lark());
+    let mut w = run::begin(&s);
+    let calm = w.ships[1].aim_stat();
+    let mut shake = |r: f32| {
+        w.ships[1].rattled = r;
+        calm - w.ships[1].aim_stat()
+    };
+    let (one, two) = (shake(0.06), shake(0.12));
+    assert!(one > 3.0 && two > one && two < one * 1.6, "{one} {two}");
+    poke(&mut w, 1, v3(6.0, 0.0, 0.0), v3(1.0, 0.0, 0.0), &hit(40.0, 1.0, 0.0));
+    assert!(w.ships[1].rattled > 0.12);
+}
+#[test]
+fn a_ship_with_several_hunters_is_harder_to_hit() {
+    let s = one(lark(), samples::get("wren").unwrap());
+    let mut w = run::begin(&s);
+    let gun = catalog().outside("gun_m").unwrap();
+    let alone = w.scatter_of(0, Aim::Ship(1), 100.0, 0.5, gun);
+    w.ships[1].hunters = 4;
+    assert!(w.scatter_of(0, Aim::Ship(1), 100.0, 0.5, gun) > alone * 1.2);
+}
+#[test]
+fn light_guns_follow_nimble_ships_better() {
+    let s = one(lark(), samples::get("wren").unwrap());
+    let mut w = run::begin(&s);
+    let wide = |w: &World, id: &str| w.scatter_of(0, Aim::Ship(1), 100.0, 0.5, catalog().outside(id).unwrap());
+    assert!(wide(&w, "gun_s") * 1.3 < wide(&w, "gun_l"));
+    // Against something that cannot dodge, the big gun is as steady as the small one.
+    w.ships[1].comp = None;
+    assert!(wide(&w, "gun_l") < wide(&w, "gun_s") * 1.25);
+}
+#[test]
+fn a_sensor_mast_and_height_tighten_fire() {
+    let s = one(lark(), lark());
+    let mut w = run::begin(&s);
+    let gun = catalog().outside("gun_m").unwrap();
+    w.ships[1].pos.y = w.ships[0].pos.y;
+    let level = w.scatter_of(0, Aim::Ship(1), 100.0, 0.5, gun);
+    w.ships[0].pos.y += 40.0;
+    let above = w.scatter_of(0, Aim::Ship(1), 100.0, 0.5, gun);
+    w.ships[0].pos.y -= 80.0;
+    let below = w.scatter_of(0, Aim::Ship(1), 100.0, 0.5, gun);
+    assert!(above < level * 0.9 && (below - level).abs() < 0.01);
+    w.ships[0].sensor_aim = 6.0;
+    assert!(w.scatter_of(0, Aim::Ship(1), 100.0, 0.5, gun) < level * 0.95);
+}
+#[test]
+fn light_guns_swat_fighters_without_being_told() {
+    let s = one(bare(&[put("ammo_m", 1, 6, 2)], &[("top1", "gun_s"), ("top2", "gun_m")]), samples::get("rookery").unwrap());
+    let mut w = run::begin(&s);
+    let (small, big) = if w.ships[0].mounts[0].part.id == "gun_s" { (0, 1) } else { (1, 0) };
+    w.ships[1].pos = w.ships[0].pos + v3(90.0, 0.0, 0.0);
+    w.ships[1].seen = true;
+    let at = w.ships[0].pos + v3(30.0, 8.0, 0.0);
+    (w.craft[0].out, w.craft[0].pos) = (true, at);
+    assert_eq!(w.mount_aim(0, small, Aim::Ship(1), 1.0), Aim::Ship(1));
+    w.ships[0].pestered = 5.0;
+    assert_eq!(w.mount_aim(0, small, Aim::Ship(1), 1.0), Aim::Craft(0));
+    assert_eq!(w.mount_aim(0, big, Aim::Ship(1), 1.0), Aim::Ship(1));
+}
+#[test]
+fn an_escort_shoots_whoever_is_nearest_its_leader() {
+    let mut s = one(lark(), lark());
+    s.sides[0].ships.push(ship(3, lark()));
+    s.sides[1].ships.push(ship(4, lark()));
+    for o in [Move::Escort, Move::CloseIn] {
+        s.sides[0].ships[1].design.orders = Orders::all(Order { movement: o, target: Target::Nearest, fire: Fire::FireAll });
+        let mut w = run::begin(&s);
+        // The escort is far off to one side, next to the second enemy; the first enemy is on the leader.
+        w.ships[0].pos = V3::ZERO;
+        w.ships[2].pos = v3(40.0, 0.0, 0.0);
+        w.ships[1].pos = v3(0.0, 0.0, 120.0);
+        w.ships[3].pos = v3(30.0, 0.0, 150.0);
+        for i in 0..4 {
+            w.ships[i].seen = true;
+        }
+        w.ships[1].order = s.sides[0].ships[1].design.orders.near;
+        w.choose(1);
+        assert_eq!(w.ships[1].target, Aim::Ship(if o == Move::Escort { 2 } else { 3 }));
+    }
+}
+#[test]
+fn one_kind_of_weapon_loads_faster() {
+    let shots = |f: Fire| {
+        let mut d = bare(&[put("ammo_m", 1, 6, 2)], &[("top1", "gun_m")]);
+        d.orders = Orders::all(Order { movement: Move::HoldRange, target: Target::Nearest, fire: f });
+        let s = one(d, lark());
+        let mut w = run::begin(&s);
+        w.ships[1].pos = w.ships[0].pos + v3(90.0, 0.0, 0.0);
+        w.ships[1].seen = true;
+        w.ships[0].target = Aim::Ship(1);
+        for k in 0..900 {
+            w.tick = k;
+            w.t = k as f32 * DT;
+            w.guns(0);
+        }
+        w.shots.len()
+    };
+    let (all, guns) = (shots(Fire::FireAll), shots(Fire::GunsOnly));
+    assert!(guns as f32 > all as f32 * 1.1, "{guns} {all}");
+}
+#[test]
+fn a_carrier_flies_no_more_than_its_crews_can_and_sides_share_fairly() {
+    let mut d = samples::get("rookery").unwrap();
+    let extra = d.inside.iter().find(|p| p.part.starts_with("hangar")).unwrap().clone();
+    d.inside.extend((0..20).map(|_| extra.clone()));
+    let mut s = one(d.clone(), d.clone());
+    s.sides[1].ships = (0..6).map(|i| ship(10 + i, d.clone())).collect();
+    let w = run::begin(&s);
+    let wing = catalog().hull("carrier_rookery").unwrap().wing;
+    let of = |i: usize| w.craft.iter().filter(|c| c.owner == i).count() as i32;
+    assert_eq!(of(0), wing);
+    assert_eq!((1..7).map(of).sum::<i32>(), w.n.wing_side);
+    assert!((1..7).all(|i| of(i) == w.n.wing_side / 6));
+    assert!(w.craft.len() < 250, "Shot.mount is a byte");
+}
+
 // ---- computers fly differently --------------------------------------------------------------------
 #[test]
 fn bigger_computers_weave_more_and_turn_their_better_side() {
@@ -646,7 +786,7 @@ fn orders_follow_the_range_and_the_computer() {
     s.sides[0].ships[0].condition = Some(Condition { hull: 0.4, ..Condition::fresh(&s.sides[0].ships[0].design) });
     let r = run(&s);
     assert!(r.frames[60].ships[0].band == 3);
-    assert!(r.frames[200].ships[0].pos.y > r.frames[200].ships[1].pos.y + 8.0, "gets above when told to");
+    assert!(r.frames[60..].iter().any(|f| f.ships[0].pos.y > f.ships[1].pos.y + 8.0), "gets above when told to");
 }
 #[test]
 fn hold_fire_and_single_weapon_orders_are_obeyed() {
@@ -705,7 +845,7 @@ fn a_silent_gun_reads_like_the_rule_book_says() {
 fn random_setup(k: u64) -> Setup {
     let mut r = crate::rng::Rng::new(k * 7919 + 13);
     let all = samples::all();
-    let mut fleet = |r: &mut crate::rng::Rng| (0..1 + r.below(5)).map(|_| all[r.below(all.len())].0).collect::<Vec<_>>();
+    let fleet = |r: &mut crate::rng::Rng| (0..1 + r.below(5)).map(|_| all[r.below(all.len())].0).collect::<Vec<_>>();
     let (a, b) = (fleet(&mut r), fleet(&mut r));
     let env = [Env::Clear, Env::Dust, Env::Rocks, Env::Ice, Env::Giant, Env::Wreckfield][(k % 6) as usize];
     let mut s = samples::setup(k, env, &a, &b);

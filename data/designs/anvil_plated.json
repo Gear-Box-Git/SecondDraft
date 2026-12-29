@@ -2,7 +2,7 @@
   "id": "anvil_plated",
   "about": "Fewer bombs, more plate, better odds of getting there.",
   "good_at": "Takes fire on the run in and keeps going.",
-  "weak_at": "Less than half the bombs of a Drop Hammer, and no quicker.",
+  "weak_at": "Half the bombs of a Drop Hammer, and no quicker.",
   "unlock": null,
   "design": {
     "name": "Thick Coat",
@@ -65,7 +65,7 @@
         "rot": false
       },
       {
-        "part": "fuel_m",
+        "part": "fuel_long",
         "deck": 1,
         "x": 3,
         "z": 0,
@@ -100,30 +100,44 @@
         "rot": false
       },
       {
-        "part": "engine_m",
+        "part": "shield_core_m",
         "deck": 0,
         "x": 6,
-        "z": 2,
+        "z": 1,
         "rot": false
       },
       {
-        "part": "shield_core_s",
-        "deck": 0,
-        "x": 5,
-        "z": 0,
-        "rot": false
-      },
-      {
-        "part": "shield_core_s",
+        "part": "generator_s",
         "deck": 0,
         "x": 0,
         "z": 3,
         "rot": false
       },
       {
-        "part": "generator_s",
+        "part": "engine_s",
         "deck": 1,
         "x": 1,
+        "z": 4,
+        "rot": false
+      },
+      {
+        "part": "engine_s",
+        "deck": 0,
+        "x": 1,
+        "z": 3,
+        "rot": false
+      },
+      {
+        "part": "repair_s",
+        "deck": 0,
+        "x": 1,
+        "z": 4,
+        "rot": false
+      },
+      {
+        "part": "engine_s",
+        "deck": 1,
+        "x": 3,
         "z": 4,
         "rot": false
       },
@@ -135,14 +149,14 @@
         "rot": false
       },
       {
-        "part": "repair_s",
-        "deck": 1,
-        "x": 3,
+        "part": "engine_s",
+        "deck": 0,
+        "x": 5,
         "z": 4,
         "rot": false
       },
       {
-        "part": "shield_core_s",
+        "part": "generator_s",
         "deck": 1,
         "x": 4,
         "z": 2,
@@ -151,34 +165,6 @@
       {
         "part": "engine_s",
         "deck": 0,
-        "x": 1,
-        "z": 3,
-        "rot": false
-      },
-      {
-        "part": "generator_s",
-        "deck": 0,
-        "x": 1,
-        "z": 4,
-        "rot": false
-      },
-      {
-        "part": "engine_s",
-        "deck": 0,
-        "x": 5,
-        "z": 4,
-        "rot": false
-      },
-      {
-        "part": "shield_core_s",
-        "deck": 0,
-        "x": 5,
-        "z": 1,
-        "rot": false
-      },
-      {
-        "part": "engine_s",
-        "deck": 1,
         "x": 5,
         "z": 0,
         "rot": false
