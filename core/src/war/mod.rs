@@ -10,6 +10,7 @@ mod draw;
 mod fight;
 mod fog;
 pub mod gen;
+mod level;
 mod mission;
 mod spec;
 mod squads;
@@ -27,6 +28,7 @@ pub use fight::LastBattle;
 pub(crate) use fog::showing;
 pub use fog::{base64, unbase64, BaseSeen, Ghost, GhostShip, Sight, FOG_H, FOG_W};
 pub use spec::*;
+pub use level::Terms;
 pub use squads::unlock_name;
 pub use types::*;
 pub use view::*;
@@ -60,6 +62,10 @@ pub const SAFE: (f32, f32) = (15.0, 40.0);
 /// The height bands: low, middle, high.
 pub const BANDS: [f32; 3] = [-40.0, 0.0, 40.0];
 pub const BERTHS: usize = 12;
+/// A base's own pumps and presses stop here; more can be brought in.
+pub const BRIM: (f32, f32) = (1000.0, 3000.0);
+/// Below this much fuel and ammo they run at three times the pace, so that a fleet may have to wait, never for ever.
+pub const DREGS: (f32, f32) = (80.0, 240.0);
 /// How long a side may go without a base in Conquest before it has lost.
 pub const BASELESS: f32 = 300.0;
 
@@ -87,6 +93,9 @@ pub struct War {
     pub last: Option<LastBattle>,
     /// Names used by the mission script.
     pub keys: BTreeMap<String, Id>,
+    /// Wrecks cut up to the last plate, and by which side.
+    #[serde(default)]
+    pub fetched: BTreeMap<Id, u8>,
     /// When each trigger fired.
     pub fired: BTreeMap<String, f32>,
     pub flags: BTreeMap<String, i32>,
@@ -206,7 +215,7 @@ impl Stock {
     }
     /// Room it takes in a cargo bay.
     pub fn weight(&self) -> f32 {
-        self.scrap * 0.4 + self.fuel * 0.3 + self.ammo * 0.1 + self.parts.iter().map(|(k, n)| part_scrap(k) * 0.4 * *n as f32).sum::<f32>()
+        self.scrap * 0.4 + self.fuel * 0.6 + self.ammo * 0.2 + self.parts.iter().map(|(k, n)| part_scrap(k) * 0.4 * *n as f32).sum::<f32>()
     }
     pub fn is_empty(&self) -> bool {
         self.scrap < 0.5 && self.fuel < 0.5 && self.ammo < 0.5 && self.parts.is_empty()
@@ -231,7 +240,7 @@ impl Stock {
             }
         }
         for (have, get, want, w) in
-            [(&mut self.fuel, &mut to.fuel, want.fuel, 0.3), (&mut self.ammo, &mut to.ammo, want.ammo, 0.1), (&mut self.scrap, &mut to.scrap, want.scrap, 0.4)]
+            [(&mut self.fuel, &mut to.fuel, want.fuel, 0.6), (&mut self.ammo, &mut to.ammo, want.ammo, 0.2), (&mut self.scrap, &mut to.scrap, want.scrap, 0.4)]
         {
             let n = want.min(*have).min(room.max(0.0) / w).max(0.0);
             *have -= n;
@@ -415,10 +424,10 @@ impl BaseKind {
     /// Scrap, fuel, ammo a second.
     pub fn makes(self) -> (f32, f32, f32) {
         match self {
-            BaseKind::Depot => (1.0, 4.0, 3.5),
-            BaseKind::Slip => (4.0, 2.0, 1.5),
-            BaseKind::Yard => (6.5, 2.5, 2.5),
-            BaseKind::Foundry => (9.0, 2.5, 4.0),
+            BaseKind::Depot => (1.0, 1.6, 1.6),
+            BaseKind::Slip => (4.0, 0.9, 0.9),
+            BaseKind::Yard => (6.5, 1.4, 1.3),
+            BaseKind::Foundry => (9.0, 1.4, 1.8),
             BaseKind::Lifeboat => (0.0, 0.8, 1.5),
         }
     }
@@ -435,7 +444,8 @@ impl War {
         War::with_past(spec, seed, difficulty, Past::default())
     }
     pub fn with_past(spec: &MapSpec, seed: u64, difficulty: Difficulty, past: Past) -> War {
-        let spec = &spec.after(&past.flags);
+        let spec = &spec.after(&past.flags).at_level(difficulty);
+        let terms = difficulty.terms();
         let mut w = War {
             rules: crate::battle::RULES_VERSION,
             spec: spec.clone(),
@@ -456,6 +466,7 @@ impl War {
             pending: None,
             last: None,
             keys: BTreeMap::new(),
+            fetched: BTreeMap::new(),
             fired: BTreeMap::new(),
             flags: past.flags,
             objectives: vec![],
@@ -487,21 +498,16 @@ impl War {
         }
         w.sides[0].computers = past.computers;
         w.sides[1].known = past.seen_by_ember;
-        // The computer's starting stock is the one thing besides planning that the setting changes.
-        let rich = match difficulty {
-            Difficulty::Apprentice => 0.7,
-            Difficulty::Journeyman => 1.0,
-            Difficulty::Master => 1.25,
-            Difficulty::Foreman => 1.5,
-        };
         for b in &spec.bases {
             let id = w.id();
             w.keys.insert(b.key.clone(), id);
             let mut stock = b.stock.stock();
-            if b.side < 2 && spec.sides[b.side as usize].ai.is_some() {
-                stock.scrap *= rich;
-                stock.fuel *= rich;
-                stock.ammo *= rich;
+            if b.side < 2 {
+                let ai = spec.sides[b.side as usize].ai.is_some();
+                let k = if ai { terms.theirs } else if spec.kind == MapKind::Mission { terms.yours } else { 1.0 };
+                stock.scrap *= k;
+                stock.fuel *= k;
+                stock.ammo *= k;
             }
             let guns = b.guns.unwrap_or(if b.walls > 0.05 { b.kind.gun_places() } else { 0 }).min(b.kind.gun_places());
             let berth = b.berth.iter().flat_map(|s| w.make_ships(s, b.side)).collect();
@@ -531,6 +537,8 @@ impl War {
                 capturer: None,
                 raided: -999.0,
                 flow: b.flow,
+                saving: false,
+                told: -999.0,
             });
         }
         for x in &spec.wrecks {
@@ -623,7 +631,10 @@ impl War {
                     return None;
                 }
                 let hull = s.stock.as_deref().and_then(draw::stock).map_or(s.hull.clone(), |d| d.hull);
-                let c = draw::counter(&seen, &hull, &me.unlocked, seed);
+                let c = match self.difficulty.terms().tries {
+                    0 => draw::counter(&seen, &hull, &me.unlocked, seed),
+                    t => draw::counter_tried(&seen, &hull, &me.unlocked, seed, t),
+                };
                 self.notes.entry("counter".into()).or_insert(c.why);
                 Some((c.design, None))
             }
@@ -649,20 +660,23 @@ impl War {
             })
             .collect()
     }
-    /// A name no ship of this side has right now.
+    /// Every ship's name on the map, in a dock, on a slip or on its way.
+    fn names(&self) -> BTreeSet<String> {
+        self.squads.iter().flat_map(|q| &q.ships).chain(self.bases.iter().flat_map(|b| &b.berth)).chain(&self.reserve).map(|s| s.name.clone()).chain(self.bases.iter().flat_map(|b| &b.queue).filter(|q| q.refit.is_none()).map(|q| q.name.clone())).collect()
+    }
+    /// A name no ship has right now.
     pub(crate) fn ship_name(&mut self, side: u8) -> String {
-        let side = side.min(1);
-        let taken: Vec<String> = self
-            .squads
-            .iter()
-            .filter(|q| q.side == side)
-            .flat_map(|q| &q.ships)
-            .chain(self.bases.iter().filter(|b| b.side == side).flat_map(|b| &b.berth))
-            .chain(&self.reserve)
-            .map(|s| s.name.clone())
-            .chain(self.bases.iter().flat_map(|b| &b.queue).map(|q| q.name.clone()))
-            .collect();
-        draw::names::new_ship_name(self.sides[side as usize].faction, &taken, self.seed ^ self.next_id as u64)
+        let taken: Vec<String> = self.names().into_iter().collect();
+        self.sole_name(draw::names::new_ship_name(self.sides[side.min(1) as usize].faction, &taken, self.seed ^ self.next_id as u64), &[])
+    }
+    /// `wish`, or "Umbrella II" if there is an Umbrella already.
+    pub(crate) fn sole_name(&self, wish: String, also: &[String]) -> String {
+        let taken = self.names();
+        let free = |n: &String| !taken.contains(n) && !also.contains(n);
+        if free(&wish) {
+            return wish;
+        }
+        ["II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"].iter().map(|k| format!("{wish} {k}")).find(free).unwrap_or(wish)
     }
     pub(crate) fn bring_in(&mut self, q: &SquadSpec) {
         let mut ships: Vec<Ship> = q.ships.iter().flat_map(|s| self.make_ships(s, q.side)).collect();
@@ -675,6 +689,14 @@ impl War {
             v.cargo = Stock::default();
             v.sum = sum_up(&v.design);
             ships[slot] = v;
+        }
+        // No two ships share a name. A stand-in called after a veteran who is still to come gives way.
+        let mut given: Vec<String> = vec![];
+        for i in 0..ships.len() {
+            let name = std::mem::take(&mut ships[i].name);
+            let veteran = self.reserve.iter().any(|v| v.name == name);
+            ships[i].name = if veteran { self.ship_name(q.side) } else { self.sole_name(name, &given) };
+            given.push(ships[i].name.clone());
         }
         for s in &mut ships {
             s.condition.fuel = s.condition.fuel.min(q.fuel);
@@ -906,6 +928,11 @@ impl War {
                 }
                 b.stock.add_part(&part, -n);
                 b.stock.scrap += part_scrap(&part) * 0.6 * n as f32;
+                Ok(())
+            }
+            Command::SaveScrap { base, on } => {
+                let i = own_base(self, base)?;
+                self.bases[i].saving = on;
                 Ok(())
             }
             Command::Load { squad, stock } => {

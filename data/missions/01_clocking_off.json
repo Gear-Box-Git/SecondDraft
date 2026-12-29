@@ -2,7 +2,7 @@
  "id": "clocking_off",
  "name": "Clocking Off",
  "act": 1,
- "minutes": 25,
+ "minutes": 20,
  "blurb": "Get out of the yard with one ship, one hauler and forty years of drawings.",
  "teaches": "Reading a ship from the inside: an ammo store only feeds the guns if it reaches the lift.",
  "brief": [
@@ -30,7 +30,7 @@
  "size": [420, 260],
  "sides": [{"name": "Halyard", "faction": "halyard", "tokens": 2}, {"name": "Ember", "faction": "ember", "unlocked": [], "ai": {"stance": "hold", "no_building": true}}],
  "zones": [{"env": "rocks", "at": [255, 0, 95], "r": 46}, {"env": "dust", "at": [392, 0, 30], "r": 46}],
- "bases": [{"key": "nine", "name": "Slip Nine", "kind": "slip", "side": 0, "at": [50, 0, 130], "walls": 0.6, "known": true, "stock": {"scrap": 400, "fuel": 600, "ammo": 2400}}],
+ "bases": [{"key": "nine", "name": "Slip Nine", "kind": "slip", "side": 0, "at": [50, 0, 130], "walls": 0.6, "known": true, "stock": {"scrap": 400, "fuel": 180, "ammo": 700}}],
  "squads": [
   {
    "key": "stubborn",
@@ -80,6 +80,7 @@
   {"key": "mule", "side": 0, "name": "Long Division", "ships": [{"stock": "mule_pack", "name": "Long Division"}], "dock": "nine", "locked": true},
   {
    "key": "clerks",
+   "steady": true,
    "side": 1,
    "name": "Night clerks",
    "ships": [{"stock": "wren_picket", "hurt": 0.45}],
@@ -90,6 +91,7 @@
   },
   {
    "key": "bailiffs",
+   "steady": true,
    "side": 1,
    "name": "Bailiffs",
    "ships": [{"stock": "wren_picket", "hurt": 0.4}, {"stock": "wren_cutter", "hurt": 0.45}],
@@ -100,6 +102,7 @@
   },
   {
    "key": "landlord",
+   "steady": true,
    "side": 1,
    "name": "The Landlord",
    "ships": [{"stock": "bastion_town", "name": "Sole Owner"}],
@@ -215,7 +218,7 @@
    ],
    "then": [
     {"a": "arrive", "squad": "bailiffs"},
-    {"a": "say", "who": "sefa", "text": "Two more. By the gap. They were sitting dark behind the rocks. I should've heard that."},
+    {"a": "say", "who": "sefa", "text": "{N:bailiffs} more. By the gap. They were sitting dark behind the rocks. I should've heard that."},
     {"a": "say", "who": "tarrow", "text": "You heard it now. Drafter, get Stubborn in front."}
    ]
   },

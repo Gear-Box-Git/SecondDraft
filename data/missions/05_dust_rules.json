@@ -6,7 +6,10 @@
  "blurb": "The convoy is stronger than you. So do not let it see you.",
  "teaches": "Ambush: hold still in dust, rocks or ice, and strike first from close in.",
  "brief": [
-  {"who": "tarrow", "text": "Ember's moving a payroll convoy past Kiln. Six ships. If it arrives, everyone still on Ember's books gets paid double to stay there."},
+  {
+   "who": "tarrow",
+   "text": "Ember's moving a payroll convoy past Kiln. {N:convoy} ships. If it arrives, everyone still on Ember's books gets paid double to stay there."
+  },
   {"who": "pask", "text": "In open space it beats us. I have done the sum three ways, and one of them was kind."},
   {
    "who": "sefa",
@@ -38,9 +41,9 @@
    "at": [95, 0, 200],
    "walls": 1.0,
    "known": true,
-   "stock": {"scrap": 900, "fuel": 1800, "ammo": 4000, "parts": {"gun_m": 2}}
+   "stock": {"scrap": 900, "fuel": 400, "ammo": 1200, "parts": {"gun_m": 2}}
   },
-  {"key": "slip4", "name": "Slip Four", "kind": "slip", "side": 0, "at": [40, 0, 60], "walls": 1.0, "known": true, "stock": {"scrap": 2600, "fuel": 900, "ammo": 3000}}
+  {"key": "slip4", "name": "Slip Four", "kind": "slip", "side": 0, "at": [40, 0, 60], "walls": 1.0, "known": true, "stock": {"scrap": 2600, "fuel": 280, "ammo": 900}}
  ],
  "squads": [
   {
@@ -88,6 +91,16 @@
    "present": false,
    "locked": true,
    "task": {"k": "attack", "squad": "mules"}
+  },
+  {
+   "key": "barge",
+   "side": 1,
+   "name": "Late wages",
+   "ships": [{"stock": "shrike_lance", "hurt": 0.25}, {"stock": "lark_racks", "hurt": 0.3}, {"stock": "wren_picket"}, {"stock": "mule_pack", "name": "Wages, Late"}],
+   "at": [592, 0, 330],
+   "present": false,
+   "locked": true,
+   "task": {"k": "go", "path": [[460, 0, 290], [330, 0, 335], [215, 0, 270], [12, 0, 350]]}
   }
  ],
  "objectives": [
@@ -115,14 +128,29 @@
    "shown": false,
    "goal": {"k": "salvage", "n": 1}
   },
-  {"id": "clean", "text": "Lose no ships doing it", "hint": "Strike from hiding, and mend between fights. Kiln is close.", "main": false, "shown": true, "goal": {"k": "none"}}
+  {
+   "id": "clean",
+   "text": "Lose no ships doing it",
+   "hint": "Strike from hiding, and mend between fights. Kiln is close.",
+   "main": false,
+   "shown": true,
+   "goal": {"k": "none"}
+  },
+  {
+   "id": "barge",
+   "text": "Stop the late wages too",
+   "hint": "It comes through the rocks in the south-east, then the Short Burn. Rocks hide a squad as well as dust does, if it stays low and keeps still. If the barge gets by, the rest of the night still counts.",
+   "main": false,
+   "shown": false,
+   "goal": {"k": "destroy", "squad": "barge"}
+  }
  ],
  "triggers": [
   {
    "id": "open",
    "when": [{"k": "time", "s": 0}],
    "then": [
-    {"a": "clock", "text": "Outriders due", "s": 155},
+    {"a": "clock", "text": "Outriders due", "s": 155, "until": "scouts"},
     {"a": "say", "who": "sefa", "text": "Outriders first, then the convoy. The outriders are looking for exactly this."},
     {"a": "say", "who": "pask", "text": "If you are moving, you are visible. If you are still, you are weather."}
    ]
@@ -149,7 +177,7 @@
    "then": [
     {"a": "arrive", "squad": "convoy"},
     {"a": "goal", "id": "stop", "state": "open"},
-    {"a": "say", "who": "sefa", "text": "Here they come. Six. Two are haulers. Four really aren't."},
+    {"a": "say", "who": "sefa", "text": "Here they come. {N:convoy}. Two are haulers. The rest really aren't."},
     {"a": "say", "who": "kettle", "text": "Nobody breathe. I know we're not there. Nobody breathe anyway."}
    ]
   },
@@ -194,7 +222,7 @@
    "when": [{"k": "after", "trigger": "won", "s": 30}],
    "then": [
     {"a": "arrive", "squad": "coll"},
-    {"a": "say", "who": "sefa", "text": "Four, from the south-east. Fast. They're after the crates."},
+    {"a": "say", "who": "sefa", "text": "{N:coll}, from the south-east. Fast. They're after the crates."},
     {"a": "say", "who": "pask", "text": "They will expect you to stand over the wreck and wait. I should be in the dust, facing the other way."}
    ]
   },
@@ -212,14 +240,52 @@
    "then": [{"a": "say", "who": "sefa", "text": "Collectors have stopped collecting."}]
   },
   {
-   "id": "win",
+   "id": "half",
    "when": [
     {"k": "after", "trigger": "won", "s": 4},
     {"k": "after", "trigger": "nocoll", "s": 4},
     {"k": "any", "of": [{"k": "after", "trigger": "crates", "s": 0}, {"k": "after", "trigger": "won", "s": 600}]}
    ],
-   "then": [{"a": "win"}]
+   "then": [
+    {"a": "clock", "text": "Late wages set out", "s": 100},
+    {"a": "goal", "id": "barge", "state": "open"},
+    {"a": "say", "who": "kettle", "text": "Hang on. These crates are numbered one to forty. The list goes up to eighty."},
+    {
+     "a": "say",
+     "who": "sefa",
+     "text": "There's another barge. They split the pay. It's coming by the south road, through the rocks, because of what we did to the first one."
+    },
+    {"a": "say", "who": "pask", "text": "Then they have learned about dust. I wonder whether they have learned about rocks."}
+   ]
   },
+  {
+   "id": "barge",
+   "when": [{"k": "after", "trigger": "half", "s": 100}],
+   "then": [
+    {"a": "arrive", "squad": "barge"},
+    {"a": "spot", "squad": "barge"},
+    {"a": "say", "who": "sefa", "text": "Late wages, on the road. {N:barge}, with the barge. They're looking hard at the dust."}
+   ],
+   "steady": true
+  },
+  {
+   "id": "bargewon",
+   "when": [{"k": "after", "trigger": "barge", "s": 0}, {"k": "ship_lost", "squad": "barge", "ship": "Wages, Late"}],
+   "then": [
+    {"a": "goal", "id": "barge", "state": "done"},
+    {"a": "give", "base": "slip4", "stock": {"scrap": 400}},
+    {"a": "say", "who": "kettle", "text": "Forty-one to eighty! There's a Christmas bonus in here from three years ago."}
+   ]
+  },
+  {
+   "id": "bargegone",
+   "when": [{"k": "after", "trigger": "barge", "s": 0}, {"k": "reach", "at": [12, 0, 350], "r": 16, "side": 1, "squad": "barge"}],
+   "then": [
+    {"a": "goal", "id": "barge", "state": "failed"},
+    {"a": "say", "who": "tarrow", "text": "Half of them got paid by Ember and half by us. That'll be an interesting canteen."}
+   ]
+  },
+  {"id": "win", "when": [{"k": "any", "of": [{"k": "after", "trigger": "bargewon", "s": 4}, {"k": "after", "trigger": "bargegone", "s": 4}]}], "then": [{"a": "win"}]},
   {
    "id": "lost",
    "when": [{"k": "after", "trigger": "convoy", "s": 0}, {"k": "reach", "at": [12, 0, 350], "r": 16, "side": 0, "squad": "convoy"}],

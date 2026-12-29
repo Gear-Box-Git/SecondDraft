@@ -58,9 +58,9 @@
    "at": [95, 0, 250],
    "walls": 1.0,
    "known": true,
-   "stock": {"scrap": 11000, "fuel": 5000, "ammo": 12000, "parts": {"gun_l": 2, "engine_l": 3, "generator_l": 2, "bomb_bay_long": 3}}
+   "stock": {"scrap": 11000, "fuel": 2500, "ammo": 6000, "parts": {"gun_l": 2, "engine_l": 3, "generator_l": 2, "bomb_bay_long": 3}}
   },
-  {"key": "kiln", "name": "Kiln", "kind": "depot", "side": 0, "at": [150, 0, 430], "walls": 1.0, "known": true, "stock": {"scrap": 1500, "fuel": 2500, "ammo": 4000}},
+  {"key": "kiln", "name": "Kiln", "kind": "depot", "side": 0, "at": [150, 0, 430], "walls": 1.0, "known": true, "stock": {"scrap": 1500, "fuel": 1240, "ammo": 2000}},
   {
    "key": "bellows",
    "name": "The Bellows",
@@ -69,7 +69,7 @@
    "at": [490, 0, 95],
    "walls": 0.6,
    "known": true,
-   "stock": {"scrap": 700, "fuel": 1800, "ammo": 3000}
+   "stock": {"scrap": 700, "fuel": 900, "ammo": 1500}
   },
   {
    "key": "coke",
@@ -79,7 +79,7 @@
    "at": [520, 0, 405],
    "walls": 0.6,
    "known": true,
-   "stock": {"scrap": 1500, "fuel": 900, "ammo": 2500},
+   "stock": {"scrap": 1500, "fuel": 440, "ammo": 1250},
    "flow": 0.6
   },
   {
@@ -90,7 +90,7 @@
    "at": [605, 0, 120],
    "walls": 0.5,
    "known": true,
-   "stock": {"scrap": 900, "fuel": 700, "ammo": 2000},
+   "stock": {"scrap": 900, "fuel": 360, "ammo": 1000},
    "guns": 2,
    "flow": 0.4,
    "if": "!shared"
@@ -103,7 +103,7 @@
    "at": [700, 0, 250],
    "walls": 1.0,
    "known": true,
-   "stock": {"scrap": 2000, "fuel": 1800, "ammo": 6000},
+   "stock": {"scrap": 2000, "fuel": 900, "ammo": 3000},
    "flow": 0.55
   }
  ],

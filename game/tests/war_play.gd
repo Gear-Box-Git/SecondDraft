@@ -111,6 +111,23 @@ func screens() -> void:
 	ok(w.paused and w.pace() == 0.0, "pause")
 	await dev.step("press map_pause")
 	ok(not w.paused, "and go on")
+	# A teaching note holds the clock, lies on nothing that matters, and any "go on" puts it away.
+	var seen: Dictionary = Saves.profile["seen"].duplicate()
+	Saves.profile["seen"].erase("map_move")
+	w.belt.look_at_place(WarBelt.v3(w.view["bases"][0]["pos"]), 300, true)
+	await dev.frames(3)
+	WarTeach.look(w)
+	await dev.frames(5)
+	ok(UI.noted() and w.pace() == 0.0, "the map waits while a note is read")
+	var note: Control = UI._note_layer.get_children().back()
+	var things: Dictionary = w.belt.things
+	for k: String in things:
+		if things[k]["kind"] == "base":
+			ok(not note.get_global_rect().has_point(w.belt.screen(things[k]["at"])), "the note does not lie on %s" % things[k]["data"]["name"])
+	await dev.step("press map_pause")
+	await dev.frames(2)
+	ok(not UI.noted() and not w.paused and w.pace() > 0.0, "and goes on when it is put away")
+	Saves.profile["seen"] = seen
 	await dev.step("press map_faster")
 	ok(w.speed == 2, "faster: %d" % w.speed)
 	Input.action_press("map_hold")
@@ -396,9 +413,9 @@ func _play(w: Node, first := false) -> void:
 			var item: String = supply[0]["goal"]["item"]
 			var haulers: Array = v["squads"].filter(func(q: Dictionary) -> bool: return q["docked"] == b["id"] and q["cargo_room"] > 0.0 and q["task"]["k"] == "idle" and q["fuel"] > 0.5)
 			for q in haulers:
-				if b["stock"][item] > 600:
+				if b["stock"][item] > 300:
 					var load := {"scrap": 0.0, "fuel": 0.0, "ammo": 0.0, "parts": {}}
-					load[item] = minf(b["stock"][item] - 300.0, floorf(q["cargo_room"] / {"fuel": 0.3, "ammo": 0.1}[item]) - 10.0)
+					load[item] = minf(b["stock"][item] - 150.0, floorf(q["cargo_room"] / {"fuel": 0.6, "ammo": 0.2}[item]) - 10.0)
 					w.command({"c": "load", "squad": q["id"], "stock": load}, true)
 					w.command({"c": "task", "squad": q["id"], "task": {"k": "dock", "base": supply[0]["goal"]["base"]}}, true)
 		# New ships join whoever is in the dock, or go out together.

@@ -34,6 +34,7 @@ var _hint_wait := 1.2
 var _finished := false
 var _opened := false
 var _tag_was := {}
+var _noted := false
 
 
 func open() -> void:
@@ -168,6 +169,8 @@ func first_focus() -> Control:
 
 
 func hints() -> Array:
+	if UI.noted() and UI.top_sheet() == null:
+		return [["ui_accept" if Settings.pad else "map_pause", "Got it"]]
 	if base_view:
 		return base_view.hints()
 	if menu and menu.visible:
@@ -188,9 +191,9 @@ func hints() -> Array:
 
 # ---- time ----
 
-## Map seconds a second right now.
+## Map seconds a second right now. Nothing moves while a teaching note waits to be read.
 func pace() -> float:
-	if busy or paused or _finished or leaving() or view.is_empty() or UI.top_sheet() != null or view.get("battle") != null or view.get("choice") != null or (menu and menu.visible):
+	if busy or paused or _finished or leaving() or view.is_empty() or UI.top_sheet() != null or UI.noted() or view.get("battle") != null or view.get("choice") != null or (menu and menu.visible):
 		return 0.0
 	return float(maxi(HOLD, speed) if holding() else speed)
 
@@ -205,6 +208,7 @@ func holding() -> bool:
 
 
 func set_speed(n: int) -> void:
+	UI.close_notes()
 	speed = n
 	paused = false
 	hud.show_time()
@@ -220,6 +224,9 @@ func _process(dt: float) -> void:
 	if not _opened or belt == null:
 		return
 	var p := pace()
+	if UI.noted() != _noted:
+		_noted = not _noted
+		App.refresh_hints()
 	if p > 0.0:
 		Core.war_step(minf(dt, 0.25) * p)
 		_since += dt
@@ -338,7 +345,45 @@ func _first_look() -> void:
 			way = maxf(way, WarBelt.v3(o["at"]).distance_to(from))
 			break
 	var far := clampf(way * 1.35, 280.0, 385.0)
-	belt.look_at_place(mid + Vector3(far * (0.20 if wide == 0.0 else 0.155), 0, far * 0.03), far, true)
+	_best_look(mid + Vector3(far * (0.20 if wide == 0.0 else 0.155), 0, far * 0.03), far, from)
+
+
+## The look nearest to the wished one that keeps what matters out from under the panels and the talk at the foot of the screen.
+func _best_look(at: Vector3, far: float, must: Vector3) -> void:
+	var v := get_viewport_rect().size
+	var open := Rect2(v * Vector2(0.325, 0.20), v * Vector2(0.445, 0.46))
+	var worth := [[must, 5.0]]
+	for b in view["bases"]:
+		if WarBelt.v3(b["pos"]).distance_to(must) < 260.0:
+			worth.append([WarBelt.v3(b["pos"]), 4.0])
+	for q in view["squads"]:
+		if q["docked"] == null and WarBelt.v3(q["pos"]).distance_to(must) < 200.0:
+			worth.append([WarBelt.v3(q["pos"]), 2.0])
+	for s in view["sites"]:
+		if WarBelt.v3(s["pos"]).distance_to(must) < 300.0:
+			worth.append([WarBelt.v3(s["pos"]), 1.0])
+	for o in view["objectives"]:
+		if o["state"] == "open" and o["at"] != null:
+			worth.append([WarBelt.v3(o["at"]), 1.0 if o["main"] else 0.4])
+	var best := -1e9
+	var pick_at := at
+	var pick_far := far
+	for d: float in [far, far * 1.12, far * 1.25, far * 1.4]:
+		for ix in range(-3, 6):
+			for iz in range(-4, 5):
+				var p := at + Vector3(ix * 0.07, 0, iz * 0.07) * d
+				belt.look_at_place(p, d, true)
+				var score := -(d / far - 1.0) * 4.0 - (absf(ix) + absf(iz)) * 0.12
+				for w in worth:
+					var s: Variant = belt.screen(w[0])
+					if s != null:
+						var gap: float = (s as Vector2).distance_to((s as Vector2).clamp(open.position, open.end)) / v.y
+						score += w[1] * (1.0 - minf(1.0, gap * 6.0))
+				if score > best:
+					best = score
+					pick_at = p
+					pick_far = d
+	belt.look_at_place(pick_at, pick_far, true)
 
 
 func _steer(dt: float) -> void:
@@ -481,6 +526,17 @@ func _shortcut(e: InputEvent) -> bool:
 	return true
 
 
+## A note holds the clock, so any "yes", "go on" or "back" puts it away first.
+func _input(e: InputEvent) -> void:
+	if not _opened or not UI.noted() or UI.top_sheet() != null or (menu and menu.visible):
+		return
+	for a in ["map_pause", "go_back"] + (["ui_accept"] if Settings.pad else []):
+		if e.is_action_pressed(a):
+			get_viewport().set_input_as_handled()
+			UI.close_notes()
+			return
+
+
 func _unhandled_input(e: InputEvent) -> void:
 	if not _opened or UI.top_sheet() != null or busy:
 		return
@@ -613,6 +669,8 @@ func give(task: Dictionary, then: Variant = null, id := -1) -> bool:
 		id = chosen
 	if not command({"c": "task", "squad": id, "task": task}):
 		return false
+	if not Hints.seen("map_move"):
+		Hints.mark("map_move") # nobody needs telling what they have just done
 	if then != null:
 		WarGame.memo["plans"][str(id)] = then
 	else:
@@ -622,6 +680,7 @@ func give(task: Dictionary, then: Variant = null, id := -1) -> bool:
 
 
 func command(c: Dictionary, quiet := false) -> bool:
+	UI.close_notes() # whoever gives orders has read it
 	var why := Core.war_command(0, c)
 	if why != "":
 		if not quiet:

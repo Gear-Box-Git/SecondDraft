@@ -26,6 +26,7 @@ var _queue_box: VBoxContainer
 var _bar: HFlowContainer
 var _clock: Label
 var _pause: Button
+var _save: Button
 var _bars := {}
 var _said := {}
 var _t := 0.0
@@ -87,6 +88,10 @@ func build() -> void:
 		var r := UI.bar_row(k, war.ours, 180)
 		_bars[k] = r.get_meta("bar")
 		v.add_child(r)
+	_save = UI.button("Save scrap", _keep_scrap, "Chip" + war.hud._suffix, "Mends at a quarter of the pace without using scrap, so what you have goes into new ships.")
+	_save.toggle_mode = true
+	_save.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	v.add_child(_save)
 	_home.add_child(v)
 	add_child(_home)
 	# Bottom right: the shelves.
@@ -123,7 +128,30 @@ func build() -> void:
 
 func _teach() -> void:
 	if b["kind"] in ["slip", "yard", "foundry"] and b["queue"].is_empty():
-		Hints.once("base_build", "Building", "Ships are built from your own drawings, or the yard's. Parts on the shelf cost nothing; the rest is made from scrap. Time goes on while you are here.", _bar)
+		Hints.once("base_build", "Building", "Ships are built from your own drawings, or the yard's. Parts on the shelf cost nothing; the rest is made from scrap. Once you have read this, time goes on while you are here.", _bar, _in_sight)
+
+
+## What a note here should not lie on: the platform and its ships, and every panel.
+func _in_sight() -> Array:
+	var v := get_viewport_rect().size
+	var out := [Rect2(v * Vector2(0.24, 0.24), v * Vector2(0.54, 0.50))]
+	for x in _visitors:
+		var c: Variant = _screen(x["node"].global_position)
+		if c != null:
+			out.append(Rect2(c - v * Vector2(0.08, 0.05), v * Vector2(0.16, 0.10)))
+		out.append(x["note"].panel.get_global_rect())
+	for c: Control in [_home, _stock, _bar, _queue, _build_note.panel]:
+		if c.is_visible_in_tree():
+			out.append(c.get_global_rect())
+	return out
+
+
+func _keep_scrap() -> void:
+	var on: bool = not b["saving"]
+	if war.command({"c": "save_scrap", "base": base_id, "on": on}):
+		UI.sound("tab")
+		UI.toast("Mending is slow now and uses no scrap." if on else "Mending uses scrap again.")
+	sync()
 
 
 func _drone() -> void:
@@ -198,8 +226,8 @@ func sync() -> void:
 		return
 	var s: Dictionary = b["stock"]
 	_bars["Walls"].value = b["walls"]
-	_bars["Fuel"].value = s["fuel"] / 2000.0
-	_bars["Ammo"].value = s["ammo"] / 6000.0
+	_bars["Fuel"].value = s["fuel"] / 1000.0
+	_bars["Ammo"].value = s["ammo"] / 3000.0
 	for k in _bars:
 		_bars[k].color = UI.BAD if _bars[k].value < 0.12 else war.ours
 	var parts := 0
@@ -207,6 +235,8 @@ func sync() -> void:
 		parts += s["parts"][k]
 	var words: VBoxContainer = _stock.get_meta("words")
 	words.get_child(1).text = "Scrap %s, fuel %s, ammo %s\n%s on the shelves" % [UI.num(s["scrap"]), UI.num(s["fuel"]), UI.num(s["ammo"]), UI.count(parts, "part")]
+	_save.set_pressed_no_signal(b["saving"])
+	_save.text = "Saving scrap" if b["saving"] else "Save scrap"
 	_sync_queue()
 	_sync_dock()
 	_sync_visitors()

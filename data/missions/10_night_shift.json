@@ -2,7 +2,7 @@
  "id": "night_shift",
  "name": "The Night Shift",
  "act": 3,
- "minutes": 40,
+ "minutes": 45,
  "blurb": "The Foreman would like a word, and so would the people who own it.",
  "teaches": "A choice that stays made, and a station that has to be held while you make it good.",
  "brief": [
@@ -47,7 +47,7 @@
  ],
  "zones": [{"env": "ice", "at": [300, 0, 180], "r": 58}, {"env": "rocks", "at": [430, 0, 90], "r": 48}, {"env": "dust", "at": [430, 0, 285], "r": 54}],
  "bases": [
-  {"key": "bell", "name": "Bell Yard", "kind": "yard", "side": 0, "at": [75, 0, 190], "walls": 1.0, "known": true, "stock": {"scrap": 5200, "fuel": 1800, "ammo": 6000}},
+  {"key": "bell", "name": "Bell Yard", "kind": "yard", "side": 0, "at": [75, 0, 190], "walls": 1.0, "known": true, "stock": {"scrap": 5200, "fuel": 540, "ammo": 1800}},
   {
    "key": "time",
    "name": "Timekeeping",
@@ -56,8 +56,19 @@
    "at": [310, 0, 180],
    "walls": 0.35,
    "known": true,
-   "stock": {"scrap": 400, "fuel": 700, "ammo": 1500},
+   "stock": {"scrap": 400, "fuel": 200, "ammo": 450},
    "guns": 0
+  },
+  {
+   "key": "office",
+   "name": "The Brokers' Office",
+   "kind": "depot",
+   "side": 1,
+   "at": [492, 0, 196],
+   "walls": 0.5,
+   "known": false,
+   "stock": {"scrap": 600, "fuel": 240, "ammo": 500},
+   "guns": 1
   }
  ],
  "squads": [
@@ -119,10 +130,28 @@
    "locked": true,
    "task": {"k": "raid", "base": "time"}
   },
-  {"key": "van", "side": 1, "name": "Removal van", "ships": [{"stock": "mule_pack"}], "at": [556, 0, 190], "present": false}
+  {"key": "van", "side": 1, "name": "Removal van", "ships": [{"stock": "mule_pack"}], "at": [556, 0, 190], "present": false},
+  {"key": "desk", "side": 1, "name": "Front desk", "ships": [{"stock": "lark_escort", "hurt": 0.3}, {"stock": "wren_racks"}], "dock": "office", "locked": true},
+  {
+   "key": "b3s",
+   "side": 1,
+   "name": "Junior receivers",
+   "ships": [{"stock": "shrike_hunter"}, {"stock": "wren_cutter"}],
+   "at": [552, 0, 180],
+   "present": false,
+   "locked": true,
+   "task": {"k": "raid", "base": "time"}
+  }
  ],
  "objectives": [
-  {"id": "reach", "text": "Bring a squad to Timekeeping", "hint": "Nobody is guarding it. That will not last, so bring enough to stay.", "main": true, "shown": true, "goal": {"k": "reach", "at": [310, 0, 180], "r": 22}},
+  {
+   "id": "reach",
+   "text": "Bring a squad to Timekeeping",
+   "hint": "Nobody is guarding it. That will not last, so bring enough to stay.",
+   "main": true,
+   "shown": true,
+   "goal": {"k": "reach", "at": [310, 0, 180], "r": 22}
+  },
   {
    "id": "hold",
    "text": "Hold Timekeeping until the work is done",
@@ -133,11 +162,19 @@
   },
   {
    "id": "lights",
-   "text": "Send 400 fuel to Timekeeping for Tallow's boilers",
-   "hint": "The towns are heated from here. It holds 700 now.",
+   "text": "Bring Timekeeping's fuel to 450 for Tallow's boilers",
+   "hint": "The towns are heated from here. What you send there, your own ships cannot burn.",
    "main": false,
    "shown": false,
-   "goal": {"k": "supply", "base": "time", "item": "fuel", "amount": 1100}
+   "goal": {"k": "supply", "base": "time", "item": "fuel", "amount": 450}
+  },
+  {
+   "id": "office",
+   "text": "Take the Brokers' Office",
+   "hint": "A small depot, east of Timekeeping. A thin wall, one gun, {n:desk} ships in the dock. Take it before the last squad sets out and Ember cannot sign for its cruiser. Somebody still has to stay at Timekeeping.",
+   "main": false,
+   "shown": false,
+   "goal": {"k": "capture", "base": "office"}
   }
  ],
  "choices": [
@@ -202,16 +239,51 @@
   {
    "id": "b1",
    "when": [{"k": "any", "of": [{"k": "after", "trigger": "shared", "s": 55}, {"k": "after", "trigger": "cut", "s": 85}]}],
-   "then": [{"a": "arrive", "squad": "b1"}, {"a": "say", "who": "sefa", "text": "Ember. Three, from the north-east. They've got the word BROKERS on the side. In big letters."}]
+   "then": [
+    {"a": "arrive", "squad": "b1"},
+    {"a": "say", "who": "sefa", "text": "Ember. {N:b1}, from the north-east. They've got the word BROKERS on the side. In big letters."}
+   ]
+  },
+  {
+   "id": "office",
+   "when": [{"k": "after", "trigger": "b1", "s": 12}],
+   "then": [
+    {"a": "reveal", "at": [492, 0, 196], "r": 30},
+    {"a": "goal", "id": "office", "state": "open"},
+    {
+     "a": "say",
+     "who": "sefa",
+     "text": "I know where they're coming from. There's an office, just east. It's got a carpet. They're doing the paperwork for a cruiser in there."
+    },
+    {"a": "say", "who": "tarrow", "text": "Then somebody could go and interrupt the paperwork."}
+   ]
+  },
+  {
+   "id": "officewon",
+   "when": [{"k": "held", "base": "office", "side": 0}],
+   "then": [
+    {"a": "goal", "id": "office", "state": "done"},
+    {"a": "say", "who": "kettle", "text": "Office is ours. There's a form on the desk for one cruiser. It only wanted a signature."}
+   ]
   },
   {
    "id": "b2",
    "when": [{"k": "after", "trigger": "b1", "s": 110}],
-   "then": [{"a": "arrive", "squad": "b2"}, {"a": "say", "who": "sefa", "text": "Two bombers and a rack ship. South-east."}]
+   "then": [{"a": "arrive", "squad": "b2"}, {"a": "say", "who": "sefa", "text": "Bombers, and something with racks. South-east."}]
+  },
+  {
+   "id": "b3s",
+   "when": [{"k": "after", "trigger": "b2", "s": 125}, {"k": "held", "base": "office", "side": 0}],
+   "then": [
+    {"a": "arrive", "squad": "b3s"},
+    {"a": "say", "who": "sefa", "text": "Last lot. {N:b3s}, and no cruiser. They couldn't get it signed."},
+    {"a": "say", "who": "crane", "text": "I built that machine. I am entitled to see it switched off."},
+    {"a": "say", "who": "pask", "text": "He did not build it. Marjorie in accounts built it."}
+   ]
   },
   {
    "id": "b3",
-   "when": [{"k": "after", "trigger": "b2", "s": 125}],
+   "when": [{"k": "after", "trigger": "b2", "s": 127}, {"k": "not", "of": {"k": "after", "trigger": "b3s", "s": 0}}],
    "then": [
     {"a": "arrive", "squad": "b3"},
     {"a": "arrive", "squad": "van"},
@@ -222,7 +294,7 @@
   },
   {
    "id": "lights",
-   "when": [{"k": "base_stock", "base": "time", "item": "fuel", "n": 1100}],
+   "when": [{"k": "base_stock", "base": "time", "item": "fuel", "n": 450}],
    "then": [
     {"a": "goal", "id": "lights", "state": "done"},
     {"a": "flag", "flag": "conduct", "n": 1},
@@ -254,7 +326,10 @@
    "when": [
     {"k": "flag", "flag": "ready", "n": 1},
     {"k": "held", "base": "time", "side": 0},
-    {"k": "any", "of": [{"k": "lost", "squad": "b3"}, {"k": "after", "trigger": "b3", "s": 420}]}
+    {
+     "k": "any",
+     "of": [{"k": "lost", "squad": "b3"}, {"k": "lost", "squad": "b3s"}, {"k": "after", "trigger": "b3", "s": 420}, {"k": "after", "trigger": "b3s", "s": 420}]
+    }
    ],
    "then": [{"a": "goal", "id": "hold", "state": "done"}, {"a": "win"}]
   },

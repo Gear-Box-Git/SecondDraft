@@ -163,6 +163,12 @@ pub struct Base {
     /// How much of its usual scrap comes in; 1 unless a mission says that somebody is short of it.
     #[serde(default = "usual")]
     pub flow: f32,
+    /// Scrap is kept for building: ships are mended without it, at a quarter of the pace.
+    #[serde(default)]
+    pub saving: bool,
+    /// Map time when its side was last told that something has run out here.
+    #[serde(default)]
+    pub told: f32,
 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Wreck {
@@ -218,6 +224,8 @@ pub enum Command {
     Rename { squad: Id, name: String },
     /// Take a ship in the berth apart: its good parts and a little scrap go into stock.
     Dismantle { base: Id, ship: Id },
+    /// Keep this base's scrap for building (or go back to spending it on mending too).
+    SaveScrap { base: Id, on: bool },
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -307,6 +315,7 @@ pub enum Goal {
     /// Move an ammo store so that it can feed the guns.
     FeedGuns,
     Ambush { at: V3 },
+    Fetch { wreck: Id },
 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Choice {

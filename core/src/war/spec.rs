@@ -60,6 +60,9 @@ pub struct MapSpec {
     pub triggers: Vec<Trigger>,
     /// Unlock keys given for winning.
     pub rewards: Vec<String>,
+    /// Already fitted to a difficulty setting (`at_level`), so not to be fitted again.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub levelled: bool,
 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct LineSpec {
@@ -210,6 +213,9 @@ pub struct SquadSpec {
     /// Up to this many of the player's veterans take the places of the ships listed, first ones first.
     #[serde(default)]
     pub carry: usize,
+    /// The same at every difficulty.
+    #[serde(default)]
+    pub steady: bool,
     /// Only part of this mission if the campaign flag is above zero; "!flag" means only if it is not.
     #[serde(default, rename = "if", skip_serializing_if = "Option::is_none")]
     pub only_if: Option<String>,
@@ -281,6 +287,8 @@ pub enum GoalSpec {
     Supply { base: String, item: String, amount: f32 },
     FeedGuns,
     Ambush { at: P },
+    /// Bring home this very wreck.
+    Fetch { wreck: String },
 }
 /// When every line of `when` is true, `then` happens, once.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -288,6 +296,9 @@ pub struct Trigger {
     pub id: String,
     pub when: Vec<Cond>,
     pub then: Vec<Act>,
+    /// Its waits are the same at every difficulty.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub steady: bool,
     /// Only part of this mission if the campaign flag is above zero; "!flag" means only if it is not.
     #[serde(default, rename = "if", skip_serializing_if = "Option::is_none")]
     pub only_if: Option<String>,
@@ -341,6 +352,8 @@ pub enum Cond {
     BaseStock { base: String, item: String, n: f32 },
     /// Wrecks `side` has cut up and brought home.
     Salvaged { #[serde(default)] side: u8, n: u32 },
+    /// This wreck has been cut up by `side`.
+    Fetched { wreck: String, #[serde(default)] side: u8 },
     /// Ships of a class (or "any") finished by `side`.
     Built { #[serde(default)] side: u8, class: String, n: u32 },
     Kills { #[serde(default)] side: u8, n: u32 },
@@ -384,9 +397,12 @@ pub enum Act {
     Flag { flag: String, #[serde(default = "one")] n: i32 },
     /// Everything in this circle is known to the player's side from now on.
     Reveal { at: P, r: f32 },
+    /// Somebody reports where an enemy squad is right now, as if a drone had passed it.
+    Spot { squad: String },
     Notice { text: String },
     /// Countdown shown on screen; 0 takes it away.
-    Clock { text: String, s: f32 },
+    /// With `until`, it runs to the moment that (timed) trigger fires, whatever the difficulty made of it.
+    Clock { text: String, s: f32, #[serde(default, skip_serializing_if = "Option::is_none")] until: Option<String> },
     Stance { side: u8, stance: Stance },
     /// This side's commander starts (or stops) fielding copies of what it has met.
     Copies { side: u8, on: bool },

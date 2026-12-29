@@ -14,6 +14,9 @@ static func in_row(tabs: Control) -> Control:
 	for c: Control in tabs.get_children():
 		need += c.get_combined_minimum_size().x + 9.0
 	tabs.custom_minimum_size.x = need
+	# Buttons only know their true width once they are on the screen.
+	if not tabs.is_inside_tree():
+		tabs.ready.connect(func() -> void: in_row(tabs), CONNECT_ONE_SHOT)
 	return tabs
 
 

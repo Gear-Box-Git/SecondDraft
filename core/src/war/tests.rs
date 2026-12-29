@@ -606,7 +606,7 @@ fn a_haul_route_moves_stock_until_told_otherwise() {
     w.command(0, Command::Task { squad: q, task: Task::Haul { from: a, to: b, repeat: true } }).unwrap();
     let had = w.bases[1].stock.fuel;
     run(&mut w, 400.0);
-    assert!(had > 1000.0 && w.bases[0].stock.fuel > 1400.0, "its own pumps would have reached about 1000: {}", w.bases[0].stock.fuel);
+    assert!(had > 1000.0 && w.bases[0].stock.fuel > 900.0, "its own pumps would have reached about 400: {}", w.bases[0].stock.fuel);
     assert!(matches!(w.squad(q).unwrap().task, Task::Haul { .. }));
 }
 
@@ -1039,4 +1039,137 @@ fn a_fight_between_others_is_marked_as_none_of_ours() {
     let p = w.pending().expect("they meet the base's guns").clone();
     assert!(!p.sides.contains(&0));
     assert!(!w.view(0).battle.unwrap().ours && w.view(1).battle.unwrap().ours);
+}
+#[test]
+fn scrap_can_be_kept_for_building() {
+    let hurt = |on: bool| {
+        let mut w = yard();
+        let b = id(&w, "home");
+        w.command(0, Command::SaveScrap { base: b, on }).unwrap();
+        let i = w.squad_ix(id(&w, "us")).unwrap();
+        w.squads[i].ships[0].condition.hull = 0.2;
+        let had = w.bases[0].stock.scrap;
+        run(&mut w, 20.0);
+        (w.bases[0].stock.scrap - had, squad(&w, "us").ships[0].condition.hull)
+    };
+    let (spent, saved) = (hurt(false), hurt(true));
+    assert!(saved.0 > spent.0 && saved.1 > 0.2 && saved.1 < spent.1, "{spent:?} {saved:?}");
+}
+#[test]
+fn an_empty_base_says_so_once() {
+    let mut w = yard();
+    w.bases.retain(|b| b.kind != BaseKind::Depot);
+    w.bases[0].stock.fuel = 0.0;
+    let i = w.squad_ix(id(&w, "us")).unwrap();
+    w.squads[i].ships.iter_mut().for_each(|s| s.condition.fuel = 0.0);
+    run(&mut w, 60.0);
+    assert_eq!(w.sides[0].notices.iter().filter(|n| n.text.contains("out of fuel. Haul")).count(), 1);
+}
+#[test]
+fn the_setting_changes_what_comes_and_when_but_not_what_ships_are() {
+    let levels = [Difficulty::Apprentice, Difficulty::Journeyman, Difficulty::Master, Difficulty::Foreman];
+    let of = |m: &MapSpec, k: &str| m.squads.iter().find(|q| q.key == k).unwrap().clone();
+    let all: Vec<MapSpec> = levels.iter().map(|l| campaign::mission("two_kettles").unwrap().at_level(*l)).collect();
+    let n = |m: &MapSpec, k: &str| of(m, k).ships.iter().map(|s| s.n.unwrap_or(1)).sum::<u32>();
+    assert_eq!(all.iter().map(|m| n(m, "a2")).collect::<Vec<_>>(), [3, 4, 4, 5]);
+    assert!(all.windows(2).all(|m| of(&m[0], "a1").ships[1].hurt >= of(&m[1], "a1").ships[1].hurt));
+    // Fitting a map twice changes nothing more.
+    assert_eq!(all[3].at_level(Difficulty::Apprentice), all[3]);
+    for m in &all {
+        // A countdown ends when the squad it is about sets out, and what is said about its size is true.
+        let due = |id: &str| m.triggers.iter().find(|t| t.id == id).unwrap().when.iter().find_map(|c| if let Cond::Time { s } = c { Some(*s) } else { None }).unwrap();
+        let clock = |id: &str| m.triggers.iter().find(|t| t.id == id).unwrap().then.iter().find_map(|a| if let Act::Clock { s, .. } = a { Some(*s) } else { None }).unwrap();
+        assert!((clock("open") - due("a1")).abs() < 1.5 && (clock("a1") + due("a1") - due("a2")).abs() < 1.5);
+        assert!(due("a1") >= 60.0);
+        let says = serde_json::to_string(&m.triggers).unwrap();
+        assert!(says.contains(&format!("First wave. {}.", ["", "One", "Two", "Three", "Four"][n(m, "a1") as usize])), "{says}");
+    }
+    // A ship of the same drawing is the same ship on every setting.
+    let ships: Vec<ShipSum> = levels[..2].iter().map(|l| { let mut w = War::new(&campaign::mission("two_kettles").unwrap(), 4, *l); let q = of(&w.spec, "a1"); w.bring_in(&q); w.squads.last().unwrap().ships[0].sum.clone() }).collect();
+    assert_eq!(ships[0], ships[1]);
+    // Nothing in the words is left unfilled, in any mission.
+    for m in campaign::missions() {
+        for l in levels {
+            let t = serde_json::to_string(&m.at_level(l)).unwrap();
+            assert!(!t.contains("{n:") && !t.contains("{N:"), "{}", m.id);
+        }
+    }
+}
+/// Kiln's side job, with nothing but the orders a player has: go to the rocks it is said to rest by, and attack what is seen there.
+#[test]
+fn tanker_six_can_be_caught_from_home_and_from_kiln() {
+    for level in [Difficulty::Apprentice, Difficulty::Journeyman, Difficulty::Master, Difficulty::Foreman] {
+        for from in [[80.0, 0.0, 200.0], [470.0, 0.0, 150.0]] {
+            let mut w = War::new(&campaign::mission("kiln").unwrap(), 3, level);
+            let i = w.squad_ix(id(&w, "lark")).unwrap();
+            let lark = w.squads[i].id;
+            w.command(0, Command::Task { squad: lark, task: Task::Go { path: vec![p3(from)] } }).unwrap();
+            // Out of reach of Kiln's own guard while it waits.
+            w.squads.retain(|q| q.name != "Kiln guard");
+            while !w.fired.contains_key("tanker") {
+                w.step(1.0);
+                w.autoplay();
+            }
+            assert!(w.objectives.iter().any(|o| o.id == "tanker" && o.state == GoalState::Open && o.at.is_some()));
+            // Ten seconds to think about it.
+            run(&mut w, 10.0);
+            let i = w.squad_ix(lark).unwrap();
+            w.squads[i].pos = p3(from);
+            w.command(0, Command::Task { squad: lark, task: to(300.0, 340.0) }).unwrap();
+            while w.status == Status::Running && w.t() < 700.0 && w.objectives.iter().any(|o| o.id == "tanker" && o.state == GoalState::Open) {
+                w.step(1.0);
+                w.autoplay();
+                let v = w.view(0);
+                if let Some(e) = v.enemies.iter().find(|e| e.now && e.name == "Tanker Six") {
+                    let _ = w.command(0, Command::Task { squad: lark, task: Task::Attack { squad: e.id } });
+                }
+            }
+            assert!(w.objectives.iter().any(|o| o.id == "tanker" && o.state == GoalState::Done), "{level:?} from {from:?}");
+        }
+    }
+}
+#[test]
+fn a_wreck_asked_for_by_name_counts_only_for_whoever_strips_it() {
+    let mut w = War::new(&campaign::mission("finders").unwrap(), 3, Difficulty::Journeyman);
+    let k = id(&w, "partner");
+    assert!(!w.sides[0].wreck_seen.contains_key(&k), "nobody knows of it at first");
+    w.sides[0].tally.salvaged = 5;
+    run(&mut w, 10.0);
+    w.squads.retain(|q| q.name != "Weights and Measures");
+    run(&mut w, 5.0);
+    assert!(w.objectives.iter().any(|o| o.id == "partner" && o.state == GoalState::Open && o.at.is_some()));
+    w.fetched.insert(k, 1);
+    run(&mut w, 1.0);
+    assert!(w.objectives.iter().any(|o| o.id == "partner" && o.state == GoalState::Failed));
+    run(&mut w, 5.0);
+    assert_eq!(w.status, Status::Won, "the night still counts");
+}
+#[test]
+fn no_two_ships_share_a_name() {
+    let once = |w: &War, what: &str| {
+        let all: Vec<&String> = w.squads.iter().flat_map(|q| &q.ships).chain(w.bases.iter().flat_map(|b| &b.berth)).map(|s| &s.name).chain(w.bases.iter().flat_map(|b| &b.queue).filter(|q| q.refit.is_none()).map(|q| &q.name)).collect();
+        for (i, n) in all.iter().enumerate() {
+            assert!(!n.is_empty() && !all[..i].contains(n), "{what}: two ships called {n}");
+        }
+    };
+    for m in campaign::missions() {
+        for seed in 0..6 {
+            // Veterans with the names the mission had in mind, in an awkward order.
+            let veterans = ["Spare Oar", "Stubborn", "Early Bus", "Heavy Hand"].iter().enumerate().map(|(i, n)| Ship::new(900 + i as Id, n, stock(if i == 1 { "lark_gunline" } else { "wren_picket" }))).collect();
+            let mut w = War::with_past(m, seed, Difficulty::Foreman, Past { veterans, seen_by_ember: vec![met("lark_standard", 3), met("wren_picket", 1)], ..Default::default() });
+            for q in w.spec.squads.clone() {
+                if !w.keys.contains_key(&q.key) {
+                    w.bring_in(&q);
+                }
+            }
+            once(&w, &m.id);
+        }
+    }
+    let mut w = yard();
+    let b = id(&w, "home");
+    w.bases[0].stock.scrap = 9000.0;
+    for _ in 0..3 {
+        w.command(0, Command::Build { base: b, design: stock("wren_picket"), name: "Umbrella".into() }).unwrap();
+    }
+    assert_eq!(w.bases[0].queue.iter().map(|q| q.name.as_str()).collect::<Vec<_>>(), ["Umbrella", "Umbrella II", "Umbrella III"]);
 }

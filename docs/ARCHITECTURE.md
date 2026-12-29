@@ -44,6 +44,7 @@ codes::{design,fleet,setup}_to_code / _from_code   // "SD1-" + kind + base64url(
 codes::{to_code, from_code}(kind, text)            // for the bridge; kind = design | fleet | setup; JSON text in or out
 war::War::new(&MapSpec, seed, Difficulty) -> War   // serde-able: a save is the War
 War::step(&mut self, dt)                           // fixed 0.25 s inner ticks; stops when a battle is pending
+MapSpec::at_level(Difficulty) -> MapSpec           // a mission as this setting plays it; numbers in core/src/war/level.rs
 War::command(&mut self, side, Command) -> Result<(), String>       // Err is a plain sentence for the player
 War::view(&self, side) -> View                     // only what that side may know
 War::pending(&self) -> Option<PendingBattle{ id, setup, squads, base }>
@@ -70,7 +71,7 @@ Fonts: Barlow (OFL). Colours: panel `#080a0f` at 88%, text `#f4eee4`, Halyard `#
 ## Commands
 `cargo test --release` · `cargo run --release -p sdsim -- help` · `tools/build_ext.sh [linux|windows]` · `godot --path game`
 
-Balance: `sdsim balance <table>` measures hulls, styles, weapon families, part sizes, computers, orders, places, ambushes, raids and answers at equal scrap with margins; `sdsim balance report` prints all of them for `docs/BALANCE.md`. `sdsim balance tune --hull lark` looks for yard habits (`data/yard.json`, one JSON line each) that make a hull's styles even; `sdsim balance motion` measures how computers fly. `sdsim reports --n 40` prints battle reports to read; `sdsim advice [--finished]` takes every piece of advice and counts what it was worth. `sdsim turns` counts how often each kind of turning point happens and is told, `sdsim turns place` compares a computer deep inside with one at the plating. To try a number without changing the catalogue, put a changed copy in a file and set `SD_NUMBERS=<file>`. `sdsim war missions --campaign --n 12` plays whole campaigns; `sdsim war conquest --flip` exchanges the two starting places.
+Balance: `sdsim balance <table>` measures hulls, styles, weapon families, part sizes, computers, orders, places, ambushes, raids and answers at equal scrap with margins; `sdsim balance report` prints all of them for `docs/BALANCE.md`. `sdsim balance tune --hull lark` looks for yard habits (`data/yard.json`, one JSON line each) that make a hull's styles even; `sdsim balance motion` measures how computers fly. `sdsim reports --n 40` prints battle reports to read; `sdsim advice [--finished]` takes every piece of advice and counts what it was worth. `sdsim turns` counts how often each kind of turning point happens and is told, `sdsim turns place` compares a computer deep inside with one at the plating. To try a number without changing the catalogue, put a changed copy in a file and set `SD_NUMBERS=<file>`. `sdsim war missions --campaign --n 12` plays whole campaigns; `sdsim war conquest --flip` exchanges the two starting places; `sdsim war levels --n 12` puts one player through every mission at every setting and counts wins, losses and waits for supplies.
 
 Battle tuning: `sdsim duel anvil kestrel 7 clear --events` prints one fight; `sdsim mass random 300` (or `mirror`, `families`, `computers`, `orders`, `sizes`, `places`, `raids`, `speed`) prints balance tables.
 Screenshots without a screen: `xvfb-run -s "-screen 0 1600x900x24" godot --path game ...` (software Vulkan, slow but true).

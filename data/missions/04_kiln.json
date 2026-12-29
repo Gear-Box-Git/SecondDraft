@@ -2,13 +2,16 @@
  "id": "kiln",
  "name": "Kiln",
  "act": 1,
- "minutes": 75,
+ "minutes": 40,
  "blurb": "Ember keeps its fuel in a cloud of burning dust. Go and get it.",
  "teaches": "Breaking a base: bombers for the walls, warships for the guards, a hauler for the tower. Then keep it.",
  "brief": [
   {"who": "tarrow", "text": "We've nine days of fuel. I have been saying nine days for a week."},
   {"who": "sefa", "text": "Kiln. Fuel depot. Inside the burn, so you can't see it until you're nearly on it. It can't see you either."},
-  {"who": "pask", "text": "Guns will chip at walls all day. Bombs do it in an afternoon. There is an Anvil in the berth, and I have left you room to draw a better one."},
+  {
+   "who": "pask",
+   "text": "Guns will chip at walls all day. Bombs do it in an afternoon. There is an Anvil in the berth, and I have left you room to draw a better one."
+  },
   {"who": "pask", "text": "If they cannot dodge, bomb them. If they can, do not. That is the whole of bombing."},
   {"who": "kettle", "text": "And when it's flat, call me, and I'll bring a Mule and be charming at the tower."}
  ],
@@ -34,7 +37,7 @@
    "at": [80, 0, 200],
    "walls": 1.0,
    "known": true,
-   "stock": {"scrap": 3400, "fuel": 1300, "ammo": 4200, "parts": {"bomb_bay_m": 2, "gun_m": 2}},
+   "stock": {"scrap": 3400, "fuel": 400, "ammo": 1250, "parts": {"bomb_bay_m": 2, "gun_m": 2}},
    "berth": [{"stock": "anvil_drop", "name": "Heavy Hand"}]
   },
   {
@@ -45,7 +48,7 @@
    "at": [480, 0, 175],
    "walls": 1.0,
    "known": true,
-   "stock": {"scrap": 600, "fuel": 1800, "ammo": 2500, "parts": {"fuel_foam_m": 4}}
+   "stock": {"scrap": 600, "fuel": 540, "ammo": 750, "parts": {"fuel_foam_m": 4}}
   }
  ],
  "squads": [
@@ -67,7 +70,8 @@
    "at": [590, 0, 330],
    "present": false,
    "locked": true,
-   "task": {"k": "go", "path": [[440, 0, 330], [300, 0, 350], [140, 0, 370], [10, 0, 372]]}
+   "task": {"k": "go", "path": [[440, 0, 330], [300, 0, 352]]},
+   "steady": true
   },
   {
    "key": "visit",
@@ -123,7 +127,7 @@
   {
    "id": "tanker",
    "text": "Stop Tanker Six before it leaves the map",
-   "hint": "It is running fuel out by the south side, lightly guarded.",
+   "hint": "It is running fuel out along the south edge, lightly guarded. It will have to rest by the rocks, south of the middle. Send whatever is quickest.",
    "main": false,
    "shown": false,
    "goal": {"k": "destroy", "squad": "tanker"}
@@ -134,7 +138,7 @@
    "id": "heat",
    "who": "sefa",
    "text": "Kiln's quarters are asking about their heating fuel. Two hundred people live there. It's about a third of the tank.",
-   "options": [["Leave it with them", "Kiln loses 600 fuel. The people who live there stay warm."], ["Take it all", "You keep every drop. They will be cold for a month."]]
+   "options": [["Leave it with them", "Kiln loses 200 fuel. The people who live there stay warm."], ["Take it all", "You keep every drop. They will be cold for a month."]]
   }
  ],
  "triggers": [
@@ -156,9 +160,28 @@
    "when": [{"k": "time", "s": 280}],
    "then": [
     {"a": "arrive", "squad": "tanker"},
+    {"a": "spot", "squad": "tanker"},
     {"a": "goal", "id": "tanker", "state": "open"},
     {"a": "say", "who": "sefa", "text": "Something's leaving by the south. Tanker, one escort."},
     {"a": "say", "who": "kettle", "text": "That's OUR fuel. I mean it will be."}
+   ],
+   "steady": true
+  },
+  {
+   "id": "rests",
+   "when": [{"k": "after", "trigger": "tanker", "s": 0}, {"k": "reach", "at": [300, 0, 352], "r": 12, "side": 1, "squad": "tanker"}],
+   "then": [
+    {"a": "spot", "squad": "tanker"},
+    {"a": "say", "who": "sefa", "text": "Tanker Six has stopped by the south rocks. I think it's letting its engine cool. A minute, maybe a bit more."}
+   ]
+  },
+  {
+   "id": "goes",
+   "when": [{"k": "after", "trigger": "rests", "s": 75}],
+   "then": [
+    {"a": "order", "squad": "tanker", "task": {"k": "go", "path": [[140, 0, 370], [10, 0, 372]]}},
+    {"a": "spot", "squad": "tanker"},
+    {"a": "say", "who": "sefa", "text": "It's off again. Heading west, along the edge."}
    ]
   },
   {
@@ -166,7 +189,7 @@
    "when": [{"k": "after", "trigger": "tanker", "s": 0}, {"k": "lost", "squad": "tanker"}],
    "then": [
     {"a": "goal", "id": "tanker", "state": "done"},
-    {"a": "give", "base": "slip4", "stock": {"fuel": 500}},
+    {"a": "give", "base": "slip4", "stock": {"fuel": 250}},
     {"a": "say", "who": "kettle", "text": "Got it. I'll have that decanted by teatime."}
    ]
   },
@@ -205,7 +228,7 @@
    "then": [
     {"a": "flag", "flag": "kiln_warm", "n": 1},
     {"a": "flag", "flag": "conduct", "n": 1},
-    {"a": "give", "base": "kiln", "stock": {"fuel": -600}},
+    {"a": "give", "base": "kiln", "stock": {"fuel": -200}},
     {"a": "say", "who": "sorrel", "text": "Thank you. I'll remember who I had to say that to."},
     {"a": "say", "who": "tarrow", "text": "They're yard people. They just live nearer the furnace."}
    ]
@@ -223,7 +246,7 @@
    "when": [{"k": "time", "s": 420}],
    "then": [
     {"a": "arrive", "squad": "visit"},
-    {"a": "say", "who": "sefa", "text": "Three ships, going round the north side. Not to Kiln. To us. To Slip Four."},
+    {"a": "say", "who": "sefa", "text": "{N:visit} ships, going round the north side. Not to Kiln. To us. To Slip Four."},
     {"a": "say", "who": "tarrow", "text": "Course they are. We left the door open. Somebody go home and shut it."}
    ]
   },
@@ -233,7 +256,7 @@
    "then": [
     {"a": "arrive", "squad": "rel1"},
     {"a": "goal", "id": "keep", "state": "open"},
-    {"a": "say", "who": "sorrel", "text": "Halyard, I am instructed to ask for Kiln back. I am asking. The first squad is three ships, from the south-east."},
+    {"a": "say", "who": "sorrel", "text": "Halyard, I am instructed to ask for Kiln back. I am asking. The first squad is {n:rel1} ships, from the south-east."},
     {"a": "say", "who": "tarrow", "text": "Is she allowed to tell us that?"},
     {"a": "say", "who": "pask", "text": "I do not think she checked."}
    ]

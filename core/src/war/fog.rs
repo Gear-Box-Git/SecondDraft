@@ -87,6 +87,14 @@ pub struct BaseSeen {
     pub now: bool,
 }
 
+pub(crate) fn ghost_ship(s: &Ship) -> GhostShip {
+    GhostShip {
+        name: s.name.clone(),
+        hull: s.design.hull.clone(),
+        class: s.sum.class.clone(),
+        state: if s.condition.hull > 0.85 { "fresh" } else if s.condition.hull > 0.4 { "marked" } else { "badly hurt" }.into(),
+    }
+}
 /// How far away a squad can be seen, as a share of the watcher's sight.
 pub(crate) fn showing(zones: &[ZoneSpec], q: &Squad) -> f32 {
     let still = q.still >= 3.0;
@@ -183,12 +191,7 @@ impl War {
                     ships: if !close {
                         vec![]
                     } else {
-                        q.ships.iter().map(|s| GhostShip {
-                            name: s.name.clone(),
-                            hull: s.design.hull.clone(),
-                            class: s.sum.class.clone(),
-                            state: if s.condition.hull > 0.85 { "fresh" } else if s.condition.hull > 0.4 { "marked" } else { "badly hurt" }.into(),
-                        }).collect()
+                        q.ships.iter().map(ghost_ship).collect()
                     },
                 };
                 me.ghosts.insert(q.id, g);

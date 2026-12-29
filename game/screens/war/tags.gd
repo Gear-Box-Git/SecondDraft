@@ -23,6 +23,7 @@ func _process(_dt: float) -> void:
 			w["key"] = k
 			want.append(w)
 	want.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["rank"] > b["rank"] or a["rank"] == b["rank"] and a["key"] < b["key"])
+	_thin_out(want)
 	var taken: Array[Rect2] = []
 	for c in keep_out:
 		if is_instance_valid(c) and c.is_visible_in_tree() and c.modulate.a > 0.1:
@@ -86,6 +87,19 @@ func _process(_dt: float) -> void:
 			tags[k]["panel"].queue_free()
 			tags.erase(k)
 	queue_redraw()
+
+
+## Where three or more things crowd together, only the two that matter most speak in full; the rest give just their names.
+func _thin_out(want: Array) -> void:
+	var said: Array[Vector2] = []
+	for w in want:
+		var p: Variant = belt.screen(belt.things[w["key"]]["at"])
+		if p == null:
+			continue
+		if w["rank"] < 85 and not w["filled"] and war.hover != w["key"] and said.filter(func(q: Vector2) -> bool: return q.distance_to(p) < 170.0).size() >= 2:
+			w["body"] = ""
+			w["small"] = true
+		said.append(p)
 
 
 func _place(i: int, p: Vector2, r: float, s: Vector2, tall := 0.75) -> Vector2:
@@ -160,7 +174,7 @@ func _words(t: Dictionary) -> Dictionary:
 			if d["docked"] != null:
 				if not sel:
 					return {}
-				return {"title": d["name"], "body": "In dock. " + _tanks(d), "accent": ours, "filled": true, "small": false, "rank": 95}
+				return {"title": d["name"], "body": "In dock%s. " % _where(d["docked"]) + _tanks(d), "accent": ours, "filled": true, "small": false, "rank": 95}
 			var body: String = d["doing"]
 			if sel or hot:
 				body = _tanks(d)
@@ -175,6 +189,9 @@ func _words(t: Dictionary) -> Dictionary:
 			return {"title": d["name"] + high(t["at"].y), "body": d["text"].replace("0:00 away", "close by"), "accent": theirs, "filled": d["now"], "small": false, "rank": 85 if d["now"] else 45}
 		"base":
 			var body := "Your base"
+			var quiet: bool = not d["besieged"] and d["capture"] <= 0.0 and d["threat"] == null
+			if quiet and not hot and war.squad(war.chosen).get("docked") == t["id"]:
+				return {} # the chosen squad's call-out names it
 			if d["besieged"]:
 				body = "Walls down, under their guns"
 			elif d["capture"] > 0.0:
@@ -211,6 +228,11 @@ func _words(t: Dictionary) -> Dictionary:
 			var own: bool = d["side"] == 0
 			return {"title": "Your mines" if own else "Their mines", "body": "", "accent": ours if own else theirs, "filled": false, "small": true, "rank": 25 if own else 58}
 	return {}
+
+
+func _where(base: int) -> String:
+	var b: Dictionary = war.own_base(base)
+	return "" if b.is_empty() else " at " + b["name"]
 
 
 ## One call-out for each group of mines: the first of them carries it.

@@ -124,7 +124,7 @@ impl Campaign {
     }
     /// The mission in hand, with the briefing cut to what has happened.
     pub fn briefing(&self) -> Option<MapSpec> {
-        let mut m = missions().get(self.next)?.after(&self.flags);
+        let mut m = missions().get(self.next)?.after(&self.flags).at_level(self.difficulty);
         m.brief = said(&m.brief, &self.flags);
         m.debrief = said(&m.debrief, &self.flags);
         Some(m)

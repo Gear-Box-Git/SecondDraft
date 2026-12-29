@@ -5,7 +5,11 @@ extends Node3D
 
 ## Ships are drawn this much larger than the rules have them, or a fight at range would be a fight between specks.
 const SCALE := 1.5
-const BASE_SCALE := 1.15
+## Bases more so, by tier: a raid is about a place, and the place should dwarf whoever comes for it.
+const BASE_SCALE := [2.2, 1.65, 1.95]
+## Ships pass over the rules' ball, so the drawn base stands lower and further back, or they would fly through its towers.
+## In base units; `base_at` in ext/src/battle/fx.rs says the same.
+const BASE_OFF := Vector3(12, -13, -2)
 const NEAR_SHIPS := 4
 const LIGHTS := 6
 const SKIES := {"clear": "front", "dust": "front", "rocks": "rocks", "ice": "ice", "giant": "giant", "wreckfield": "wrecks"}
@@ -56,7 +60,7 @@ func setup(b: SdBattle, record: Dictionary) -> void:
 	var halves := PackedVector3Array()
 	for s in ships:
 		halves.append(s.half)
-	battle.set_look(SCALE, halves, muzzles, BASE_SCALE)
+	battle.set_look(SCALE, halves, muzzles, base.scale.x if base else 1.0)
 	_make_obstacles()
 	_make_effects()
 	for e: Dictionary in info["events"]:
@@ -180,7 +184,13 @@ func _make_base() -> PackedVector3Array:
 	var ember: bool = info["setup"]["sides"][1]["faction"] == "ember"
 	base = Models.make("bases/%s.glb" % ["depot", "yard", "foundry"][clampi(tier, 1, 3) - 1])
 	base.position = Vector3(info["base_pos"]["x"], info["base_pos"]["y"], info["base_pos"]["z"])
-	base.scale = Vector3.ONE * BASE_SCALE
+	base.scale = Vector3.ONE * BASE_SCALE[clampi(tier, 1, 3) - 1]
+	base.position += BASE_OFF * base.scale.x
+	# Its dock and gantry reach out towards whoever comes, and the skyline stands behind them.
+	base.rotation.y = PI - 0.22
+	var rock := base.find_child("rock", true, false) as Node3D
+	if rock:
+		rock.scale = Vector3(1.55, 0.72, 1.3) # a long shoulder of stone rather than a tooth
 	add_child(base)
 	var paint: Material = load(Models.DIR + "materials/hull_ember.tres")
 	var ground: Material = load(Models.DIR + "materials/rock_ember.tres")

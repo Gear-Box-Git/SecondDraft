@@ -107,7 +107,7 @@ func _to_map() -> void:
 
 
 func solid() -> Array[Control]:
-	return [_jobs, _squads, _time, _bases, _hold, talk, _deadline, _news]
+	return [_jobs, _squads, _time, _bases, _hold, talk, _deadline, _news, _paused]
 
 
 func next_panel() -> void:
@@ -150,6 +150,10 @@ func _process(_dt: float) -> void:
 	_left.position = Vector2(UI.MARGIN, 26)
 	_right.reset_size()
 	_right.position = Vector2(v.x - UI.MARGIN - _right.size.x, 26)
+	if war.belt and war.belt._omat:
+		var jobs := _jobs.get_combined_minimum_size()
+		war.belt._omat.set_shader_parameter("columns", PackedVector4Array([Vector4(_left.position.x, _left.position.y, minf(jobs.x, 380.0), _left.get_combined_minimum_size().y), Vector4(_right.position.x, _right.position.y, _right.size.x, _right.size.y)]))
+		war.belt._omat.set_shader_parameter("view", v)
 	# The news gives way to the squads: the oldest lines go first.
 	var free := v.y - 58 - _left.position.y - _left.get_combined_minimum_size().y
 	for i in range(_news.get_child_count() - 1, -1, -1):
@@ -160,7 +164,9 @@ func _process(_dt: float) -> void:
 	_news.position = Vector2(UI.MARGIN, v.y - 50 - _news.size.y)
 	_hold.position = Vector2(v.x - UI.MARGIN - _hold.size.x, v.y - 50 - _hold.size.y)
 	_wait.position = Vector2((v.x - _wait.size.x) / 2.0, v.y * 0.42)
-	_paused.visible = war.paused and UI.top_sheet() == null
+	var reading := UI.noted()
+	_paused.visible = (war.paused or reading) and UI.top_sheet() == null
+	_paused.get_meta("body").text = "The clock waits while you read." if reading else "Orders can still be given."
 	_paused.reset_size()
 	_paused.position = Vector2((v.x - _paused.size.x) / 2.0, 26)
 	talk.place(v, _left.position.x + _squads.get_combined_minimum_size().x if _left.position.y + _left.get_combined_minimum_size().y > v.y - 60 - talk.size.y else 0.0, _hold.get_rect())

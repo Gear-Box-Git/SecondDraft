@@ -406,6 +406,7 @@ impl War {
             self.wrecks.insert(k, w);
         } else {
             self.sides[side as usize].tally.salvaged += 1;
+            self.fetched.insert(w.id, side);
         }
     }
     /// A wreck shows how its ship was built, including parts we could not make before.

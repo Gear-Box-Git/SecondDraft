@@ -93,6 +93,8 @@ bases see. Asteroid fields slow and hide squads; dust cuts sensor range and make
 fires first). Mines hurt the first squad through. When hostile squads touch, a battle starts.
 Supplies: **scrap, parts, fuel, ammo**. Squads burn fuel moving. With no fuel they crawl at 25% speed and never strand.
 Bases hold real stock, build, repair, refuel and have defences. Building uses the stocked parts; missing parts can be made from scrap.
+Stores are small: fuel stands at 1,000 and ammo at 3,000 in a full base, and pumps slow to a trickle above that. Below 80 fuel or 240 ammo they
+run three times as fast, so nobody is stuck. Mending uses scrap; "Save scrap" at a base mends at a quarter of the pace and uses none.
 Haulers move stock, and collect wrecks (either side can take a contested wreck).
 **Capture**: bomb the defences down, then bring a hauler with a working computer to the tower and hold for 20 s.
 **Comeback rule**: each side's last base, or the "lifeboat" if none, always trickles enough scrap for a corvette and a hauler.
@@ -103,7 +105,8 @@ A base whose supplies are cut gets less of everything, that help included.
 ## Modes
 Campaign (12 missions, two endings), Conquest (generated maps, either side), 24 Challenges with medals, Skirmish, Test range, Local duel,
 Workshop (share codes/files, replays). Four difficulties: Apprentice, Journeyman, Master, Foreman. Difficulty changes AI planning depth, starting stock and
-hint amount; never hidden stats, sight, or dice.
+hint amount; in missions also how many ships a squad brings, how worn they are, how soon it comes and how well it answers what you flew last.
+Never hidden stats, sight, or dice.
 
 ## Environments
 1 **Clear space**: none. 2 **Burning dust**: sensors and aim down past middle range, beams weaker, fires last longer. 3 **Dense rocks**: cover blocks shots, collisions matter.
