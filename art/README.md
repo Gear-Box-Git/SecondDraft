@@ -57,7 +57,7 @@ All twelve in both liveries: `docs/evidence/hulls.jpg`.
 |---|---|---|---|
 | Corvette | Wren | two engine pods, chisel nose | 16,334 |
 | | Dart | needle with tail planes | 19,414 |
-| Frigate | Anvil | flat hammerhead, bombs below | 25,240 |
+| Bomber | Anvil | flat hammerhead, bombs below | 25,240 |
 | | Kestrel | swept wings, hooked nose | 23,272 |
 | Destroyer | Lark | box, hard step, long narrow prow | 28,602 |
 | | Shrike | open beak | 31,640 |
@@ -65,7 +65,7 @@ All twelve in both liveries: `docs/evidence/hulls.jpg`.
 | | Halberd | tall axe blade | 33,784 |
 | Carrier | Rookery | full-length flight deck, island to one side | 38,256 |
 | | Gantry | two arms with cranes between | 39,390 |
-| Freighter | Mule | goods train on a bare spine | 31,480 |
+| Hauler | Mule | goods train on a bare spine | 31,480 |
 | | Drover | plough and hump | 22,308 |
 
 ## Before and after the redraw
