@@ -48,15 +48,22 @@ fn tag_big(v: &mut Value) {
         _ => {}
     }
 }
+/// Only seeds are ever that big. Anything else that starts with `u64:` is a name somebody typed.
 fn untag_big(v: &mut Value) {
     match v {
-        Value::String(s) => {
-            if let Some(n) = s.strip_prefix("u64:").and_then(|n| n.parse::<u64>().ok()) {
-                *v = n.into();
+        Value::Array(a) => a.iter_mut().for_each(untag_big),
+        Value::Object(o) => {
+            for (k, v) in o {
+                match v {
+                    Value::String(s) if k == "seed" => {
+                        if let Some(n) = s.strip_prefix("u64:").and_then(|n| n.parse::<u64>().ok()) {
+                            *v = n.into();
+                        }
+                    }
+                    v => untag_big(v),
+                }
             }
         }
-        Value::Array(a) => a.iter_mut().for_each(untag_big),
-        Value::Object(o) => o.values_mut().for_each(untag_big),
         _ => {}
     }
 }
@@ -397,4 +404,18 @@ impl SdCore {
 }
 fn parse_style(s: &str) -> Res<Style> {
     serde_json::from_value(Value::String(s.into())).map_err(|_| "This style is not known.".into())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn big_seeds_cross_the_bridge_and_names_are_left_alone() {
+        let start = json!({"seed": u64::MAX, "sides": [{"seed": 7, "name": "u64:12"}]});
+        let mut v = start.clone();
+        tag_big(&mut v);
+        assert_eq!(v["seed"], format!("u64:{}", u64::MAX));
+        untag_big(&mut v);
+        assert_eq!(v, start);
+    }
 }
