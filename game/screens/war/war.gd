@@ -609,16 +609,43 @@ func plan_of(id: int) -> Variant:
 
 func _carry_on_plans() -> void:
 	var plans: Dictionary = WarGame.memo.get("plans", {})
+	var gave := false
 	for k: String in plans.keys():
 		var q := squad(int(k))
 		if q.is_empty():
 			plans.erase(k)
-		elif q["task"]["k"] == "idle":
-			var why := Core.war_command(0, {"c": "task", "squad": int(k), "task": plans[k]})
-			if why != "":
-				UI.toast("%s: %s" % [q["name"], why], "bad")
+			continue
+		if q["task"]["k"] != "idle" and not (q["task"]["k"] == "dock" and q["docked"] != null):
+			continue
+		var next: Dictionary = plans[k]
+		if next["k"] == "every_wreck":
+			# A standing order: home, full tanks, and out again for the nearest wreck nobody else is after.
+			if q["docked"] != null and (q["fuel"] < 0.6 or q["ships"].any(func(s: Dictionary) -> bool: return s["condition"]["hull"] < 0.5)):
+				continue
+			next = _next_wreck(q)
+			if next.is_empty():
+				continue
+		else:
 			plans.erase(k)
-			view = Core.war_view_light()
+		var why := Core.war_command(0, {"c": "task", "squad": int(k), "task": next})
+		if why != "":
+			UI.toast("%s: %s" % [q["name"], why], "bad")
+			plans.erase(k)
+		gave = true
+	if gave:
+		view = Core.war_view_light()
+
+
+func _next_wreck(q: Dictionary) -> Dictionary:
+	var gone: Array = view["squads"].filter(func(o: Dictionary) -> bool: return o["task"]["k"] == "salvage").map(func(o: Dictionary) -> int: return o["task"]["wreck"])
+	var best := {}
+	var near := 1e9
+	for w in view["wrecks"]:
+		var d := WarBelt.v3(w["pos"]).distance_to(WarBelt.v3(q["pos"]))
+		if w["id"] not in gone and d < near:
+			near = d
+			best = {"k": "salvage", "wreck": w["id"]}
+	return best
 
 
 # ---- bases and the drawing board ----

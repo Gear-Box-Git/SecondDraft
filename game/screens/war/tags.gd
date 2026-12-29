@@ -41,7 +41,7 @@ func _process(_dt: float) -> void:
 		var best_cost := 1e9
 		var best_rect := Rect2()
 		for i in PLACES:
-			var rect := Rect2(_place(i, p, r, size_).round(), size_)
+			var rect := Rect2(_place(i, p, r, size_, 1.0 if t["kind"] in ["base", "site"] else 0.75).round(), size_)
 			var cost := i * 6.0 - (90.0 if i == tag["spot"] else 0.0)
 			var safe := Rect2(Vector2(6, 6), view - Vector2(12, 40))
 			if not safe.encloses(rect):
@@ -77,8 +77,8 @@ func _process(_dt: float) -> void:
 	queue_redraw()
 
 
-func _place(i: int, p: Vector2, r: float, s: Vector2) -> Vector2:
-	var up := r * 0.75 + 8.0
+func _place(i: int, p: Vector2, r: float, s: Vector2, tall := 0.75) -> Vector2:
+	var up := r * tall + 8.0
 	match i:
 		0: return p + Vector2(-s.x * 0.72, -up - s.y)
 		1: return p + Vector2(-s.x * 0.28, -up - s.y)

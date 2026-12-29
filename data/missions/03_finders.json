@@ -139,8 +139,8 @@
     {"a": "say", "who": "pask", "text": "There is scrap for a second Mule. I mention it once."}
    ]
   },
-  {"id": "eh1", "when": [{"k": "time", "s": 25}], "then": [{"a": "order", "squad": "eh1", "task": {"k": "salvage", "wreck": "w6"}}]},
-  {"id": "eh2", "when": [{"k": "time", "s": 85}], "then": [{"a": "order", "squad": "eh2", "task": {"k": "salvage", "wreck": "w4"}}]},
+  {"id": "eh1", "when": [{"k": "time", "s": 45}], "then": [{"a": "order", "squad": "eh1", "task": {"k": "salvage", "wreck": "w6"}}]},
+  {"id": "eh2", "when": [{"k": "time", "s": 170}], "then": [{"a": "order", "squad": "eh2", "task": {"k": "salvage", "wreck": "w4"}}]},
   {
    "id": "print",
    "when": [{"k": "time", "s": 100}],

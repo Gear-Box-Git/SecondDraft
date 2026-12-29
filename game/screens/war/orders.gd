@@ -138,6 +138,8 @@ static func options(war: Node, q: Dictionary, key: String, at: Vector3) -> Array
 				add.call("Raid whatever is there", {"k": "raid", "base": d["id"]})
 		"wreck":
 			add.call("Cut it up and bring it home", {"k": "salvage", "wreck": d["id"]}, d["text"], true)
+			if hauler:
+				add.call("Cut up every wreck we know of", {"k": "salvage", "wreck": d["id"]}, "This one, then the next nearest, until told otherwise.", false, {"k": "every_wreck"})
 		"base":
 			add.call("Dock here", {"k": "dock", "base": d["id"]}, "Refuel, rearm and mend.", true)
 			if hauler:

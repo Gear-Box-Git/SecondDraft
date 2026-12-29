@@ -59,8 +59,11 @@ func battle(watch := false) -> bool:
 		await push("To battle")
 		ok(await on_screen("battle"), "the battle is shown")
 		ok(Saves.exists(WarGame.auto_name()), "and was saved before it was shown")
-		App.screen.call("leave") if App.screen.has_method("leave") else App.go_back()
-		await dev.frames(5)
+		var b := App.screen
+		b.finish()
+		await dev.frames(10)
+		if b.has_method("leave"):
+			b.leave()
 		ok(await on_screen("war"), "and the map comes back after it")
 	else:
 		await push("Just tell me how it ends")
@@ -315,8 +318,8 @@ func _play(w: Node, first := false) -> void:
 			if not open.is_empty() and q["cargo_room"] > 0.0:
 				if q["task"]["k"] != "capture":
 					w.command({"c": "task", "squad": q["id"], "task": {"k": "capture", "base": _nearest(at, open)["id"]}}, true)
-			elif q["task"]["k"] == "idle" and not v["wrecks"].is_empty():
-				w.command({"c": "task", "squad": q["id"], "task": {"k": "salvage", "wreck": _nearest(at, v["wrecks"])["id"]}}, true)
+			elif w.plan_of(q["id"]) == null and not v["wrecks"].is_empty():
+				w.give({"k": "salvage", "wreck": _nearest(at, v["wrecks"])["id"]}, {"k": "every_wreck"}, q["id"])
 			continue
 		var foe: Variant = null
 		for e in v["enemies"]:
@@ -361,7 +364,7 @@ func _play(w: Node, first := false) -> void:
 			want = {"k": "raid", "base": x["id"]}
 		if want.is_empty() and v["objectives"].is_empty() and not v["signals"].is_empty():
 			want = {"k": "go", "path": [_xyz(_nearest(at, v["signals"])["pos"])]}
-		if want.is_empty() and q["task"]["k"] == "idle" and v["objectives"].any(func(o: Dictionary) -> bool: return o["state"] == "open" and o["goal"]["k"] == "destroy"):
+		if want.is_empty() and (q["task"]["k"] == "idle" or q["docked"] != null) and v["objectives"].any(func(o: Dictionary) -> bool: return o["state"] == "open" and o["goal"]["k"] in ["destroy", "salvage"]):
 			want = {"k": "go", "path": [{"x": w.belt.size.x * 0.58, "y": 0.0, "z": w.belt.size.y * 0.5}]} # nobody has seen them: go and look
 		if not want.is_empty():
 			if may.call(want):
@@ -476,3 +479,48 @@ func conquests() -> void:
 		print("     as %s: %d battles in %s, %s, %d squads, %d bases, tally %s" % [side, r[0], UI.clock(r[1]), v.get("status", "over"), v.get("squads", []).size(), v.get("bases", []).size(), v.get("tally")])
 		UI.close_sheets()
 		WarGame.live = false
+
+
+# ---- pulling out, and fighting it again ----
+
+func second_thoughts() -> void:
+	App.allow_saves = true
+	await App.go("war", {"rehearse": {"mission": "slip_four", "minutes": 0}})
+	await dev.frames(3)
+	while App.screen.view["battle"] == null and App.screen.view["t"] < 400:
+		_play(App.screen)
+		await run(10)
+	ok(await until(func() -> bool: return UI.top_sheet() != null and has_button("To battle")), "contact")
+	await push("To battle")
+	ok(await on_screen("battle"), "the battle is shown")
+	var b := App.screen
+	await dev.frames(3)
+	b.seek(4.0)
+	await dev.frames(2)
+	b.withdraw()
+	await dev.frames(3)
+	await push("Withdraw")
+	await until(func() -> bool: return not b.args["setup"].get("withdraw", []).is_empty(), 2000)
+	await dev.frames(5)
+	b.leave()
+	ok(await on_screen("war") and await until(func() -> bool: return has_button("Carry on")), "back on the map with the report")
+	ok(WarGame.report["withdrew"] and WarGame.report["outcome"]["verdict"] != "side0", "the withdrawal counts: %s, %s" % [WarGame.report["outcome"]["verdict"], WarGame.report["outcome"]["how"]])
+	var left: int = WarGame.report["tokens"]
+	await push("Redraft (%d left)" % left)
+	await push("Spend a token")
+	ok(await until(func() -> bool: return UI.top_sheet() != null and has_button("To battle")), "the same moment comes again")
+	ok(Core.war_view()["tokens"] == left - 1, "and cost a token")
+	ok(Core.war_pending()["redone"], "with new dice")
+	await push("Just tell me how it ends")
+	ok(await until(func() -> bool: return has_button("Carry on"), 3000), "and has an end")
+	ok(not has_button("Redraft (%d left)" % (left - 1)), "which stays")
+	await push("Carry on")
+	# Left while a battle was waiting: the war opens at the contact.
+	var kept: bool = Saves.exists("war_conquest")
+	ok(kept, "saved after the battle")
+	await App.go("war", {"load": "war_conquest"})
+	await dev.frames(3)
+	ok(App.screen_name == "war" and UI.top_sheet() == null, "and it opens again, past the battle")
+	Saves.remove("war_conquest")
+	WarGame.live = false
+	App.allow_saves = false
