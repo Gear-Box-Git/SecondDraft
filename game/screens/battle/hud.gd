@@ -183,7 +183,7 @@ func _fleet(side: int) -> Dictionary:
 	return {"panel": p, "order": order, "a": a.get_meta("bar"), "b": b.get_meta("bar"), "pips": pips, "raid": raid}
 
 
-func _picture_button(icon: String, act: Callable, tip: String) -> Button:
+static func picture_button(icon: String, act: Callable, tip: String) -> Button:
 	var b := UI.button("", act, "Chip", tip)
 	b.custom_minimum_size = Vector2(46, 42) * UI.text_scale()
 	var i := UI.icon(icon, 18)
@@ -212,10 +212,10 @@ func _controls() -> void:
 	var row := UI.hbox(8)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(row)
-	row.add_child(_picture_button("left", func() -> void: screen.step_moment(-1), "Last key moment"))
-	_play = _picture_button("pause", func() -> void: screen.toggle_play(), "Pause or play")
+	row.add_child(picture_button("left", func() -> void: screen.step_moment(-1), "Last key moment"))
+	_play = picture_button("pause", func() -> void: screen.toggle_play(), "Pause or play")
 	row.add_child(_play)
-	row.add_child(_picture_button("right", func() -> void: screen.step_moment(1), "Next key moment"))
+	row.add_child(picture_button("right", func() -> void: screen.step_moment(1), "Next key moment"))
 	_speeds = UI.tabs([[0.25, "Slow"], [1.0, "1x"], [2.0, "2x"], [4.0, "4x"]], 1.0, func(s: float) -> void: screen.set_speed(s), "Chip")
 	(_speeds as HFlowContainer).add_theme_constant_override("h_separation", 2)
 	_speeds.custom_minimum_size.x = 226 * UI.text_scale()
@@ -233,6 +233,9 @@ func _controls() -> void:
 
 ## Room the panels take: left, top, right, bottom. For markers.
 func margins() -> Vector4:
+	if screen.after:
+		var d := director.margins
+		return Vector4(d.x + 26, 26, d.z + 26, d.w + 46)
 	return Vector4(26, 26, 26, maxf(_bar.size.y, 60.0) + 60.0)
 
 
@@ -248,7 +251,7 @@ func refresh(t: float, watching: int) -> void:
 	_cam.text = {"director": "Camera: action", "follow": "Camera: ship", "free": "Camera: free"}[director.mode]
 	_speed_note.text = "Paused" if not screen.playing else ("" if screen.speed == 1.0 else ("Slow" if screen.speed == 0.25 else "%dx" % int(screen.speed)))
 	var end: float = maxf(120.0, world.seconds)
-	(_clock.get_meta("title") as Label).text = "%d:%02d of %s" % [int(t) / 60, int(t) % 60, UI.clock(end)]
+	(_clock.get_meta("title") as Label).text = "%s of %s" % [UI.clock(t), UI.clock(end)]
 	_show_note(t)
 	if absf(t - _shown) < 0.09 and t != _shown:
 		return
@@ -256,12 +259,12 @@ func refresh(t: float, watching: int) -> void:
 	for side in 2:
 		var f: Dictionary = _fleets[side]
 		if f["raid"]:
-			f["a"].value = world.walls_at(t)
-			f["b"].value = float(world.guns_at(t)) / maxf(1.0, world.info["base_guns"].size())
+			f["a"].jump(world.walls_at(t))
+			f["b"].jump(float(world.guns_at(t)) / maxf(1.0, world.info["base_guns"].size()))
 		else:
 			f["order"].text = BattleWords.fleet_order(world, side)
-			f["a"].value = BattleWords.fleet_hull(world, side)
-			f["b"].value = BattleWords.fleet_ammo(world, side)
+			f["a"].jump(BattleWords.fleet_hull(world, side))
+			f["b"].jump(BattleWords.fleet_ammo(world, side))
 		f["pips"].queue_redraw()
 	if _bar.has_meta("withdraw"):
 		_bar.get_meta("withdraw").disabled = not screen.withdraw_open()
