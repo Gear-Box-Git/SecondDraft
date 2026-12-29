@@ -1,0 +1,189 @@
+extends Screen
+## Every ship the player has drawn, and the yard's own. Open, copy, delete, start new, or open a code.
+## args: `pick`: {"text": "Build", "go": "war", "args": {..}} turns "Open" into choosing a design for another screen.
+
+var _list: HFlowContainer
+var _tab := "mine"
+var _tabs: Control
+var _rig: Node3D
+var _aim_camera: Callable
+var _shown := {}
+var _t := 0.0
+
+
+func open() -> void:
+	add_child(Space.make({"sky": "clear", "dust_energy": 1.4, "rim": 1.8, "key": 2.0, "shadow_far": 90.0}))
+	var cam := Camera3D.new()
+	cam.fov = 30
+	cam.position = Vector3(0, 7, 46)
+	cam.rotation = Vector3(-0.15, 0, 0)
+	add_child(cam)
+	_rig = Node3D.new()
+	add_child(_rig)
+	_aim_camera = func() -> void:
+		var r := get_viewport_rect().size
+		cam.h_offset = -46.0 * tan(deg_to_rad(15)) * (r.x / r.y) * 0.52
+	_aim_camera.call()
+	get_viewport().size_changed.connect(_aim_camera)
+	var v := UI.vbox(14)
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	v.offset_left = 60; v.offset_right = -60; v.offset_top = 36; v.offset_bottom = -52
+	add_child(v)
+	var head := UI.flow()
+	var t := UI.label("Your designs" if not args.has("pick") else "Choose a design", "Big")
+	head.add_child(t)
+	v.add_child(head)
+	var row := UI.flow()
+	row.add_child(UI.button("New ship", _new, "Go"))
+	row.add_child(UI.button("Open a code", _code))
+	v.add_child(row)
+	if not Core.stock_designs().is_empty():
+		_tabs = UI.tabs([["mine", "Yours"], ["yard", "The yard's"]], _tab, func(id: String) -> void:
+			_tab = id
+			_fill())
+		v.add_child(_tabs)
+	_list = UI.flow(14)
+	var sc := UI.scroll(_list)
+	# The right of the picture belongs to the ship being looked at.
+	sc.size_flags_horizontal = Control.SIZE_FILL
+	sc.size_flags_stretch_ratio = 0.62
+	var split := UI.hbox(0)
+	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	split.add_child(sc)
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gap.size_flags_stretch_ratio = 0.38
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	split.add_child(gap)
+	v.add_child(split)
+	Saves.designs_changed.connect(_fill)
+	_fill()
+
+
+func close() -> void:
+	Saves.designs_changed.disconnect(_fill)
+	get_viewport().size_changed.disconnect(_aim_camera)
+
+
+## Puts a ship on show beside the list.
+func _show(d: Dictionary) -> void:
+	if d == _shown:
+		return
+	_shown = d
+	for c in _rig.get_children():
+		c.queue_free()
+	var n := Models.ship(d)
+	Models.plumes(n, 0.35)
+	_rig.add_child(n)
+
+
+func _process(dt: float) -> void:
+	if not UI.still():
+		_t += dt
+	_rig.rotation = Vector3(0.12, 0.6 + _t * 0.12, 0.0)
+
+
+func music() -> String:
+	return "yard"
+
+
+func _fill() -> void:
+	_fill_cards()
+	var all: Array = Core.stock_designs().map(func(x: Dictionary) -> Dictionary: return x["design"]) if _tab == "yard" else Saves.design_list().map(func(x: Dictionary) -> Dictionary: return x["design"])
+	if all.is_empty():
+		_shown = {}
+		for c in _rig.get_children():
+			c.queue_free()
+	else:
+		_show(all[0])
+
+
+func _fill_cards() -> void:
+	for c in _list.get_children():
+		_list.remove_child(c)
+		c.queue_free()
+	if _tab == "yard":
+		for s in Core.stock_designs():
+			if s["unlock"] == null or s["unlock"] in Saves.profile["unlocks"]:
+				_list.add_child(_card(s["design"], "", s["about"]))
+		return
+	var mine := Saves.design_list()
+	if mine.is_empty():
+		_list.add_child(UI.info("Nothing drawn yet", "Start a new ship. The yard can finish it for you if you get stuck."))
+	for e in mine:
+		_list.add_child(_card(e["design"], e["id"], "Last changed " + DesignSheets.when(e["time"])))
+
+
+func _card(d: Dictionary, id: String, about: String) -> Control:
+	var p := UI.slab()
+	p.custom_minimum_size.x = 440 * UI.text_scale()
+	var v := UI.vbox(6)
+	p.add_child(v)
+	p.mouse_entered.connect(_show.bind(d))
+	var c := Core.check(d)
+	var s: Dictionary = c["stats"]
+	var h := Core.hull(d["hull"])
+	v.add_child(UI.label(d["name"], "Title"))
+	v.add_child(UI.label("%s, %s hull" % [h["class"].capitalize(), h["name"]], "Small"))
+	v.add_child(UI.wrapped(about, "Small", UI.DIM))
+	var r := UI.hbox(16)
+	for b in [["Aim", s["aim"] / 100.0], ["Guns", (s["firepower"][0] + s["firepower"][1] + s["firepower"][2]) / 3.0 / 160.0], ["Shield", s["shield"] / 300.0]]:
+		var q := UI.vbox(2)
+		q.add_child(UI.label(b[0], "Small", UI.DIM))
+		var bar := Bar.make(UI.COMPUTER if b[0] == "Aim" else UI.HALYARD, 110)
+		bar.value = b[1]
+		q.add_child(bar)
+		r.add_child(q)
+	v.add_child(r)
+	var state := UI.hbox(6)
+	state.add_child(UI.icon("ok" if c["buildable"] else "warn", 18, UI.GOOD if c["buildable"] else UI.BAD))
+	state.add_child(UI.label("Ready. Costs %s scrap" % UI.num(s["scrap"]) if c["buildable"] else "Not finished", "Small"))
+	v.add_child(state)
+	var row := UI.flow(8)
+	if args.has("pick"):
+		var b := UI.button(args["pick"]["text"], func() -> void:
+			var a: Dictionary = args["pick"].get("args", {}).duplicate()
+			a["design"] = d
+			a["design_id"] = id
+			App.go(args["pick"]["go"], a, true), "GoComputer")
+		b.disabled = not c["buildable"]
+		row.add_child(b)
+	if id != "":
+		row.add_child(UI.button("Open", func() -> void: App.go("designer", {"id": id}), "Chip"))
+	row.add_child(UI.button("Copy" if id != "" else "Work on a copy", func() -> void:
+		var n: Dictionary = d.duplicate(true)
+		n["name"] = DesignSheets.copy_name(d["name"])
+		var made := Saves.put_design(n)
+		if id == "":
+			App.go("designer", {"id": made})
+		else:
+			UI.toast("Copied as the %s." % n["name"], "good"), "Chip"))
+	if id != "":
+		row.add_child(UI.button("Delete", func() -> void:
+			if await UI.confirm("Delete the %s?" % d["name"], "Its kept versions go with it.", "Delete it", "Keep it", true):
+				var gone := Saves.delete_design(id)
+				UI.toast("The %s is gone." % d["name"], "info", "Bring it back", func() -> void:
+					Saves.profile["designs"][id] = gone
+					Saves.touch()
+					Saves.designs_changed.emit()), "Chip"))
+	v.add_child(row)
+	for b in row.get_children():
+		b.focus_entered.connect(_show.bind(d))
+	return p
+
+
+func _new() -> void:
+	var s := UI.sheet("Pick a hull", "You can change it later.", UI.HALYARD, 1140)
+	s.body.add_child(HullPicker.make("", func(id: String) -> void:
+		s.close()
+		App.go("designer", {"hull": id})))
+	s.show_up()
+
+
+func _code() -> void:
+	var s := UI.sheet("Open a code", "Paste a code that starts with SD1.", UI.HALYARD, 820)
+	DesignSheets.open_code(s, func(d: Dictionary) -> void:
+		s.close()
+		App.go("designer", {"id": Saves.put_design(d)}))
+	s.show_up()

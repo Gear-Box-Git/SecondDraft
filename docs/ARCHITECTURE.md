@@ -8,7 +8,7 @@ Godot 4.7.2 (GDScript, Forward+) draws and listens. A Rust rules engine decides.
 | `data/missions/*.json`, `data/challenges.json`, `data/text/*.json` | content | content |
 | `core/` | `sd_core`: rules, no Godot, no I/O | rules |
 | `core/src/battle` | battle simulation, events, explanations | battle |
-| `core/src/drafting.rs`, `codes.rs` | auto-fill, enemy designs, share codes | drafting |
+| `core/src/drafting/`, `codes.rs`, `data/designs/` | auto-fill, enemy designs, share codes | drafting |
 | `core/src/war` | map, supplies, bases, fog, strategic AI, missions | war |
 | `tools/sdsim` | command line: mass battles, balance tables, AI-vs-AI wars | rules |
 | `ext/` | `sd_ext`: Godot class `SdCore` and `SdBattle`; JSON in, JSON or packed arrays out | bridge |
@@ -29,8 +29,15 @@ battle::explain(&Record, event_id) -> Vec<String> // cause chain, oldest first
 drafting::autofill(&Design, Style) -> Design      // keeps what is placed, fills the rest sensibly
 drafting::draft(hull, Style, unlocked:&[String], seed) -> Design   // always buildable
 drafting::Style { Balanced, Gunline, Lancer, Missileer, Brawler, Bulwark, Skirmisher, Carrier, Bomber, Hauler }
-drafting::counter(seen:&[Design], hull, unlocked, seed) -> Design  // enemies built to beat what they have seen
-codes::{design,fleet,setup}_to_code / _from_code   // "SD1-" + base64url(deflate(json)) + checksum; hostile input gives Err(plain text)
+drafting::autofill_with(&Design, Style, unlocked), suggest(&Design) -> Option<Suggestion{inside|outside, why}>
+drafting::draft_for(Faction, hull, Style, unlocked, seed)         // as draft, with that side's ship names
+drafting::counter(seen:&[Design], hull, unlocked, seed) -> Drafted{design, why}  // enemies built to beat what they have seen
+drafting::counter_tried(.., tries) -> Drafted                    // tries its ideas in practice battles; slow, off the main thread
+drafting::foreman(best_seen:&[Design], unlocked, seed) -> Drafted  // your own design, improved; best first
+drafting::stock_designs() -> &[StockDesign{id, about, good_at, weak_at, unlock, design}]   // data/designs/*.json
+drafting::names::{ship_name, squad_name, new_ship_name, new_squad_name}(Faction, ..)
+codes::{design,fleet,setup}_to_code / _from_code   // "SD1-" + kind + base64url(deflate(json)) + checksum; hostile input gives Err(plain text)
+codes::{to_code, from_code}(kind, text)            // for the bridge; kind = design | fleet | setup; JSON text in or out
 war::War::new(&MapSpec, seed, Difficulty) -> War   // serde-able: a save is the War
 War::step(&mut self, dt)                           // fixed 0.25 s inner ticks; stops when a battle is pending
 War::command(&mut self, side, Command) -> Result<(), String>       // Err is a plain sentence for the player
@@ -58,4 +65,6 @@ Fonts: Barlow (OFL). Colours: panel `#080a0f` at 88%, text `#f4eee4`, Halyard `#
 
 ## Commands
 `cargo test --release` · `cargo run --release -p sdsim -- help` · `tools/build_ext.sh [linux|windows]` · `godot --path game`
+
+Battle tuning: `sdsim duel anvil kestrel 7 clear --events` prints one fight; `sdsim mass random 300` (or `mirror`, `families`, `computers`, `orders`, `sizes`, `places`, `raids`, `speed`) prints balance tables.
 Screenshots without a screen: `xvfb-run -s "-screen 0 1600x900x24" godot --path game ...` (software Vulkan, slow but true).

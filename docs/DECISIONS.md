@@ -9,3 +9,69 @@ Newest last. One or two lines each: what, why.
 6. **Withdrawal is an input**, recorded with its tick; it re-runs the battle from the start with that input, which gives the same past.
 7. **Windows x64 is the release target.** Linux is built for testing. The brief says other systems only if tested.
 8. **No licence file grants rights.** The owner decides that. Third-party notices are listed in `docs/SOURCES.md`.
+
+## Drafting and codes
+- **A plan is a mix, then scaled.** Each style asks for speed, seconds of ammo, shield, fuel, repair and bays; the mix is scaled until the hull is about 93% full, generators included. One routine serves auto-fill, enemy drafts, counters and stock designs, so they all obey the same checks.
+- **Auto-fill only appends.** Placed parts keep their index and place. Orders and the shutdown list change only if still at the default.
+- **Counters say only what is true.** The sentence is written from the finished ship; if the ship cannot back it up, the next idea is tried.
+- **`counter_tried` practises first.** It draws up to six answers, fights each against what was seen, and keeps the best. It uses only the design and `battle::run`, as a player on the test range could. About 18 battles at `tries` = 3, so not on the main thread; plain `counter` takes milliseconds.
+- **The Foreman makes at most three changes** and never one that adds a new warning. If there is nothing to mend, the Foreman draws a ship to beat yours, and the sentence says so.
+- **Stores never share a wall or floor with a computer** if a smaller store elsewhere would do; blasts go through decks.
+- **Drafted carriers hold about 20 to 60 fighters.** Hangars are cheap in squares (8 fighters in 9); more would swamp the screen and the record.
+- **Codes carry the rules and catalogue version.** Designs open in any version that knows their parts; replays only under the same rules. Unfinished designs can be shared, broken ones (overlaps, wrong mounts) cannot; fleets and replays must be able to fly.
+- **Stock designs are drawn by `drafting/yard.rs`** (an ignored test) from a sheet of briefs, then checked by eye. After a catalogue change, redraw and look again.
+
+## War
+- **The player is always side 0**, whichever faction that is. Side 1 is the computer.
+- **Fuel range is `RANGE_K` 75, not 26** (`core/src/design.rs`; the designer shows it as `fuel_range`). At 26 no design could cross a map and come back.
+- **Ships in a squad share fuel.** Otherwise the smallest tank decides everything, and small ships would never be worth taking.
+- **Empty bases refill faster**: under 300 fuel or 600 ammo the pumps run at 2.5 times the pace. With that, the crawl home and the lifeboat, waits are bounded.
+- **The lifeboat**: a side with nowhere to build (no base, or only depots) gets one at the map's edge. It builds corvettes and haulers and nobody may attack it. A last base that has lost its fleet finds scrap up to 1,250.
+- **In Conquest, five minutes without a base loses.** Holding everything therefore wins.
+- **A slip builds up to destroyers**; cruisers and carriers need a yard or a foundry.
+- **Open bases under enemy guns build nothing.** Without this a besieged yard put out one corvette a minute, each of which stopped the capture, and sieges never ended.
+- **A design is known once it has fought you.** Unlocks come from missions and from salvaging a wreck that carries the part.
+- **Bases can be heard before they are seen** ("Signal"), so that nobody searches an empty map for the last one.
+- **Mission squads marked `locked` are told where a marked ship is.** That is the script, stated in the briefing. The strategic computer never gets it.
+- **Withdrawing while watching** hands the same battle in again with the withdrawal added. It is accepted once, for side 0, until the map moves; a saved game has already moved.
+- **Redraft goes back to the moment before the battle** with new dice. The token is spent for good, and a battle can be redrafted once.
+- **The Crucible can be starved.** Taking the Bellows or Coke Row cuts its scrap to 40%, both to 15%. Bases in a mission can have a `flow` below 1; it returns to 1 when they change hands.
+- **The computer counts guards and walls separately** before a raid, and only the squads that will arrive together.
+- **Difficulty** sets how often and how far ahead the computer thinks, its fleet size and its starting stock. Two tests hold it to that: same sight, and same orders when hidden things change.
+- **`minutes` in a mission** is an estimate with design, pauses and battles watched. Only map time and wins by the computer were measured; no person has timed a mission.
+- **Endings**: nine points of conduct can be earned. The Open Yard takes four if the drawings were shared, seven if the cores were taken. Anything less is New Owners.
+- **Challenge dice are fixed**, so a winning fleet always wins. Medal limits were set from what drafted fleets managed, and each gold was won by at least one of them.
+## Battle
+- **Numbers live in `data/catalog.json`** (`battle` block, and `rounds` per gun: tracers that share one shot's damage). Tune with `sdsim mass`, not in code.
+- **Hits are geometric.** Tracers, missiles and bombs travel and strike the squares they meet; the computer decides lead, spread and steering. Only point defence rolls dice.
+- **Shields reform weaker after each failure**, so equal fights end instead of circling to the time limit.
+- **Ammunition explosions weaken along a chain** and the next room cooks off a moment later. At full strength one hit killed ships in the first seconds.
+- **Bases take 0.36 of shell damage and 1.5 of bomb and torpedo damage**, so bombers and torpedoes have a job. The base sits on top of its rock; ships attack from above.
+- **Unarmed or spent ships leave**, and are reported as such, rather than waiting to die.
+- **Gone ships keep coasting**, so nothing stops dead in the picture.
+- **Advice is per side**: one to three suggestions each, filtered by ship.
+- **Golden hashes** in `core/src/battle/tests.rs` pin exact results. Any rule or number change alters them: check the change is meant, then paste the line the test prints. Bump `RULES_VERSION` once saves exist.
+## Art
+- **One vertex-coloured mesh, two liveries.** The material class sits in vertex colour, so a ship is one surface and one material, and Ember is a material swap.
+- **Hull lofts are checked against the catalogue at build time**: every deck corner must lie inside the shell, or the build stops.
+- **No tangents in the models**: the shaders derive them, which saves about a third of the download.
+- **Dust is a painted panorama**, not worked out per frame: same look, no cost on slow cards.
+- **`_low` hulls and bases** are separate files built by the same code with detail off, for the map and far view.
+## Audio
+- **Effects are recipes, not samples**: struck-plate modes, falling thumps and shaped noise put through a short "structure" response. Low end is held to about half of what is heard, so weight survives small speakers.
+- **One four-bar phrase in two drafts** runs through all music; the Foreman's version never changes a note. All cues centre on D, so any cue can follow any other.
+- **Layers of a cue are equal-length files played by one synchronised stream**; intensity only moves their levels.
+- **Rewinding uses baked backwards takes** (Ogg cannot be read backwards), capped at 0.9 s. Interface sounds never follow battle speed.
+- **Buses and their effects are made in code**, so no bus layout file has to be merged.
+- **Captions are sent even when a sound is dropped** for lack of voices: they carry the news, not the noise.
+
+## The game itself (shell, kit, designer)
+- **Screens are found by name** (`screens/<name>/<name>.gd`), and the menu only shows screens that exist. People can add screens at the same time without touching a shared list.
+- **Battles run on a Rust thread with a ticket**, not a Godot thread: a crash there becomes a sentence, and nothing in Godot is shared.
+- **Whole numbers above 2^53 cross the bridge as `"u64:.."` text.** Godot reads JSON numbers as doubles, which would spoil seeds and so replays. Saves of wars and campaigns stay text for the same reason.
+- **The designer saves as you go**; there is no "save changes?" question. Undo, kept versions and "Bring it back" cover mistakes.
+- **Colour never stands alone.** Better and worse also differ by a boxed number, problems by icon shape, fit by words; the arrow by a number only says up or down.
+- **Port racks and boosters are mirrored** instead of turned, so they still point at the bow.
+- **Part cards give up pictures, then small print, before they wrap**, so the ship keeps its room at 160% text and on small screens.
+- **Pictures for testing draw only the frames around each shot.** Software drawing takes a second or more a frame.
+- **Default window is borderless**; under scripts nothing is saved to disk.

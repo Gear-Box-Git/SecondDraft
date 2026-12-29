@@ -1,0 +1,112 @@
+extends Screen
+## The first thing seen: a ship in cold light at the edge of the burning dust, and where to go.
+
+var _rig: Node3D
+var _ship: Node3D
+var _t := 0.0
+var _list: VBoxContainer
+var _glow: OmniLight3D
+
+## name of a screen, words, a line about it, what must exist for it to show.
+const PLACES := [
+	["campaign", "Campaign", "Twelve missions along the front line.", {}],
+	["conquest", "Conquest", "A new belt every time. Either side.", {}],
+	["challenges", "Challenges", "Twenty-four odd jobs, with medals.", {}],
+	["skirmish", "Skirmish", "Pick two fleets and watch.", {}],
+	["test_range", "Test range", "Shoot at things that do not mind.", {}],
+	["duel", "Local duel", "Two designers, one keyboard.", {}],
+	["designs", "Your designs", "The drawing board and everything on it.", {}],
+	["workshop", "Workshop", "Share fleets and replays.", {}],
+]
+
+
+func open() -> void:
+	add_child(Space.make({"sky": "front", "ambient": 0.32, "key": 2.1, "rim": 2.0,
+		"sun_dir": Vector3(0.45, -0.6, -0.66), "rim_dir": Vector3(-0.95, 0.05, 0.1), "shadow_far": 90.0}))
+	_rig = Node3D.new()
+	add_child(_rig)
+	var cam := Camera3D.new()
+	cam.fov = 30
+	cam.position = Vector3(-3.0, 3.2, 31)
+	cam.rotation = Vector3(-0.1, 0.0, 0)
+	cam.h_offset = -5.5
+	add_child(cam)
+	_ship = Models.ship(_favourite())
+	_rig.add_child(_ship)
+	Models.plumes(_ship, 0.75)
+	_rig.rotation = Vector3(0.05, 0.42, 0.03)
+
+	var left := UI.vbox(4)
+	left.position = Vector2(UI.MARGIN + 24, 56)
+	add_child(left)
+	var name := UI.label("Second Draft", "Huge")
+	left.add_child(name)
+	left.add_child(UI.label("Draw the ship. Let it fly itself. Draw it better.", "Title", UI.HALYARD))
+	left.add_child(UI.spacer(22))
+	_list = UI.vbox(8)
+	left.add_child(_list)
+	var last := Saves.list("war_")
+	if not last.is_empty() and App.has_screen("war"):
+		var about: Dictionary = last[0]["about"]
+		_entry("Continue", about.get("title", "Your last war"), func() -> void: App.go("war", {"load": last[0]["name"]}), "Go")
+	for p in PLACES:
+		if App.has_screen(p[0]):
+			_entry(p[1], p[2], func() -> void: App.go(p[0]))
+	var row := UI.hbox()
+	row.add_child(UI.button("Settings", func() -> void: App.go("settings"), "Chip"))
+	row.add_child(UI.button("Credits", func() -> void: App.go("credits"), "Chip"))
+	row.add_child(UI.button("Quit", _quit, "Chip"))
+	left.add_child(UI.spacer(8))
+	left.add_child(row)
+	var v := UI.label("Version %s" % Core.version["game"], "Small", UI.DIM)
+	v.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	v.position = Vector2(UI.MARGIN + 24, get_viewport_rect().size.y - 40)
+	add_child(v)
+	for i in _list.get_child_count():
+		UI.arrive(_list.get_child(i), Vector2.ZERO, i * 0.035)
+
+
+func _entry(title: String, body: String, act: Callable, kind := "Tab") -> void:
+	var v := UI.vbox(-3)
+	var a := UI.label(title, "Title", UI.PANEL if kind == "Go" else UI.TEXT)
+	var b := UI.label(body, "Small", UI.PANEL if kind == "Go" else UI.DIM)
+	v.add_child(a)
+	v.add_child(b)
+	var c := UI.card(v, act, kind)
+	c.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_list.add_child(c)
+	var fit := func() -> void: c.custom_minimum_size.x = 420 * UI.text_scale()
+	fit.call_deferred()
+	c.minimum_size_changed.connect(func() -> void:
+		if c.custom_minimum_size.x < 420 * UI.text_scale(): fit.call())
+
+
+## The player's latest finished ship, or one the yard draws.
+func _favourite() -> Dictionary:
+	for e in Saves.design_list():
+		if Core.check(e["design"]).get("buildable", false):
+			return e["design"]
+	var d: Variant = Core.draft("destroyer_lark", "balanced", [], 11)
+	return d if d else Core.new_design("Lark", "destroyer_lark")
+
+
+func _process(dt: float) -> void:
+	if UI.still():
+		return
+	_t += dt
+	_rig.position = Vector3(0, sin(_t * 0.35) * 0.18, 0)
+	_rig.rotation = Vector3(0.05 + sin(_t * 0.27) * 0.012, 0.42 + sin(_t * 0.11) * 0.07, 0.03 + sin(_t * 0.21) * 0.012)
+
+
+func hints() -> Array:
+	return [["ui_accept", "Choose"]] if Settings.pad else []
+
+
+func on_back() -> bool:
+	_quit()
+	return true
+
+
+func _quit() -> void:
+	if await UI.confirm("Leave the yard?", "Everything is saved.", "Quit", "Stay"):
+		App.quit()
