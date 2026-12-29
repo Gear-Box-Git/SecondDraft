@@ -57,12 +57,6 @@ pub fn many(n: usize, make: impl Fn(usize) -> Setup + Sync) -> Vec<Out> {
                     s.ambush = s.ambush.map(|a| 1 - a);
                 }
                 let r = battle::run(&s);
-                if std::env::var("LATE").is_ok() && r.outcome.how == "time" {
-                    for x in [1.0f32, 0.75, 0.6] {
-                        let f = &r.frames[((r.frames.len() - 1) as f32 * x) as usize];
-                        eprintln!("#{k} at {:.0}: {}", (r.frames.len() - 1) as f32 * x / 10.0, f.ships.iter().map(|s| format!("[h{:.2} a{:.2} sh{:.1} {:?} b{} d{:.0} y{:.0}]", s.hull, s.ammo, s.shield.iter().sum::<f32>(), s.state, s.band, f.ships.get(s.target as usize).map_or(0.0, |o| o.pos.dist(s.pos)), s.pos.y)).collect::<Vec<_>>().join(" "));
-                    }
-                }
                 let left = |i: u8| {
                     let v: Vec<f32> = r.outcome.ships.iter().filter(|x| x.side == i).map(|x| if x.state == ShipState::Wreck { 0.0 } else { x.condition.hull }).collect();
                     v.iter().sum::<f32>() / v.len().max(1) as f32

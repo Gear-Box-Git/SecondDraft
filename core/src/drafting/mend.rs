@@ -276,7 +276,6 @@ fn more_power(s: &mut Shop) -> Option<String> {
     Some(what + &note)
 }
 fn turret(s: &mut Shop) -> Option<String> {
-    let c = catalog();
     let mut f = s.fitter();
     // An empty mount first.
     let mut free = f.free_mounts(false);
@@ -290,31 +289,8 @@ fn turret(s: &mut Shop) -> Option<String> {
             }
         }
     }
-    // Else the least of several guns, never the last but one.
-    let mut guns: Vec<(i32, usize)> = vec![];
-    for (i, o) in s.d.outside.iter().enumerate() {
-        let (Some(m), Some(p)) = (s.hull.mount(&o.mount), c.outside(&o.part)) else { continue };
-        if matches!(m.face, Face::Top | Face::Bottom) && p.kind != OutsideKind::Pd {
-            let dps = p.damage * p.barrels.max(1) as f32 / p.reload.max(0.1);
-            guns.push(((dps * 10.0) as i32, i));
-        }
-    }
-    let all: i32 = guns.iter().map(|g| g.0).sum();
-    guns.sort();
-    let (dps, i) = *guns.first()?;
-    if guns.len() < 3 || dps * 100 > all * 27 {
-        return None;
-    }
-    let m = s.hull.mount(&s.d.outside[i].mount)?;
-    let old = mount_name(&s.d, i as u16);
-    let mut f = s.fitter();
-    let p = f.part_for(OutsideKind::Pd, m, None)?;
-    f.d.outside[i].part = p.id.clone();
-    if !f.balance_power() {
-        return None;
-    }
-    s.d = f.d;
-    Some(format!("Swap its {old} for a {}.", turret_name(p)))
+    // Never in place of a gun: in practice battles that lost a finished ship one fight in six more than it had.
+    None
 }
 /// Most of the harm came from one side. Shield first, then plate.
 fn cover(s: &mut Shop, side: usize) -> Option<String> {
@@ -346,8 +322,8 @@ fn cover(s: &mut Shop, side: usize) -> Option<String> {
     }
     let a = [2, 3, 2, 3][side.min(3)];
     let thin = k.shield > 0.0 && k.shield_cover[a] < 0.7;
-    // Drones when it has fewer than most: shields and plates hold, but holes stay holes.
-    let bare = k.repair < squares * 0.012;
+    // Drones before another core: in practice battles they were worth a little more. Not without end, though.
+    let bare = k.repair < squares * 0.09;
     (if thin { emitter(s) } else { None }).or_else(|| plate(s)).or_else(|| if bare { more_drones(s) } else { None }).or_else(|| core(s))
 }
 /// A second emitter where a pair of mounts is free.

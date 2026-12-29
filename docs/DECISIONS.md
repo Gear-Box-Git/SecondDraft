@@ -91,7 +91,8 @@ Newest last. One or two lines each: what, why.
 - **Longer missions by second stages** (a counter-attack, a relief, a van to take the base back), never by longer waits.
 - **Rocks push on a ship's speed, never on its place.** The shove used to move the hull itself, up to 0.6 in a tick, which looked like a jolt.
 - **Hits and shots count the same thing**: rounds that left the barrel, and how many of them did harm. A beam counts once however long it burns.
-- **Light guns are for small ships and fighters.** They turn quickly, their shells burst near a fighter and do it more harm. Against cruisers they are meant to lose.
+- **Light guns are for small ships.** They turn quickly, and their shells burst near a fighter and do it more harm. Against cruisers they are meant to lose.
+- **A turret is never advised in place of a gun.** Taking that advice cost a finished ship about 16 points in 100. Reports suggest a consort with flak instead, or an empty mount.
 - **Plates work loose after 75 s**, when shields tire, so that two well-plated ships cannot sit out the clock.
 - **A ship is only as hard to hit as it is moving.** Weaving counts for more at speed and for little when the ship has nearly stopped.
 - **Advice and its cure are one thing.** `drafting::mend` makes the change to the drawing and writes the sentence about it, so a report never asks for something that does not fit. A fault with no cure that fits is not mentioned, unless there is something to say about flying.

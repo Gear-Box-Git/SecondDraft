@@ -31,7 +31,7 @@ Mounts are S/M/L and face top, bottom, port, starboard. A part fits its size or 
 Top/bottom: guns, beam lances, point defence, sensors, armour. Sides: missile racks, boosters, shield emitters, sensors, armour.
 A ship told to use one kind of weapon only serves it faster: guns a little, missiles about twice as fast. "Save ammo" shoots slower and truer.
 **Size matters both ways.** Heavy turrets turn slowly and lose a nimble hull; light ones follow it. Small guns and beams turn on fighters by themselves when
-fighters bother the ship, and light shells do them more than twice the harm. So light guns answer corvettes, bombers and wings, and heavy guns answer cruisers. Beams reach at once, but a dodging hull still spoils them a little. Dodging works at speed: a ship that has nearly stopped is a mark. Sensors sharpen aim and shorten an ambush.
+fighters bother the ship, and light shells do them more than twice the harm. So light guns answer corvettes and bombers, and heavy guns answer cruisers. Beams reach at once, but a dodging hull still spoils them a little. Dodging works at speed: a ship that has nearly stopped is a mark. Sensors sharpen aim and shorten an ambush.
 Top weapons cannot depress more than 15 degrees below the deck plane; bottom weapons mirror that. So height matters.
 
 ## Power
@@ -50,7 +50,7 @@ Hull + parts + remaining ammo/fuel. Acceleration and turn rate = thrust / mass. 
 | L | 85 | 70 | 80 | 34 | 3: far, middle, near, plus one "if" |
 
 The difference must be visible: S flies straight, turns late, shoots where the target was; L leads targets, jinks, turns its
-strongest shield to the threat and keeps weapons in arc. Side slip about doubles with each size (`sdsim balance motion`). Any working computer jinks a little; how much depends on dodge. If the main computer dies, the best working backup takes over after 1.5 s.
+strongest shield to the threat and keeps weapons in arc. Side slip at least doubles with each size (`sdsim balance motion`). Any working computer jinks a little; how much depends on dodge. If the main computer dies, the best working backup takes over after 1.5 s.
 With none, the ship drifts and cannot fire. Computers earn small traits (max 2) and can be salvaged with them.
 
 ## Orders

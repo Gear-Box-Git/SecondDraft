@@ -357,6 +357,17 @@ fn every_mend_fits_and_brings_no_new_worry() {
     for i in 0..240u64 {
         let h = &catalog().hulls[i as usize % 12];
         let d = if i % 2 == 0 { draft(&h.id, Style::ALL[i as usize % 10], &[], i) } else { autofill(&scribble(h, &mut r, 6), Style::ALL[i as usize / 12 % 10]) };
+        let mut d = d;
+        if i % 3 == 0 {
+            // As people leave them: a gun and a pair of side mounts forgotten, and too simple a computer.
+            let side = |m: &str| m.starts_with("port1") || m.starts_with("starboard1");
+            d.outside.retain(|o| o.mount != "top1" && !side(&o.mount));
+            d.inside.iter_mut().filter(|p| p.part.starts_with("computer_")).for_each(|p| p.part = "computer_s".into());
+            d.main = None;
+            if !d.check().buildable() {
+                continue;
+            }
+        }
         for (k, code) in codes_.iter().enumerate() {
             let Some(m) = mend(&d, code, &[]) else { continue };
             did[k] += 1;
@@ -366,7 +377,7 @@ fn every_mend_fits_and_brings_no_new_worry() {
         }
     }
     println!("{:?}", codes_.iter().zip(&did).collect::<Vec<_>>());
-    assert!(did.iter().filter(|n| **n > 0).count() >= codes_.len() - 2, "{did:?}");
+    assert!(did.iter().filter(|n| **n > 0).count() >= codes_.len() - 1, "{did:?}");
     assert!(mend(&Design::new("Empty", "destroyer_lark"), "nonsense", &[]).is_none());
 }
 #[test]

@@ -697,10 +697,10 @@ fn ship_tips(r: &Record, i: usize, h: &Harm, harms: &[Harm], tips: &mut Vec<Tip>
     let pd = d.outside.iter().filter(|o| c.outside(&o.part).is_some_and(|p| p.kind == OutsideKind::Pd)).count();
     let share = |x: f32| x / h.all.max(1e-3);
     if h.racks >= 6 && share(h.kinds[2]) > 0.4 {
-        tip(if pd == 0 { 0.66 } else { 0.4 }, "missiles".into(), format!("Missiles did {:.0}% of the harm to {who}{}.", 100.0 * share(h.kinds[2]), if pd == 0 { ", and it had nothing to stop them" } else { "" }), Some("It has no gun to spare for a turret. Keep it beside a ship that carries point defence."));
+        tip(if pd == 0 { 0.5 } else { 0.4 }, "missiles".into(), format!("Missiles did {:.0}% of the harm to {who}{}.", 100.0 * share(h.kinds[2]), if pd == 0 { ", and it had nothing to stop them" } else { "" }), Some("It has no gun to spare for a turret. Keep it beside a ship that carries point defence."));
     }
     if share(h.kinds[3]) > 0.35 {
-        tip(if pd == 0 { 0.66 } else { 0.42 }, "fighters".into(), format!("Fighters did {:.0}% of the harm to {who}{}.", 100.0 * share(h.kinds[3]), if pd == 0 { ", and it had no turret to meet them" } else { "" }), Some("It has no gun to spare for a turret. Keep it beside a ship with flak, or with light guns told to shoot at fighters."));
+        tip(if pd == 0 { 0.5 } else { 0.42 }, "fighters".into(), format!("Fighters did {:.0}% of the harm to {who}{}.", 100.0 * share(h.kinds[3]), if pd == 0 { ", and it had no turret to meet them" } else { "" }), Some("It has no gun to spare for a turret. Keep it beside a ship with flak, or with light guns told to shoot at fighters."));
     }
     let arc = most(&h.arcs);
     if h.all > 0.0 && res.condition.hull < if won { 0.55 } else { 0.75 } {
