@@ -150,7 +150,14 @@ func _ellipse(at: Vector3, r: float, c: Color, w: float, part := 1.0, dashed := 
 		draw_polyline(pts, c, w, true)
 
 
+## A point almost beside the camera lands millions of pixels away, where no shape can be drawn.
+static func _near(p: Vector2) -> bool:
+	return p.is_finite() and absf(p.x) < 20000.0 and absf(p.y) < 20000.0
+
+
 func _diamond(p: Vector2, r: float, c: Color, hollow := false) -> void:
+	if not _near(p):
+		return
 	var pts := PackedVector2Array([p + Vector2(0, -r), p + Vector2(r, 0), p + Vector2(0, r), p + Vector2(-r, 0)])
 	if hollow:
 		pts.append(pts[0])
@@ -199,5 +206,7 @@ func _dashes(pts: Array, c: Color, w: float, head: bool) -> void:
 
 
 func _arrow(tip: Vector2, d: Vector2, c: Color, l: float) -> void:
+	if not _near(tip) or not d.is_normalized():
+		return
 	var s := d.orthogonal() * l * 0.46
 	draw_colored_polygon(PackedVector2Array([tip, tip - d * l + s, tip - d * l - s]), c)
