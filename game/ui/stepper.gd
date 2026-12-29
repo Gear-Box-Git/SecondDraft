@@ -11,6 +11,10 @@ var _label: Label
 func setup(options: Array, current: Variant, on_choose: Callable, width: float) -> void:
 	_options = options
 	theme_type_variation = "Chip"
+	# Never so narrow that a choice is cut off.
+	var font := UI.theme.get_font("font", "Body")
+	for o in options:
+		width = maxf(width, font.get_string_size(o[1], HORIZONTAL_ALIGNMENT_LEFT, -1, UI.theme.get_font_size("font_size", "Body")).x + 32 * UI.text_scale() + 34)
 	custom_minimum_size = Vector2(width, 40 * UI.text_scale())
 	for i in options.size():
 		if options[i][0] == current:

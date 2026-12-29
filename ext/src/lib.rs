@@ -250,6 +250,51 @@ impl SdCore {
         d
     }
 
+    // ---- challenges ----
+    /// Every challenge with its rules and goals in words: the `Challenge` plus `rules`, `goals` (`[medal, words]`, easiest first),
+    /// `ships` (the enemy fleet as `{name, design}`), `enemy_scrap` and `who_name`.
+    #[func]
+    fn challenges(&self) -> GString {
+        reply(|| {
+            let cast = |id: &str| war::campaign::book().cast.iter().find(|c| c.id == id).map_or(String::new(), |c| c.name.clone());
+            let mut out = vec![];
+            for c in war::challenges::challenges() {
+                let mut v = serde_json::to_value(c).map_err(|e| e.to_string())?;
+                let ships = c.enemy_named();
+                let designs: Vec<Design> = ships.iter().map(|s| s.1.clone()).collect();
+                let goals: Vec<Value> = std::iter::once(json!(["bronze", "Win"]))
+                    .chain(c.silver.iter().map(|t| json!(["silver", t.words()])))
+                    .chain(c.gold.iter().map(|t| json!(["gold", t.words()])))
+                    .collect();
+                v["rules"] = json!(c.limits.words());
+                v["goals"] = goals.into();
+                v["who_name"] = cast(&c.who).into();
+                v["enemy_scrap"] = war::challenges::scrap(&designs).into();
+                v["ships"] = ships.iter().map(|(n, d)| json!({"name": n, "design": d})).collect::<Vec<_>>().into();
+                out.push(v);
+            }
+            Ok(out)
+        })
+    }
+    /// What keeps this fleet (a list of designs) from being sent, one plain sentence each. An empty list means it may go.
+    #[func]
+    fn challenge_refuse(&self, id: GString, fleet: GString) -> GString {
+        reply(|| Ok(challenge(&id)?.refuse(&parse::<Vec<Design>>("fleet", &fleet)?)))
+    }
+    /// The battle to run for this fleet.
+    #[func]
+    fn challenge_setup(&self, id: GString, fleet: GString) -> GString {
+        reply(|| challenge(&id)?.setup(&parse::<Vec<Design>>("fleet", &fleet)?))
+    }
+    /// How it went: `{medal, won, scrap, secs, lost, hull, lines: [[medal, words, met]]}`.
+    #[func]
+    fn challenge_judge(&self, id: GString, battle: Gd<SdBattle>) -> GString {
+        reply(|| {
+            let c = challenge(&id)?;
+            Ok(c.judge(battle.bind().record()))
+        })
+    }
+
     // ---- the war map ----
     /// `veterans` is a JSON list of ships carried over from the last mission, or `[]`.
     #[func]
@@ -394,6 +439,9 @@ impl SdCore {
             }
         }
     }
+}
+fn challenge(id: &GString) -> Res<&'static war::challenges::Challenge> {
+    war::challenges::challenge(&id.to_string()).ok_or_else(|| "This challenge is not known.".into())
 }
 fn parse_style(s: &str) -> Res<Style> {
     serde_json::from_value(Value::String(s.into())).map_err(|_| "This style is not known.".into())

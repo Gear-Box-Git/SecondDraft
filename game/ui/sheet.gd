@@ -43,12 +43,12 @@ func setup(title: String, sub: String, accent: Color, width: float) -> void:
 		words.add_child(UI.wrapped(sub, "Body", UI.DIM))
 	head.add_child(words)
 	var x := UI.button("", close, "Chip", "Close")
-	var cross := UI.icon("close", 18)
-	cross.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_KEEP_SIZE)
 	x.custom_minimum_size = Vector2(44, 44)
-	cross.position = Vector2(22, 23) - cross.custom_minimum_size / 2.0
-	cross.size = cross.custom_minimum_size
-	x.add_child(cross)
+	var mid := CenterContainer.new()
+	mid.set_anchors_preset(Control.PRESET_FULL_RECT)
+	mid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mid.add_child(UI.icon("close", 18))
+	x.add_child(mid)
 	x.focus_mode = Control.FOCUS_NONE
 	x.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	head.add_child(x)

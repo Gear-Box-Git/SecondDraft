@@ -219,17 +219,17 @@ impl Challenge {
             })
             .collect()
     }
+    /// The enemy fleet as it will sail, each ship with the name it goes by.
+    pub fn enemy_named(&self) -> Vec<(String, Design)> {
+        let names = self.enemy.iter().flat_map(|s| (0..s.n.unwrap_or(1)).map(move |i| if i == 0 { s.name.clone() } else { format!("{} {}", s.name, i + 1) }));
+        self.enemy_ships().into_iter().zip(names).map(|(d, n)| (if n.is_empty() || n.starts_with(' ') { d.name.clone() } else { n }, d)).collect()
+    }
     pub fn setup(&self, fleet: &[Design]) -> Result<Setup, String> {
         if let Some(why) = self.refuse(fleet).into_iter().next() {
             return Err(why);
         }
-        let mut names = self.enemy.iter().flat_map(|s| (0..s.n.unwrap_or(1)).map(move |i| if i == 0 { s.name.clone() } else { format!("{} {}", s.name, i + 1) }));
         let mut them = gen::fleet(&self.enemy_ships(), 101);
-        them.iter_mut().for_each(|s| {
-            if let Some(n) = names.next().filter(|n| !n.is_empty() && !n.starts_with(' ')) {
-                s.name = n;
-            }
-        });
+        them.iter_mut().zip(self.enemy_named()).for_each(|(s, (name, _))| s.name = name);
         Ok(Setup {
             rules: RULES_VERSION,
             seed: self.seed,

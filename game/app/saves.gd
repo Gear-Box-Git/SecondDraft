@@ -27,7 +27,7 @@ func _ready() -> void:
 func load_profile() -> void:
 	var p: Variant = read("profile") if not App.is_scripted() else null
 	profile = p if p is Dictionary else {}
-	for k in {"designs": {}, "unlocks": [], "medals": {}, "seen": {}, "stats": {}, "campaign": {}}:
+	for k in {"designs": {}, "unlocks": [], "medals": {}, "seen": {}, "stats": {}, "campaign": {}, "fleets": {}}:
 		if not profile.has(k):
 			profile[k] = {} if k != "unlocks" else []
 
@@ -179,14 +179,23 @@ func unlocked(p: Dictionary) -> bool:
 	return u == null or u in profile["unlocks"]
 
 
-# ---- the design library: id -> {design, versions: [{name, time, design}], time} ----
+# ---- the design library: id -> {design, versions: [{name, time, design}], time, star} ----
 
+## [{id, design, time, star}], favourites first, then newest.
 func design_list() -> Array:
 	var out := []
 	for id in profile["designs"]:
-		out.append({"id": id, "design": profile["designs"][id]["design"], "time": profile["designs"][id]["time"]})
-	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["time"] > b["time"])
+		var e: Dictionary = profile["designs"][id]
+		out.append({"id": id, "design": e["design"], "time": e["time"], "star": e.get("star", false)})
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["time"] > b["time"] if a["star"] == b["star"] else a["star"])
 	return out
+
+
+## Favourites come first wherever designs are listed.
+func star_design(id: String, on: bool) -> void:
+	profile["designs"][id]["star"] = on
+	touch()
+	designs_changed.emit()
 
 
 func design_entry(id: String) -> Dictionary:

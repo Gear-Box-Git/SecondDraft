@@ -70,8 +70,9 @@ func parts_of(k: String) -> Array:
 
 ## Why this part cannot be used on this ship at all, or "".
 func barred(p: Dictionary) -> String:
-	if not Saves.unlocked(p):
-		return "Not in your yard yet. Salvage and missions bring new parts."
+	var no := model.barred(p)
+	if no != "":
+		return no
 	if Core.outside.has(p["id"]):
 		var why := ""
 		for m in model.hull()["mounts"]:
@@ -125,9 +126,11 @@ func _card(p: Dictionary, accent: String) -> Button:
 		var have := int(stock.get("parts", {}).get(p["id"], 0))
 		v.add_child(UI.label("%d in stock" % have if have > 0 else "%d scrap" % p["scrap"], "Small", UI.TEXT if have > 0 else UI.EMBER))
 	h.add_child(v)
+	if why != "" and model.rules and model.barred(p) != "" and _less < 2:
+		v.get_child(1).text = "Not allowed here"
 	if why != "":
 		h.modulate.a = 0.45
-		if not Saves.unlocked(p):
+		if model.barred(p) != "":
 			h.add_child(UI.icon("lock", 18))
 	var b := UI.card(h, Callable(), accent)
 	b.set_meta("part", p["id"])

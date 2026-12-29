@@ -148,6 +148,17 @@ func rebuild_theme() -> void:
 	t.set_stylebox("disabled", "Row", box(Color(HALYARD, 0.0), Color.TRANSPARENT, rp, 0))
 	t.set_stylebox("focus", "Row", _focus())
 	t.set_color("font_disabled_color", "Row", Color(TEXT, 0.4))
+	# A ship in the picture is a button of its own size: nothing but a breath of light until it is pointed at.
+	for a in [["Ship", 0.0, 0.0], ["ShipEmpty", 0.03, 0.28]]:
+		t.set_type_variation(a[0], "Button")
+		for st in [["normal", 0.0], ["hover", 0.07], ["pressed", 0.14], ["disabled", 0.0]]:
+			var b := box(Color(HALYARD, a[1] + st[1]), Color(HALYARD, a[2]), Vector4(8, 8, 8, 8), 0)
+			b.set_border_width_all(2 if a[2] > 0.0 else 0)
+			t.set_stylebox(st[0], a[0], b)
+		t.set_stylebox("focus", a[0], _focus())
+	for a in [["Tag", HALYARD], ["TagEmber", EMBER]]:
+		t.set_type_variation(a[0], "PanelContainer")
+		t.set_stylebox("panel", a[0], box(Color(panel, panel.a * 0.86), a[1], Vector4(12, 3, 12, 6), 2))
 	# Words you type.
 	for s in ["normal", "focus", "read_only"]:
 		var b := box(Color("11151e"), HALYARD, Vector4(12, 6, 12, 8), 0)

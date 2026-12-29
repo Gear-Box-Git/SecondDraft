@@ -132,6 +132,29 @@ func info(battle: SdBattle) -> Dictionary:
 	return _or(ints(_read(battle.info())), {})
 
 
+# ---- challenges ----
+
+## [{id, name, who, who_name, text, hint, env, ambush, base, limits, rules: [words], goals: [[medal, words]], ships: [{name, design}], enemy_scrap, ..}]
+func challenges() -> Array:
+	return _or(ints(_read(sd.challenges())), [])
+
+
+## What keeps this fleet of designs from being sent, one plain sentence each. Empty: it may go.
+func challenge_refuse(id: String, fleet: Array) -> Array:
+	var v: Variant = _read(sd.challenge_refuse(id, JSON.stringify(fleet)))
+	return v if v is Array else [error]
+
+
+## The battle to run. {} when it cannot be sent (see `error`).
+func challenge_setup(id: String, fleet: Array) -> Dictionary:
+	return _or(ints(_read(sd.challenge_setup(id, JSON.stringify(fleet)))), {})
+
+
+## {medal, won, scrap, secs, lost, hull, lines: [[medal, words, met]]}
+func challenge_judge(id: String, battle: SdBattle) -> Dictionary:
+	return _or(ints(_read(sd.challenge_judge(id, battle))), {})
+
+
 # ---- the war map ----
 
 func war_new(spec: Dictionary, war_seed: int, difficulty: String, veterans := []) -> bool:

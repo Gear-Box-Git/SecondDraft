@@ -86,7 +86,8 @@ func go(name: String, args := {}, replace := false) -> void:
 	await _swap(name, args)
 
 
-func back() -> void:
+## Back to the screen before this one. `extra` is added to the arguments it had, to tell it how things went.
+func back(extra := {}) -> void:
 	if _busy or screen == null:
 		return
 	if not await screen.can_leave():
@@ -96,6 +97,7 @@ func back() -> void:
 			await _swap("main_menu", {})
 		return
 	var to: Array = _stack.pop_back()
+	to[1].merge(extra, true)
 	await _swap(to[0], to[1])
 
 
@@ -120,6 +122,8 @@ func _swap(name: String, args: Dictionary) -> void:
 		screen = null
 		await get_tree().process_frame
 	screen_name = name
+	if name == "main_menu":
+		Settings.pad_only = Settings.ANY_PAD # nobody is locked out by an abandoned duel
 	screen = load(screen_path(name)).new()
 	screen.name = name.to_pascal_case()
 	screen.args = args

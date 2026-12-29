@@ -89,9 +89,17 @@ const PAD_AXES := {
 
 ## True while the player's last input came from a gamepad.
 var pad := false
+## Whose gamepad counts: ANY_PAD, a gamepad's number, or NO_PAD. A duel uses it so nobody can press buttons in the other's turn.
+var pad_only := ANY_PAD:
+	set(v):
+		if v != pad_only:
+			pad_only = v
+			apply_binds()
 var values := {}
 ## action name -> {keys: [String], pad: [String]}
 var binds := {}
+const ANY_PAD := -1
+const NO_PAD := 99
 var _save_soon := false
 
 
@@ -171,7 +179,7 @@ func apply_binds() -> void:
 	for a in ACTIONS:
 		InputMap.action_erase_events(a[0])
 		for c: String in binds[a[0]]["keys"] + binds[a[0]]["pad"]:
-			var e := event_from(c)
+			var e := _mine(event_from(c))
 			if e:
 				InputMap.action_add_event(a[0], e)
 	# Panels always answer to these, whatever the player remaps, so nobody can lock themselves out.
@@ -181,7 +189,13 @@ func apply_binds() -> void:
 		InputMap.action_erase_events(pair[0])
 		InputMap.action_set_deadzone(pair[0], 0.5)
 		for c: String in pair[1]:
-			InputMap.action_add_event(pair[0], event_from(c))
+			InputMap.action_add_event(pair[0], _mine(event_from(c)))
+
+
+func _mine(e: InputEvent) -> InputEvent:
+	if e is InputEventJoypadButton or e is InputEventJoypadMotion:
+		e.device = pad_only
+	return e
 
 
 static func event_from(code: String) -> InputEvent:
@@ -237,6 +251,8 @@ static func code_from(e: InputEvent) -> String:
 
 
 func _input(e: InputEvent) -> void:
+	if pad_only != ANY_PAD and (e is InputEventJoypadButton or e is InputEventJoypadMotion) and e.device != pad_only:
+		return
 	var now := pad
 	if e is InputEventJoypadButton or (e is InputEventJoypadMotion and absf(e.axis_value) > 0.5):
 		now = true

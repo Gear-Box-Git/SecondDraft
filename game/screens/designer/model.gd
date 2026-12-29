@@ -9,6 +9,8 @@ var design := {}
 var check := {}
 ## Library id, "" until first saved.
 var id := ""
+## What may be fitted here; null means whatever the player's yard has.
+var rules: DraftRules
 var _undo := []
 var _redo := []
 
@@ -136,6 +138,19 @@ func replace_all(label: String, new_design: Dictionary) -> void:
 
 
 # ---- questions ----
+
+## Why this part may not be fitted at all, whatever the place, or "".
+func barred(p: Dictionary) -> String:
+	if rules:
+		return rules.one_more(design, p)
+	return "" if Saves.unlocked(p) else "Not in your yard yet. Salvage and missions bring new parts."
+
+
+## Unlock names the yard may draw with here.
+func unlocks() -> Array:
+	return rules.unlocks() if rules else Saves.profile["unlocks"]
+
+
 
 static func on_mount(d: Dictionary, mount_id: String) -> String:
 	for o in d["outside"]:

@@ -9,7 +9,7 @@ extends Node
 ##   --smoke                          run res://tests/smoke.gd and quit with 0 or 1
 ## Steps: wait <seconds> | frames <n> | click <x> <y> [right] | move <x> <y> | drag <x> <y> <x2> <y2> | wheel <x> <y> <n>
 ##   press <action> | hold <action> <seconds> | key <Ctrl+Z> | pad <a|dpad_up|ls:left..> | type <words> | shot <file>
-##   push <text on a button> | call <method> [json args] | print <method> | go <screen> [json] | device pad|mouse | quit
+##   demo (fills the profile with ships, fleets, medals and battles) | push <text on a button> | call <method> [json args] | print <method> | go <screen> [json] | device pad|mouse | quit
 
 var _args: PackedStringArray
 
@@ -76,6 +76,7 @@ func step(s: String) -> void:
 	match w[0]:
 		"wait": await get_tree().create_timer(float(w[1])).timeout
 		"frames": await frames(int(w[1]))
+		"demo": await load("res://tests/demo.gd").fill()
 		"move": await _mouse(Vector2(float(w[1]), float(w[2])))
 		"click":
 			var at := Vector2(float(w[1]), float(w[2]))

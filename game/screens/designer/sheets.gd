@@ -34,7 +34,7 @@ static func autofill(d: Control) -> void:
 			var base: Dictionary = m.design.duplicate(true)
 			if fresh[0]:
 				base = Core.new_design(m.design["name"], m.design["hull"])
-			made[key] = Core.autofill(base, style, Saves.profile["unlocks"])
+			made[key] = _keep_to(m, Core.autofill(base, style, m.unlocks()), base)
 		return made[key] if made[key] else m.design
 	var look := func(st: Dictionary) -> void:
 		chosen[0] = st["id"]
@@ -74,6 +74,19 @@ static func autofill(d: Control) -> void:
 	s.body.add_child(opt)
 	look.call(styles[0])
 	s.show_up(first)
+
+
+## What auto-fill added, less anything the rules here forbid. Parts the player placed are never touched.
+static func _keep_to(m: DesignModel, filled: Variant, base: Dictionary) -> Variant:
+	if m.rules == null or filled == null:
+		return filled
+	var most: int = m.rules.computers
+	for i in range(filled["inside"].size() - 1, base["inside"].size() - 1, -1):
+		var p := Core.part(filled["inside"][i]["part"])
+		if m.rules.part(p) != "" or (p["kind"] == "computer" and most > 0 and DraftRules.kinds(filled).count("computer") > most):
+			DesignModel.take_out(filled, i)
+	filled["outside"] = filled["outside"].filter(func(o: Dictionary) -> bool: return o in base["outside"] or m.rules.part(Core.part(o["part"])) == "")
+	return filled
 
 
 # ---- orders ----
@@ -424,7 +437,8 @@ static func more(d: Control) -> void:
 		var n := await UI.ask_text("Name the ship", m.design["name"], "Name it", 24)
 		if n != "" and n != m.design["name"]:
 			m.rename(n))
-	add.call("Work on a copy", "Leaves this one as it is and opens a second.", func() -> void:
+	var free: bool = d.args.get("library", true)
+	if free: add.call("Work on a copy", "Leaves this one as it is and opens a second.", func() -> void:
 		s.close()
 		d._keep()
 		var c: Dictionary = m.design.duplicate(true)
@@ -432,7 +446,7 @@ static func more(d: Control) -> void:
 		m.open_design(c, Saves.put_design(c))
 		d._refresh_all()
 		UI.toast("This is the copy: the %s." % c["name"], "good"))
-	add.call("Share", "Get a code to give away, or open one from a friend.", func() -> void:
+	if free: add.call("Share", "Get a code to give away, or open one from a friend.", func() -> void:
 		s.close()
 		share(d))
 	add.call("Change the hull", "Parts that fit the new hull stay. You can undo it.", func() -> void:
@@ -448,7 +462,7 @@ static func more(d: Control) -> void:
 		e["power_order"] = m.design["power_order"]
 		m.replace_all("Took everything out", e)
 		UI.toast("Everything is out.", "info", "Undo", d._undo))
-	add.call("Settings", "Sound, picture, controls, text size.", func() -> void:
+	if free: add.call("Settings", "Sound, picture, controls, text size.", func() -> void:
 		s.close()
 		d._keep()
 		App.go("settings"))
@@ -478,7 +492,7 @@ static func hulls(d: Control) -> void:
 		var moved := onto(m.design, id)
 		var lost: int = m.design["inside"].size() + m.design["outside"].size() - moved["inside"].size() - moved["outside"].size()
 		m.replace_all("Changed the hull", moved)
-		UI.toast("Now a %s.%s" % [Core.hull(id)["name"], " %s did not fit." % UI.count(lost, "part") if lost else ""], "good" if lost == 0 else "info", "Undo", d._undo)))
+		UI.toast("Now a %s.%s" % [Core.hull(id)["name"], " %s did not fit." % UI.count(lost, "part") if lost else ""], "good" if lost == 0 else "info", "Undo", d._undo), m.rules))
 	s.show_up()
 
 
