@@ -86,5 +86,5 @@ Newest last. One or two lines each: what, why.
 - **Fights the player has no part in** (the other side at a base that is nobody's) are settled without a word: `BattleCard::ours`.
 - **Saves**: `campaign` is progress between missions; `war_campaign` and `war_conquest` are kept by themselves; `war_slot_1` to `war_slot_6` are the player's.
 - **In Conquest both sides start with the drawings the player has earned**, so playing the campaign first is no advantage.
-- **Finders starts slower**: Ember's haulers set out at 45 and 170 seconds instead of 25 and 85. Played by script with one hauler, it was lost at 5:23 every time.
+- **Finders keeps its timings.** The scripted player lost it at 5:23 while its warships sat in the dock, and won once they went out among the wrecks; slower Ember haulers were tried and were not what made the difference.
 - **Emblems, not faces**, for the people who talk: drawn in code (`emblem.gd`).
