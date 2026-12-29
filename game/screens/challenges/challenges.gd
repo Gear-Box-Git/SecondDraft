@@ -417,7 +417,7 @@ func first_focus() -> Control:
 
 func hints() -> Array:
 	if args.get("answer", false):
-		return [["focus_panels", "Ships or orders"], ["go_back", "To the shelves"]]
+		return [["focus_panels", "Ships or buttons"], ["go_back", "To the shelves"]]
 	return [["deck_down", "Previous one"], ["deck_up", "Next one"], ["go_back", "Back"]]
 
 

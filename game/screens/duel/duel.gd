@@ -521,7 +521,7 @@ func first_focus() -> Control:
 
 func hints() -> Array:
 	if bout.get("stage", "") == "draw":
-		return [["focus_panels", "Ships or orders"], ["go_back", "Stop the duel"]]
+		return [["focus_panels", "Ships or buttons"], ["go_back", "Stop the duel"]]
 	return [["go_back", "Back" if bout.get("stage", "rules") in ["rules", "end"] else "Stop the duel"]]
 
 

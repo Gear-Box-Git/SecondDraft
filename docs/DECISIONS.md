@@ -75,3 +75,18 @@ Newest last. One or two lines each: what, why.
 - **Part cards give up pictures, then small print, before they wrap**, so the ship keeps its room at 160% text and on small screens.
 - **Pictures for testing draw only the frames around each shot.** Software drawing takes a second or more a frame.
 - **Default window is borderless**; under scripts nothing is saved to disk.
+
+## Skirmish, challenges, duel, workshop
+- **Everything is unlocked in skirmish, challenges and duels.** Only the campaign rations parts; limits elsewhere come from the rules of that fight, and the drawing board says so on the part before it is picked up.
+- **Challenge shelves open at 0, 4, 9 and 15 wins**, never more than two thirds of what is already open. The best medal and the fleet that won it are kept; a worse try takes nothing away. After two losses the hint offers itself once.
+- **A drawn duel round goes to whoever kept more hull**, lost ships counting as nothing. Dead even, nobody scores and both redraft; otherwise only the loser may.
+- **A duel's drawings stay out of the library**, since the other player could look there. Both fleets can be kept at the end. When time runs out, ships that break the rules go; if none are left the yard draws a fleet.
+- **`Settings.pad_only`** lets one gamepad through during a player's turn. The main menu, and losing that gamepad, lift it.
+- **Changing a drawing changes every sister ship** in the line-up. A name taken from the drawing follows it; one the player gave stays.
+- **"Draw something to beat me" tries four ideas in two practice fights each** and says how the best one did, also when it lost.
+- **The last 12 battles are kept by themselves**; renamed, starred or imported ones stay until deleted.
+- **Imports are looked at before they are kept.** Files are plain text, at most 150 kB, and go through the same code reader as the clipboard.
+- **The drawing board is one screen in four files by inheritance** (`board` < `board_panels` < `board_carry` < `designer`), because its parts share almost all their state.
+- **Above 125% text, panels say less at once** (`UI.big_text()`): rows slide sideways, rare tools move under "More", the numbers show five lines. Nothing is dropped, only one press further away.
+- **The board takes focus by click or by name only** (`FOCUS_CLICK`): it fills the picture, so directional steps between buttons used to land on it.
+- **Sounds are let go for a tenth of a second before the program ends** (`App.leave`), which is what the engine's report of leaked objects was about.

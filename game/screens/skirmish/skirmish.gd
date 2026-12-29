@@ -106,15 +106,15 @@ func _build_foot() -> void:
 		desk.lineup.place = id
 		desk.lineup.refresh()
 		Sfx.ambience(place())
-		_changed(), 200 * k)))
+		_changed(), 185 * k)))
 	row.add_child(_ask("Ambush", UI.stepper([[-1, "Nobody hides"], [0, "You lie in wait"], [1, "They lie in wait"]], state["ambush"], func(id: int) -> void:
 		state["ambush"] = id
-		_changed(), 210 * k)))
+		_changed(), 195 * k)))
 	row.add_child(_ask("Raid", UI.stepper(Places.BASES.map(func(x: Dictionary) -> Array: return [x["tier"], x["name"]]), state["raid"], func(id: int) -> void:
 		state["raid"] = id
 		desk.lineup.base_tier = id
 		desk.lineup.refresh()
-		_changed(), 215 * k)))
+		_changed(), 200 * k)))
 	_first_set = row.get_child(0).get_child(1)
 	if UI.big_text():
 		# One row of choices is all large words leave room for; the rest is a press away.
@@ -147,14 +147,14 @@ func _more_choices() -> void:
 func _rest(row: Control, k: float) -> void:
 	row.add_child(_ask("Most scrap a side", UI.stepper(BUDGETS.map(func(n: int) -> Array: return [n, "No limit" if n == 0 else UI.num(n)]), state["budget"], func(n: int) -> void:
 		state["budget"] = n
-		_again.call_deferred(), 150 * k)))
+		_again.call_deferred(), 135 * k)))
 	row.add_child(_ask("Your colours", UI.stepper([[false, "Halyard"], [true, "Ember"]], state["ember"], func(on: bool) -> void:
 		state["ember"] = on
-		_again.call_deferred(), 150 * k)))
+		_again.call_deferred(), 135 * k)))
 	var dice := UI.stepper([[false, "New each time"], [true, "Always the same"]], state["fixed"], func(on: bool) -> void:
 		state["fixed"] = on
 		if on and not state["seed"] is String: state["seed"] = randi() % 1000000 + 1
-		_changed(), 200 * k)
+		_changed(), 185 * k)
 	row.add_child(_ask("Dice", dice, "The same fleets with the same dice give the same battle, blow for blow."))
 
 
