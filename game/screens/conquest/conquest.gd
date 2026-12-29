@@ -16,8 +16,8 @@ func open() -> void:
 	add_child(Space.make({"sky": "front", "dust_energy": 1.2, "key": 2.1, "rim": 2.0, "planet_size": 0.5, "sun_dir": Vector3(0.45, -0.6, -0.66), "rim_dir": Vector3(-0.95, 0.05, 0.1), "shadow_far": 90.0}))
 	var cam := Camera3D.new()
 	cam.fov = 30
-	cam.position = Vector3(0, 2.5, 46)
-	cam.h_offset = -9.0
+	cam.position = Vector3(0, 2.5, 58)
+	cam.h_offset = -11.0
 	add_child(cam)
 	randomize()
 	setup["seed"] = randi() % 9000 + 1000
@@ -65,7 +65,7 @@ func _show_ship() -> void:
 		return
 	_ship = Models.ship(d, _ember())
 	Models.plumes(_ship, 0.6, _ember())
-	_ship.position = Vector3(0, 3.5, 0)
+	_ship.position = Vector3(0, 9.6, 0) # above the chart, clear of it
 	_ship.rotation = Vector3(0.06, 0.5, 0.03)
 	add_child(_ship)
 

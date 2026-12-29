@@ -604,7 +604,8 @@ func clear_toasts() -> void:
 
 
 ## A teaching note with a "Got it" button, beside a control if given.
-func note(title: String, text: String, at: Control = null) -> void:
+## `clear`: gives rects of the screen that the note should not cover; it takes the place that covers least of them.
+func note(title: String, text: String, at: Control = null, clear := Callable()) -> void:
 	for n in _note_layer.get_children():
 		n.queue_free()
 	var p := slab(COMPUTER)
@@ -634,9 +635,34 @@ func note(title: String, text: String, at: Control = null) -> void:
 			pos = Vector2(clampf(r.position.x, 8, view.x - p.size.x - 8), r.end.y + 16)
 		if r.size.x > view.x * 0.4 and r.position.y > p.size.y + 24:
 			pos = Vector2(r.end.x - p.size.x if big_text() else r.position.x, r.position.y - p.size.y - 16)
-	p.position = pos.clamp(Vector2(8, 8), view - p.size - Vector2(8, 8))
+	pos = pos.clamp(Vector2(8, 8), view - p.size - Vector2(8, 8))
+	p.position = _clearest(pos, p.size, view, clear.call()) if clear.is_valid() else pos
 	arrive(p)
 	sound("notice")
+
+
+## The place nearest to `pos` for a panel of this size that covers least of what must stay in sight.
+func _clearest(pos: Vector2, s: Vector2, view: Vector2, clear: Array) -> Vector2:
+	var best := pos
+	var least := INF
+	var room := view - s - Vector2(16, 66)
+	var spots := [pos]
+	for iy in 9:
+		for ix in 13:
+			spots.append(Vector2(8, 8) + room * Vector2(ix / 12.0, iy / 8.0))
+	for q: Vector2 in spots:
+		var cost := q.distance_to(pos) * 0.04
+		for r: Rect2 in clear:
+			cost += r.intersection(Rect2(q, s).grow(8)).get_area() * 0.02
+		if cost < least:
+			least = cost
+			best = q
+	return best.round()
+
+
+## Is a teaching note up and unread?
+func noted() -> bool:
+	return _note_layer.get_children().any(func(n: Node) -> bool: return not n.is_queued_for_deletion())
 
 
 ## Words are so large that panels should say less at once, to leave the ship its room.

@@ -34,6 +34,7 @@ var _hint_wait := 1.2
 var _finished := false
 var _opened := false
 var _tag_was := {}
+var _noted := false
 
 
 func open() -> void:
@@ -168,6 +169,8 @@ func first_focus() -> Control:
 
 
 func hints() -> Array:
+	if UI.noted() and UI.top_sheet() == null:
+		return [["ui_accept" if Settings.pad else "map_pause", "Got it"]]
 	if base_view:
 		return base_view.hints()
 	if menu and menu.visible:
@@ -188,9 +191,9 @@ func hints() -> Array:
 
 # ---- time ----
 
-## Map seconds a second right now.
+## Map seconds a second right now. Nothing moves while a teaching note waits to be read.
 func pace() -> float:
-	if busy or paused or _finished or leaving() or view.is_empty() or UI.top_sheet() != null or view.get("battle") != null or view.get("choice") != null or (menu and menu.visible):
+	if busy or paused or _finished or leaving() or view.is_empty() or UI.top_sheet() != null or UI.noted() or view.get("battle") != null or view.get("choice") != null or (menu and menu.visible):
 		return 0.0
 	return float(maxi(HOLD, speed) if holding() else speed)
 
@@ -205,6 +208,7 @@ func holding() -> bool:
 
 
 func set_speed(n: int) -> void:
+	UI.close_notes()
 	speed = n
 	paused = false
 	hud.show_time()
@@ -220,6 +224,9 @@ func _process(dt: float) -> void:
 	if not _opened or belt == null:
 		return
 	var p := pace()
+	if UI.noted() != _noted:
+		_noted = not _noted
+		App.refresh_hints()
 	if p > 0.0:
 		Core.war_step(minf(dt, 0.25) * p)
 		_since += dt
@@ -481,6 +488,17 @@ func _shortcut(e: InputEvent) -> bool:
 	return true
 
 
+## A note holds the clock, so any "yes", "go on" or "back" puts it away first.
+func _input(e: InputEvent) -> void:
+	if not _opened or not UI.noted() or UI.top_sheet() != null or (menu and menu.visible):
+		return
+	for a in ["map_pause", "go_back"] + (["ui_accept"] if Settings.pad else []):
+		if e.is_action_pressed(a):
+			get_viewport().set_input_as_handled()
+			UI.close_notes()
+			return
+
+
 func _unhandled_input(e: InputEvent) -> void:
 	if not _opened or UI.top_sheet() != null or busy:
 		return
@@ -622,6 +640,7 @@ func give(task: Dictionary, then: Variant = null, id := -1) -> bool:
 
 
 func command(c: Dictionary, quiet := false) -> bool:
+	UI.close_notes() # whoever gives orders has read it
 	var why := Core.war_command(0, c)
 	if why != "":
 		if not quiet:

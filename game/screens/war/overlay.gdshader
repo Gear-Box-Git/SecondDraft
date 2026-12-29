@@ -34,11 +34,9 @@ void fragment() {
 	float known = texture(seen, clamp(uv, 0.0, 1.0)).r * inside;
 	float s = fract((FRAGCOORD.x - FRAGCOORD.y) / 8.0);
 	float stripe = smoothstep(0.0, 0.14, s) * smoothstep(0.62, 0.48, s);
-	float dark = mix(0.50, 0.34, known);
-	float light = mix(0.34, 0.22, known);
-	vec3 col = vec3(0.0);
-	float a = mix(dark, light, stripe) * out_ * strength;
-	col = mix(vec3(0.004, 0.005, 0.010), vec3(0.17, 0.19, 0.23), stripe);
+	// Every line covers as much as the gap beside it, so the hatch lies as lightly over a pale rock as over black.
+	float a = mix(0.56, 0.40, known) * out_ * strength;
+	vec3 col = mix(vec3(0.004, 0.005, 0.010), vec3(0.105, 0.118, 0.145), stripe);
 	// Inside, the plotting plane has a breath of blue.
 	col = mix(vec3(0.03, 0.07, 0.17), col, out_);
 	a = max(a, 0.07 * (1.0 - out_));

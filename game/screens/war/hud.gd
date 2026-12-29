@@ -160,7 +160,9 @@ func _process(_dt: float) -> void:
 	_news.position = Vector2(UI.MARGIN, v.y - 50 - _news.size.y)
 	_hold.position = Vector2(v.x - UI.MARGIN - _hold.size.x, v.y - 50 - _hold.size.y)
 	_wait.position = Vector2((v.x - _wait.size.x) / 2.0, v.y * 0.42)
-	_paused.visible = war.paused and UI.top_sheet() == null
+	var reading := UI.noted()
+	_paused.visible = (war.paused or reading) and UI.top_sheet() == null
+	_paused.get_meta("body").text = "The clock waits while you read." if reading else "Orders can still be given."
 	_paused.reset_size()
 	_paused.position = Vector2((v.x - _paused.size.x) / 2.0, 26)
 	talk.place(v, _left.position.x + _squads.get_combined_minimum_size().x if _left.position.y + _left.get_combined_minimum_size().y > v.y - 60 - talk.size.y else 0.0, _hold.get_rect())
