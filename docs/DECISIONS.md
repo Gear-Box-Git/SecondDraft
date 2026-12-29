@@ -100,6 +100,18 @@ Newest last. One or two lines each: what, why.
 - **The yard's habits per hull and style are data** (`data/yard.json`), found by search (`sdsim balance tune`) and picked to be about as good as each other, not to be the best possible. A sharper drawing than the yard's exists for most hulls, and finding it is the game.
 - **Not every style suits every hull** (`Style::suits`): carriers do not brawl, bombers do not skirmish, haulers haul.
 - **The Foreman mends one thing on a sound ship and two on one with worries.** Two on a sound ship made his copy too hard to beat with the ship it came from.
+## Balance, second round: turning points
+- **Large, medium, gunner and pilot computers take about half the punishment they did.** Small ones keep theirs: when all were halved, backups died too and ships drifted instead of fighting on.
+- **Backups lie about six squares from the main computer, deep inside, never in the bow.** They used to sit in the bow and go first. The yard does this, and fourteen stock drawings had their backup swapped with a small room.
+- **"Aim 65% down to 40%" compares like with like**: part aim and sensors, before anything else disturbs the ship. "85% down to 40%" is what a ship with a large computer shows.
+- **Frames tire after 75 s** (`strain`), rising to three times the harm over 30 s. Time-outs came from two ships that could no longer hurt each other. Making them dodge less was tried and did almost nothing.
+- **Hull outlines come from the models** (`body`, `drawn`: additive fields in the catalogue). A test compares them with the `.glb` files, so a redrawn hull that is not measured again is noticed.
+- **Ships are parted by their speed, not by moving them.** The push grows with how fast they close, so it starts early and nothing jumps.
+- **Key moments are a first, some turns and a last**, weighed by how far a side's strength moved. Power cuts to repair or sensors never count.
+- **Bombs find a weaving ship less often but hit harder**, and walls take the same as before.
+- **Two challenge limits moved** because hulls cost different sums now: Pull to Port allows 2,350 scrap, and Penny Wise asks for 40% of the hull for gold.
+- **`RULES_VERSION` stays at 1**: nothing has been released, so there are no old recordings to keep. The golden battles were renewed on purpose.
+
 ## Battle screen
 - **The picture is worked out in Rust, whole, for any `t`** (`ext/src/battle/fx.rs`): poses, turrets, tracers, sparks, smoke, debris, fighters and lights come back as MultiMesh rows. Nothing is remembered between pictures, so rewind, scrubbing and comparison need no special case, and each kind of effect is one draw.
 - **Ships are drawn 1.5 times their size in the rules**, and shots are bent to leave the drawn muzzles and end on the drawn plating. At true size a fight at range is a fight between specks.

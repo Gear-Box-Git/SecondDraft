@@ -902,6 +902,20 @@ fn hulls_are_as_large_as_their_models() {
         let (lo, hi) = (h.body.low.v(), h.body.high.v());
         assert!(hi.x - lo.x > h.length as f32 && hi.z - lo.z > h.width as f32 && hi.y - lo.y > 2.0 * h.decks.len() as f32, "{}", h.id);
         assert!(lo.x <= h.length as f32 * -0.5 && hi.x >= h.length as f32 * 0.5 && lo.z == -hi.z, "{}", h.id);
+        // And as the models themselves say, so that a redrawn hull is measured again.
+        let file = format!("{}/../game/assets/models/hulls/{}.glb", env!("CARGO_MANIFEST_DIR"), h.id);
+        let Ok(b) = std::fs::read(&file) else { continue };
+        let n = u32::from_le_bytes([b[12], b[13], b[14], b[15]]) as usize;
+        let g: serde_json::Value = serde_json::from_slice(&b[20..20 + n]).unwrap();
+        for m in g["meshes"].as_array().unwrap() {
+            for p in m["primitives"].as_array().unwrap() {
+                let a = &g["accessors"][p["attributes"]["POSITION"].as_u64().unwrap() as usize];
+                let at = |k: &str, i: usize| a[k][i].as_f64().unwrap() as f32;
+                let (l, u) = (v3(at("min", 0), at("min", 1), at("min", 2)), v3(at("max", 0), at("max", 1), at("max", 2)));
+                let inside = l.x > lo.x - 0.1 && l.y > lo.y - 0.1 && l.z > lo.z - 0.1 && u.x < hi.x + 0.1 && u.y < hi.y + 0.1 && u.z < hi.z + 0.1;
+                assert!(inside, "{}: the model reaches {l:?} to {u:?}, its body only {lo:?} to {hi:?}", h.id);
+            }
+        }
     }
 }
 #[test]
