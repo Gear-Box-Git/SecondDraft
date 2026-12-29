@@ -90,3 +90,14 @@ Newest last. One or two lines each: what, why.
 - **Mission raiders go home when spent.** They used to stand beside a base for ever, and a mission waiting for them to be beaten never ended.
 - **The help every last base gets follows its supply road**, so cutting off the Assay Yard or the Crucible now starves it. That was the real cause of the endless sieges.
 - **Longer missions by second stages** (a counter-attack, a relief, a van to take the base back), never by longer waits.
+## Battle screen
+- **The picture is worked out in Rust, whole, for any `t`** (`ext/src/battle/fx.rs`): poses, turrets, tracers, sparks, smoke, debris, fighters and lights come back as MultiMesh rows. Nothing is remembered between pictures, so rewind, scrubbing and comparison need no special case, and each kind of effect is one draw.
+- **Ships are drawn 1.5 times their size in the rules**, and shots are bent to leave the drawn muzzles and end on the drawn plating. At true size a fight at range is a fight between specks.
+- **The camera's shots are planned from the record before the battle is shown.** It never hunts, and any moment has its own view. Side 0 is always on the left.
+- **The sky turns at every cut** so that the cold lies on the left and the fire on the right, as in the concept, and the key light keeps to the camera's shoulder. Nobody misses a fixed horizon in space; everybody notices a badly lit ship.
+- **Smoke, flashes and near tracers thin out close to the lens**, so they never hide what is being looked at.
+- **Withdrawing runs the battle again** with the order added. The screen checks that everything up to that tick is identical before it takes the new record, and refuses it otherwise.
+- **Practice goes by way of the drawing board** (its `done` button), so there is one place to change a ship. Going back returns to the first battle's result.
+- **Looking back at a moment stops 0.35 s after it**, when the flash has cleared and the harm can be seen.
+- **Hits in the ship table are counted shot by shot from the record.** The rules' own tally counts salvos fired but single hits.
+- **The test range sets range through orders** (close in, hold, keep away) and reports hits by distance, because every battle starts 300 apart. Its moving target carries a gun it is ordered never to fire: unarmed ships run for home.

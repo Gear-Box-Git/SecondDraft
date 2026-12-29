@@ -43,6 +43,18 @@ func set_value(v: float) -> void:
 		queue_redraw(), _shown, v, 0.35).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 
+## Straight to `v`, for values that follow a clock of their own.
+func jump(v: float) -> void:
+	v = clampf(v, 0.0, 1.0)
+	if _tween:
+		_tween.kill()
+		_tween = null
+	if value != v or _shown != v:
+		_shown = v
+		value = v
+		queue_redraw()
+
+
 func _draw() -> void:
 	var white := Color("f4eee4")
 	draw_rect(Rect2(Vector2.ONE, size - Vector2(2, 2)), white, false, 2.0)
