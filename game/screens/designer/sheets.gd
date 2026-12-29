@@ -453,6 +453,9 @@ static func more(d: Control) -> void:
 	if free: add.call("Share", "Get a code to give away, or open one from a friend.", func() -> void:
 		s.close()
 		share(d))
+	add.call("Part sizes", "Small, medium and large side by side, with what each one gives.", func() -> void:
+		s.close()
+		PartSizes.open(d.view.is_outside()))
 	add.call("Change the hull", "Parts that fit the new hull stay. You can undo it.", func() -> void:
 		s.close()
 		hulls(d))

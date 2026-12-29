@@ -44,7 +44,7 @@ func build() -> void:
 	var env := WarOrders.zone_at(war.view, WarBelt.v3(b["pos"]))
 	var sky: String = {"dust": "dust", "ice": "ice", "rocks": "front", "giant": "giant", "wreckfield": "wrecks"}.get(env, "front")
 	var look := {"sky": sky if not war.we_ember else "dust", "dust_turn": -0.55, "ambient": 0.34, "key": 2.2, "rim": 1.3,
-		"sun_dir": Vector3(0.42, -0.62, -0.62), "rim_dir": Vector3(-0.9, 0.05, -0.12), "shadow_far": 130.0, "glow": 0.7, "star_amount": 0.4, "dust_energy": 1.35}
+		"sun_dir": Vector3(0.42, -0.62, -0.62), "rim_dir": Vector3(-0.9, 0.05, -0.12), "shadow_far": 130.0, "glow": 0.7, "star_amount": 0.4, "dust_energy": 1.0, "dust_tint": Vector3(1.1, 0.9, 0.78)}
 	if sky == "front":
 		look["planet_size"] = 0.42
 		look["planet_dir"] = Vector3(0.32, 0.37, -1.0)

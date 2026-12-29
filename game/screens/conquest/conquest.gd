@@ -13,7 +13,7 @@ var _env: Label
 
 
 func open() -> void:
-	add_child(Space.make({"sky": "front", "dust_energy": 1.2, "key": 2.1, "rim": 2.0, "planet_size": 0.5, "sun_dir": Vector3(0.45, -0.6, -0.66), "rim_dir": Vector3(-0.95, 0.05, 0.1), "shadow_far": 90.0}))
+	add_child(Space.make({"sky": "front", "dust_turn": -0.25, "dust_energy": 0.66, "dust_tint": Vector3(1.1, 0.88, 0.76), "key": 2.1, "rim": 2.0, "planet_size": 0.5, "sun_dir": Vector3(0.45, -0.6, -0.66), "rim_dir": Vector3(-0.95, 0.05, 0.1), "shadow_far": 90.0}))
 	var cam := Camera3D.new()
 	cam.fov = 30
 	cam.position = Vector3(0, 2.5, 58)
@@ -81,8 +81,13 @@ func _form() -> void:
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_panel = v
 	add_child(v)
-	v.add_child(UI.label("Conquest", "Big"))
-	v.add_child(UI.wrapped("Take every base, or leave the other side without one for five minutes.", "Body", tint, 700))
+	var head := UI.slab(tint)
+	head.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	var hv := UI.vbox(0)
+	head.add_child(hv)
+	v.add_child(head)
+	hv.add_child(UI.label("Conquest", "Big"))
+	hv.add_child(UI.wrapped("Take every base, or leave the other side without one for five minutes.", "Body", tint, 700))
 	var cols := UI.hbox(26)
 	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(cols)
@@ -167,7 +172,7 @@ func _draw_chart() -> void:
 	if _ember():
 		c.set_meta("ember", true)
 	_chart.add_child(c)
-	_chart.add_child(UI.label("Your yard is at %s. %s to find." % [m["bases"][0]["name"], UI.count(m["bases"].size() - 1, "other base")], "Small", UI.DIM))
+	_chart.add_child(UI.label("Your yard is at %s. %s to find." % [m["bases"][0]["name"], UI.count(m["bases"].size() - 1, "other base")], "Small", UI.TEXT))
 
 
 func _start() -> void:

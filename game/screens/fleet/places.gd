@@ -3,7 +3,7 @@ extends RefCounted
 ## The six places a battle can happen: words for the player and the look of the sky.
 
 const ALL := [
-	{"id": "clear", "name": "Clear space", "in": "in clear space", "about": "Nothing in the way. Range and aim decide.", "look": {"sky": "front"}},
+	{"id": "clear", "name": "Clear space", "in": "in clear space", "about": "Nothing in the way. Range and aim decide.", "look": {"sky": "front", "dust_turn": -0.2, "dust_energy": 0.7, "dust_tint": Vector3(1.1, 0.88, 0.76)}},
 	{"id": "dust", "name": "Burning dust", "in": "in burning dust", "about": "Hard to see and aim past middle range. Beams are weaker, fires last longer.", "look": {"sky": "dust", "dust_energy": 1.1}},
 	{"id": "rocks", "name": "Dense rocks", "in": "among dense rocks", "about": "Rocks stop shells and beams, and ships that hit them.", "look": {"sky": "rocks"}},
 	{"id": "ice", "name": "Ice ring", "in": "in an ice ring", "about": "Missiles lose their way among the glitter.", "look": {"sky": "ice"}},
