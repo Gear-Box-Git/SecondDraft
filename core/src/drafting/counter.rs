@@ -180,13 +180,13 @@ fn ideas(seen: &[Design], hull: &str, unlocked: &[String], seed: u64, most: usiz
     let mut angles: Vec<(f32, Angle)> = vec![];
     if t.ships > 0 {
         angles = vec![
-            (if t.missiles > 0.3 { t.missiles * 2.6 } else { 0.0 }, Angle::Missiles),
+            (if t.missiles > 0.22 { t.missiles * 4.2 } else { 0.0 }, Angle::Missiles),
             (t.fighters * 1.6, Angle::Fighters),
             (t.beams * 1.4, Angle::Beams),
-            (if t.reach > 235.0 { (t.reach - 200.0) / 90.0 } else { 0.0 }, Angle::Reach),
-            ((t.shield - 1.8) * 0.8, Angle::Shields),
+            (if t.reach > 242.0 { (t.reach - 205.0) / 90.0 } else { 0.0 }, Angle::Reach),
+            ((t.shield - 1.6) * 0.9, Angle::Shields),
             (if t.shield < 0.35 { 0.9 - t.shield } else { 0.0 }, Angle::Bare),
-            (t.plate * 0.42, Angle::Plate),
+            ((t.plate - 2.0) * 0.35, Angle::Plate),
             ((t.pace - 1.2) * 1.8, Angle::Quick),
             ((70.0 - t.ammo) / 30.0, Angle::Thirsty),
             (t.lone * 0.8, Angle::Lone),
@@ -231,7 +231,8 @@ fn ideas(seen: &[Design], hull: &str, unlocked: &[String], seed: u64, most: usiz
 /// The plan to start from, and whose habits to fly with. The second time round it tries another way.
 fn answer(a: Angle, round: usize) -> (Style, Style) {
     match a {
-        Angle::Missiles | Angle::Fighters => (Style::Gunline, Style::Gunline),
+        Angle::Missiles | Angle::Fighters if round == 0 => (Style::Balanced, Style::Balanced),
+        Angle::Missiles | Angle::Fighters => (Style::Bulwark, Style::Bulwark),
         Angle::Beams if round == 0 => (Style::Missileer, Style::Missileer),
         Angle::Beams => (Style::Gunline, Style::Gunline),
         Angle::Reach => (Style::Brawler, Style::Brawler),
@@ -248,8 +249,7 @@ fn shape(a: Angle, t: &Study, p: &mut Plan) {
         Angle::Missiles | Angle::Fighters => {
             // As much flak as the threat deserves: every turret is a gun left at home.
             let heavy = t.missiles.max(t.fighters) > 0.55;
-            p.top = if heavy { vec![Gun, Pd, Pd, Gun, Gun] } else { vec![Gun, Pd, Gun, Gun, Gun] };
-            p.side = vec![Emitter, Missile, Armour];
+            p.top = if heavy { vec![Gun, Pd, Pd, Gun, Gun] } else { vec![Gun, Gun, Pd, Gun, Gun] };
         }
         Angle::Beams => p.speed *= 1.2,
         Angle::Reach => p.speed *= 1.15,

@@ -258,7 +258,8 @@ impl World<'_> {
             let mut v = match order.target {
                 Target::Nearest | Target::Fighters | Target::SameAsLeader => -d,
                 Target::Biggest => o.hull.squares as f32 * 1.2 - d * 0.6,
-                Target::Weakest => 170.0 * (1.0 - o.hp / o.hp_max) - o.hp * 0.08 - o.shield.iter().sum::<f32>() * 0.1 - d * 1.5,
+                // The most battered first; between two fresh ones, the slighter. Not too much, or a fleet chases corvettes while cruisers shoot.
+                Target::Weakest => 190.0 * (1.0 - o.hp / o.hp_max) - o.hp * 0.035 - o.shield.iter().sum::<f32>() * 0.05 - d * 1.5,
                 Target::MostDangerous => self.danger(j) * 2.0 - d * 0.6,
             };
             if s.target == Aim::Ship(j) {

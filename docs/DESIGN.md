@@ -31,7 +31,7 @@ Mounts are S/M/L and face top, bottom, port, starboard. A part fits its size or 
 Top/bottom: guns, beam lances, point defence, sensors, armour. Sides: missile racks, boosters, shield emitters, sensors, armour.
 A ship told to use one kind of weapon only serves it faster: guns a little, missiles about twice as fast. "Save ammo" shoots slower and truer.
 **Size matters both ways.** Heavy turrets turn slowly and lose a nimble hull; light ones follow it. Small guns and beams turn on fighters by themselves when
-fighters bother the ship. Beams reach at once, but a dodging hull still spoils them a little. Sensors sharpen aim and shorten an ambush.
+fighters bother the ship, and light shells do them more than twice the harm. So light guns answer corvettes, bombers and wings, and heavy guns answer cruisers. Beams reach at once, but a dodging hull still spoils them a little. Dodging works at speed: a ship that has nearly stopped is a mark. Sensors sharpen aim and shorten an ambush.
 Top weapons cannot depress more than 15 degrees below the deck plane; bottom weapons mirror that. So height matters.
 
 ## Power
@@ -50,7 +50,7 @@ Hull + parts + remaining ammo/fuel. Acceleration and turn rate = thrust / mass. 
 | L | 85 | 70 | 80 | 34 | 3: far, middle, near, plus one "if" |
 
 The difference must be visible: S flies straight, turns late, shoots where the target was; L leads targets, jinks, turns its
-strongest shield to the threat and keeps weapons in arc. Any working computer jinks a little; how much depends on dodge. If the main computer dies, the best working backup takes over after 1.5 s.
+strongest shield to the threat and keeps weapons in arc. Side slip about doubles with each size (`sdsim balance motion`). Any working computer jinks a little; how much depends on dodge. If the main computer dies, the best working backup takes over after 1.5 s.
 With none, the ship drifts and cannot fire. Computers earn small traits (max 2) and can be salvaged with them.
 
 ## Orders
@@ -68,7 +68,7 @@ Hit resolution: did it hit (aim, range, target size, target dodge, crossing spee
 working emitter hold shared-core strength) -> **armour** on that face -> **the squares along the shot's path** on the deck it struck,
 each room soaking damage until it is spent. Empty squares soak little and reduce hull strength. Beams go deep and narrow, guns are balanced,
 missiles burst over several squares, bombs only hurt slow or static targets well.
-After 75 s shields are tired: an arc that fails stays down, and repair bays work at under a third of their speed. So battles end.
+After 75 s shields are tired: an arc that fails stays down, and repair bays work at under a third of their speed; plates have worked loose and stop half as much. So battles end.
 **Fighters** fly from hangars. A hull can look after only so many: Rookery 40, Gantry 24, and 120 on one side. The design check warns when hangars hold more than that.
 In burning dust they need longer between attacks.
 **Ambush**: the hidden side starts close, a little above and on the other's quarter, and fires first. Good computers and sensors answer sooner. At equal strength it wins about six or seven times in ten.
@@ -79,7 +79,7 @@ their damage. Both destroyed = draw.
 ## Explaining
 Every event carries the id of the event that caused it. Key moments are chosen from the events with the largest effect, and each can be read
 as a chain in plain words: "Rear gun stopped: ammo store hit after left shield failed". The report ends with one to three suggested changes
-that come from what actually happened. Practice refits from a finished battle are free and never change the map.
+that come from what actually happened. Each is a change that was made to that drawing and fits it (`drafting::mend`), so it can be taken as it stands. Practice refits from a finished battle are free and never change the map.
 The first result counts, unless a **Redraft token** (2 per mission) replaces it. The first result is saved before it is shown, so quitting never
 gives a retry.
 

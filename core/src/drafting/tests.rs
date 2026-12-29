@@ -379,3 +379,9 @@ fn every_yard_habit_is_for_a_real_hull_and_draws_a_sound_ship() {
         assert!(codes(&d).is_empty(), "{}", describe(&d));
     }
 }
+#[test]
+fn the_natural_style_always_suits() {
+    for h in &catalog().hulls {
+        assert_eq!(Style::suits(h.class).contains(&Style::natural(h.class)), true, "{}", h.id);
+    }
+}

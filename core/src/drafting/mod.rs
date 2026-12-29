@@ -57,6 +57,17 @@ impl Style {
             _ => Style::Balanced,
         }
     }
+    /// The styles that make sense for a kind of hull. The rest can be drawn, but no one would thank you for them: a carrier that
+    /// charges leaves its fighters behind, a hauler has no mounts to speak of.
+    pub fn suits(class: HullClass) -> &'static [Style] {
+        use Style::*;
+        match class {
+            HullClass::Carrier => &[Carrier, Balanced, Gunline, Missileer, Bulwark],
+            HullClass::Bomber => &[Bomber, Balanced, Gunline, Missileer, Brawler, Bulwark],
+            HullClass::Hauler => &[Hauler],
+            _ => &Style::FIGHTING,
+        }
+    }
     pub fn name(self) -> &'static str {
         match self {
             Style::Balanced => "Balanced",

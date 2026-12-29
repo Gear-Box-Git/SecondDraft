@@ -42,7 +42,7 @@ pub(super) struct Plan {
 
 /// How one hull is best drawn in one style, where the general habits below do not suit it: `data/yard.json`.
 /// Found by drawing hundreds of variations and flying them against the other styles (`sdsim balance tune`).
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Habit {
     pub hull: String,
     pub style: Style,
@@ -245,7 +245,8 @@ pub(super) fn usual_orders(style: Style, variant: usize, d: &Design) -> Orders {
         }
         Style::Skirmisher => {
             let t = pick([Weakest, Weakest, Nearest]);
-            (o(Flank, t, FireAll), o(way([Flank, height, height]), t, FireAll), o(way([Flank, height, height]), t, FireAll), (When::ShieldsDown, o(KeepAway, Nearest, FireAll)))
+            // Close first: circling at long range only gives the big guns a longer look.
+            (o(CloseIn, t, FireAll), o(Flank, t, FireAll), o(CloseIn, t, FireAll), (When::ShieldsDown, o(CloseIn, t, FireAll)))
         }
         Style::Carrier => {
             // A deck full of wings stays out of it. Half a carrier has guns to use.

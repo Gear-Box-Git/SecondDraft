@@ -27,6 +27,7 @@ Godot 4.7.2 (GDScript, Forward+) draws and listens. A Rust rules engine decides.
 ```
 battle::run(&Setup) -> Record                     // <= 150 ms for 6 v 6 in release
 battle::explain(&Record, event_id) -> Vec<String> // cause chain, oldest first
+battle::follow(&Record, &Advice, unlocked) -> Option<Design>  // the drawing with that advice taken; None when it is about flying
 drafting::autofill(&Design, Style) -> Design      // keeps what is placed, fills the rest sensibly
 drafting::draft(hull, Style, unlocked:&[String], seed) -> Design   // always buildable
 drafting::Style { Balanced, Gunline, Lancer, Missileer, Brawler, Bulwark, Skirmisher, Carrier, Bomber, Hauler }
@@ -35,6 +36,8 @@ drafting::draft_for(Faction, hull, Style, unlocked, seed)         // as draft, w
 drafting::counter(seen:&[Design], hull, unlocked, seed) -> Drafted{design, why}  // enemies built to beat what they have seen
 drafting::counter_tried(.., tries) -> Drafted                    // tries its ideas in practice battles; slow, off the main thread
 drafting::foreman(best_seen:&[Design], unlocked, seed) -> Drafted  // your own design, improved; best first
+drafting::mend(&Design, code, unlocked) -> Option<Mend{design, what}>  // one change that answers one fault (Advice.code), and the words for it
+drafting::Style::suits(HullClass) -> &[Style]              // the styles worth offering for a hull
 drafting::stock_designs() -> &[StockDesign{id, about, good_at, weak_at, unlock, design}]   // data/designs/*.json
 drafting::names::{ship_name, squad_name, new_ship_name, new_squad_name}(Faction, ..)
 codes::{design,fleet,setup}_to_code / _from_code   // "SD1-" + kind + base64url(deflate(json)) + checksum; hostile input gives Err(plain text)
@@ -67,7 +70,7 @@ Fonts: Barlow (OFL). Colours: panel `#080a0f` at 88%, text `#f4eee4`, Halyard `#
 ## Commands
 `cargo test --release` · `cargo run --release -p sdsim -- help` · `tools/build_ext.sh [linux|windows]` · `godot --path game`
 
-Balance: `sdsim balance <table>` measures hulls, styles, weapon families, part sizes, computers, orders, places, ambushes, raids and answers at equal scrap with margins; `sdsim balance report` prints all of them for `docs/BALANCE.md`. To try a number without changing the catalogue, put a changed copy in a file and set `SD_NUMBERS=<file>`. `sdsim war missions --campaign --n 12` plays whole campaigns; `sdsim war conquest --flip` exchanges the two starting places.
+Balance: `sdsim balance <table>` measures hulls, styles, weapon families, part sizes, computers, orders, places, ambushes, raids and answers at equal scrap with margins; `sdsim balance report` prints all of them for `docs/BALANCE.md`. `sdsim balance tune --hull lark` looks for yard habits (`data/yard.json`, one JSON line each) that make a hull's styles even; `sdsim balance motion` measures how computers fly. `sdsim reports --n 40` prints battle reports to read; `sdsim advice [--finished]` takes every piece of advice and counts what it was worth. To try a number without changing the catalogue, put a changed copy in a file and set `SD_NUMBERS=<file>`. `sdsim war missions --campaign --n 12` plays whole campaigns; `sdsim war conquest --flip` exchanges the two starting places.
 
 Battle tuning: `sdsim duel anvil kestrel 7 clear --events` prints one fight; `sdsim mass random 300` (or `mirror`, `families`, `computers`, `orders`, `sizes`, `places`, `raids`, `speed`) prints balance tables.
 Screenshots without a screen: `xvfb-run -s "-screen 0 1600x900x24" godot --path game ...` (software Vulkan, slow but true).

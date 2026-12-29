@@ -188,11 +188,7 @@ pub fn mid(v: impl Iterator<Item = f32>, p: f32) -> f32 {
 // ---- fleets ------------------------------------------------------------------------------------
 /// The styles worth testing on this hull.
 pub fn styles_of(hull: &str) -> Vec<Style> {
-    let c = catalog().hull(hull).unwrap().class;
-    match c {
-        HullClass::Carrier | HullClass::Bomber | HullClass::Hauler => [Style::natural(c)].into_iter().chain(Style::FIGHTING).collect(),
-        _ => Style::FIGHTING.to_vec(),
-    }
+    Style::suits(catalog().hull(hull).unwrap().class).to_vec()
 }
 type Pool = BTreeMap<(String, Style), Vec<Design>>;
 /// Twelve drafts of every hull in every style. Drafting is slower than fighting, so they are kept.
@@ -264,6 +260,9 @@ fn styles(o: &Opt) {
     for (h, n) in HULLS.iter().filter(|h| o.hull.as_ref().map_or(true, |x| h.0.contains(x.as_str()))) {
         let st = styles_of(h);
         let k = o.n;
+        if st.len() < 2 {
+            continue;
+        }
         let (f, r, _) = trial(k, st.len() + 1, o.seed, |_| Env::Clear, |k| {
             let mut r = rng(o, 1, k);
             let i = r.below(st.len());
@@ -275,22 +274,25 @@ fn styles(o: &Opt) {
         let own = Style::natural(catalog().hull(h).unwrap().class);
         out.push([format!("{} x{n}", short(h)), if names.contains(&own.name()) { at(own) } else { String::new() }].into_iter().chain(Style::FIGHTING.map(at)).chain([format!("{:.0}", mid(r.iter().map(|x| x.secs), 0.5)), format!("{:.0}%", 100.0 * r.iter().filter(|x| x.how == "time").count() as f32 / k as f32)]).collect());
     }
-    println!("**Styles, on each hull against the same hull.** {} battles a row.\n", o.n);
+    println!("**Styles, on each hull against the same hull.** {} battles a row. Only the styles that suit the hull (`Style::suits`); haulers have one.\n", o.n);
     show(&["hull", "own trade", "balanced", "gun line", "lancer", "missiles", "brawler", "bulwark", "skirmisher", "seconds", "timed out"], &out);
 }
-/// Looks for a better way to draw one hull in one style: many variations, flown against its other styles, the best few longer.
+/// Looks for a way to draw one hull in one style that holds its own against its other styles, and no more than that: the yard's
+/// ships should be a fair field to fly against, whatever the style. Two sweeps, each flown against what the last one left.
 fn tune(o: &Opt) {
     use OutsideKind::*;
-    pool();
+    const FAIR: f64 = 51.0;
     for (h, n) in HULLS.iter().filter(|h| o.hull.as_ref().map_or(!h.0.starts_with("hauler"), |x| h.0.contains(x.as_str()))) {
         let st = styles_of(h);
-        let play = |ds: &[Design], s: Style, n_: usize, salt: u64| -> f64 {
+        let drafts = |b: &Habit, many: u64| (0..many).map(|k| draft_habit(b, k * 7 + 3).unwrap()).collect::<Vec<_>>();
+        let mut now: Vec<Habit> = st.iter().map(|s| habit(h, *s).cloned().unwrap_or_else(|| Habit::plain(h, *s))).collect();
+        let mut field: Vec<Vec<Design>> = now.iter().map(|b| drafts(b, 12)).collect();
+        let play = |field: &[Vec<Design>], ds: &[Design], me: usize, n_: usize, salt: u64| -> f64 {
             let xs = std::sync::Mutex::new(vec![0.0; n_]);
             let out = many(n_, |k| {
                 let mut r = rng(o, 40 + salt, k);
-                let rest: Vec<Style> = st.iter().copied().filter(|x| *x != s).collect();
-                let foe = rest[k % rest.len()];
-                let (a, b): (Vec<Design>, Vec<Design>) = ((0..*n).map(|_| r.pick(ds).clone()).collect(), fleet(h, foe, *n, &mut r));
+                let foe = (me + 1 + k % (st.len() - 1)) % st.len();
+                let (a, b): (Vec<Design>, Vec<Design>) = ((0..*n).map(|_| r.pick(ds).clone()).collect(), (0..*n).map(|_| r.pick(&field[foe]).clone()).collect());
                 xs.lock().unwrap()[k] = (scrap(&a) / scrap(&b)).ln();
                 battle(&a, &b, k as u64 + salt * 10_000, Env::Clear)
             });
@@ -298,17 +300,19 @@ fn tune(o: &Opt) {
             let p = (out.iter().map(|x| x.y).sum::<f64>() / n_ as f64).clamp(0.02, 0.98);
             chance((p / (1.0 - p)).ln() - SLOPE * x.iter().sum::<f64>() / n_ as f64)
         };
-        let drafts = |b: &Habit| (0..6).map(|k| draft_habit(b, k * 7 + 3).unwrap()).collect::<Vec<_>>();
-        for s in &st {
-            let now = habit(h, *s).cloned().unwrap_or_else(|| Habit::plain(h, *s));
-            let mean = play(&drafts(&now), *s, 240, 9);
-            if mean >= 44.0 && std::env::var("ALL").is_err() {
-                eprintln!("{h} {}: {mean:.0}, left alone", s.name());
-                continue;
-            }
-            let mut r = rng(o, 41, 0);
-            let mut all: Vec<(f64, Habit)> = (0..40)
-                .map(|_| {
+        let mut calm = vec![false; st.len()];
+        for turn in 0..3 * st.len() {
+            // The style furthest from fair goes next.
+            let marks: Vec<f64> = (0..st.len()).map(|i| play(&field, &field[i], i, 200, 9 + turn as u64)).collect();
+            let i = (0..st.len()).filter(|i| !calm[*i]).max_by(|a, b| (marks[*a] - FAIR).abs().total_cmp(&(marks[*b] - FAIR).abs()));
+            let Some(i) = i.filter(|i| (marks[*i] - FAIR).abs() > 8.0) else {
+                eprintln!("{h}: {}", st.iter().zip(&marks).map(|(s, m)| format!("{} {m:.0}", s.name())).collect::<Vec<_>>().join(", "));
+                break;
+            };
+            let (s, mean) = (&st[i], marks[i]);
+            let mut r = rng(o, 41, turn);
+            let mut all: Vec<(f64, Habit)> = (0..24)
+                .map(|k| {
                     let mut b = Habit::plain(h, *s);
                     let (tops, sides, moves, quick): (&[&[OutsideKind]], &[&[OutsideKind]], &[Move], (f32, f32)) = match s {
                         Style::Gunline => (&[&[Gun, Gun, Gun, Gun], &[Gun, Gun, Gun, Pd], &[Gun, Gun, Sensor, Gun]], &[&[Emitter, Armour, Booster], &[Emitter, Armour, Missile], &[Armour, Emitter, Emitter], &[Emitter, Missile, Armour], &[Emitter, Emitter, Armour]], &[Move::HoldRange, Move::GetAbove, Move::GetBelow], (0.7, 1.2)),
@@ -329,23 +333,42 @@ fn tune(o: &Opt) {
                     b.repair = step(r.range(0.6, 1.4));
                     b.movement = if r.chance(0.75) { Some(*r.pick(moves)) } else { None };
                     b.target = if r.chance(0.5) { Some(*r.pick(&[Target::Weakest, Target::Nearest, Target::MostDangerous, Target::Biggest])) } else { None };
+                    // Half of them stay close to how it is drawn now.
+                    if k % 2 == 0 {
+                        let was = &now[i];
+                        let near = |a: f32, r: &mut Rng| (step(a) * step(r.range(0.85, 1.25))).clamp(0.6, 1.5);
+                        b.speed = near(was.speed, &mut r);
+                        b.shield = near(was.shield, &mut r);
+                        b.ammo = near(was.ammo, &mut r);
+                        b.repair = near(was.repair, &mut r);
+                        if k % 4 == 0 {
+                            (b.top, b.side) = (was.top.clone(), was.side.clone());
+                        } else {
+                            (b.movement, b.target) = (was.movement, was.target);
+                        }
+                    }
                     (0.0, b)
                 })
                 .collect();
-            for (round, (games, keep)) in [(48, 12), (144, 4), (420, 1)].into_iter().enumerate() {
+            for (round, (games, keep)) in [(40, 6), (120, 3), (260, 1)].into_iter().enumerate() {
                 for x in &mut all {
-                    x.0 = play(&drafts(&x.1), *s, games, 1 + round as u64);
+                    x.0 = play(&field, &drafts(&x.1, 6), i, games, 1 + round as u64);
                 }
-                all.sort_by(|a, b| b.0.total_cmp(&a.0));
-                if round < 2 {
-                    all.truncate(keep);
-                }
+                all.sort_by(|a, b| (a.0 - FAIR).abs().total_cmp(&(b.0 - FAIR).abs()));
+                all.truncate(keep);
             }
-            // The best found, not the one nearest to even: what is still strong or weak then is the parts' doing.
-            let good = &all[0];
+            let good = all.remove(0);
             eprintln!("{h} {}: {mean:.0} -> {:.0}", s.name(), good.0);
-            if good.0 > mean + 3.0 {
-                println!("{}", serde_json::to_string(&good.1).unwrap());
+            if (good.0 - FAIR).abs() < (mean - FAIR).abs() - 2.0 {
+                now[i] = good.1;
+                field[i] = drafts(&now[i], 12);
+                calm.fill(false);
+            }
+            calm[i] = true;
+        }
+        for b in now {
+            if b != Habit::plain(h, b.style) {
+                println!("{}", serde_json::to_string(&b).unwrap());
             }
         }
     }
@@ -439,7 +462,7 @@ pub fn squad(budget: f64, r: &mut Rng) -> Vec<(usize, usize, Design)> {
         }
         let i = r.below(10);
         let st = styles_of(HULLS[i].0);
-        let s = if st.len() == 8 && r.chance(0.7) { st[0] } else { Style::FIGHTING[r.below(7)] };
+        let s = if st[0] != Style::Balanced && r.chance(0.7) { st[0] } else { *r.pick(&st) };
         let d = pick(HULLS[i].0, s, r);
         let c = d.check().stats.scrap as f64;
         if c <= left * 1.04 {
@@ -579,7 +602,7 @@ fn sizes(o: &Opt) {
                 while b.len() < 6 && scrap(&b) < cost * 0.93 {
                     let h = *r.pick(set);
                     let st = styles_of(h);
-                    b.push(pick(h, if st.len() == 8 { st[0] } else { *r.pick(&st) }, &mut r));
+                    b.push(pick(h, if st[0] != Style::Balanced { st[0] } else { *r.pick(&st) }, &mut r));
                 }
                 Bout { a, b, x: vec![(i + 1, 1.0)] }
             });
@@ -855,7 +878,7 @@ fn length(o: &Opt) {
             let out = many(o.n, |k| {
                 let mut r = rng(o, 12, k);
                 let own = Style::natural(class);
-                let st = |r: &mut Rng| if own != Style::Balanced && r.chance(0.7) { own } else { *r.pick(&Style::FIGHTING) };
+                let st = |r: &mut Rng| if own != Style::Balanced && r.chance(0.7) { own } else { *r.pick(&styles_of(h)) };
                 let (s, t) = (st(&mut r), st(&mut r));
                 battle(&fleet(h, s, n, &mut r), &fleet(h, t, n, &mut r), k as u64, Env::Clear)
             });
@@ -874,7 +897,7 @@ fn sides(o: &Opt) {
         // `many` flips odd battles, so a score counts for side 0 on even ones and side 1 on odd ones.
         let out = many(o.n, |k| {
             let mut r = rng(o, 13, k);
-            let a: Vec<Design> = if small { vec![pick(HULLS[k / 2 % 10].0, Style::FIGHTING[r.below(7)], &mut r)] } else { squad(7000.0, &mut r).into_iter().map(|q| q.2).collect() };
+            let a: Vec<Design> = if small { vec![{ let h = HULLS[k / 2 % 10].0; let s = *r.pick(&styles_of(h)); pick(h, s, &mut r) }] } else { squad(7000.0, &mut r).into_iter().map(|q| q.2).collect() };
             battle(&a, &a, k as u64, ENVS[k / 2 % 6].1)
         });
         let v: Vec<f64> = out.iter().enumerate().map(|(k, x)| if k % 2 == 0 { x.y } else { 1.0 - x.y }).collect();

@@ -404,6 +404,7 @@ pub(super) fn moments(r: &Record) -> Vec<Moment> {
                 let detail = match (how.as_str(), why, harms.get(i).and_then(|h| undone(r, h))) {
                     ("ammo exploded", Some(w), _) => w.replace(" after ammo store hit", if e.by < 255 { " under fire" } else { "" }),
                     ("hull gave way", _, Some(u)) => u,
+                    (_, Some(w), _) if w.starts_with("A collision") => "It hit something hard, and its hull was too thin by then".into(),
                     (_, Some(w), _) => format!("{} after {}", cap(how), first_half(&w)),
                     (_, None, _) => cap(how),
                 };

@@ -100,13 +100,6 @@
         "rot": false
       },
       {
-        "part": "engine_l",
-        "deck": 2,
-        "x": 1,
-        "z": 7,
-        "rot": false
-      },
-      {
         "part": "repair_m",
         "deck": 1,
         "x": 6,
@@ -114,10 +107,31 @@
         "rot": false
       },
       {
+        "part": "engine_l",
+        "deck": 2,
+        "x": 1,
+        "z": 7,
+        "rot": false
+      },
+      {
         "part": "shield_core_l",
         "deck": 3,
         "x": 2,
         "z": 3,
+        "rot": false
+      },
+      {
+        "part": "repair_m",
+        "deck": 1,
+        "x": 0,
+        "z": 1,
+        "rot": false
+      },
+      {
+        "part": "hangar_l",
+        "deck": 0,
+        "x": 4,
+        "z": 0,
         "rot": false
       },
       {
@@ -128,24 +142,17 @@
         "rot": false
       },
       {
-        "part": "ammo_l",
-        "deck": 3,
-        "x": 5,
-        "z": 5,
-        "rot": false
-      },
-      {
-        "part": "hangar_l",
-        "deck": 1,
-        "x": 1,
-        "z": 0,
-        "rot": false
-      },
-      {
         "part": "fuel_l",
         "deck": 1,
-        "x": 4,
+        "x": 5,
         "z": 0,
+        "rot": false
+      },
+      {
+        "part": "ammo_l",
+        "deck": 1,
+        "x": 6,
+        "z": 5,
         "rot": false
       },
       {
@@ -157,16 +164,9 @@
       },
       {
         "part": "repair_m",
-        "deck": 3,
-        "x": 2,
-        "z": 1,
-        "rot": false
-      },
-      {
-        "part": "engine_l",
-        "deck": 0,
-        "x": 4,
-        "z": 0,
+        "deck": 2,
+        "x": 9,
+        "z": 4,
         "rot": false
       },
       {
@@ -177,24 +177,17 @@
         "rot": false
       },
       {
-        "part": "repair_m",
-        "deck": 3,
-        "x": 5,
-        "z": 8,
-        "rot": false
-      },
-      {
         "part": "engine_l",
-        "deck": 3,
-        "x": 4,
+        "deck": 1,
+        "x": 2,
         "z": 0,
         "rot": false
       },
       {
-        "part": "ammo_long",
+        "part": "repair_m",
         "deck": 3,
-        "x": 8,
-        "z": 4,
+        "x": 2,
+        "z": 1,
         "rot": false
       },
       {
@@ -206,30 +199,37 @@
       },
       {
         "part": "hangar_m",
-        "deck": 2,
+        "deck": 1,
         "x": 9,
-        "z": 4,
-        "rot": false
-      },
-      {
-        "part": "fuel_m",
-        "deck": 3,
-        "x": 7,
-        "z": 1,
+        "z": 5,
         "rot": false
       },
       {
         "part": "engine_m",
         "deck": 2,
         "x": 4,
+        "z": 7,
+        "rot": false
+      },
+      {
+        "part": "fuel_m",
+        "deck": 3,
+        "x": 5,
         "z": 8,
         "rot": false
       },
       {
+        "part": "engine_s",
+        "deck": 1,
+        "x": 1,
+        "z": 0,
+        "rot": false
+      },
+      {
         "part": "repair_m",
-        "deck": 3,
-        "x": 8,
-        "z": 6,
+        "deck": 2,
+        "x": 6,
+        "z": 8,
         "rot": false
       },
       {
@@ -237,6 +237,13 @@
         "deck": 0,
         "x": 4,
         "z": 6,
+        "rot": false
+      },
+      {
+        "part": "engine_m",
+        "deck": 3,
+        "x": 4,
+        "z": 1,
         "rot": false
       },
       {
@@ -255,23 +262,44 @@
       },
       {
         "part": "engine_m",
-        "deck": 2,
-        "x": 6,
-        "z": 8,
+        "deck": 3,
+        "x": 5,
+        "z": 5,
+        "rot": false
+      },
+      {
+        "part": "generator_s",
+        "deck": 1,
+        "x": 4,
+        "z": 3,
         "rot": false
       },
       {
         "part": "shield_core_m",
-        "deck": 1,
-        "x": 9,
-        "z": 4,
+        "deck": 3,
+        "x": 6,
+        "z": 1,
         "rot": false
       },
       {
         "part": "generator_s",
         "deck": 2,
-        "x": 4,
+        "x": 5,
+        "z": 4,
+        "rot": false
+      },
+      {
+        "part": "engine_m",
+        "deck": 3,
+        "x": 7,
         "z": 7,
+        "rot": false
+      },
+      {
+        "part": "repair_m",
+        "deck": 2,
+        "x": 8,
+        "z": 2,
         "rot": false
       },
       {
@@ -282,17 +310,94 @@
         "rot": false
       },
       {
-        "part": "engine_m",
+        "part": "shield_core_m",
+        "deck": 3,
+        "x": 9,
+        "z": 4,
+        "rot": false
+      },
+      {
+        "part": "generator_s",
+        "deck": 2,
+        "x": 5,
+        "z": 5,
+        "rot": false
+      },
+      {
+        "part": "fuel_s",
         "deck": 1,
-        "x": 6,
-        "z": 6,
+        "x": 1,
+        "z": 9,
         "rot": false
       },
       {
         "part": "engine_m",
-        "deck": 1,
-        "x": 8,
+        "deck": 2,
+        "x": 6,
+        "z": 2,
+        "rot": false
+      },
+      {
+        "part": "generator_s",
+        "deck": 2,
+        "x": 5,
         "z": 6,
+        "rot": false
+      },
+      {
+        "part": "shield_core_m",
+        "deck": 0,
+        "x": 8,
+        "z": 3,
+        "rot": false
+      },
+      {
+        "part": "generator_s",
+        "deck": 2,
+        "x": 8,
+        "z": 1,
+        "rot": false
+      },
+      {
+        "part": "engine_m",
+        "deck": 0,
+        "x": 8,
+        "z": 5,
+        "rot": false
+      },
+      {
+        "part": "fuel_s",
+        "deck": 0,
+        "x": 7,
+        "z": 1,
+        "rot": false
+      },
+      {
+        "part": "shield_core_m",
+        "deck": 3,
+        "x": 8,
+        "z": 2,
+        "rot": false
+      },
+      {
+        "part": "generator_s",
+        "deck": 3,
+        "x": 10,
+        "z": 3,
+        "rot": false
+      },
+      {
+        "part": "engine_m",
+        "deck": 3,
+        "x": 7,
+        "z": 5,
+        "rot": false
+      },
+      {
+        "part": "generator_s",
+        "deck": 3,
+        "x": 8,
+        "z": 4,
         "rot": false
       },
       {
@@ -300,167 +405,90 @@
         "deck": 1,
         "x": 8,
         "z": 2,
+        "rot": false
+      },
+      {
+        "part": "generator_s",
+        "deck": 3,
+        "x": 7,
+        "z": 3,
+        "rot": false
+      },
+      {
+        "part": "fuel_s",
+        "deck": 2,
+        "x": 0,
+        "z": 8,
+        "rot": false
+      },
+      {
+        "part": "engine_s",
+        "deck": 2,
+        "x": 0,
+        "z": 7,
+        "rot": false
+      },
+      {
+        "part": "battery_s",
+        "deck": 3,
+        "x": 8,
+        "z": 1,
+        "rot": false
+      },
+      {
+        "part": "engine_s",
+        "deck": 1,
+        "x": 2,
+        "z": 9,
+        "rot": false
+      },
+      {
+        "part": "fuel_s",
+        "deck": 2,
+        "x": 2,
+        "z": 0,
+        "rot": false
+      },
+      {
+        "part": "engine_s",
+        "deck": 2,
+        "x": 1,
+        "z": 0,
+        "rot": false
+      },
+      {
+        "part": "engine_s",
+        "deck": 0,
+        "x": 1,
+        "z": 8,
+        "rot": false
+      },
+      {
+        "part": "shield_core_s",
+        "deck": 0,
+        "x": 1,
+        "z": 7,
         "rot": false
       },
       {
         "part": "generator_s",
         "deck": 1,
         "x": 10,
-        "z": 6,
+        "z": 4,
         "rot": false
       },
       {
-        "part": "fuel_s",
+        "part": "engine_s",
         "deck": 3,
         "x": 3,
         "z": 0,
         "rot": false
       },
       {
-        "part": "engine_m",
-        "deck": 2,
-        "x": 6,
-        "z": 2,
-        "rot": false
-      },
-      {
-        "part": "generator_s",
-        "deck": 1,
-        "x": 4,
-        "z": 3,
-        "rot": false
-      },
-      {
-        "part": "shield_core_m",
-        "deck": 2,
-        "x": 8,
-        "z": 2,
-        "rot": false
-      },
-      {
-        "part": "generator_s",
-        "deck": 1,
-        "x": 5,
-        "z": 3,
-        "rot": false
-      },
-      {
-        "part": "repair_m",
-        "deck": 0,
-        "x": 7,
-        "z": 2,
-        "rot": false
-      },
-      {
-        "part": "generator_s",
-        "deck": 0,
-        "x": 7,
-        "z": 1,
-        "rot": false
-      },
-      {
-        "part": "engine_m",
-        "deck": 0,
-        "x": 8,
-        "z": 5,
-        "rot": false
-      },
-      {
-        "part": "fuel_s",
-        "deck": 1,
-        "x": 7,
-        "z": 0,
-        "rot": false
-      },
-      {
         "part": "shield_core_s",
-        "deck": 0,
-        "x": 8,
-        "z": 7,
-        "rot": false
-      },
-      {
-        "part": "engine_s",
-        "deck": 1,
-        "x": 0,
-        "z": 1,
-        "rot": false
-      },
-      {
-        "part": "generator_s",
-        "deck": 1,
-        "x": 0,
-        "z": 2,
-        "rot": false
-      },
-      {
-        "part": "engine_s",
-        "deck": 2,
-        "x": 0,
-        "z": 7,
-        "rot": false
-      },
-      {
-        "part": "shield_core_s",
-        "deck": 2,
-        "x": 0,
-        "z": 8,
-        "rot": false
-      },
-      {
-        "part": "engine_s",
-        "deck": 0,
-        "x": 1,
-        "z": 7,
-        "rot": false
-      },
-      {
-        "part": "shield_core_s",
-        "deck": 1,
-        "x": 8,
-        "z": 8,
-        "rot": false
-      },
-      {
-        "part": "generator_s",
-        "deck": 0,
-        "x": 7,
-        "z": 5,
-        "rot": false
-      },
-      {
-        "part": "engine_s",
-        "deck": 0,
-        "x": 1,
-        "z": 8,
-        "rot": false
-      },
-      {
-        "part": "shield_core_s",
-        "deck": 0,
+        "deck": 3,
         "x": 9,
-        "z": 3,
-        "rot": false
-      },
-      {
-        "part": "engine_s",
-        "deck": 1,
-        "x": 1,
-        "z": 9,
-        "rot": false
-      },
-      {
-        "part": "shield_core_s",
-        "deck": 1,
-        "x": 2,
-        "z": 9,
-        "rot": false
-      },
-      {
-        "part": "generator_s",
-        "deck": 1,
-        "x": 6,
-        "z": 5,
+        "z": 7,
         "rot": false
       },
       {
@@ -471,108 +499,87 @@
         "rot": false
       },
       {
-        "part": "fuel_s",
+        "part": "shield_core_s",
         "deck": 0,
         "x": 3,
         "z": 0,
         "rot": false
       },
       {
-        "part": "shield_core_s",
-        "deck": 1,
-        "x": 8,
-        "z": 1,
-        "rot": false
-      },
-      {
-        "part": "engine_s",
+        "part": "generator_s",
         "deck": 2,
-        "x": 1,
-        "z": 0,
-        "rot": false
-      },
-      {
-        "part": "shield_core_s",
-        "deck": 1,
         "x": 6,
         "z": 4,
         "rot": false
       },
       {
-        "part": "generator_s",
-        "deck": 2,
-        "x": 4,
-        "z": 3,
-        "rot": false
-      },
-      {
-        "part": "engine_s",
-        "deck": 2,
-        "x": 2,
-        "z": 0,
-        "rot": false
-      },
-      {
-        "part": "shield_core_s",
-        "deck": 2,
-        "x": 5,
-        "z": 3,
-        "rot": false
-      },
-      {
-        "part": "engine_s",
-        "deck": 2,
-        "x": 5,
-        "z": 7,
-        "rot": false
-      },
-      {
-        "part": "battery_s",
-        "deck": 2,
+        "part": "repair_s",
+        "deck": 1,
         "x": 8,
         "z": 1,
         "rot": false
       },
       {
+        "part": "engine_s",
+        "deck": 3,
+        "x": 3,
+        "z": 9,
+        "rot": false
+      },
+      {
         "part": "shield_core_s",
         "deck": 0,
+        "x": 8,
+        "z": 2,
+        "rot": false
+      },
+      {
+        "part": "engine_s",
+        "deck": 3,
+        "x": 4,
+        "z": 9,
+        "rot": false
+      },
+      {
+        "part": "shield_core_s",
+        "deck": 1,
         "x": 9,
         "z": 4,
         "rot": false
       },
       {
         "part": "generator_s",
-        "deck": 2,
+        "deck": 1,
         "x": 5,
-        "z": 4,
+        "z": 3,
         "rot": false
       },
       {
-        "part": "fuel_s",
-        "deck": 3,
+        "part": "engine_s",
+        "deck": 2,
+        "x": 4,
+        "z": 3,
+        "rot": false
+      },
+      {
+        "part": "shield_core_s",
+        "deck": 2,
+        "x": 5,
+        "z": 3,
+        "rot": false
+      },
+      {
+        "part": "repair_s",
+        "deck": 2,
         "x": 8,
         "z": 8,
         "rot": false
       },
       {
-        "part": "engine_s",
-        "deck": 3,
+        "part": "generator_s",
+        "deck": 0,
         "x": 7,
-        "z": 8,
-        "rot": false
-      },
-      {
-        "part": "engine_s",
-        "deck": 3,
-        "x": 3,
-        "z": 9,
-        "rot": false
-      },
-      {
-        "part": "engine_s",
-        "deck": 3,
-        "x": 4,
-        "z": 9,
+        "z": 5,
         "rot": false
       }
     ],
@@ -624,17 +631,17 @@
     ],
     "orders": {
       "far": {
-        "movement": "keep_away",
+        "movement": "hold_range",
         "target": "biggest",
         "fire": "fire_all"
       },
       "middle": {
-        "movement": "keep_away",
+        "movement": "hold_range",
         "target": "nearest",
         "fire": "fire_all"
       },
       "near": {
-        "movement": "keep_away",
+        "movement": "hold_range",
         "target": "nearest",
         "fire": "fire_all"
       },

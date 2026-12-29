@@ -121,13 +121,6 @@
         "rot": false
       },
       {
-        "part": "shield_core_s",
-        "deck": 1,
-        "x": 5,
-        "z": 0,
-        "rot": false
-      },
-      {
         "part": "engine_s",
         "deck": 0,
         "x": 0,
@@ -139,6 +132,13 @@
         "deck": 0,
         "x": 1,
         "z": 3,
+        "rot": false
+      },
+      {
+        "part": "shield_core_s",
+        "deck": 1,
+        "x": 5,
+        "z": 0,
         "rot": false
       },
       {
@@ -156,24 +156,10 @@
         "rot": false
       },
       {
-        "part": "shield_core_s",
-        "deck": 0,
-        "x": 6,
-        "z": 3,
-        "rot": false
-      },
-      {
         "part": "engine_s",
         "deck": 0,
         "x": 2,
         "z": 0,
-        "rot": false
-      },
-      {
-        "part": "fuel_s",
-        "deck": 1,
-        "x": 5,
-        "z": 4,
         "rot": false
       },
       {
@@ -184,24 +170,17 @@
         "rot": false
       },
       {
-        "part": "engine_s",
+        "part": "fuel_s",
         "deck": 0,
-        "x": 4,
-        "z": 0,
+        "x": 5,
+        "z": 4,
         "rot": false
       },
       {
         "part": "shield_core_s",
         "deck": 0,
-        "x": 5,
+        "x": 4,
         "z": 0,
-        "rot": false
-      },
-      {
-        "part": "generator_s",
-        "deck": 0,
-        "x": 5,
-        "z": 1,
         "rot": false
       },
       {
@@ -209,6 +188,34 @@
         "deck": 0,
         "x": 4,
         "z": 4,
+        "rot": false
+      },
+      {
+        "part": "ammo_s",
+        "deck": 1,
+        "x": 5,
+        "z": 1,
+        "rot": false
+      },
+      {
+        "part": "engine_s",
+        "deck": 0,
+        "x": 5,
+        "z": 0,
+        "rot": false
+      },
+      {
+        "part": "repair_s",
+        "deck": 0,
+        "x": 6,
+        "z": 3,
+        "rot": false
+      },
+      {
+        "part": "generator_s",
+        "deck": 0,
+        "x": 5,
+        "z": 1,
         "rot": false
       }
     ],
@@ -219,7 +226,7 @@
       },
       {
         "mount": "bottom1",
-        "part": "pd_s"
+        "part": "gun_s"
       },
       {
         "mount": "port1",
