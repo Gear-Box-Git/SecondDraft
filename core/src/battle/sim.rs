@@ -196,6 +196,10 @@ pub(super) struct Ship<'a> {
     pub wait: f32,
     pub flee_at: f32,
     pub pestered: f32,
+    /// Weight of the hits of the last few seconds, as a share of the hull: crews under fire shoot worse.
+    pub rattled: f32,
+    /// Enemy ships that have picked this one as their target.
+    pub hunters: i32,
     pub bombs: i32,
     pub bomb_cool: f32,
     pub launch_at: f32,
@@ -236,7 +240,13 @@ impl Ship<'_> {
     pub fn aim_stat(&self) -> f32 {
         let Some(c) = self.comp else { return 0.0 };
         let sensors = if self.on[5] { self.sensor_aim } else { 0.0 };
-        (self.rooms[c].part.aim * (0.75 + 0.25 * self.rooms[c].eff()) + sensors - self.pestered.min(12.0)).clamp(0.0, 100.0)
+        (self.rooms[c].part.aim * (0.75 + 0.25 * self.rooms[c].eff()) + sensors - self.pestered.min(12.0) - self.shaken()).clamp(0.0, 100.0)
+    }
+    /// Aim lost to being shot at. Half of it comes quickly and it never passes the limit, so the second and third ship
+    /// firing at one target add little: a fleet that leaves an enemy alone lets it shoot in peace.
+    fn shaken(&self) -> f32 {
+        let n = &catalog().battle;
+        n.rattle * self.rattled / (self.rattled + n.rattle_at)
     }
     pub fn dodge_stat(&self) -> f32 {
         if !self.thinking() || !self.on[3] {
@@ -244,6 +254,10 @@ impl Ship<'_> {
         }
         let extra = if self.has(Trait::Slippery) && self.hp > 0.5 * self.hp_max { 6.0 } else { 0.0 };
         self.computer().map_or(0.0, |c| c.dodge + extra)
+    }
+    /// A ship that several enemies aim at stops thinking about its own attack and weaves for its life.
+    pub fn hunted(&self) -> f32 {
+        1.0 + catalog().battle.hunted * (self.hunters - 1).clamp(0, 4) as f32
     }
     pub fn flying(&self, near: bool) -> f32 {
         let extra = if near && self.has(Trait::Brawler) { 8.0 } else { 0.0 };
@@ -476,7 +490,7 @@ impl<'a> Ship<'a> {
             fuel_full: stats.fuel, battery: 0.0, battery_max: 0.0, on: [true; 6], off_until: 0.0, power: 1.0, power_ev: None, short_ev: [None; 6],
             ammo_ev: None, reboot_at: 0.0, brain_ev: None, aim_before: 0.0, order: d.orders.far, band: 0, band_at: -9.0, target: Aim::None,
             target_at: 0.0, think_at: 0.0, sense: 1.0, sense_at: 0.0, want: v3(1.0, 0.0, 0.0), speed: 0.6, want_y: 0.0, seen: false, wait: 0.0,
-            flee_at: 0.0, pestered: 0.0, bombs: cond.map_or(stats.bombs, |c| c.bombs.clamp(0, stats.bombs)), bomb_cool: 0.0, launch_at: 0.0,
+            flee_at: 0.0, pestered: 0.0, rattled: 0.0, hunters: 0, bombs: cond.map_or(stats.bombs, |c| c.bombs.clamp(0, stats.bombs)), bomb_cool: 0.0, launch_at: 0.0,
             bump_at: 0.0, cook: vec![], blasts: 0, tally: Tally::default(),
         };
         s.comp = d.best_computer(|i| s.rooms.get(i).is_some_and(|r| r.alive()));
@@ -627,6 +641,7 @@ impl<'a> World<'a> {
         if !self.ships[i].here() {
             return;
         }
+        self.ships[i].rattled *= 0.985;
         self.cook_off(i);
         if !self.ships[i].here() {
             return;
@@ -766,7 +781,7 @@ impl<'a> World<'a> {
         let clever = s.flying(false) >= 45.0;
         let mut up = None;
         for a in 0..4 {
-            if s.shield_max[a] > 0.0 && s.shield[a] <= 0.0 && t >= s.down_until[a] {
+            if s.shield_max[a] > 0.0 && s.shield[a] <= 0.0 && t >= s.down_until[a] && t < n.shield_tires {
                 s.shield[a] = s.shield_max[a] * 0.4 * pow(0.6, s.fails[a] as f32 - 1.0).min(1.0);
                 up = Some(a);
             }

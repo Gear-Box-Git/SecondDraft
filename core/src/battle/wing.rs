@@ -7,15 +7,33 @@ use crate::math::*;
 const BURSTS: i32 = 8;
 
 impl World<'_> {
+    /// Each carrier flies what its deck crews can handle, and a side no more than `wing_side`, shared out one by one.
     pub fn crew_hangars(&mut self) {
-        for i in 0..self.ships.len() {
-            let s = &self.ships[i];
+        let mut want = vec![0i32; self.ships.len()];
+        for (i, s) in self.ships.iter().enumerate() {
             let room: f32 = s.rooms.iter().filter(|r| r.part.kind == InsideKind::Hangar && r.alive()).map(|r| r.part.output).sum();
-            let n = s.set.condition.as_ref().map_or(room as i32, |c| c.fighters.clamp(0, room as i32));
-            for _ in 0..n.min(60) {
-                if self.craft.len() >= 250 {
-                    return;
+            let room = (room as i32).min(s.hull.wing);
+            want[i] = s.set.condition.as_ref().map_or(room, |c| c.fighters.clamp(0, room));
+        }
+        let mut have = vec![0i32; self.ships.len()];
+        for side in 0..2 {
+            let mut left = self.n.wing_side.min(120);
+            while left > 0 {
+                let mut any = false;
+                for i in 0..self.ships.len() {
+                    if self.ships[i].side == side && have[i] < want[i] && left > 0 {
+                        have[i] += 1;
+                        left -= 1;
+                        any = true;
+                    }
                 }
+                if !any {
+                    break;
+                }
+            }
+        }
+        for i in 0..self.ships.len() {
+            for _ in 0..have[i] {
                 self.craft.push(Craft {
                     owner: i, side: self.ships[i].side, pos: self.ships[i].pos, vel: V3::ZERO, hp: self.c.fighter.hp, alive: true, out: false, cool: 0.0,
                     bursts: BURSTS, ready_at: 1.0, aim: Aim::None, look_at: 0.0, away: 0.0, away_to: V3::ZERO, weave: 0.0,

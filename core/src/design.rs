@@ -487,6 +487,12 @@ impl Design {
         if weapons == 0 && s.bombs == 0 && s.fighters == 0 && hull.class != HullClass::Hauler {
             add(Warning, "unarmed", "This ship has no weapons.".into(), "Fit a gun, a beam lance or a missile rack.", None, None);
         }
+        if s.fighters > hull.wing {
+            let (n, over) = (hull.wing, s.fighters - hull.wing);
+            let t = if n > 0 { format!("The deck crews can fly {n} fighters. The other {over} would never leave the hangar.") } else { "Nobody aboard can launch fighters.".into() };
+            add(Warning, "wing", t, "Take out a hangar and use the room for something else.", None, None);
+            s.fighters = n;
+        }
         let mut order = self.power_order.clone();
         order.sort();
         order.dedup();

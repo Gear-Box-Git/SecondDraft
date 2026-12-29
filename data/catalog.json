@@ -182,7 +182,7 @@
      "face": "port",
      "size": "S",
      "pos": [
-      0.5,
+      1.1,
       0.0,
       -1.9
      ]
@@ -202,7 +202,7 @@
      "face": "starboard",
      "size": "S",
      "pos": [
-      0.5,
+      1.1,
       0.0,
       1.9
      ]
@@ -712,7 +712,7 @@
      "face": "port",
      "size": "M",
      "pos": [
-      -5.5,
+      -6.0,
       0.0,
       -2.9
      ]
@@ -742,7 +742,7 @@
      "face": "starboard",
      "size": "M",
      "pos": [
-      -5.5,
+      -6.0,
       0.0,
       2.9
      ]
@@ -946,7 +946,7 @@
      "face": "port",
      "size": "S",
      "pos": [
-      3.5,
+      4.1,
       0.0,
       -2.9
      ]
@@ -986,7 +986,7 @@
      "face": "starboard",
      "size": "S",
      "pos": [
-      3.5,
+      4.1,
       0.0,
       2.9
      ]
@@ -1319,7 +1319,7 @@
      "face": "port",
      "size": "M",
      "pos": [
-      2.5,
+      3.5,
       0.0,
       -4.9
      ]
@@ -1349,7 +1349,7 @@
      "face": "starboard",
      "size": "M",
      "pos": [
-      2.5,
+      3.5,
       0.0,
       4.9
      ]
@@ -1358,7 +1358,8 @@
    "cost": {
     "scrap": 580
    },
-   "unlock": null
+   "unlock": null,
+   "wing": 40
   },
   {
    "id": "carrier_gantry",
@@ -1500,7 +1501,7 @@
      "face": "port",
      "size": "M",
      "pos": [
-      2.0,
+      3.0,
       0.0,
       -3.9
      ]
@@ -1530,7 +1531,7 @@
      "face": "starboard",
      "size": "M",
      "pos": [
-      2.0,
+      3.0,
       0.0,
       3.9
      ]
@@ -1539,7 +1540,8 @@
    "cost": {
     "scrap": 600
    },
-   "unlock": "gantry"
+   "unlock": "gantry",
+   "wing": 24
   },
   {
    "id": "hauler_mule",
@@ -3025,7 +3027,7 @@
   "evade": 5.5,
   "sight": 270,
   "shield": 1.0,
-  "shield_regen": 0.010,
+  "shield_regen": 0.01,
   "shield_wait": 14,
   "armour": 1.5,
   "soak": 1.0,
@@ -3048,6 +3050,16 @@
   "turret_hp": 170,
   "turret_damage": 24,
   "turret_reload": 2.0,
-  "turret_range": 230
+  "turret_range": 230,
+  "shield_tires": 75,
+  "track": 0.55,
+  "rattle": 12,
+  "rattle_at": 0.06,
+  "climb": 0.34,
+  "surprise": 3.2,
+  "surprise_shield": 0.85,
+  "wing_side": 120,
+  "hunted": 0.35,
+  "one_kind": 0.8
  }
 }

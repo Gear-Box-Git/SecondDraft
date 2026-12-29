@@ -25,10 +25,11 @@ impl World<'_> {
             k += 0.4;
         }
         let k = at?;
-        let s = &self.ships[i];
         let entry = lp + ld * k;
         let arc = arc_of(-ld);
         let mut left = hit.damage;
+        let s = &mut self.ships[i];
+        s.rattled += hit.damage / s.hp_max;
 
         // 1. The shield over that side.
         if s.shield[arc] > 0.0 {
