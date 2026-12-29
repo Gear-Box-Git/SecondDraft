@@ -39,7 +39,7 @@
   "seed": 7,
   "limits": {"ships": 4, "scrap": 1950},
   "silver": [{"k": "hull", "least": 0.35}],
-  "gold": [{"k": "scrap", "most": 1800}, {"k": "hull", "least": 0.45}]
+  "gold": [{"k": "scrap", "most": 1900}, {"k": "hull", "least": 0.45}]
  },
  {
   "id": "no_shells",
@@ -222,7 +222,7 @@
   "enemy": [{"stock": "lark_standard", "name": "Stubborn, first draft"}],
   "env": "clear",
   "seed": 33,
-  "limits": {"ships": 1, "scrap": 2250, "classes": ["destroyer"]},
+  "limits": {"ships": 1, "scrap": 2350, "classes": ["destroyer"]},
   "silver": [{"k": "hull", "least": 0.4}],
   "gold": [{"k": "time", "most": 60}, {"k": "hull", "least": 0.45}]
  },

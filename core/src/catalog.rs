@@ -57,6 +57,12 @@ pub struct Lift {
     pub x: i32,
     pub z: i32,
 }
+/// Opposite corners of the box round a hull's model.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub struct Body {
+    pub low: V3Arr,
+    pub high: V3Arr,
+}
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
 pub struct Cost {
     pub scrap: i32,
@@ -73,6 +79,8 @@ pub struct Hull {
     pub mass: f32,
     pub strength: f32,
     pub evade: f32,
+    /// The hull as it is modelled, ship-local: engines, wings and masts reach well past the decks. Only for keeping ships apart.
+    pub body: Body,
     pub lift: Lift,
     pub decks: Vec<Deck>,
     pub mounts: Vec<Mount>,
@@ -294,6 +302,14 @@ pub struct BattleNumbers {
     /// Share of its stopping power that plate keeps by then.
     #[serde(default = "one")]
     pub plate_tired: f32,
+    /// Frames give under long fire: from when shields tire, blows cost the hull more and more, up to this many times.
+    #[serde(default = "one")]
+    pub strain: f32,
+    /// How far a dodging ship can be from where a bomb was thrown, squares a second.
+    pub bomb_dodge: f32,
+    /// Battles draw ships this much larger than their squares (`BattleWorld.SCALE`), so ships keep apart by that size.
+    #[serde(default = "one")]
+    pub drawn: f32,
     /// Reload of the racks of a ship told to use missiles only: every hand passes missiles.
     pub one_missiles: f32,
     /// How much each point of sensor aim tightens a ship's fire.

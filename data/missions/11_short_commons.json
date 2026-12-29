@@ -358,7 +358,7 @@
   },
   {
    "id": "van",
-   "when": [{"k": "after", "trigger": "fleet", "s": 100}],
+   "when": [{"k": "after", "trigger": "fleet", "s": 220}],
    "then": [{"a": "arrive", "squad": "van"}, {"a": "say", "who": "kettle", "text": "There's a hauler behind them. Empty. They've brought a van. For OUR yard."}]
   },
   {

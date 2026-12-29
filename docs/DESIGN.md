@@ -51,6 +51,8 @@ Hull + parts + remaining ammo/fuel. Acceleration and turn rate = thrust / mass. 
 
 The difference must be visible: S flies straight, turns late, shoots where the target was; L leads targets, jinks, turns its
 strongest shield to the threat and keeps weapons in arc. Side slip at least doubles with each size (`sdsim balance motion`). Any working computer jinks a little; how much depends on dodge. If the main computer dies, the best working backup takes over after 1.5 s.
+Computers are fragile for their size, and more so the medium and large ones, so losing the main one is a turn a fight often takes. The ship flies on with the backup's aim, dodge and orders.
+Where they sit decides it: deep inside, away from the plating, the main one is lost far less often (`sdsim turns place`). A backup is worth most when it is deep too and well away from the main one, so one hole does not take both.
 With none, the ship drifts and cannot fire. Computers earn small traits (max 2) and can be salvaged with them.
 
 ## Orders
@@ -67,8 +69,9 @@ A withdrawal is recorded as an input at a tick; same inputs, same battle, bit fo
 Hit resolution: did it hit (aim, range, target size, target dodge, crossing speed) -> **shield arc** (fore, aft, port, starboard; arcs with a
 working emitter hold shared-core strength) -> **armour** on that face -> **the squares along the shot's path** on the deck it struck,
 each room soaking damage until it is spent. Empty squares soak little and reduce hull strength. Beams go deep and narrow, guns are balanced,
-missiles burst over several squares, bombs only hurt slow or static targets well.
-After 75 s shields are tired: an arc that fails stays down, and repair bays work at under a third of their speed; plates have worked loose and stop half as much. So battles end.
+missiles burst over several squares, bombs only hurt slow or static targets well (`bomb_dodge`: how far a weaving hull throws them off).
+After 75 s shields are tired: an arc that fails stays down, and repair bays work at under a third of their speed; plates have worked loose and stop half as much. Over the next 30 s frames tire as well, until each hit costs the hull three times as much (`strain`). So battles end.
+**Room to fly**: every hull has its true outline (`body` in the catalogue, taken from its model, at the size battles draw it). Ships look ahead and steer round one another, over or under if that is shorter. Those that come too close slide past each other, and only a fast collision does harm.
 **Fighters** fly from hangars. A hull can look after only so many: Rookery 40, Gantry 24, and 120 on one side. The design check warns when hangars hold more than that.
 In burning dust they need longer between attacks.
 **Ambush**: the hidden side starts close, a little above and on the other's quarter, and fires first. Good computers and sensors answer sooner. At equal strength it wins about six or seven times in ten.
@@ -77,8 +80,9 @@ Ends when a side has no ship able to fight, all of a side has withdrawn, or time
 their damage. Both destroyed = draw.
 
 ## Explaining
-Every event carries the id of the event that caused it. Key moments are chosen from the events with the largest effect, and each can be read
-as a chain in plain words: "Rear gun stopped: ammo store hit after left shield failed". The report ends with one to three suggested changes
+Every event carries the id of the event that caused it. Key moments tell how the fight turned: the first blow that mattered, the turning points in between, and how it ended. What
+counts is how much a side's strength moved, and how long the ship fought on afterwards. A repair bay or sensor going dark is never one. Each can be read
+as a chain in plain words: "Rear gun stopped: ammo store hit after port shield failed". Sides are always bow, stern, port and starboard. The report ends with one to three suggested changes
 that come from what actually happened. Each is a change that was made to that drawing and fits it (`drafting::mend`), so it can be taken as it stands. Practice refits from a finished battle are free and never change the map.
 The first result counts, unless a **Redraft token** (2 per mission) replaces it. The first result is saved before it is shown, so quitting never
 gives a retry.

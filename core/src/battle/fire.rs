@@ -479,7 +479,7 @@ impl World<'_> {
         // Light spreads with distance, and burning dust eats it.
         let mut force = 1.0 - 0.35 * (dist / part.range).min(1.0);
         if self.setup.env == Env::Dust {
-            force *= 0.68;
+            force *= 0.8;
         }
         let hit = Hit { by: i as u8, kind: ShotKind::Beam, damage: part.damage * force * DT / part.hold.max(DT), weight: part.damage, pierce: part.pierce, burst: 0.0, from_dist: dist };
         self.ships[i].tally.shots += 1;
@@ -666,7 +666,7 @@ impl World<'_> {
         let slack = match main {
             Aim::Ship(j) => {
                 let o = &self.ships[j];
-                let wild = o.nimble() * o.hull.evade * 14.0 + tv.len() * (1.0 - lead);
+                let wild = o.nimble() * o.hull.evade * self.n.bomb_dodge + tv.len() * (1.0 - lead);
                 if self.ships[i].orders() >= 2 && wild * tof > o.half.x + 10.0 {
                     return; // No use throwing bombs at something that will not be there.
                 }
