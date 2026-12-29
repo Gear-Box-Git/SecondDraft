@@ -5,7 +5,7 @@ Nothing is traced from the concept pictures and nothing comes from outside.
     art/build.sh                          # all of it, about 10 minutes
     art/build.sh hulls destroyer_lark     # one model
     art/preview.sh --import               # after a rebuild
-    python3 art/sheets.py hulls > /tmp/s.json && art/preview.sh /tmp/s.json     # contact sheets, written to /tmp
+    mkdir -p /tmp/art; python3 art/sheets.py hulls > /tmp/art/s.json && art/preview.sh /tmp/art/s.json     # contact sheets, written to /tmp/art
 
 Sheets: `hulls`, `hull <id> [distance]`, `fit <hull id> <distance>`, `breach`, `parts`, `rooms [wrecks too]`, `rocks`, `bases`, `hero`.
 `art/preview` is a small Godot project whose `assets` and `shaders` are links into `game/`, so `res://` paths match the game's.
@@ -38,7 +38,7 @@ On bases swap only surfaces that use `hull_*`; the rock has its own material (`r
 **hull.gdshader**, per copy (`set_instance_shader_parameter`): `power`, `thrust` (nozzles), `wear`, `scorch`, `fade` (dither), `mark` (rgb glow, a amount).
 Per material (duplicate it for a ship with holes): `ember`, `accent`, `hole_count`, `holes[12]` (ship-local centre, radius), `hole_heat[12]` (1 fresh, 0 cold),
 `cut_normal` with `cut_offset` (removes everything with `dot(p, cut_normal) > cut_offset`), `cut_edge`, `relief`.
-**room.gdshader**, per copy: `power`, `wreck`, `heat` (embers), `level` (shells left, cells lit), `fade`, `mark`.
+**room.gdshader**, per copy: `lamplight` (1 plain; the battle uses 1.3 so rooms read through a hole), `power`, `wreck`, `heat` (embers), `level` (shells left, cells lit), `fade`, `mark`.
 **rock.gdshader**: `rock_scale` (texture size), `shade` per copy.
 **space_sky.gdshader** with ready looks in `game/shaders/skies/sky_*.tres`: `front` `clear` `dust` `rocks` `ice` `giant` `wrecks`. `dust_turn` turns the dust round the
 vertical; `planet_size` 0 removes the planet. The sky does not move, so `PROCESS_MODE_QUALITY` is right. **dust_card.gdshader**: soft banks of dust on quads, for depth.
@@ -48,3 +48,33 @@ Each vertex colour holds: R material class (`(n + 0.5) / 32`, list in `lib/geo.p
 UVs are in ship units. The shaders make their own tangents, so tangents are not imported.
 `lib/geo.py` solids; `lib/plates.py` plating, vents, windows, bells, towers; `lib/glb.py` writer and import settings.
 Hulls are hand-drawn lofts; `fit()` pushes them out wherever a deck corner from `data/catalog.json` would poke through, and the build stops if one still does.
+It also stops above 40,000 triangles for a full hull and 13,000 for a `_low` one.
+
+## The twelve hulls, and what each is known by
+All twelve in both liveries: `docs/evidence/hulls.jpg`.
+
+| Class | Hull | Read it by | Triangles, full |
+|---|---|---|---|
+| Corvette | Wren | two engine pods, chisel nose | 16,334 |
+| | Dart | needle with tail planes | 19,414 |
+| Frigate | Anvil | flat hammerhead, bombs below | 25,240 |
+| | Kestrel | swept wings, hooked nose | 23,272 |
+| Destroyer | Lark | box, hard step, long narrow prow | 28,602 |
+| | Shrike | open beak | 31,640 |
+| Cruiser | Bastion | castle at the stern, ram | 35,220 |
+| | Halberd | tall axe blade | 33,784 |
+| Carrier | Rookery | full-length flight deck, island to one side | 38,256 |
+| | Gantry | two arms with cranes between | 39,390 |
+| Freighter | Mule | goods train on a bare spine | 31,480 |
+| | Drover | plough and hump | 22,308 |
+
+## Before and after the redraw
+| Before | After |
+|---|---|
+| Hulls were short, round and much alike | Longer and lower, narrow armoured prow, stepped upper works with a bridge, side plates in layers over a dark trench. Decks and mounts did not move |
+| Up to 54,874 triangles (Rookery) | At most 40,000, checked by the build. Detail sits on the edges and steps, less on flat plating |
+| Halyard went orange under the dust's light | Cold white with blue marks and dark recesses. Direct warm light is taken down in `light()`; nearby fires still colour it |
+| Holes showed plain walls | Torn bright lip, soot, frames and stringers inside, rooms lit |
+| Depot stood on a rock lip that hid it | Rock pulled in under the platform; lit storeys, plating, painted ground |
+| Dust smeared when zoomed, blocky noise | Gradient noise, and a sky lookup without a pole |
+| Asteroids even grey | Tan and dark patches, cracks |

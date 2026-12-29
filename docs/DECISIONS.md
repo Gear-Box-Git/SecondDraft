@@ -127,3 +127,9 @@ Newest last. One or two lines each: what, why.
 - **In Conquest both sides start with the drawings the player has earned**, so playing the campaign first is no advantage.
 - **Finders keeps its timings.** The scripted player lost it at 5:23 while its warships sat in the dock, and won once they went out among the wrecks; slower Ember haulers were tried and were not what made the difference.
 - **Emblems, not faces**, for the people who talk: drawn in code (`emblem.gd`).
+## Art: the redraw of hulls, bases and sky
+- **Each variant has one feature seen in outline** (blade, beak, flight deck, plough), because colour and plating are gone at 40 pixels.
+- **Halyard paint takes little colour from warm direct light.** It is not how paint behaves, but in orange dust a white ship otherwise reads as an Ember one. Fires and lamps nearby still colour it.
+- **Hull budgets are checked by the build** (40,000 triangles full, 13,000 low), like the decks that must fit.
+- **The Outside view and the main menu frame the real hull**, prow included, since hulls are now longer than their decks.
+- **The view into a hole is brighter than the rules of light allow** (`lamplight` 1.3), so the rooms can be read.

@@ -57,7 +57,7 @@ vec4 dust(vec3 d) {
 	float u = atan(d.x, -d.z) + dust_turn;
 	vec4 t = textureLod(dust_tex, vec2(u / TAU + 0.5, acos(clamp(d.y, -1.0, 1.0)) / PI), 0.0);
 	float g = 1.0 + 0.40 * (wisp.g + 0.6 * broad.g) + 0.14 * wisp.b;
-	return vec4(t.rgb * 2.0 * dust_energy * g * g, clamp(t.a * dust_cover, 0.0, 1.0));
+	return vec4(t.rgb * 1.75 * dust_energy * g * g, clamp(t.a * dust_cover, 0.0, 1.0));
 }
 
 vec3 stars(vec3 d, float scale, float dens, float px) {

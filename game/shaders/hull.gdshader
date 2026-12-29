@@ -218,8 +218,11 @@ void fragment() {
 	vec3 em = glow * pw + heatc * smoothstep(0.03, 0.5, hot) * hot * 1.4;
 	if (inside && (hole_count > 0 || cd > -1e2)) {
 		// the back of the plating catches the light of the rooms, so a hole looks into a ship and not into the dark
-		alb = mix(vec3(0.16, 0.145, 0.13), vec3(0.03), burn * 0.7) * (0.6 + 0.8 * tone);
-		em += alb * vec3(1.0, 0.62, 0.32) * (0.10 + 0.75 * power) * (0.5 + 0.5 * ao);
+		// frames every half square, stringers between them, lagging and shadow in the bays
+		float fr = abs(fract(lp.x * 2.0) - 0.5) * 2.0, st = abs(fract((abs(lnn.y) > 0.7 ? lp.z : lp.y) * 3.0) - 0.5) * 2.0;
+		float frame_ = smoothstep(0.74, 0.80, fr), bay = max(frame_, smoothstep(0.80, 0.88, st) * 0.6);
+		alb = mix(vec3(0.050, 0.046, 0.044) * (0.4 + 1.2 * mid.g), vec3(0.19, 0.175, 0.16), bay) * (1.0 - 0.75 * burn) * (0.6 + 0.8 * tone);
+		em += alb * vec3(1.0, 0.62, 0.32) * (0.06 + 0.50 * power) * (0.3 + 0.7 * ao) * (0.35 + 0.9 * big.r);
 	}
 	if (cd > -0.05) { em += cut_edge * 2.0; }
 	em += mark.rgb * mark.a * (0.25 + 1.6 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0));
