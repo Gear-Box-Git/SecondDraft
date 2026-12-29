@@ -346,7 +346,7 @@ impl World<'_> {
             }
             InsideKind::Computer if s.comp == Some(r) => {
                 let s = &mut self.ships[i];
-                s.aim_before = s.aim_stat().max(s.rooms[r].part.aim);
+                s.aim_before = s.rooms[r].part.aim + if s.on[5] { s.sensor_aim } else { 0.0 };
                 s.comp = None;
                 let c = self.event(i, by, What::ComputerLost { room: r as u16 }, Some(e));
                 let s = &mut self.ships[i];
@@ -441,7 +441,8 @@ impl World<'_> {
         if !s.here() || dmg <= 0.0 {
             return;
         }
-        s.hp -= dmg;
+        // Frames that have been hammered for a minute and more give way sooner.
+        s.hp -= dmg * (1.0 + (self.n.strain - 1.0) * ((self.t - self.n.shield_tires) / 30.0).clamp(0.0, 1.0));
         if s.hp > 0.0 {
             return;
         }

@@ -34,7 +34,7 @@ impl World<'_> {
                 // Leader in the middle, others alternately to either hand, a little behind and at different heights.
                 let hand = if k % 2 == 1 { 1.0 } else { -1.0 };
                 let rank = ((k + 1) / 2) as f32;
-                let gap = if n > 6 { 24.0 } else { 34.0 };
+                let gap = if n > 6 { 30.0 } else { 38.0 };
                 let mut p = v3(-dir * (apart * 0.5 + rank * 5.0), hand * rank * 7.0 + self.rng.range(-3.0, 3.0), hand * rank * gap + self.rng.range(-4.0, 4.0));
                 let mut yaw = if side == 0 { 0.0 } else { PI };
                 if hunter {
@@ -84,7 +84,7 @@ impl World<'_> {
         // Nobody starts inside a rock.
         for i in 0..self.ships.len() {
             for r in 0..self.rocks.len() {
-                let (rp, rr) = (self.rocks[r].pos, self.rocks[r].radius + self.ships[i].radius + 4.0);
+                let (rp, rr) = (self.rocks[r].pos, self.rocks[r].radius + self.ships[i].body.x.max(self.ships[i].body.z) + 4.0);
                 let d = self.ships[i].pos - rp;
                 if d.len() < rr {
                     self.ships[i].pos = rp + d.norm() * rr;
@@ -439,17 +439,18 @@ impl World<'_> {
             if j == i || o.state == ShipState::Gone {
                 continue;
             }
-            let rel = o.pos - me;
+            let rel = o.mid() - s.mid();
             let rv = o.vel - s.vel;
             let when = (-(rel.dot(rv)) / rv.dot(rv).max(0.5)).clamp(0.0, ahead);
             let then = rel + rv * when;
-            let room = (o.radius + s.radius) * if o.side == s.side { 1.75 } else { 1.35 };
             let gap = then.len();
+            let way = if gap > 0.5 { then * (1.0 / gap) } else { v3(0.0, 1.0, 0.0) };
+            let room = (o.span(way) + s.span(way)) * if o.side == s.side { 1.45 } else { 1.25 } + 3.0;
             if gap < room {
                 let k = (room - gap) / room;
                 let f = flat(then);
                 push += if f.len() > 0.5 { f.norm() * (-1.5 * k) } else { v3(-dir.z, 0.0, dir.x) * k };
-                lift += if (rel.y - 0.01 * (i as f32 - j as f32)) > 0.0 { -k } else { k } * 14.0;
+                lift += if (rel.y - 0.01 * (i as f32 - j as f32)) > 0.0 { -k } else { k } * 20.0;
             }
         }
         for (k, o) in self.rocks.iter().enumerate() {
@@ -460,7 +461,7 @@ impl World<'_> {
             let way = dir * s.vel.len().max(3.0) * 0.5 + s.vel * 0.5;
             let when = (rel.dot(way) / way.dot(way).max(0.5)).clamp(0.0, ahead + 1.0);
             let then = rel - way * when;
-            let room = o.radius + s.radius + 3.0;
+            let room = o.radius + s.span(then * (1.0 / then.len().max(0.1))) * 0.9 + 3.0;
             let gap = then.len();
             if gap < room {
                 let k = 0.5 + (room - gap) / room;
@@ -637,52 +638,59 @@ impl World<'_> {
         s.pos += s.vel * DT;
     }
 
-    /// Ships and rocks never share the same space. A soft push starts early; hard contact hurts.
+    /// Ships and rocks never share the same space. The push starts early and grows with the speed they close at, so that hulls
+    /// slide past each other; what still touches is hurt.
     pub fn part_company(&mut self) {
         let n = self.ships.len();
         for i in 0..n {
-            if self.ships[i].state == ShipState::Gone {
-                continue;
-            }
             for j in i + 1..n {
-                if self.ships[j].state == ShipState::Gone {
+                let (a, b) = (&self.ships[i], &self.ships[j]);
+                if a.state == ShipState::Gone && b.state == ShipState::Gone {
                     continue;
                 }
-                let d = self.ships[j].pos - self.ships[i].pos;
-                let touch = self.ships[i].radius + self.ships[j].radius;
+                let d = b.mid() - a.mid();
                 let l = d.len();
-                if l > touch * 1.35 {
+                if l > 130.0 {
                     continue;
                 }
                 let away = if l > 0.01 { d * (1.0 / l) } else { v3(0.0, 1.0, 0.0) };
-                let (mi, mj) = (self.ships[i].mass, self.ships[j].mass);
-                let (wi, wj) = (mj / (mi + mj), mi / (mi + mj));
-                let k = ((touch * 1.35 - l) / (touch * 0.35)).clamp(0.0, 1.0);
-                let push = k * k * 26.0 * DT;
-                let closing = (self.ships[i].vel - self.ships[j].vel).dot(away);
-                self.ships[i].vel -= away * (push * wi);
-                self.ships[j].vel += away * (push * wj);
-                if l < touch {
-                    if closing > 0.0 {
-                        self.ships[i].vel -= away * (closing * wi * 0.2);
-                        self.ships[j].vel += away * (closing * wj * 0.2);
-                    }
-                    let fix = (touch - l) * 0.2;
+                let touch = a.span(away) + b.span(away);
+                let rv = a.vel - b.vel;
+                let closing = rv.dot(away);
+                let (gap, room) = (l - touch, 5.0 + closing.max(0.0) * 0.9);
+                if gap > room {
+                    continue;
+                }
+                let (wi, wj) = (b.mass / (a.mass + b.mass), a.mass / (a.mass + b.mass));
+                let k = (1.0 - gap / room).clamp(0.0, 1.0);
+                // Enough to stop in the room that is left, and a shove along the way they are already passing.
+                let brake = if closing > 0.0 { closing * closing / (2.0 * gap.max(2.0)) } else { 0.0 };
+                let push = (k * k * 24.0 + k * brake).min(75.0) * DT;
+                let past = rv - away * closing;
+                let past = if past.len() > 0.5 { past.norm() } else { v3(-away.z, 0.6, away.x).norm() } * (push * 0.45 * (closing / 12.0).clamp(0.0, 1.0));
+                let shove = away * push - past;
+                self.ships[i].vel -= shove * wi;
+                self.ships[j].vel += shove * wj;
+                if gap < 0.0 {
+                    let fix = (-gap * 0.2).min(0.35);
                     self.ships[i].pos -= away * (fix * wi);
                     self.ships[j].pos += away * (fix * wj);
-                    if l < touch * 0.9 && closing > 5.0 {
+                    if closing > 6.0 && gap < -0.05 * touch && self.ships[i].state != ShipState::Gone && self.ships[j].state != ShipState::Gone {
                         self.bump(i, j as u8, closing * 1.2);
                         self.bump(j, i as u8, closing * 1.2);
                     }
                 }
             }
+            if self.ships[i].state == ShipState::Gone {
+                continue;
+            }
             for r in 0..self.rocks.len() {
                 if self.rock_hp[r] < 0.0 {
                     continue;
                 }
-                let d = self.ships[i].pos - self.rocks[r].pos;
-                let touch = self.rocks[r].radius + self.ships[i].half.x * 0.9;
+                let d = self.ships[i].mid() - self.rocks[r].pos;
                 let l = d.len();
+                let touch = self.rocks[r].radius + self.ships[i].span(d * (1.0 / l.max(0.01))) * 0.92;
                 if l > touch + 8.0 {
                     continue;
                 }

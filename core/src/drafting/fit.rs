@@ -263,7 +263,7 @@ impl Fitter {
         let (x1, z1) = (x0 + w as usize, z0 + d as usize);
         let inside = |a: usize, b: usize| (x0..x1).contains(&a) && (z0..z1).contains(&b);
         let ring = (x0..x1).flat_map(|a| [(a, z0 - 1), (a, z1)]).chain((z0..z1).flat_map(|b| [(x0 - 1, b), (x1, b)]));
-        let mut touch = false;
+        let (mut touch, mut behind) = (false, false);
         let (mut snug, mut danger, mut n, mut outer, mut holes, mut by_lift) = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
         for (a, b) in ring {
             n += 1.0;
@@ -275,6 +275,7 @@ impl Fitter {
                     }
                 }
                 Sq::Room(k) => {
+                    behind |= part.kind == Ammo && k == Ammo;
                     snug += 1.0;
                     danger += risk(k, part.kind);
                     touch |= risk(k, part.kind) >= 4.0;
@@ -289,6 +290,7 @@ impl Fitter {
                 }
             }
         }
+        behind &= by_lift <= 0.0;
         // Blasts and fires also go through the floor and the ceiling.
         for near in [p.deck.wrapping_sub(1), p.deck + 1] {
             if let Some(o) = grids.get(near) {
@@ -322,14 +324,16 @@ impl Fitter {
             Computer => {
                 let me = centre(p, part);
                 let far = computers.iter().map(|o| v3(me.0 - o.0, me.1 - o.1, me.2 - o.2).len()).fold(f32::MAX, f32::min);
-                let apart = if computers.is_empty() { 0.0 } else { 0.35 * far.min(12.0) };
-                let deep = if computers.is_empty() { 0.55 * depth + 0.25 * ends + 0.5 * between } else { 0.2 * depth };
+                // Far enough that one hit cannot take both, but not out in the bow, where it would be the first thing to go.
+                let apart = if computers.is_empty() { 0.0 } else { 0.5 * far.min(5.5) };
+                let deep = if computers.is_empty() { 0.55 * depth + 0.25 * ends + 0.5 * between } else { 0.45 * depth + 0.45 * ends + 0.4 * between };
                 // Ammo gathers round the lift on every deck, so leave it room.
                 let (lx, lz) = (self.hull.lift.x as f32 + 0.5 - me.0, self.hull.lift.z as f32 + 0.5 - me.2);
                 let crowd = (w as f32 / 2.0 + 2.6 - lx.abs().max(lz.abs())).max(0.0);
                 deep - 0.5 * crowd - 0.8 * outer / n - 0.3 * by_lift + apart
             }
-            Ammo => 0.45 * depth + 0.3 * between - 0.5 * outer / n + 0.2 * by_lift.min(1.0),
+            // One store by the lift feeds the ones behind it. That leaves the lift clear, and a link that can be shot out.
+            Ammo => 0.45 * depth + 0.3 * between - 0.5 * outer / n + if behind { 0.35 } else { 0.2 * by_lift.min(1.0) },
             Generator => 0.3 * depth - 0.3 * outer / n - 0.5 * by_lift,
             ShieldCore => 0.2 * depth - 0.5 * by_lift,
             Engine => 1.8 * stern - 0.5 * by_lift,

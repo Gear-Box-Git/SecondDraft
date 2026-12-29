@@ -38,9 +38,9 @@
       },
       {
         "part": "computer_s",
-        "deck": 3,
-        "x": 12,
-        "z": 3,
+        "deck": 2,
+        "x": 5,
+        "z": 7,
         "rot": false
       },
       {
@@ -430,9 +430,9 @@
       },
       {
         "part": "shield_core_s",
-        "deck": 2,
-        "x": 5,
-        "z": 7,
+        "deck": 3,
+        "x": 12,
+        "z": 3,
         "rot": false
       },
       {

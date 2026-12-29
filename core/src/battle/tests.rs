@@ -840,10 +840,10 @@ fn a_silent_gun_reads_like_the_rule_book_says() {
     let mut r = run(&s);
     r.events = w.events.clone();
     let told = explain(&r, gun);
-    assert_eq!(told[0], "Ship 1's left shield failed under fire from Ship 1.");
+    assert_eq!(told[0], "Ship 1's port shield failed under fire from Ship 1.");
     assert!(told.last().unwrap().contains("rear top gun stopped"), "{told:?}");
     let m = tell::moments(&r);
-    assert!(m.iter().any(|m| m.title == "Rear top gun stopped" && m.detail.contains("after left shield failed")), "{m:?}");
+    assert!(m.iter().any(|m| m.title == "Rear top gun stopped" && m.detail.contains("after port shield failed")), "{m:?}");
 }
 
 // ---- whole battles ------------------------------------------------------------------------------

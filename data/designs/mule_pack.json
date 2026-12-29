@@ -24,9 +24,9 @@
       },
       {
         "part": "computer_s",
-        "deck": 1,
+        "deck": 0,
         "x": 0,
-        "z": 1,
+        "z": 2,
         "rot": false
       },
       {
@@ -73,9 +73,9 @@
       },
       {
         "part": "generator_s",
-        "deck": 0,
+        "deck": 1,
         "x": 0,
-        "z": 2,
+        "z": 1,
         "rot": false
       },
       {

@@ -666,7 +666,7 @@ impl World<'_> {
         let slack = match main {
             Aim::Ship(j) => {
                 let o = &self.ships[j];
-                let wild = o.nimble() * o.hull.evade * 14.0 + tv.len() * (1.0 - lead);
+                let wild = o.nimble() * o.hull.evade * self.n.bomb_dodge + tv.len() * (1.0 - lead);
                 if self.ships[i].orders() >= 2 && wild * tof > o.half.x + 10.0 {
                     return; // No use throwing bombs at something that will not be there.
                 }

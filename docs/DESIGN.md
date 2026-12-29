@@ -78,7 +78,7 @@ their damage. Both destroyed = draw.
 
 ## Explaining
 Every event carries the id of the event that caused it. Key moments are chosen from the events with the largest effect, and each can be read
-as a chain in plain words: "Rear gun stopped: ammo store hit after left shield failed". The report ends with one to three suggested changes
+as a chain in plain words: "Rear gun stopped: ammo store hit after port shield failed". The report ends with one to three suggested changes
 that come from what actually happened. Each is a change that was made to that drawing and fits it (`drafting::mend`), so it can be taken as it stands. Practice refits from a finished battle are free and never change the map.
 The first result counts, unless a **Redraft token** (2 per mission) replaces it. The first result is saved before it is shown, so quitting never
 gives a retry.

@@ -2,6 +2,7 @@
 mod balance;
 mod battle;
 mod reports;
+mod turns;
 mod war;
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -16,7 +17,8 @@ fn main() {
         Some("war") => war::run(&args[1..]),
         Some("balance") => balance::run(&args[1..]),
         Some("advice") => reports::advice(&args[1..]),
+        Some("turns") => turns::run(&args[1..]),
         Some("reports") => reports::run(&args[1..]),
-        _ => println!("{}\n{}\n{}\n{}", balance::HELP, battle::HELP, reports::HELP, war::HELP),
+        _ => println!("{}\n{}\n{}\n{}\n{}", balance::HELP, battle::HELP, reports::HELP, turns::HELP, war::HELP),
     }
 }

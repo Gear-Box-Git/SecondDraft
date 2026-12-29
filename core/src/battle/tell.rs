@@ -101,7 +101,7 @@ pub(crate) fn mount_name(d: &Design, mount: u16) -> String {
     format!("{end}{face} {what}")
 }
 fn arc_name(a: u8) -> &'static str {
-    ["front shield", "rear shield", "left shield", "right shield"][(a as usize).min(3)]
+    ["front shield", "rear shield", "port shield", "starboard shield"][(a as usize).min(3)]
 }
 fn cap(s: &str) -> String {
     let mut c = s.chars();
@@ -248,7 +248,7 @@ fn brief(r: &Record, e: &Event) -> Option<String> {
         _ => return None,
     })
 }
-/// "Ammo store hit after left shield failed"
+/// "Ammo store hit after port shield failed"
 fn because(r: &Record, id: u32) -> Option<String> {
     let mut v = line(r, id);
     v.pop();
@@ -277,7 +277,7 @@ struct Harm {
     by: Vec<f32>,
     /// Guns, beams, missiles, fighters, bombs, base guns.
     kinds: [f32; 6],
-    /// Front, rear, left, right.
+    /// Front, rear, port, starboard.
     arcs: [f32; 4],
     all: f32,
     racks: u32,
@@ -314,7 +314,7 @@ fn most(v: &[f32]) -> usize {
 fn word(n: usize) -> String {
     ["no", "one", "two", "three", "four", "five", "six"].get(n).map_or(n.to_string(), |w| w.to_string())
 }
-/// "Hard Bargain's guns broke it open from the right"
+/// "Hard Bargain's guns broke it open from starboard"
 fn undone(r: &Record, h: &Harm) -> Option<String> {
     if h.all <= 0.0 {
         return None;
@@ -325,7 +325,7 @@ fn undone(r: &Record, h: &Harm) -> Option<String> {
     let with = KINDS[most(&h.kinds)];
     let crowd = h.by.iter().filter(|b| **b > h.all * 0.12).count();
     let side = most(&h.arcs);
-    let from = if h.arcs[side] > h.all * 0.45 { format!(" from the {}", ["front", "rear", "left", "right"][side]) } else { String::new() };
+    let from = if h.arcs[side] > h.all * 0.45 { format!(" from {}", ["the front", "the rear", "port", "starboard"][side]) } else { String::new() };
     Some(if h.by[top] > h.all * 0.65 {
         format!("{name}'s {with} broke it open{from}")
     } else if crowd >= 3 {
@@ -366,13 +366,49 @@ fn left_of(r: &Record, side: u8) -> f32 {
 }
 
 // ---- key moments --------------------------------------------------------------------------------
+#[derive(Clone, Copy, PartialEq)]
+enum Sort {
+    Lost,
+    Mind,
+    Store,
+    Power,
+    Shield,
+    Gun,
+    Wing,
+    Other,
+}
 struct Pick {
     id: u32,
+    tick: u32,
+    sort: Sort,
     weight: f32,
     title: String,
     detail: String,
 }
-/// The four to ten events that mattered most, in time order.
+/// What each side has left in the fight, ten times a second: hull still under command, each ship counting for its cost.
+fn strength(r: &Record, scrap: &[f32]) -> Vec<[f32; 2]> {
+    let mut all = [0.0f32; 2];
+    r.ships.iter().zip(scrap).for_each(|(s, c)| all[s.0 as usize] += c);
+    r.frames
+        .iter()
+        .map(|f| {
+            let mut v = [0.0f32; 2];
+            for (i, x) in f.ships.iter().enumerate() {
+                let k = match x.state {
+                    ShipState::Fighting => 1.0,
+                    ShipState::Rebooting => 0.8,
+                    ShipState::Withdrawing | ShipState::Gone => 0.4,
+                    ShipState::Drifting => 0.1,
+                    ShipState::Wreck => 0.0,
+                };
+                v[r.ships[i].0 as usize] += scrap[i] * x.hull * k;
+            }
+            [v[0] / all[0].max(1.0), v[1] / all[1].max(1.0)]
+        })
+        .collect()
+}
+/// The four to ten events that tell how the fight went, in time order: what opened it, what turned it, how it ended, and
+/// then whatever else mattered most.
 pub(super) fn moments(r: &Record) -> Vec<Moment> {
     let scrap: Vec<f32> = (0..r.ships.len()).map(|i| setup_of(r, i as u8).map_or(1.0, |s| s.design.check().stats.scrap as f32)).collect();
     let share = |i: u8| {
@@ -382,12 +418,20 @@ pub(super) fn moments(r: &Record) -> Vec<Moment> {
     };
     let mut c: Vec<Pick> = vec![];
     let n = r.ships.len();
-    let (mut shield, mut power, mut dry, mut gunless) = (vec![false; n], vec![false; n], vec![false; n], vec![false; n]);
+    let (mut shield, mut dry, mut gunless) = (vec![false; n], vec![false; n], vec![false; n]);
+    let mut power: Vec<Vec<&str>> = vec![vec![]; n];
     let mut wing = vec![0usize; n];
     let whole: Vec<usize> = (0..n).map(|i| r.fighters.iter().filter(|f| **f as usize == i).count()).collect();
     let losses = r.events.iter().filter(|e| matches!(e.what, What::ShipLost { .. })).count();
     let mut lost = 0;
     let harms = harm(r);
+    let level = strength(r, &scrap);
+    // When each ship stopped fighting; the last place is for the base and the battle.
+    let mut ends = vec![r.outcome.ticks; n + 1];
+    for e in r.events.iter().rev().filter(|e| matches!(e.what, What::ShipLost { .. } | What::Withdrew) && (e.ship as usize) < n) {
+        ends[e.ship as usize] = e.tick;
+    }
+    let mut spare: Vec<Option<u32>> = vec![None; n];
     let mut guns_left = r.base_guns.len();
     for e in &r.events {
         let i = e.ship as usize;
@@ -396,7 +440,26 @@ pub(super) fn moments(r: &Record) -> Vec<Moment> {
         let fallback = Design::new("", "");
         let d = setup_of(r, e.ship).map_or(&fallback, |s| &s.design);
         let why = because(r, e.id);
-        let mut add = |weight: f32, title: String, detail: String| c.push(Pick { id: e.id, weight: weight.min(1.0), title, detail });
+        // Seconds this ship still had to fight. A computer lost with the ship is no story; one lost early is.
+        let had = (ends[i.min(n)].max(e.tick) - e.tick) as f32 / TICKS_PER_SEC as f32;
+        let hold = ((had - 2.0) / 9.0).clamp(0.0, 1.0);
+        // How much worse this side fared than the other over the next seconds.
+        let swing = r.ships.get(i).map_or(0.0, |s| {
+            let (a, b) = (level[((e.tick / FRAME_EVERY) as usize).saturating_sub(5).min(level.len() - 1)], level[((e.tick / FRAME_EVERY) as usize + 80).min(level.len() - 1)]);
+            let fell = |s: usize| a[s] - b[s];
+            (fell(s.0 as usize) - fell(1 - s.0 as usize)).clamp(0.0, 0.5)
+        });
+        let sort = match &e.what {
+            What::ShipLost { .. } | What::Withdrew => Sort::Lost,
+            What::ComputerLost { .. } | What::Drifting => Sort::Mind,
+            What::AmmoExploded { .. } | What::AmmoCut { .. } => Sort::Store,
+            What::PowerShort { .. } => Sort::Power,
+            What::ShieldArcDown { .. } => Sort::Shield,
+            What::MountLost { .. } | What::WeaponSilent { .. } => Sort::Gun,
+            What::FightersOut { .. } | What::FighterLost => Sort::Wing,
+            _ => Sort::Other,
+        };
+        let mut add = |weight: f32, title: String, detail: String| c.push(Pick { id: e.id, tick: e.tick, sort, weight: (weight + 0.3 * swing).min(1.0), title, detail });
         match &e.what {
             What::ShipLost { how } => {
                 lost += 1;
@@ -405,8 +468,13 @@ pub(super) fn moments(r: &Record) -> Vec<Moment> {
                     ("ammo exploded", Some(w), _) => w.replace(" after ammo store hit", if e.by < 255 { " under fire" } else { "" }),
                     ("hull gave way", _, Some(u)) => u,
                     (_, Some(w), _) if w.starts_with("A collision") => "It hit something hard, and its hull was too thin by then".into(),
+                    ("hull gave way", Some(w), _) if w.starts_with("Hull holed") => "Holed once too often".into(),
                     (_, Some(w), _) => format!("{} after {}", cap(how), first_half(&w)),
                     (_, None, _) => cap(how),
+                };
+                let detail = match spare.get(i).copied().flatten() {
+                    Some(t) if e.tick > t + 5 * TICKS_PER_SEC => format!("On its backup computer since {}. {detail}", clock(t)),
+                    _ => detail,
                 };
                 let detail = match tide(r, e.id) {
                     Some(t) => format!("{detail}. {t}"),
@@ -418,30 +486,41 @@ pub(super) fn moments(r: &Record) -> Vec<Moment> {
                 let next = r.events[e.id as usize + 1..].iter().find(|x| x.cause == Some(e.id));
                 match next.map(|x| &x.what) {
                     Some(What::BackupOn { aim_from, aim_to, .. }) if (aim_from - aim_to).abs() > 1.0 => {
-                        add(0.45 + 0.3 * v, "Main computer hit".into(), format!("{who} on backup: aim {aim_from:.0}% down to {aim_to:.0}%"))
+                        spare[i] = Some(e.tick);
+                        add(0.46 + 0.25 * v + 0.24 * hold, "Main computer hit".into(), format!("{who} on backup: aim {aim_from:.0}% down to {aim_to:.0}%"))
                     }
-                    Some(What::Drifting) => add(0.6 + 0.3 * v, format!("{who} adrift"), "Its only working computer was hit".into()),
-                    _ => add(0.35 + 0.2 * v, "Main computer hit".into(), format!("{who} switched to a backup")),
+                    Some(What::Drifting) => add(0.55 + 0.3 * v + 0.1 * hold, format!("{who} adrift"), {
+                        // Did it carry a spare, and when did that go?
+                        let spare = r.events[..e.id as usize].iter().rev().find(|x| x.ship == e.ship && matches!(x.what, What::RoomLost { room } if part_of(d, room).is_some_and(|p| p.kind == InsideKind::Computer)) && Some(x.id) != e.cause);
+                        match spare {
+                            Some(x) => format!("Its last computer was hit. The other had gone at {}", clock(x.tick)),
+                            None => "Its only working computer was hit".into(),
+                        }
+                    }),
+                    _ => add(0.3 + 0.2 * v + 0.1 * hold, "Main computer hit".into(), format!("{who} switched to a backup")),
                 }
             }
             What::Drifting if matches!(e.cause.and_then(|k| event(r, k)).map(|k| &k.what), Some(What::PowerShort { .. })) => add(0.55 + 0.3 * v, format!("{who} adrift"), "No generator left, and the batteries were flat".into()),
-            What::AmmoExploded { shots, room } => add(if part_of(d, *room).is_some_and(|p| p.vents) { 0.2 } else { 0.36 + 0.25 * v + (shots / 1500.0).min(0.15) }, "Ammo store exploded".into(), match because(r, e.cause.unwrap_or(e.id)) {
+            What::AmmoExploded { shots, room } => add(if part_of(d, *room).is_some_and(|p| p.vents) { 0.2 } else { 0.3 + 0.25 * v + (shots / 1500.0).min(0.12) + 0.08 * hold }, "Ammo store exploded".into(), match because(r, e.cause.unwrap_or(e.id)) {
                 Some(w) => format!("{who}: {shots:.0} shots went up. {w}"),
                 None => format!("{who}: {shots:.0} shots went up"),
             }),
-            What::AmmoCut { rooms } => add(0.42 + 0.2 * v, "Ammo cut off".into(), format!("{who}: {} behind the lost one cannot reach the lift", plural(rooms.len(), "store", "stores"))),
+            What::AmmoCut { rooms } => add(0.44 + 0.2 * v + 0.2 * hold, "Ammo cut off".into(), format!("{who}: {} behind the lost one cannot reach the lift", plural(rooms.len(), "store", "stores"))),
             What::WeaponSilent { mount, why: how } if how == "ammo" && !dry[i] => {
                 dry[i] = true;
                 let gun = cap(&mount_name(d, *mount));
-                add(if e.cause.is_some() { 0.44 } else { 0.32 } + 0.2 * v, format!("{gun} stopped"), match why {
+                add(if e.cause.is_some() { 0.36 + 0.2 * hold } else { 0.32 } + 0.2 * v, format!("{gun} stopped"), match why {
                     Some(w) => format!("{who}: {}", w.to_lowercase()),
                     None => format!("{who} is out of ammo"),
                 });
             }
-            // Drones and sensors are the first to go and the least missed: keep looking for worse.
-            What::PowerShort { off } if !power[i] || !matches!(off.as_str(), "repair" | "sensors") => {
-                power[i] = true;
-                add(0.16 + 0.12 * v + match off.as_str() { "weapons" | "shields" | "computer" => 0.28, "engines" => 0.16, _ => 0.0 }, "Power ran short".into(), format!("{who}: {} off{}", group(off), why.map_or(String::new(), |w| format!(". {w}"))));
+            // Drones and sensors are the first to go and the least missed: that is no moment. Power that a hit took is one,
+            // power that was never enough is a note.
+            What::PowerShort { off } if !matches!(off.as_str(), "repair" | "sensors") && !power[i].contains(&off.as_str()) => {
+                power[i].push(off.as_str());
+                let much = match off.as_str() { "weapons" | "computer" => 0.24, "shields" => 0.2, _ => 0.08 };
+                let own = if e.cause.is_some() { 0.18 + 0.12 * hold } else { 0.06 };
+                add(own + much + 0.15 * v, "Power ran short".into(), format!("{who}: {} off{}", group(off), why.map_or(String::new(), |w| format!(". {w}"))));
             }
             What::ShieldArcDown { arc } if !shield[i] => {
                 shield[i] = true;
@@ -486,26 +565,34 @@ pub(super) fn moments(r: &Record) -> Vec<Moment> {
             _ => {}
         }
     }
-    // Best first, but spread out: something else close by in time makes a moment worth less.
-    c.sort_by(|a, b| b.weight.partial_cmp(&a.weight).unwrap().then(a.id.cmp(&b.id)));
     let want = ((r.outcome.ticks / 180) as usize).clamp(4, 10);
+    let best = |ok: &dyn Fn(&Pick) -> bool| (0..c.len()).filter(|k| ok(&c[*k])).fold(None, |b: Option<usize>, k| if b.map_or(true, |b| c[k].weight > c[b].weight) { Some(k) } else { b });
     let mut out: Vec<usize> = vec![];
+    // What opened it: the first thing of weight to go wrong for anybody, before ships were being lost.
+    let calm = c.iter().find(|p| p.sort == Sort::Lost).map_or(u32::MAX, |p| p.tick);
+    let early = calm.min((r.outcome.ticks as f32 * 0.4) as u32);
+    let first = best(&|p| p.tick < early && !matches!(p.sort, Sort::Wing | Sort::Lost) && p.weight >= 0.2).or_else(|| best(&|p| p.tick < early && p.weight >= 0.2));
+    out.extend(first);
+    let from = first.map_or(0, |k| c[k].tick);
+    // How it ended.
+    let last = c.iter().rposition(|p| p.sort == Sort::Lost || matches!(r.events[p.id as usize].what, What::Drifting | What::ComputerLost { .. } | What::TimeUp | What::BaseWallsDown | What::BaseGunLost { .. }));
+    out.extend(last.filter(|k| Some(*k) != first));
+    // Then the most telling of the rest, spread out: something else close by in time makes a moment worth less.
     for (gap, floor) in [(90, 0.28), (60, 0.2), (30, 0.0)] {
         while out.len() < want && (gap == 90 || out.len() < 4) {
             // The same sort of thing again is worth less each time.
-            let mut best: Option<(f32, usize)> = None;
+            let mut top: Option<(f32, usize)> = None;
             for (k, p) in c.iter().enumerate() {
-                let tick = r.events[p.id as usize].tick;
-                if p.weight < floor || out.iter().any(|o| r.events[c[*o].id as usize].tick.abs_diff(tick) < gap) {
+                if p.weight < floor || out.iter().any(|o| c[*o].tick.abs_diff(p.tick) < gap) || p.tick < from && p.weight < 0.45 {
                     continue;
                 }
-                let again = out.iter().filter(|o| c[**o].title == p.title).count();
-                let v = p.weight * [1.0, 0.7, 0.5, 0.35][again.min(3)];
-                if v >= floor * 0.8 && best.map_or(true, |b| v > b.0) {
-                    best = Some((v, k));
+                let again = out.iter().filter(|o| c[**o].sort == p.sort).count();
+                let v = p.weight * if p.sort == Sort::Lost { [1.0, 0.95, 0.85, 0.75] } else { [1.0, 0.75, 0.55, 0.4] }[again.min(3)];
+                if v >= floor * 0.8 && top.map_or(true, |b| v > b.0) {
+                    top = Some((v, k));
                 }
             }
-            match best {
+            match top {
                 Some((_, k)) => out.push(k),
                 None => break,
             }
@@ -706,10 +793,11 @@ fn ship_tips(r: &Record, i: usize, h: &Harm, harms: &[Harm], tips: &mut Vec<Tip>
     if h.all > 0.0 && res.condition.hull < if won { 0.55 } else { 0.75 } {
         let part = 100.0 * share(h.arcs[arc]);
         let down = mine.iter().find(|e| matches!(e.what, What::ShieldArcDown { arc: a } if a as usize == arc));
-        let name = ["front", "rear", "left", "right"][arc];
+        let name = ["front", "rear", "port side", "starboard side"][arc];
+        let shield = arc_name(arc as u8);
         let text = match down {
-            Some(e) if part < 40.0 => format!("{who} was hit from every side. Its {name} shield failed at {}.", clock(e.tick)),
-            Some(e) => format!("{who}'s {name} shield failed at {}, and {part:.0}% of the harm came from that side.", clock(e.tick)),
+            Some(e) if part < 40.0 => format!("{who} was hit from every side. Its {shield} failed at {}.", clock(e.tick)),
+            Some(e) => format!("{who}'s {shield} failed at {}, and {part:.0}% of the harm came from that side.", clock(e.tick)),
             None if part < 40.0 => format!("{who} was hit from every side{}.", if k.shield <= 0.0 { ", with no shield to stop it" } else { "" }),
             None => format!("{part:.0}% of the harm to {who} came from the {name}{}.", if k.shield <= 0.0 { ", with no shield to stop it" } else { "" }),
         };

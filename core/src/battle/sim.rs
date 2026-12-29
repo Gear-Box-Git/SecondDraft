@@ -125,6 +125,9 @@ pub(super) struct Ship<'a> {
     pub mounts: Vec<Mt>,
     pub half: V3,
     pub radius: f32,
+    /// The hull as it is drawn: middle and half extents, ship-local. Keeps ships from flying through each other.
+    pub body_at: V3,
+    pub body: V3,
 
     pub pos: V3,
     pub vel: V3,
@@ -220,6 +223,17 @@ impl Ship<'_> {
     pub fn local_dir(&self, w: V3) -> V3 {
         let (f, u, s) = self.axes;
         v3(w.dot(f), w.dot(u), w.dot(s))
+    }
+    /// The middle of the hull as drawn.
+    pub fn mid(&self) -> V3 {
+        self.world(self.body_at)
+    }
+    /// How far the drawn hull reaches from its middle in this direction (a unit vector). It is taken as an ellipsoid, a little
+    /// fuller than one, so that ships slide round each other without corners to catch on.
+    pub fn span(&self, dir: V3) -> f32 {
+        let d = self.local_dir(dir);
+        let (x, y, z) = (d.x * self.body.x, d.y * self.body.y, d.z * self.body.z);
+        (x * x + y * y + z * z).sqrt() * 1.04
     }
     pub fn here(&self) -> bool {
         !matches!(self.state, ShipState::Gone | ShipState::Wreck)
@@ -495,6 +509,7 @@ impl<'a> Ship<'a> {
         let half = v3(l as f32 / 2.0, n as f32 * c.deck_height / 2.0, w as f32 / 2.0);
         let mut s = Ship {
             side, slot, set, hull, grid, rooms, mounts, half, radius: half.x + 1.5,
+            body_at: (hull.body.low.v() + hull.body.high.v()) * (0.5 * c.battle.drawn), body: (hull.body.high.v() - hull.body.low.v()) * (0.5 * c.battle.drawn),
             pos: V3::ZERO, vel: V3::ZERO, yaw: 0.0, pitch: 0.0, yaw_rate: 0.0, throttle: 0.0, axes: Attitude::default().axes(),
             jink: V3::ZERO, jink_to: V3::ZERO, jink_at: 0.0,
             state: if hf > 0.0 { ShipState::Fighting } else { ShipState::Wreck },
@@ -761,7 +776,8 @@ impl<'a> World<'a> {
                 Some(c) => {
                     s.state = if s.flee_at > 0.0 { ShipState::Withdrawing } else { ShipState::Fighting };
                     s.tally.used_backup = true;
-                    let (from, to) = (s.aim_before, s.aim_stat());
+                    // Like with like: what the two are good for in calm, whole and undisturbed.
+                    let (from, to) = (s.aim_before.min(100.0), (s.rooms[c].part.aim + if s.on[5] { s.sensor_aim } else { 0.0 }).min(100.0));
                     s.think_at = t;
                     self.event(i, NOBODY, What::BackupOn { room: c as u16, aim_from: from, aim_to: to }, cause);
                 }
