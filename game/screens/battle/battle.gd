@@ -135,6 +135,28 @@ func about() -> Dictionary:
 	return {"t": t, "seconds": world.seconds, "mode": "after" if after else "watch", "camera": director.mode, "plan": director.plan.size(), "playing": playing, "speed": speed, "picked": picked, "outcome": info["outcome"]["verdict"]}
 
 
+## For scripts: what a stretch of the battle costs. Milliseconds of our own work for each picture, draw calls and triangles.
+func cost(from: float, to: float, steps := 40) -> Dictionary:
+	var spent := []
+	var calls := 0
+	var tris := 0
+	var rows := {}
+	for i in steps:
+		var at := lerpf(from, to, float(i) / steps)
+		var was := Time.get_ticks_usec()
+		t = at
+		_look(1.0 / 60.0)
+		spent.append((Time.get_ticks_usec() - was) / 1000.0)
+		if i % 8 == 0:
+			await RenderingServer.frame_post_draw
+			calls = maxi(calls, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+			tris = maxi(tris, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
+			for k: String in world._mm:
+				rows[k] = maxi(rows.get(k, 0), world._mm[k].instance_count)
+	spent.sort()
+	return {"ms_middle": spent[steps / 2], "ms_worst": spent[-1], "draw_calls": calls, "triangles": tris, "rows": rows}
+
+
 # ---- time ----
 
 func _process(dt: float) -> void:
@@ -160,6 +182,8 @@ func _process(dt: float) -> void:
 
 func _look(dt: float) -> void:
 	world.fussy = director.ship if director.mode == "follow" else -1
+	if after == null:
+		director.margins = Vector4(0, 0, 0, 110) # the controls along the lower edge
 	director.place(t, dt)
 	world.show_at(t)
 	marks.picked = picked
@@ -468,7 +492,6 @@ func watch_again() -> void:
 		after = null
 	args["after"] = false
 	hud.visible = true
-	director.margins = Vector4.ZERO
 	director.give_back()
 	picked = -1
 	speed = 1.0

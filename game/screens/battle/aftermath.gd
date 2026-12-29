@@ -157,9 +157,9 @@ func _make_side() -> void:
 	add_child(_side)
 	var v := UI.vbox(10)
 	_side.add_child(v)
-	var items := [["moments", "Moments"], ["ships", "Ships"], ["advice", "What to change"]]
+	var items := [["moments", "Moments"], ["ships", "Ships"], ["advice", "Changes"]]
 	if screen.args.get("practice", {}).has("battle"):
-		items.push_front(["compare", "Before and after"])
+		items.push_front(["compare", "Compare"])
 		_tab = "compare"
 	_tabs = UI.tabs(items, _tab, _open_tab)
 	v.add_child(_tabs)

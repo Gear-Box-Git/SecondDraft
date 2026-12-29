@@ -39,6 +39,8 @@ void vertex() {
 	len = len / full;
 	NORMAL = vec3(0.0, 0.0, 1.0);
 	tint = COLOR;
+	// A shot right past the lens would be a white plank across the picture.
+	if (kind < 0.5) { tint.a *= smoothstep(4.0, 26.0, -p.z); }
 }
 
 void fragment() {

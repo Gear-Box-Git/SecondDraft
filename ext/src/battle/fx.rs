@@ -81,6 +81,8 @@ pub struct Look {
     laid: Vec<Vec<Vec<Laid>>>,
     booms: Vec<Boom>,
     fires: Vec<Fire>,
+    /// Fires on the base: where, since when, how large.
+    base_fires: Vec<(V3, f32, f32)>,
     lost: Vec<f32>,
     adrift: Vec<f32>,
 }
@@ -201,7 +203,7 @@ impl Look {
             vis: Vec::with_capacity(r.shots.len()), by_end: (0..r.shots.len() as u32).collect(),
             longest: r.shots.iter().map(|s| s.t1 - s.t0).fold(0.0, f32::max),
             laid: r.ships.iter().map(|(s, i)| vec![vec![]; r.setup.sides[*s as usize].ships[*i as usize].design.outside.len()]).collect(),
-            booms: vec![], fires: vec![], lost: vec![NEVER; n], adrift: vec![NEVER; n],
+            booms: vec![], fires: vec![], base_fires: vec![], lost: vec![NEVER; n], adrift: vec![NEVER; n],
         };
         l.by_end.sort_by(|a, b| r.shots[*a as usize].t1.total_cmp(&r.shots[*b as usize].t1));
         for e in &r.events {
@@ -218,6 +220,19 @@ impl Look {
         }
         l.lay(r);
         l.gather(r, muzzles);
+        if r.setup.base.is_some() {
+            const N: usize = 480;
+            let curve = l.walls(r, N);
+            let end = secs(r.outcome.ticks).max(0.1);
+            for (n, level) in [0.88, 0.74, 0.6, 0.46, 0.32, 0.18, 0.06].into_iter().enumerate() {
+                let Some(k) = curve.iter().position(|w| *w < level) else { break };
+                let when = k as f32 / (N - 1) as f32 * end;
+                let hit = l.by_end.iter().rev().find(|i| r.shots[**i as usize].t1 <= when && r.shots[**i as usize].outcome == Outcome::Base);
+                if let Some(i) = hit {
+                    l.base_fires.push((l.vis[*i as usize].q1, when, 1.0 + 0.7 * hash(n as u32, 77)));
+                }
+            }
+        }
         l
     }
     fn frame<'a>(&self, r: &'a Record, i: usize, k: isize) -> &'a ShipFrame {
@@ -1004,6 +1019,27 @@ impl Look {
                 o.put(at, f.size * (1.1 + 1.5 * a), SMOKE, q, a / life, Tint(0.07, 0.058, 0.05), 0.55 * smooth(0.0, 0.25, a / life) * (1.0 - a / life));
             }
         }
+        // The base burns where it was struck, more and more of it as its walls go.
+        for (n, (c, t0, size)) in self.base_fires.iter().enumerate() {
+            let grown = smooth(0.0, 3.0, t - t0) * size;
+            if t < *t0 {
+                continue;
+            }
+            let seed = 200_000 + n as u32 * 3001;
+            let (rate, life) = (5.0, 0.9);
+            for k in (((t - life).max(*t0)) * rate).ceil() as i32..=(t * rate).floor() as i32 {
+                let a = t - k as f32 / rate;
+                let q = seed + (k as u32 & 1023);
+                o.put(*c + v3(sway(q, 1) * 1.4, 0.6 + a * 4.5, sway(q, 2) * 1.4) * grown, grown * (1.5 + 1.2 * a), FIRE, q, a / life, GOLD.by(1.9), 0.95);
+            }
+            o.put(*c + v3(0.0, 1.0, 0.0), grown * 4.0, GLOW, seed, 0.0, EMBERS.by(0.9 + 0.3 * sin(t * 13.0 + n as f32)), 0.7);
+            let (rate, life) = (1.6, 6.0);
+            for k in (((t - life).max(*t0)) * rate).ceil() as i32..=(t * rate).floor() as i32 {
+                let a = t - k as f32 / rate;
+                let q = seed + 1500 + (k as u32 & 1023);
+                o.put(*c + v3(a * 0.9 + sway(q, 1), 2.0 + a * 3.4, sway(q, 2) * 1.5) * grown, grown * (1.8 + 0.9 * a), SMOKE, q, a / life, Tint(0.06, 0.05, 0.045), 0.6 * smooth(0.0, 0.2, a / life) * (1.0 - a / life));
+            }
+        }
         // A trail that thickens as the hull goes: who is losing should show from across the sky.
         for i in 0..poses.len() {
             if t > self.lost[i] + 14.0 {
@@ -1050,6 +1086,17 @@ impl Look {
             o.v.extend_from_slice(&[c.0 * power, c.1 * power, c.2 * power, wide, d.x, d.y, d.z, age]);
         };
         let a = self.by_end.partition_point(|i| r.shots[*i as usize].t1 < t - 0.6);
+        // Under a storm of hits each flash gives way a little, or the ship drowns in white.
+        let mut busy = vec![0.0f32; poses.len()];
+        for &i in &self.by_end[a..] {
+            let s = &r.shots[i as usize];
+            if s.t1 > t {
+                break;
+            }
+            if let (Outcome::Shield, Some(b)) = (s.outcome, busy.get_mut(s.to as usize)) {
+                *b += if matches!(s.kind, ShotKind::Missile | ShotKind::Torpedo) { 2.0 } else { 0.6 };
+            }
+        }
         for &i in &self.by_end[a..] {
             let s = &r.shots[i as usize];
             let beam = s.kind == ShotKind::Beam;
@@ -1067,7 +1114,7 @@ impl Look {
                 _ => (0.8, 1.9),
             };
             let age = if beam { ((t - s.t1) / 0.6).max(0.12 + 0.05 * sin(t * 60.0)) } else { (t - s.t1) / 0.6 };
-            put(s.to as usize, l, wide, age, power);
+            put(s.to as usize, l, wide, age, power * (3.0 / (1.0 + busy.get(s.to as usize).copied().unwrap_or(0.0))).min(1.0));
         }
         for e in &r.events {
             let (a, up) = match e.what {

@@ -142,6 +142,8 @@ static func verdict(info: Dictionary, mine: int) -> Array:
 		end = "%s withdrew at %s." % [side_name(info, loser), time]
 	else:
 		end = "%s after %s." % ["The base fell" if info["base_pos"] != null and win == 0 else ("The last ship was beaten" if all[loser] > 1 else "The other ship was beaten"), time]
+	if loser == mine and o["how"] != "withdrew":
+		end = "%s after %s." % ["The base fell" if info["base_pos"] != null and mine == 1 else ("Your last ship was beaten" if all[mine] > 1 else "Your ship was beaten"), time]
 	var cost := "No ship was lost on the winning side." if lost[win] == 0 else "Winning cost %s." % UI.count(lost[win], "ship")
 	if mine < 0:
 		return ["%s won" % name, end + " " + cost, true]

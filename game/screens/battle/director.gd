@@ -115,11 +115,19 @@ func _fill(t0: float, t1: float, k: int, busy: Dictionary, used: Dictionary, n: 
 	var best := -1.0
 	var pair := Vector2i(-1, -1)
 	for key: Vector2i in busy:
-		if key.y >= n:
+		if key.y >= n and not world.base:
 			continue
 		var sum := 0.0
 		for s in range(int(t0), mini(int(t1) + 1, busy[key].size())):
 			sum += busy[key][s]
+		# In a raid the base is what it is all about.
+		if key.y >= n:
+			if rows[key.x * SdBattle.SHIP + 14] < 4.0:
+				sum = (sum + 4.0) * 3.0 * pow(0.75, used.get(key, 0))
+				if sum > best:
+					best = sum
+					pair = key
+			continue
 		var d := _row_pos(rows, key.x).distance_to(_row_pos(rows, key.y))
 		sum *= clampf(150.0 / (d + 40.0), 0.3, 1.6) * pow(0.62, used.get(key, 0))
 		if rows[key.x * SdBattle.SHIP + 14] >= 4.0 or rows[key.y * SdBattle.SHIP + 14] >= 4.0:
@@ -142,6 +150,9 @@ func _fill(t0: float, t1: float, k: int, busy: Dictionary, used: Dictionary, n: 
 		plan.append({"t0": t0, "t1": t1, "kind": "wide", "a": 0, "b": 0, "u": k})
 		return
 	used[pair] = used.get(pair, 0) + 1
+	if pair.y >= n:
+		plan.append({"t0": t0, "t1": t1, "kind": "base" if k % 3 == 2 else "pair", "a": 254 if k % 3 == 2 else pair.x, "b": 254, "u": k})
+		return
 	var swap := (k % 3) == 1
 	plan.append({"t0": t0, "t1": t1, "kind": "pair", "a": pair.y if swap else pair.x, "b": pair.x if swap else pair.y, "u": k})
 
