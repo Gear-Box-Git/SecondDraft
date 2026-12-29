@@ -387,6 +387,10 @@ func _warships() -> void:
 		free.append(q)
 	free.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["worth"] > b["worth"])
 	_meet(free)
+	# What will not wait comes first, if somebody can be spared for it.
+	for o in v["objectives"]:
+		if o["state"] == "open" and not o["main"] and o["goal"]["k"] in ["destroy", "fetch"] and free.size() > 1:
+			_pursue(o, free)
 	for o in v["objectives"]:
 		if o["state"] == "open" and o["main"]:
 			_pursue(o, free)

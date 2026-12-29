@@ -242,9 +242,9 @@ impl War {
             }
             Act::Spot { squad } => {
                 if let Some(q) = self.squad(self.key(&squad)).filter(|q| q.side == 1) {
-                    let (id, g) = (q.id, Ghost { pos: q.pos, heading: q.heading, speed: q.speed, t, now: false, close: false, name: q.name.clone(), count: q.ships.len() as u32, ships: vec![] });
+                    let (id, g) = (q.id, Ghost { pos: q.pos, heading: q.heading, speed: q.speed, t, now: false, close: true, name: q.name.clone(), count: q.ships.len() as u32, ships: q.ships.iter().map(fog::ghost_ship).collect() });
                     let g = match self.sides[0].ghosts.get(&id) {
-                        Some(old) => Ghost { ships: old.ships.clone(), close: old.close, now: old.now, ..g },
+                        Some(old) => Ghost { now: old.now, ..g },
                         None => g,
                     };
                     self.sides[0].ghosts.insert(id, g);

@@ -1095,3 +1095,52 @@ fn the_setting_changes_what_comes_and_when_but_not_what_ships_are() {
         }
     }
 }
+/// Kiln's side job, with nothing but the orders a player has: go to the rocks it is said to rest by, and attack what is seen there.
+#[test]
+fn tanker_six_can_be_caught_from_home_and_from_kiln() {
+    for level in [Difficulty::Apprentice, Difficulty::Journeyman, Difficulty::Master, Difficulty::Foreman] {
+        for from in [[80.0, 0.0, 200.0], [470.0, 0.0, 150.0]] {
+            let mut w = War::new(&campaign::mission("kiln").unwrap(), 3, level);
+            let i = w.squad_ix(id(&w, "lark")).unwrap();
+            let lark = w.squads[i].id;
+            w.command(0, Command::Task { squad: lark, task: Task::Go { path: vec![p3(from)] } }).unwrap();
+            // Out of reach of Kiln's own guard while it waits.
+            w.squads.retain(|q| q.name != "Kiln guard");
+            while !w.fired.contains_key("tanker") {
+                w.step(1.0);
+                w.autoplay();
+            }
+            assert!(w.objectives.iter().any(|o| o.id == "tanker" && o.state == GoalState::Open && o.at.is_some()));
+            // Ten seconds to think about it.
+            run(&mut w, 10.0);
+            let i = w.squad_ix(lark).unwrap();
+            w.squads[i].pos = p3(from);
+            w.command(0, Command::Task { squad: lark, task: to(300.0, 340.0) }).unwrap();
+            while w.status == Status::Running && w.t() < 700.0 && w.objectives.iter().any(|o| o.id == "tanker" && o.state == GoalState::Open) {
+                w.step(1.0);
+                w.autoplay();
+                let v = w.view(0);
+                if let Some(e) = v.enemies.iter().find(|e| e.now && e.name == "Tanker Six") {
+                    let _ = w.command(0, Command::Task { squad: lark, task: Task::Attack { squad: e.id } });
+                }
+            }
+            assert!(w.objectives.iter().any(|o| o.id == "tanker" && o.state == GoalState::Done), "{level:?} from {from:?}");
+        }
+    }
+}
+#[test]
+fn a_wreck_asked_for_by_name_counts_only_for_whoever_strips_it() {
+    let mut w = War::new(&campaign::mission("finders").unwrap(), 3, Difficulty::Journeyman);
+    let k = id(&w, "partner");
+    assert!(!w.sides[0].wreck_seen.contains_key(&k), "nobody knows of it at first");
+    w.sides[0].tally.salvaged = 5;
+    run(&mut w, 10.0);
+    w.squads.retain(|q| q.name != "Weights and Measures");
+    run(&mut w, 5.0);
+    assert!(w.objectives.iter().any(|o| o.id == "partner" && o.state == GoalState::Open && o.at.is_some()));
+    w.fetched.insert(k, 1);
+    run(&mut w, 1.0);
+    assert!(w.objectives.iter().any(|o| o.id == "partner" && o.state == GoalState::Failed));
+    run(&mut w, 5.0);
+    assert_eq!(w.status, Status::Won, "the night still counts");
+}
