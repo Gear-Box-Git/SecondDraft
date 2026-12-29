@@ -73,6 +73,18 @@ The kit already sounds hover, click, open, close and toasts.
 `Models.plumes(ship, thrust, ember)` engine exhausts; `Models.tell(node, "thrust"|"power"|"wreck"|"fade"|"mark".., value)` the shaders' per-copy values;
 `Models.many(mesh, transforms)` lots of one mesh. Models and shader values are listed in `art/README.md`.
 
+## Fleets, and trips to the drawing board
+`FleetDesk.make([mine, theirs], {rules, editable, ember, place, base, heads, library})` in `screens/fleet/desk.gd` is the whole fleet picker: heads, 3D line-up, sheets, and `desk.foot` for your own controls. Listen to `changed`, keep `fleet.data()` somewhere that outlives the screen, and call `desk.come_back(args)` in `open()`.
+- `Fleet` (fleet_ships.gd): up to six ships; `make`, `data`, `cost`, `add`, `redrawn`, `Fleet.battle(a, b, how)` gives a battle setup.
+- `DraftRules.make({scrap, ships, classes, without, needs, computers, basics, one_design})`: `fleet(f)` and `ship(design)` answer with sentences; empty means allowed.
+- `FleetDraw.one / fleet / beat`: the yard draws a ship, a fleet, or an answer to a fleet.
+- `Fights.begin(args)` opens a battle with the battle screen's arguments and files the replay; `Fights.watch(setup, title)` shows one.
+- `App.back({"result": x})` adds to the arguments the earlier screen gets back.
+- Designer arguments: `into` (a dictionary that receives `design`, `id`, `touched`), `rules` (`DraftRules.data()` plus `left`), `library: false`, `until` (ticks in ms), `done: {text, back: true}`.
+
+## Large text
+Ask `UI.big_text()` (above 125%) and show less at once. `tests/modes.gd` checks that nothing leaves the picture at 80% and 160%, at 1600x900 and 1280x800, and that a gamepad reaches every button.
+
 ## Rules, battles, wars, campaign
 Everything goes through `Core` (`app/core.gd`; each call is described there). Failures return null, {} or false with a plain sentence in `Core.error`.
 Battles: `await Core.run_battle(setup)` works on its own thread and gives an `SdBattle` (or null); it has packed arrays per frame, laid out as described at the top of `ext/src/battle.rs`.

@@ -21,6 +21,7 @@ var side := ""
 var cards: HFlowContainer
 var tabs: HFlowContainer
 var _less := 0
+var _rows := {} # "cards"/"tabs" -> the ScrollContainer around it
 var _fitted := []
 
 
@@ -29,8 +30,16 @@ func setup(m: DesignModel, s: Variant) -> void:
 	stock = s
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_theme_constant_override("separation", 12)
+	for k in ["cards", "tabs"]:
+		var slide := ScrollContainer.new()
+		slide.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		slide.follow_focus = true
+		slide.mouse_filter = Control.MOUSE_FILTER_PASS
+		_rows[k] = slide
+		add_child(slide)
 	cards = UI.flow()
-	add_child(cards)
+	cards.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_rows["cards"].add_child(cards)
 
 
 func show_side(outside: bool) -> void:
@@ -39,19 +48,23 @@ func show_side(outside: bool) -> void:
 		return
 	side = want
 	if tabs:
+		_rows["tabs"].remove_child(tabs)
 		tabs.queue_free()
 	var items := []
 	for k in OUTSIDE if outside else INSIDE:
 		if not parts_of(k[0]).is_empty():
 			items.append(k)
 	tabs = UI.tabs(items, kind[side], choose)
-	add_child(tabs)
+	tabs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_rows["tabs"].add_child(tabs)
 	_fill()
 
 
 func choose(k: String) -> void:
 	kind[side] = k
 	UI.select_tab(tabs, k)
+	for b in tabs.get_children():
+		if b.get_meta("id") == k: _rows["tabs"].ensure_control_visible.call_deferred(b)
 	_fitted = []
 	fit(size.x)
 
@@ -70,8 +83,9 @@ func parts_of(k: String) -> Array:
 
 ## Why this part cannot be used on this ship at all, or "".
 func barred(p: Dictionary) -> String:
-	if not Saves.unlocked(p):
-		return "Not in your yard yet. Salvage and missions bring new parts."
+	var no := model.barred(p)
+	if no != "":
+		return no
 	if Core.outside.has(p["id"]):
 		var why := ""
 		for m in model.hull()["mounts"]:
@@ -97,7 +111,13 @@ func fit(width: float) -> void:
 		for c in cards.get_children():
 			need += c.get_child(0).get_combined_minimum_size().x + 10
 		if need - 10 <= width:
-			return
+			break
+	for row: Control in [cards, tabs]:
+		# With large words both rows slide sideways instead of piling up over the ship.
+		var long := 0.0
+		for c: Control in row.get_children():
+			long += maxf(c.get_combined_minimum_size().x, (c.get_child(0).get_combined_minimum_size().x + 24) if c.get_child_count() > 0 else 0.0) + 10
+		row.custom_minimum_size.x = long if UI.big_text() and long > width else 0.0
 
 
 func _fill() -> void:
@@ -125,9 +145,11 @@ func _card(p: Dictionary, accent: String) -> Button:
 		var have := int(stock.get("parts", {}).get(p["id"], 0))
 		v.add_child(UI.label("%d in stock" % have if have > 0 else "%d scrap" % p["scrap"], "Small", UI.TEXT if have > 0 else UI.EMBER))
 	h.add_child(v)
+	if why != "" and model.rules and model.barred(p) != "" and _less < 2:
+		v.get_child(1).text = "Not allowed here"
 	if why != "":
 		h.modulate.a = 0.45
-		if not Saves.unlocked(p):
+		if model.barred(p) != "":
 			h.add_child(UI.icon("lock", 18))
 	var b := UI.card(h, Callable(), accent)
 	b.set_meta("part", p["id"])

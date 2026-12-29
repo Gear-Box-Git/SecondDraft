@@ -6,7 +6,7 @@ signal go_to(problem: Dictionary)
 var _list: VBoxContainer
 var _title: Label
 var _scroll: ScrollContainer
-var _last := []
+var _last: Variant = null # nothing shown yet, which is not the same as nothing wrong
 
 
 func _init() -> void:
@@ -47,5 +47,5 @@ func show_problems(problems: Array, max_height: float) -> void:
 			"%s stopping it" % UI.count(stops, "thing") if stops > 0 else "Ready, but see to %s" % ("this" if problems.size() == 1 else "these"))
 	await get_tree().process_frame
 	await get_tree().process_frame
-	_scroll.visible = not _last.is_empty()
+	_scroll.visible = not problems.is_empty()
 	_scroll.custom_minimum_size.y = minf(_list.get_combined_minimum_size().y, max_height)

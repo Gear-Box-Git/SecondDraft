@@ -206,6 +206,12 @@ func _place(d: Deck) -> float:
 
 
 func _exit_tree() -> void:
+	hush()
+
+
+## Silence at once, and every tune let go. For the end of the program.
+func hush() -> void:
+	set_process(false)
 	for d in _decks:
 		if is_instance_valid(d.player):
 			d.player.stop()

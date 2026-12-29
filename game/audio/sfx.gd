@@ -301,6 +301,12 @@ func _process(delta: float) -> void:
 
 
 func _exit_tree() -> void:
+	hush()
+
+
+## Silence at once, and every sound let go. For the end of the program.
+func hush() -> void:
+	set_process(false)
 	for v in _flat + _space:
 		if is_instance_valid(v.player):
 			v.player.stop()

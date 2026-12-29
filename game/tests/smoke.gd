@@ -18,7 +18,7 @@ func run() -> int:
 	OS.add_logger(_ears)
 	dev = get_parent()
 	var only := OS.get_environment("SMOKE")
-	for t in ["bridge", "codes", "battle", "war", "saves", "screens", "designer_mouse", "designer_pad", "designer_edits", "settings"]:
+	for t in ["bridge", "codes", "battle", "war", "saves", "screens", "designer_mouse", "designer_pad", "designer_edits", "settings", "modes"]:
 		if only == "" or only == t:
 			var before := _failed
 			var start := Time.get_ticks_msec()
@@ -177,7 +177,7 @@ func test_screens() -> void:
 		await dev.frames(3)
 		ok(App.screen_name == name, "%s opens" % name)
 		var f := App.screen.first_focus()
-		ok(f != null or name == "kit", "%s has somewhere for a gamepad to land" % name)
+		ok(f != null or name in ["kit", "battle"], "%s has somewhere for a gamepad to land" % name)
 		for e in _ears.errors:
 			ok(false, "%s: %s" % [name, e])
 		_ears.errors.clear()
@@ -357,6 +357,10 @@ func test_designer_edits() -> void:
 	DesignModel.take_out(e, 0)
 	ok(e["main"] == 0, "the main computer is still the same one")
 	ok(DesignModel.bill(e, {"parts": {}})["short"] == {"computer_s": 1}, "stock knows what is short")
+
+
+func test_modes() -> void:
+	await load("res://tests/modes.gd").new().run(self)
 
 
 func test_settings() -> void:

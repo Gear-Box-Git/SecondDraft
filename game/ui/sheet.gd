@@ -30,7 +30,7 @@ func setup(title: String, sub: String, accent: Color, width: float) -> void:
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(c)
 	panel = UI.slab(accent)
-	panel.add_theme_stylebox_override("panel", UI.box(Color(UI.PANEL, 0.97), accent, Vector4(24, 16, 24, 20)))
+	panel.add_theme_stylebox_override("panel", UI.box(Color(UI.PANEL, 0.97), accent, Vector4(20, 16, 20, 16)))
 	c.add_child(panel)
 	var v := UI.vbox(12)
 	panel.add_child(v)
@@ -43,18 +43,24 @@ func setup(title: String, sub: String, accent: Color, width: float) -> void:
 		words.add_child(UI.wrapped(sub, "Body", UI.DIM))
 	head.add_child(words)
 	var x := UI.button("", close, "Chip", "Close")
-	var cross := UI.icon("close", 18)
-	cross.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_KEEP_SIZE)
 	x.custom_minimum_size = Vector2(44, 44)
-	cross.position = Vector2(22, 23) - cross.custom_minimum_size / 2.0
-	cross.size = cross.custom_minimum_size
-	x.add_child(cross)
+	var mid := CenterContainer.new()
+	mid.set_anchors_preset(Control.PRESET_FULL_RECT)
+	mid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mid.add_child(UI.icon("close", 18))
+	x.add_child(mid)
 	x.focus_mode = Control.FOCUS_NONE
 	x.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	head.add_child(x)
 	v.add_child(head)
 	body = UI.vbox(10)
-	_scroll = UI.scroll(body)
+	# Room for the focus frame, which would be cut at the edge of the scroll.
+	var room := MarginContainer.new()
+	room.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for m in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
+		room.add_theme_constant_override(m, 5)
+	room.add_child(body)
+	_scroll = UI.scroll(room)
 	v.add_child(_scroll)
 	modulate.a = 0.0
 
@@ -86,7 +92,7 @@ func show_up(first: Control = null) -> void:
 func _fit() -> void:
 	var view := get_viewport_rect().size
 	var w := minf(_width * lerpf(1.0, UI.text_scale(), 0.8), view.x - 60)
-	_scroll.custom_minimum_size = Vector2(w - 48, minf(body.get_combined_minimum_size().y + 4, view.y - 190 * UI.text_scale()))
+	_scroll.custom_minimum_size = Vector2(w - 40, minf(body.get_combined_minimum_size().y + 14, view.y - 190 * UI.text_scale()))
 
 
 func close() -> void:

@@ -1,6 +1,6 @@
 class_name Thumbs
 extends Node
-## Small pictures of parts, each rendered once from the real model and kept.
+## Small pictures of parts and ships, each rendered once from the real model and kept.
 
 static var _done := {}
 static var _me: Thumbs
@@ -12,8 +12,17 @@ var _busy := false
 
 ## A picture that fills in as soon as it is rendered.
 static func rect(part: String, px: float) -> TextureRect:
+	return _rect(part, Vector2(px, px), {})
+
+
+## A picture of a whole ship, as wide as `wide` pixels and 40% as tall.
+static func ship(design: Dictionary, wide: float, ember := false) -> TextureRect:
+	return _rect("ship:%d:%s" % [[design["hull"], design["outside"]].hash(), ember], Vector2(wide, wide * 0.4), design)
+
+
+static func _rect(part: String, px: Vector2, design: Dictionary) -> TextureRect:
 	var t := TextureRect.new()
-	t.custom_minimum_size = Vector2(px, px)
+	t.custom_minimum_size = px
 	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -24,7 +33,7 @@ static func rect(part: String, px: float) -> TextureRect:
 			_me = Thumbs.new()
 			App.add_child(_me)
 			_me._setup()
-		_me._queue.append([part, weakref(t)])
+		_me._queue.append([part, weakref(t), design])
 	return t
 
 
@@ -69,11 +78,19 @@ func _process(_dt: float) -> void:
 	var j: Array = _queue.pop_front()
 	var t: TextureRect = j[1].get_ref()
 	if not _done.has(j[0]) and t:
-		var n := PartModel.make(j[0])
+		var whole: bool = not j[2].is_empty()
+		var n: Node3D = Models.ship(j[2], j[0].ends_with("true")) if whole else PartModel.make(j[0])
+		_view.size = Vector2i(400, 160) if whole else Vector2i(160, 160)
 		_view.add_child(n)
+		if whole:
+			Models.plumes(n, 0.0)
+			n.basis = Basis(Vector3.RIGHT, 0.28) * Basis(Vector3.UP, 0.4)
+			_cam.basis = Basis.IDENTITY
+		else:
+			_cam.basis = Basis(Vector3.UP, 0.62) * Basis(Vector3.RIGHT, -0.6)
 		var box := bounds(n)
-		_cam.position = box.get_center() + _cam.basis.z * 20.0
-		_cam.size = maxf(box.size.length() * 0.82, 0.8)
+		_cam.position = box.get_center() + _cam.basis.z * 30.0
+		_cam.size = maxf(box.size.y * 0.8, box.size.x * 0.4) * 0.92 if whole else maxf(box.size.length() * 0.82, 0.8)
 		_view.render_target_update_mode = SubViewport.UPDATE_ONCE
 		await RenderingServer.frame_post_draw
 		var im := _view.get_texture().get_image()

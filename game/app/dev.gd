@@ -9,7 +9,7 @@ extends Node
 ##   --smoke                          run res://tests/smoke.gd and quit with 0 or 1
 ## Steps: wait <seconds> | frames <n> | click <x> <y> [right] | move <x> <y> | drag <x> <y> <x2> <y2> | wheel <x> <y> <n>
 ##   press <action> | hold <action> <seconds> | key <Ctrl+Z> | pad <a|dpad_up|ls:left..> | type <words> | shot <file>
-##   push <text on a button> | call <method> [json args] | print <method> | go <screen> [json] | device pad|mouse | quit
+##   demo (fills the profile with ships, fleets, medals and battles) | push <text on a button> | call <method> [json args] | print <method> | go <screen> [json] | device pad|mouse | quit
 
 var _args: PackedStringArray
 
@@ -32,7 +32,7 @@ func start() -> void:
 	if "--smoke" in _args:
 		var t: Node = load("res://tests/smoke.gd").new()
 		add_child(t)
-		get_tree().quit(await t.run())
+		await App.leave(await t.run())
 		return
 	var i := _args.find("--shot")
 	# Only the frames around a picture are drawn: software drawing takes a second or more each. Safe because the
@@ -50,7 +50,7 @@ func start() -> void:
 	await run_steps(steps)
 	if i >= 0:
 		await shot(_args[i + 2])
-	get_tree().quit()
+	await App.leave()
 
 
 func _after(flag: String, other: String) -> String:
@@ -76,6 +76,7 @@ func step(s: String) -> void:
 	match w[0]:
 		"wait": await get_tree().create_timer(float(w[1])).timeout
 		"frames": await frames(int(w[1]))
+		"demo": await load("res://tests/demo.gd").fill()
 		"move": await _mouse(Vector2(float(w[1]), float(w[2])))
 		"click":
 			var at := Vector2(float(w[1]), float(w[2]))
@@ -138,7 +139,7 @@ func step(s: String) -> void:
 			Settings.device_changed.emit(Settings.pad)
 			await frames(2)
 		"shot": await shot(rest)
-		"quit": get_tree().quit()
+		"quit": await App.leave()
 		_: _fail("unknown step " + s)
 
 

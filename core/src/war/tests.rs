@@ -801,6 +801,16 @@ fn skirmish_and_range_refuse_what_cannot_fight() {
 
 // ---- challenges -------------------------------------------------------------------------------
 #[test]
+fn challenge_enemies_sail_under_their_own_names() {
+    for c in super::challenges::challenges() {
+        let named = c.enemy_named();
+        assert_eq!(named.iter().map(|n| n.1.clone()).collect::<Vec<_>>(), c.enemy_ships());
+        assert!(named.iter().all(|n| !n.0.trim().is_empty()), "{}", c.id);
+    }
+    let c = super::challenges::challenge("three_small_problems").unwrap();
+    assert_eq!(c.enemy_named().iter().map(|n| n.0.as_str()).collect::<Vec<_>>(), ["Problem", "Problem 2", "Problem 3"]);
+}
+#[test]
 fn twenty_four_challenges_with_rules_that_bite() {
     use super::challenges::*;
     let all = challenges();
