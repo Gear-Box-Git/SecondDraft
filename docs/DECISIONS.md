@@ -109,7 +109,9 @@ Newest last. One or two lines each: what, why.
 - **Ships are parted by their speed, not by moving them.** The push grows with how fast they close, so it starts early and nothing jumps.
 - **Key moments are a first, some turns and a last**, weighed by how far a side's strength moved. Power cuts to repair or sensors never count.
 - **Bombs find a weaving ship less often but hit harder**, and walls take the same as before.
-- **Two challenge limits moved** because hulls cost different sums now: Pull to Port allows 2,350 scrap, and Penny Wise asks for 40% of the hull for gold.
+- **Two challenge limits moved** because hulls cost different sums now: She Pulls to Port allows 2,350 scrap, and Penny Wise gives gold up to 1,900.
+- **Light guns hit ships a little harder (16) and fighters no harder than before** (`swat` 2.3). Quicker large turrets, needed by Shrikes, had taken over their job against small ships.
+- **The van in Short Commons comes two minutes later.** The scripted player lost Bell Yard with its fleet still on the road home.
 - **`RULES_VERSION` stays at 1**: nothing has been released, so there are no old recordings to keep. The golden battles were renewed on purpose.
 
 ## Battle screen
