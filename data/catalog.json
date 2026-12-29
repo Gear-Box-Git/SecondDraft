@@ -11,7 +11,7 @@
    "length": 7,
    "width": 4,
    "mass": 60,
-   "strength": 165,
+   "strength": 172,
    "evade": 2.1,
    "lift": {
     "x": 4,
@@ -108,7 +108,7 @@
     }
    ],
    "cost": {
-    "scrap": 60
+    "scrap": 86
    },
    "unlock": null
   },
@@ -121,7 +121,7 @@
    "length": 9,
    "width": 4,
    "mass": 56,
-   "strength": 150,
+   "strength": 145,
    "evade": 2.2,
    "lift": {
     "x": 4,
@@ -219,7 +219,7 @@
     }
    ],
    "cost": {
-    "scrap": 56
+    "scrap": 90
    },
    "unlock": "dart"
   },
@@ -346,7 +346,7 @@
    "length": 10,
    "width": 5,
    "mass": 92,
-   "strength": 265,
+   "strength": 280,
    "evade": 1.5,
    "lift": {
     "x": 5,
@@ -625,7 +625,7 @@
    "length": 14,
    "width": 6,
    "mass": 225,
-   "strength": 460,
+   "strength": 475,
    "evade": 0.95,
    "lift": {
     "x": 8,
@@ -792,7 +792,7 @@
    "length": 13,
    "width": 8,
    "mass": 520,
-   "strength": 560,
+   "strength": 570,
    "evade": 0.5,
    "lift": {
     "x": 8,
@@ -1016,7 +1016,7 @@
    "length": 13,
    "width": 8,
    "mass": 500,
-   "strength": 540,
+   "strength": 580,
    "evade": 0.54,
    "lift": {
     "x": 7,
@@ -1198,7 +1198,7 @@
     }
    ],
    "cost": {
-    "scrap": 540
+    "scrap": 470
    },
    "unlock": "halberd"
   },
@@ -1211,7 +1211,7 @@
    "length": 11,
    "width": 10,
    "mass": 560,
-   "strength": 600,
+   "strength": 640,
    "evade": 0.42,
    "lift": {
     "x": 7,
@@ -1390,7 +1390,7 @@
    "length": 12,
    "width": 10,
    "mass": 590,
-   "strength": 880,
+   "strength": 1000,
    "evade": 0.4,
    "lift": {
     "x": 7,
@@ -1558,7 +1558,7 @@
     }
    ],
    "cost": {
-    "scrap": 500
+    "scrap": 460
    },
    "unlock": "gantry",
    "wing": 24
@@ -2599,7 +2599,7 @@
     "top",
     "bottom"
    ],
-   "damage": 22,
+   "damage": 18,
    "pierce": 1.8,
    "reload": 2.2,
    "range": 140,
@@ -2626,7 +2626,7 @@
    "reload": 3.4,
    "range": 190,
    "hold": 0.7,
-   "turn": 50
+   "turn": 38
   },
   {
    "id": "beam_l",
@@ -2643,12 +2643,12 @@
     "top",
     "bottom"
    ],
-   "damage": 136,
+   "damage": 142,
    "pierce": 2.6,
    "reload": 5.2,
    "range": 240,
    "hold": 1.0,
-   "turn": 22
+   "turn": 24
   },
   {
    "id": "pd_s",
@@ -2694,7 +2694,7 @@
    "range": 85,
    "ammo": 0.6,
    "turn": 180,
-   "intercept": 0.62,
+   "intercept": 0.52,
    "burst": 8
   },
   {
@@ -2713,7 +2713,7 @@
     "starboard"
    ],
    "tubes": 2,
-   "damage": 18,
+   "damage": 21,
    "pierce": 0.8,
    "reload": 11,
    "range": 260,
@@ -2738,7 +2738,7 @@
     "starboard"
    ],
    "tubes": 6,
-   "damage": 25,
+   "damage": 24,
    "pierce": 0.8,
    "reload": 14,
    "range": 280,
@@ -2763,7 +2763,7 @@
     "starboard"
    ],
    "tubes": 15,
-   "damage": 20,
+   "damage": 19,
    "pierce": 0.8,
    "reload": 18,
    "range": 300,
@@ -2979,8 +2979,8 @@
     "port",
     "starboard"
    ],
-   "armour": 6,
-   "plate": 84.0
+   "armour": 7,
+   "plate": 95.0
   },
   {
    "id": "armour_m",
@@ -2999,7 +2999,7 @@
     "port",
     "starboard"
    ],
-   "armour": 9,
+   "armour": 10.5,
    "plate": 266.0
   },
   {
@@ -3019,7 +3019,7 @@
     "port",
     "starboard"
    ],
-   "armour": 13,
+   "armour": 14,
    "plate": 644.0
   }
  ],
@@ -3043,10 +3043,10 @@
  "battle": {
   "start_apart": 300,
   "aim_base": 0.0205,
-  "aim_miss": 0.007,
-  "evade": 4.4,
+  "aim_miss": 0.0058,
+  "evade": 3.4,
   "sight": 270,
-  "shield": 0.75,
+  "shield": 0.7,
   "shield_regen": 0.01,
   "shield_wait": 14,
   "armour": 2.5,
@@ -3081,7 +3081,7 @@
   "wing_side": 120,
   "hunted": 0.35,
   "one_kind": 0.8,
-  "beam_lag": 0.3,
+  "beam_lag": 0.34,
   "repair_tired": 0.3
  }
 }

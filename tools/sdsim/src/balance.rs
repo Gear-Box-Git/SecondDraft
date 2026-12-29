@@ -448,8 +448,9 @@ fn sizes(o: &Opt) {
             let (f, _, _) = trial(o.n, 4, o.seed, |_| Env::Clear, |k| {
                 let mut r = rng(o, 5, k / 3);
                 let i = k % 3;
-                let a: Vec<Design> = (0..3).map(|q| ds[i][q].clone()).collect();
-                let cost = scrap(&ds[1]);
+                let n = [1, 3, 3, 2][fi];
+                let a: Vec<Design> = (0..n).map(|q| ds[i][(q + k / 3) % 3].clone()).collect();
+                let cost = scrap(&ds[1][..1]) * n as f64;
                 let mut b = vec![];
                 let set: &[&str] = [&["corvette_wren", "corvette_dart", "bomber_anvil", "bomber_kestrel"][..], &["destroyer_lark", "destroyer_shrike"], &["cruiser_bastion", "cruiser_halberd"], &["carrier_rookery", "carrier_gantry"]][fi];
                 while b.len() < 6 && scrap(&b) < cost * 0.93 {
@@ -463,7 +464,7 @@ fn sizes(o: &Opt) {
             rows.push(vec![if fi == 0 { kind.to_string() } else { String::new() }, foe.to_string(), pm(f.against(1, &[1, 2, 3])), pm(f.against(2, &[1, 2, 3])), pm(f.against(3, &[1, 2, 3]))]);
         }
     }
-    println!("**Part sizes.** Three Larks whose mounts of one kind are filled with parts no larger than S, M or L, against fleets of about the same scrap; cost differences taken out. {} battles a row. 50 = as good as the other sizes.\n", o.n);
+    println!("**Part sizes.** One to three Larks whose mounts of one kind are filled with parts no larger than S, M or L, against fleets of about the same scrap; cost differences taken out. {} battles a row. 50 = as good as the other sizes.\n", o.n);
     show(&["part", "against", "S", "M", "L"], &rows);
 }
 /// Take one part away (or shrink it) and see what it was worth.

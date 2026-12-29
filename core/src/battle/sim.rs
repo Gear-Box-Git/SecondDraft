@@ -255,6 +255,13 @@ impl Ship<'_> {
         let extra = if self.has(Trait::Slippery) && self.hp > 0.5 * self.hp_max { 6.0 } else { 0.0 };
         self.computer().map_or(0.0, |c| c.dodge + extra)
     }
+    /// How well it jinks, 0..1. Any computer can throw the ship about a little; a good one does it when it counts.
+    pub fn nimble(&self) -> f32 {
+        match self.dodge_stat() {
+            d if d > 0.0 => 0.3 + 0.7 * d / 100.0,
+            _ => 0.0,
+        }
+    }
     /// A ship that several enemies aim at stops thinking about its own attack and weaves for its life.
     pub fn hunted(&self) -> f32 {
         1.0 + catalog().battle.hunted * (self.hunters - 1).clamp(0, 4) as f32

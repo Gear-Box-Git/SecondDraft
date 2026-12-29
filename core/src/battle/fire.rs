@@ -54,7 +54,7 @@ impl World<'_> {
                 // A hull fighting the planet's pull cannot jump about.
                 let low = if self.setup.env == Env::Giant { 1.0 - (-o.pos.y / 80.0).clamp(0.0, 0.6) } else { 1.0 };
                 let pace = (o.vel.len() / 12.0).clamp(0.25, 1.3) * o.hunted();
-                (big, o.dodge_stat() / 100.0 * low * pace, o.hull.evade)
+                (big, o.nimble() * low * pace, o.hull.evade)
             }
             _ => (0.0, 0.0, 0.0),
         };
@@ -651,7 +651,7 @@ impl World<'_> {
         let slack = match main {
             Aim::Ship(j) => {
                 let o = &self.ships[j];
-                let wild = o.dodge_stat() / 100.0 * o.hull.evade * 14.0 + tv.len() * (1.0 - lead);
+                let wild = o.nimble() * o.hull.evade * 14.0 + tv.len() * (1.0 - lead);
                 if self.ships[i].orders() >= 2 && wild * tof > o.half.x + 10.0 {
                     return; // No use throwing bombs at something that will not be there.
                 }
@@ -734,7 +734,7 @@ impl World<'_> {
                     let o = &self.ships[j];
                     if guided && !self.seekers[k].rolled && d < o.radius + 9.0 {
                         // Last moment: a nimble ship may slip it.
-                        let p = (o.dodge_stat() / 100.0 * o.hull.evade * 0.5 * o.hunted()).clamp(0.0, 0.7);
+                        let p = (o.nimble() * o.hull.evade * 0.42 * o.hunted()).clamp(0.0, 0.7);
                         let gone = self.rng.chance(p);
                         let q = &mut self.seekers[k];
                         q.rolled = true;
@@ -913,7 +913,7 @@ impl World<'_> {
             let o = &self.ships[j];
             let dist = o.pos.dist(pos);
             let tof = dist / 200.0;
-            let sigma = dist * (self.n.aim_base + self.n.aim_miss * 0.42) + self.n.evade * o.dodge_stat() / 100.0 * o.hull.evade * tof;
+            let sigma = dist * (self.n.aim_base + self.n.aim_miss * 0.42) + self.n.evade * o.nimble() * o.hull.evade * tof;
             let miss = v3(self.gauss(), self.gauss(), self.gauss()) * sigma;
             let o = &self.ships[j];
             let spot = o.pos + o.vel * (tof * 0.7) + miss;
