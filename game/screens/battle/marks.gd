@@ -132,7 +132,7 @@ func _arrow(i: int, at: Vector2, behind: bool, open: Rect2, c: Color, font: Font
 	draw_polyline([p, p - dir * 15 + n * 8, p - dir * 15 - n * 8, p], Color(0.02, 0.025, 0.04, 0.8), 1.5, true)
 	var name := world.ships[i].ship_name
 	var w := font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	var q := p - dir * 26 + Vector2(-w * 0.5, fs * 0.35)
+	var q := p - dir * (20 + absf(dir.x) * w * 0.5 + absf(dir.y) * fs * 0.5) + Vector2(-w * 0.5, fs * 0.35)
 	q.x = clampf(q.x, open.position.x, open.end.x - w)
 	# Two names on top of one another help nobody: the arrow alone will do.
 	var room := Rect2(q - Vector2(4, fs), Vector2(w + 8, fs + 6))

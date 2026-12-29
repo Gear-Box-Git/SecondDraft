@@ -193,7 +193,11 @@ func refresh_hints() -> void:
 		var g := Glyph.make(h[0])
 		var row := UI.hbox(7)
 		row.add_child(g)
-		row.add_child(UI.label(h[1], "Small"))
+		var l := UI.label(h[1], "Small")
+		# The strip lies on the bare picture, and a white hull may be behind it.
+		l.add_theme_constant_override("outline_size", 6)
+		l.add_theme_color_override("font_outline_color", Color(0.02, 0.025, 0.04, 0.85))
+		row.add_child(l)
 		g.refresh()
 		row.visible = g.visible
 		_strip.add_child(row)
