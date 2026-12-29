@@ -486,7 +486,7 @@ func _inside(what: String) -> void:
 	for c: Control in desk.head_row.get_children() + desk.foot.get_children():
 		ok(view.encloses(c.get_global_rect()), "%s: %s stays in the picture: %s of %s" % [what, c.get_class(), c.get_global_rect(), view])
 	ok(desk.foot.get_global_rect().end.y < view.end.y - 30, "%s: the foot leaves room for the hints" % what)
-	ok(desk.lineup.size.y > view.size.y * 0.33, "%s: the ships keep %d%% of the height" % [what, desk.lineup.size.y / view.size.y * 100])
+	ok(desk.lineup.size.y > view.size.y * 0.35, "%s: the ships keep %d%% of the height" % [what, desk.lineup.size.y / view.size.y * 100])
 
 
 ## The drawing board: no panel over another, none outside, and room for the ship between them.

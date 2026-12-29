@@ -12,7 +12,7 @@ var _go_button: Button
 var _place_line: Label
 var _why: Label
 var _busy := false
-var _dice: Stepper
+var _first_set: Stepper
 
 
 func open() -> void:
@@ -79,8 +79,9 @@ func _build() -> void:
 	a.chip("Draw me a fleet", _draw_mine, "The yard fills your side for you.")
 	a.chip("Clear", func() -> void: _clear(0), "Everybody stays at home.")
 	var b: FleetHead = desk.heads[1]
-	b.chip("Draw me an opponent", _draw_theirs, "A fleet for about the same money as yours.", "ChipEmber" if not e else "Chip")
-	b.chip("Draw something to beat me", _draw_beat, "The yard studies your ships, tries its ideas in practice fights, and tells you why it chose.", "ChipEmber" if not e else "Chip")
+	var big := UI.big_text()
+	b.chip("Draw one" if big else "Draw me an opponent", _draw_theirs, "A fleet for about the same money as yours.", "ChipEmber" if not e else "Chip")
+	b.chip("Beat me" if big else "Draw something to beat me", _draw_beat, "The yard studies your ships, tries its ideas in practice fights, and tells you why it chose.", "ChipEmber" if not e else "Chip")
 	b.chip("Fleets", func() -> void: FleetSheets.shelf(desk, 1), "Send a fleet you kept.", "ChipEmber" if not e else "Chip")
 	b.chip("Clear", func() -> void: _clear(1), "Everybody stays at home.", "ChipEmber" if not e else "Chip")
 	desk.changed.connect(_changed)
@@ -114,17 +115,14 @@ func _build_foot() -> void:
 		desk.lineup.base_tier = id
 		desk.lineup.refresh()
 		_changed(), 215 * k)))
-	row.add_child(_ask("Most scrap a side", UI.stepper(BUDGETS.map(func(n: int) -> Array: return [n, "No limit" if n == 0 else UI.num(n)]), state["budget"], func(n: int) -> void:
-		state["budget"] = n
-		_again.call_deferred(), 150 * k)))
-	row.add_child(_ask("Your colours", UI.stepper([[false, "Halyard"], [true, "Ember"]], state["ember"], func(on: bool) -> void:
-		state["ember"] = on
-		_again.call_deferred(), 150 * k)))
-	_dice = UI.stepper([[false, "New each time"], [true, "Always the same"]], state["fixed"], func(on: bool) -> void:
-		state["fixed"] = on
-		if on and not state["seed"] is String: state["seed"] = randi() % 1000000 + 1
-		_changed(), 200 * k)
-	row.add_child(_ask("Dice", _dice, "The same fleets with the same dice give the same battle, blow for blow."))
+	_first_set = row.get_child(0).get_child(1)
+	if UI.big_text():
+		# One row of choices is all large words leave room for; the rest is a press away.
+		var more := UI.button("More", _more_choices, "Tab", "Colours, dice and a limit on scrap.")
+		more.size_flags_vertical = Control.SIZE_SHRINK_END
+		row.add_child(more)
+	else:
+		_rest(row, k)
 	_place_line = UI.wrapped("", "Small", UI.DIM)
 	v.add_child(_place_line)
 	var right := UI.vbox(4)
@@ -136,6 +134,28 @@ func _build_foot() -> void:
 	_why = UI.wrapped("", "Small", UI.BAD, 190 * k)
 	_why.visible = false
 	right.add_child(_why)
+
+
+func _more_choices() -> void:
+	var s := UI.sheet("More choices", "", UI.YELLOW, 760)
+	var row := UI.flow(14)
+	s.body.add_child(row)
+	_rest(row, lerpf(1.0, UI.text_scale(), 0.8))
+	s.show_up()
+
+
+func _rest(row: Control, k: float) -> void:
+	row.add_child(_ask("Most scrap a side", UI.stepper(BUDGETS.map(func(n: int) -> Array: return [n, "No limit" if n == 0 else UI.num(n)]), state["budget"], func(n: int) -> void:
+		state["budget"] = n
+		_again.call_deferred(), 150 * k)))
+	row.add_child(_ask("Your colours", UI.stepper([[false, "Halyard"], [true, "Ember"]], state["ember"], func(on: bool) -> void:
+		state["ember"] = on
+		_again.call_deferred(), 150 * k)))
+	var dice := UI.stepper([[false, "New each time"], [true, "Always the same"]], state["fixed"], func(on: bool) -> void:
+		state["fixed"] = on
+		if on and not state["seed"] is String: state["seed"] = randi() % 1000000 + 1
+		_changed(), 200 * k)
+	row.add_child(_ask("Dice", dice, "The same fleets with the same dice give the same battle, blow for blow."))
 
 
 func _ask(words: String, c: Control, tip := "") -> Control:
@@ -258,7 +278,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		var f := get_viewport().gui_get_focus_owner()
 		if f and desk.lineup.is_ancestor_of(f):
-			_go_button.grab_focus() if not _go_button.disabled else _dice.grab_focus()
+			_go_button.grab_focus() if not _go_button.disabled else _first_set.grab_focus()
 		elif desk.lineup.first():
 			desk.lineup.first().grab_focus()
 

@@ -199,6 +199,7 @@ func _cell(side: int, index: int) -> Dictionary:
 		top.add_child(name)
 		v.add_child(top)
 		v.add_child(UI.label("%s, %s" % [h["class"].capitalize(), UI.num(Fleet.price(s["design"]))] if bad.is_empty() else bad[0], "Small", UI.DIM if bad.is_empty() else UI.BAD))
+		v.get_child(1).visible = not UI.big_text() # the ship's sheet says it too
 		p.add_child(v)
 		p.visible = tags
 		label = p
@@ -244,6 +245,8 @@ func _lay_out() -> void:
 	var least: float = minf(units.min(), size.y * 0.95) if units.min() < INF else 200.0
 	var view := get_viewport_rect().size
 	var wpp := 2.0 * FAR * tan(deg_to_rad(FOV / 2.0)) / view.y
+	var squeeze := 1.0
+	var shown := []
 	for s in sides:
 		var mine: Array = plan[s][0]
 		var area: Rect2 = plan[s][1]
@@ -281,19 +284,24 @@ func _lay_out() -> void:
 				var mid: Vector2 = global_position + b.position + Vector2(b.size.x / 2.0, (b.size.y - tag_h) / 2.0)
 				var span := unit * wpp * pow(m["size"].x / longest, 0.75)
 				m["goal"] = Vector3((mid.x - view.x / 2.0) * wpp, -(mid.y - view.y / 2.0) * wpp, -FAR)
-				# Tall ships (carriers) are held to the height of their place as well.
-				m["scale"] = minf(span / m["size"].x, (b.size.y - tag_h) * wpp * 1.06 / (m["size"].y + m["size"].z * 0.3))
+				# Tall ships (carriers) are held to the height of their place as well, and the small ones shrink along with them.
+				m["scale"] = span / m["size"].x
+				var tall: float = (b.size.y - tag_h) * wpp * 1.06 / (m["size"].y + m["size"].z * 0.3)
+				squeeze = minf(squeeze, tall / m["scale"])
+				shown.append([m, tall])
 				m["left"] = s == 0
 				# Until the panels have settled nothing glides.
 				if m["new"] or _t < 0.15 or UI.still() or App.is_scripted():
 					m["new"] = false
 					m["at"] = m["goal"] + (Vector3.ZERO if _t < 0.15 or UI.still() or App.is_scripted() else Vector3(-40 if s == 0 else 40, 0, 0))
+	for x in shown:
+		x[0]["scale"] = minf(x[0]["scale"] * lerpf(1.0, squeeze, 0.75), x[1])
 	_pose(0.0)
 	laid_out.emit()
 
 
 func _tag_height() -> float:
-	return 62.0 * UI.text_scale() if tags else 8.0
+	return (36.0 if UI.big_text() else 62.0) * UI.text_scale() if tags else 8.0
 
 
 ## [columns, rows, ship length in pixels] that shows n ships largest.
