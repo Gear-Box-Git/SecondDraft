@@ -687,6 +687,9 @@ impl War {
 
     /// Moves map time on by `dt` seconds. Stops early when a battle has to be fought or a choice made.
     pub fn step(&mut self, dt: f32) {
+        if !dt.is_finite() {
+            return;
+        }
         self.left_over += dt.clamp(0.0, 120.0);
         while self.left_over >= TICK {
             if self.status != Status::Running || self.pending.is_some() || (self.choice.is_some() && self.sides[0].ai.is_none()) {

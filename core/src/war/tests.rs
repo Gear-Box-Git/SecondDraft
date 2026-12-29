@@ -865,3 +865,11 @@ fn ids_only_go_up_even_after_a_redraft() {
     settle(&mut w);
     assert!(w.view(0).notices.last().unwrap().id > last, "the screen would not show the second result");
 }
+#[test]
+fn a_broken_clock_does_not_spoil_the_save() {
+    let mut w = small(3);
+    w.step(f32::NAN);
+    w.step(1.0);
+    assert!(w.t() > 0.5);
+    War::from_save(&w.to_save()).unwrap();
+}
