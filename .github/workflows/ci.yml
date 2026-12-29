@@ -1,0 +1,76 @@
+name: checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+env:
+  GODOT: "4.7.2"
+jobs:
+  rules:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: rules-${{ matrix.os }}-${{ hashFiles('Cargo.lock') }}
+      - name: Rules tests (golden battles must match on both systems)
+        run: cargo test --release -p sd_core -p sdsim
+  game:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: game-${{ hashFiles('Cargo.lock') }}
+      - name: Get Godot and its export templates
+        run: |
+          B=https://github.com/godotengine/godot/releases/download/$GODOT-stable
+          curl -fsSLO $B/Godot_v$GODOT-stable_linux.x86_64.zip
+          curl -fsSLO $B/Godot_v$GODOT-stable_export_templates.tpz
+          unzip -q Godot_v$GODOT-stable_linux.x86_64.zip
+          sudo install Godot_v$GODOT-stable_linux.x86_64 /usr/local/bin/godot
+          T=~/.local/share/godot/export_templates/$GODOT.stable; mkdir -p $T
+          unzip -qoj Godot_v$GODOT-stable_export_templates.tpz 'templates/windows_*_x86_64*' 'templates/linux_*.x86_64' -d $T
+          rm -f *.tpz *.zip
+          sudo apt-get update -qq && sudo apt-get install -y -qq gcc-mingw-w64-x86-64
+          rustup target add x86_64-pc-windows-gnu
+      - name: Build the bridge and import assets
+        run: |
+          tools/build_ext.sh linux
+          godot --headless --path game --import
+      - name: Open every screen, build ships, fight
+        run: SMOKE_TIMEOUT=900 tools/smoke.sh
+      - name: Export the Windows game
+        run: tools/export.sh windows
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-build
+          path: dist/*.zip
+          retention-days: 7
+  windows-download:
+    needs: game
+    runs-on: windows-2022
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-build
+      - name: Unpack on a machine that has never seen the project, and play it
+        shell: pwsh
+        run: |
+          Expand-Archive (Get-ChildItem *.zip | Select-Object -First 1) -DestinationPath g
+          $exe = Get-ChildItem g -Recurse -Filter *.console.exe | Select-Object -First 1
+          if (-not $exe) { $exe = Get-ChildItem g -Recurse -Filter *.exe | Select-Object -First 1 }
+          & $exe.FullName --headless --audio-driver Dummy -- --smoke 2>&1 | Tee-Object out.txt
+          if (-not (Select-String -Path out.txt -Pattern ', 0 failed')) { exit 1 }
