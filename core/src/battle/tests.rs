@@ -741,7 +741,7 @@ fn random_setup(k: u64) -> Setup {
 #[test]
 fn three_hundred_random_battles_keep_the_rules() {
     let fine = |v: V3| v.x.is_finite() && v.y.is_finite() && v.z.is_finite();
-    let mut worst = 0u32;
+    let mut worst = [0u32; 2];
     for k in 0..300 {
         let s = random_setup(k);
         let r = run(&s);
@@ -761,7 +761,10 @@ fn three_hundred_random_battles_keep_the_rules() {
                     if t > 1 {
                         let q = &r.frames[t - 2].ships[i];
                         let jerk = (x.pos + q.pos - p.pos * 2.0).len();
-                        worst = worst.max((jerk * 1000.0) as u32);
+                        let half = |q: usize| s.sides[r.ships[q].0 as usize].ships[r.ships[q].1 as usize].design.hull().unwrap().length as f32 * 0.5 + 1.5;
+                        let touching = (0..n).any(|j| j != i && f.ships[j].state != ShipState::Gone && f.ships[j].pos.dist(x.pos) < (half(i) + half(j)) * 1.1);
+                        let w = &mut worst[touching as usize];
+                        *w = (*w).max((jerk * 1000.0) as u32);
                     }
                     assert!(wrap(x.yaw - p.yaw).abs() < 0.12, "battle {k} ship {i} spun at {t}");
                 }
@@ -804,8 +807,8 @@ fn three_hundred_random_battles_keep_the_rules() {
             assert!(tips <= 3 && (ids.is_empty() || tips >= 1), "battle {k} side {side}: {tips} tips");
         }
     }
-    // Only a real collision changes a ship's pace by as much as this in a tenth of a second.
-    assert!(worst < 1300, "{worst}");
+    // Only touching another ship changes a ship's pace by much in a tenth of a second.
+    assert!(worst[0] < 900 && worst[1] < 1600, "{worst:?}");
 }
 #[test]
 fn fleet_battles_have_four_to_ten_moments() {
