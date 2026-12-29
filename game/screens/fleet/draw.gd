@@ -138,9 +138,45 @@ static func fleet(scrap: int, rules: DraftRules, draw_seed: int, ember := false,
 		aim *= 0.93 if c > scrap else 1.08
 	if not best.is_empty():
 		f.ships = best
+	_top_up(f, scrap, rules, r)
 	while rules.scrap > 0 and f.cost() > rules.scrap and f.ships.size() > 1:
 		f.ships.pop_back()
 	return f
+
+
+## Small budgets: usual prices are too rough a guide there, so real drawings are laid side by side and the best set that
+## can be paid for is kept.
+static func _top_up(f: Fleet, scrap: int, rules: DraftRules, r: RandomNumberGenerator) -> void:
+	if f.cost() >= scrap * 0.75 or scrap > 4000 or rules.one_design:
+		return
+	var can := rules.hulls().filter(func(h: Dictionary) -> bool: return h["class"] in CAN_SAIL and usual_price(h["id"]) < scrap * 1.1)
+	var pool := f.ships.map(func(s: Dictionary) -> Dictionary: return s["design"])
+	for h: Dictionary in can:
+		for st in styles(h, rules):
+			var d := one(h["id"], st[0], r.randi() % 100000, rules, 1)
+			if not d.is_empty() and Fleet.price(d) <= scrap:
+				pool.append(d)
+	var best := []
+	var costs := pool.map(func(d: Dictionary) -> int: return Fleet.price(d))
+	var spent := f.cost()
+	for t in 200:
+		var pick := []
+		var left := scrap
+		var order := range(pool.size())
+		for k in mini(pool.size(), 24):
+			var i: int = order[r.randi() % order.size()]
+			var cost: int = costs[i]
+			if cost <= left and pick.size() < rules.ships:
+				pick.append(pool[i])
+				left -= cost
+		if scrap - left > spent:
+			spent = scrap - left
+			best = pick
+	if best.is_empty():
+		return
+	f.ships = []
+	for d: Dictionary in best:
+		f.ships.append({"name": f.free_name(d["name"]), "design": d.duplicate(true), "id": ""})
 
 
 static func _fleet_name(ember: bool, n: int) -> String:

@@ -73,6 +73,22 @@ func test_battle_screen() -> void:
 	for a in ["pause", "faster", "slower", "next_ship", "prev_ship", "next_moment", "prev_moment", "cam_reset"]:
 		await s.dev._action(a, 0.0)
 	s.ok(b.after == null and b.director.mode == "director", "the camera is handed back")
+	# Two ships of one name are told apart, on their tags and in the story.
+	var twins := _setup(["lark_standard", "lark_standard"], ["shrike_hunter"])
+	for x in twins["sides"][0]["ships"]:
+		x["name"] = "Umbrella"
+	b = await _open(twins)
+	var names: Array = b.info["setup"]["sides"][0]["ships"].map(func(x: Dictionary) -> String: return x["name"])
+	s.ok(names == ["Umbrella", "Umbrella II"], "ships that share a name get numbers")
+	# The words under the clock agree with how it ends.
+	b = await _open(_setup(["lark_standard"], ["shrike_hunter", "wren_cutter", "shrike_hunter"]))
+	b.seek(0.0)
+	var start: Array = load("res://screens/battle/battle_words.gd").lead(b.world, 0)
+	b.seek(b.world.seconds)
+	var end: Array = load("res://screens/battle/battle_words.gd").lead(b.world, 0)
+	var won: int = {"side0": 0, "side1": 1}.get(b.info["outcome"]["verdict"], -1)
+	s.ok(float(start[1]) < 0.5, "one against three starts behind")
+	s.ok(won < 0 or (float(end[1]) > 0.5) == (won == 0), "who is ahead at the end is who won")
 	await s.dev._action("next_ship", 0.0)
 	s.ok(b.director.mode == "follow", "next ship follows one")
 	await s.dev._action("go_back", 0.0)

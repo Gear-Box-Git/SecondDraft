@@ -8,7 +8,7 @@ const SCALE := 1.5
 const BASE_SCALE := 1.15
 const NEAR_SHIPS := 4
 const LIGHTS := 6
-const SKIES := {"clear": "front", "dust": "dust", "rocks": "rocks", "ice": "ice", "giant": "giant", "wreckfield": "wrecks"}
+const SKIES := {"clear": "front", "dust": "front", "rocks": "rocks", "ice": "ice", "giant": "giant", "wreckfield": "wrecks"}
 
 var battle: SdBattle
 var info := {}
@@ -77,17 +77,30 @@ func _make_place(env: String, a: String, b: String) -> void:
 	var look := {"sky": sky, "key": 2.6, "rim": 0.95, "ambient": 0.42, "glow": 0.75, "shadow_far": 260.0,
 		"sun_dir": Vector3(0.40, -0.66, -0.64), "rim_dir": Vector3(-0.80, 0.10, 0.48)}
 	match env:
-		"dust": look.merge({"key": 1.7, "rim": 2.3, "ambient": 0.5}, true)
+		"dust": look.merge({"key": 2.2, "rim": 1.7, "ambient": 0.45, "dust_cover": 1.35, "dust_energy": 1.12}, true)
 		"ice": look.merge({"key": 2.6, "rim": 0.5, "ambient": 0.55}, true)
+		"wreckfield": look.merge({"dust_energy": 0.62, "rim": 1.2, "dust_tint": Vector3(1.15, 0.86, 0.68)}, true)
 		"rocks": look.merge({"key": 2.4, "rim": 0.9}, true)
 		"giant": look.merge({"key": 2.4, "rim": 1.0, "ambient": 0.5}, true)
+	if sky == "front":
+		# Cold black on the left, fire on the right, and the edge between them inside the picture.
+		look["dust_turn"] = -0.06 if env == "dust" else -0.17
+		look["dust_tint"] = Vector3(1.22, 0.84, 0.62)
 	if a == "ember" and b != "ember":
 		look["rim_dir"] = look["rim_dir"] * Vector3(-1, 1, 1)
 		look["dust_turn"] = PI
 	space = Space.make(look)
 	add_child(space)
 	# The planet is a backdrop here: smaller, lower and darker, so that ships stand out in front of it.
-	if sky != "giant":
+	if sky == "giant":
+		# Lower and darker than a postcard: ships have to stand out in front of it.
+		space.sky_mat.set_shader_parameter("planet_dir", Vector3(-0.12, -1.0, -0.26))
+		space.sky_mat.set_shader_parameter("band_a", Color(0.24, 0.19, 0.14))
+		space.sky_mat.set_shader_parameter("band_b", Color(0.10, 0.07, 0.05))
+		space.sky_mat.set_shader_parameter("band_c", Color(0.33, 0.29, 0.23))
+	if env == "dust":
+		space.sky_mat.set_shader_parameter("planet_size", 0.0)
+	elif sky != "giant":
 		for k in ["band_a", "band_b", "band_c"]:
 			var was: Variant = space.sky_mat.get_shader_parameter(k)
 			var c: Color = was if was is Color else {"band_a": Color(0.50, 0.40, 0.29), "band_b": Color(0.22, 0.155, 0.105), "band_c": Color(0.66, 0.58, 0.46)}[k]
@@ -233,7 +246,7 @@ func _make_effects() -> void:
 	var sides: Array = info["setup"]["sides"]
 	for s in 2:
 		var paint: Material = load(Models.DIR + "materials/hull_%s.tres" % sides[s]["faction"])
-		_multi("bits%d" % s, Models.mesh_of("debris/plate_6.glb"), paint, false, false)
+		_multi("bits%d" % s, Models.mesh_of("debris/plate_6.glb"), _scrap(sides[s]["faction"]), false, false)
 		_multi("wing%d" % s, Models.mesh_of("craft/fighter.glb"), paint, false, false)
 	for k in ["missile", "torpedo", "bomb"]:
 		_multi(k, Models.mesh_of("craft/%s.glb" % k), null, false, false)
@@ -290,6 +303,36 @@ func _fill(name: String, rows_: PackedFloat32Array, stride: int) -> void:
 		m.instance_count = n
 	if n > 0:
 		m.buffer = rows_
+	m.visible_instance_count = _used(rows_, stride, n)
+
+
+## Torn plates are a few pixels across. The full hull paint gives a broken colour at that size now and then,
+## which the glow spreads into a white ball, so they get a plain one.
+static func _scrap(faction: String) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.16, 0.14, 0.13) if faction == "ember" else Color(0.55, 0.56, 0.57)
+	m.metallic = 0.35
+	m.roughness = 0.5
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return m
+
+
+## The rows come padded with blanks up to a round number. Blanks are not worth drawing.
+static func _used(rows_: PackedFloat32Array, stride: int, n: int) -> int:
+	var lo := maxi(0, n - 256)
+	var hi := n
+	while lo < hi:
+		var mid := (lo + hi) >> 1
+		var blank := true
+		for k in 12:
+			if rows_[mid * stride + k] != 0.0:
+				blank = false
+				break
+		if blank:
+			hi = mid
+		else:
+			lo = mid + 1
+	return lo
 
 
 # ---- each moment ----
@@ -329,7 +372,7 @@ func show_at(t: float) -> void:
 		s.show_at(t, battle, rows, i * SdBattle.SHIP, p, full.has(i))
 		for k in s.nozzles.size():
 			var on: float = s.frame["thrust"] if s.nozzle_mount[k] < 0 or s.alive_mask & (1 << s.nozzle_mount[k]) else 0.0
-			_exhaust.set_instance_transform(z, s.transform * s.nozzles[k] if on > 0.0 else Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO))
+			_exhaust.set_instance_transform(z, s.transform * s.nozzles[k] if on > 0.0 else Transform3D(Basis.from_scale(Vector3.ONE * 0.001), Vector3(0, -9000, 0)))
 			_exhaust.set_instance_custom_data(z, Color(on, 1.0 if s.ember else 0.0, fmod(z * 0.37, 1.0), 0.0))
 			z += 1
 	_fill("streaks", battle.streaks(t, [1500, 3000, 5000][level]), 16)

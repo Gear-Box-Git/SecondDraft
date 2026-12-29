@@ -10,7 +10,8 @@ var world: BattleWorld
 var director: Director
 var line: BattleTimeline
 var _clock: PanelContainer
-var _speed_note: Label
+var _lead: Tug
+var _lead_words := ""
 var _fleets := []
 var _ship_panel: PanelContainer
 var _ship_bars := {}
@@ -25,6 +26,21 @@ var _bar: PanelContainer
 var _bombs := [] # times bombs were let go, side 0
 var _bombs_full := 0
 var _shown := -99.0
+
+
+## Two colours pushing on one bar: what each side has left to fight with. The mark in the middle is an even fight.
+class Tug extends Control:
+	var tints := [UI.HALYARD, UI.EMBER]
+	var share := 0.5
+	func _init() -> void:
+		custom_minimum_size = Vector2(190, 12)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _draw() -> void:
+		var r := Rect2(0, 3, size.x, 6)
+		var x := size.x * share
+		draw_rect(Rect2(r.position, Vector2(x - 1, r.size.y)), tints[0])
+		draw_rect(Rect2(Vector2(x + 1, r.position.y), Vector2(size.x - x - 1, r.size.y)), tints[1])
+		draw_rect(Rect2(size.x * 0.5 - 1, 0, 2, 12), UI.TEXT)
 
 
 ## Four shield arcs round a small hull: seen from above, bow up.
@@ -111,11 +127,12 @@ func setup(s: Screen, w: BattleWorld, d: Director) -> void:
 	_clock.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	(_clock.get_meta("title") as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	top.add_child(_clock)
-	_speed_note = UI.label("", "Small")
-	_speed_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_speed_note.add_theme_constant_override("outline_size", 6)
-	_speed_note.add_theme_color_override("font_outline_color", Color(UI.PANEL, 0.8))
-	top.add_child(_speed_note)
+	_lead = Tug.new()
+	_lead.tints = [0, 1].map(func(k: int) -> Color: return BattleMarks.side_colour(world.info["setup"]["sides"][k]["faction"] == "ember"))
+	var words := _clock.get_meta("body") as Label
+	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	words.visible = true
+	words.get_parent().add_child(_lead)
 	# The ship in view.
 	_ship_panel = UI.slab(UI.HALYARD)
 	_ship_panel.position = Vector2(UI.MARGIN, 36)
@@ -250,6 +267,17 @@ func _settle() -> void:
 			f["panel"].offset_top = low - tall
 
 
+## Where the panels stand, so that names keep out from under them.
+func covered() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for p: Control in [_clock, _ship_panel, _bar, _fleets[0]["panel"], _fleets[1]["panel"]]:
+		if p.is_visible_in_tree():
+			out.append(p.get_global_rect().grow(4))
+	if _note.visible:
+		out.append(_note.panel.get_global_rect().grow(4))
+	return out
+
+
 func first_focus() -> Control:
 	return _play
 
@@ -260,7 +288,8 @@ func refresh(t: float, watching: int) -> void:
 	if screen.speed > 0.0:
 		UI.select_tab(_speeds, screen.speed)
 	_cam.text = {"director": "Camera: action", "follow": "Camera: ship", "free": "Camera: free"}[director.mode]
-	_speed_note.text = "Paused" if not screen.playing else ("" if screen.speed == 1.0 else ("Slow" if screen.speed == 0.25 else "%dx" % int(screen.speed)))
+	var pace := "Paused" if not screen.playing else ("" if screen.speed == 1.0 else ("Slow" if screen.speed == 0.25 else "%dx" % int(screen.speed)))
+	(_clock.get_meta("body") as Label).text = _lead_words + (". " + pace if pace != "" else "")
 	var end: float = maxf(120.0, world.seconds)
 	(_clock.get_meta("title") as Label).text = "%s of %s" % [UI.clock(t), UI.clock(end)]
 	_show_note(t)
@@ -278,6 +307,10 @@ func refresh(t: float, watching: int) -> void:
 			f["a"].jump(BattleWords.fleet_hull(world, side))
 			f["b"].jump(BattleWords.fleet_ammo(world, side))
 		f["pips"].queue_redraw()
+	var lead := BattleWords.lead(world, screen.my_side())
+	_lead.share = lead[1]
+	_lead.queue_redraw()
+	_lead_words = lead[0]
 	if _bar.has_meta("withdraw"):
 		_bar.get_meta("withdraw").disabled = not screen.withdraw_open()
 	_show_ship(t, watching)

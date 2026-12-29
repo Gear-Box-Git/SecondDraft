@@ -159,6 +159,8 @@ impl Tint {
         Tint(self.0 * k, self.1 * k, self.2 * k)
     }
 }
+/// Seconds between the tracers of one burst.
+const BURST: f32 = 0.055;
 const WHITE_BLUE: Tint = Tint(0.62, 0.78, 1.0);
 const GOLD: Tint = Tint(1.0, 0.52, 0.09);
 const SPARK: Tint = Tint(1.0, 0.66, 0.22);
@@ -616,22 +618,29 @@ impl Look {
         let c = if cool { WHITE_BLUE } else { GOLD };
         match s.kind {
             ShotKind::Gun | ShotKind::BaseGun | ShotKind::Fighter | ShotKind::Pd => {
-                if t > s.t1 {
+                // A gun speaks in short bursts: the shot itself, and tracers close behind it on the same line.
+                let burst = if matches!(s.kind, ShotKind::Gun | ShotKind::BaseGun) { 3 } else { 1 };
+                if t > s.t1 + BURST * (burst - 1) as f32 {
                     return;
                 }
                 let (len, w, glow): (f32, f32, f32) = match (s.kind, s.size) {
                     (ShotKind::Fighter, _) => (2.6, 0.05, 2.2),
                     (ShotKind::Pd, 0 | 1) => (3.2, 0.045, 2.0),
                     (ShotKind::Pd, _) => (2.4, 0.08, 2.0),
-                    (_, 0) => (5.0, 0.075, 2.5),
-                    (_, 1) => (6.5, 0.105, 2.7),
-                    _ => (8.5, 0.16, 3.0),
+                    (_, 0) => (5.0, 0.07, 1.9),
+                    (_, 1) => (6.5, 0.095, 2.0),
+                    _ => (8.0, 0.13, 2.2),
                 };
-                let head = self.at(s, i, t);
-                let d = v.q1 - v.q0;
-                let dir = d.norm();
-                let gone = (head - v.q0).dot(dir);
-                o.line(head - dir * len.min(gone.max(0.05)), head, w, w, 0.0, c.by(glow), 1.0);
+                let dir = (v.q1 - v.q0).norm();
+                for k in 0..burst {
+                    let then = t - BURST * k as f32;
+                    if then < s.t0 || then > s.t1 {
+                        continue;
+                    }
+                    let head = self.at(s, i, then);
+                    let gone = (head - v.q0).dot(dir);
+                    o.line(head - dir * len.min(gone.max(0.05)), head, w, w, 0.0, c.by(glow), 1.0);
+                }
             }
             ShotKind::Rail => {
                 let head = self.at(s, i, t);
@@ -658,7 +667,7 @@ impl Look {
                 let shiver = 1.0 + 0.12 * sin(t * 71.0 + i as f32) + 0.06 * sin(t * 137.0);
                 let c = if cool { Tint(1.0, 0.13, 0.07) } else { Tint(1.0, 0.34, 0.03) };
                 o.line(a, b, w * shiver * on, w * shiver * on * 0.92, 1.0, c.by(3.6), on);
-                o.line(a, b, w * 4.2 * on, w * 4.2 * on, 2.0, c.by(0.55), on * 0.5);
+                o.line(a, b, w * 4.2 * on, w * 4.2 * on, 2.0, c.by(0.40), on * 0.4);
                 if s.outcome != Outcome::Miss && s.outcome != Outcome::Shield {
                     let way = (b - a).norm();
                     let age = t - s.t0;
@@ -985,7 +994,7 @@ impl Look {
     fn ring(&self, o: &mut Puffs, at: V3, size: f32, seed: u32, age: f32, life: f32, power: f32) {
         if age > 0.0 && age < life {
             let k = age / life;
-            o.put(at, size * (0.15 + 0.85 * k.sqrt()), RING, seed, k, Tint(1.0, 0.72, 0.42).by(1.3), power * (1.0 - k) * (1.0 - k));
+            o.put(at, size * (0.15 + 0.85 * k.sqrt()), RING, seed, k, Tint(1.0, 0.62, 0.32).by(0.55), power * (1.0 - k) * (1.0 - k));
         }
     }
     /// Flames while rooms burn, and the smoke a badly hurt ship trails.
@@ -1193,6 +1202,10 @@ impl Look {
                 let at = from + vel * age + d * far;
                 let small = if b.kind == BoomKind::Fighter { 0.5 } else { 1.0 };
                 let size = small * self.k * (0.35 + 1.1 * hash(q, 4) * hash(q, 5)) * (1.0 - smooth(0.8, 1.0, age / life)) * smooth(0.0, 0.05, age);
+                if size < 0.05 * self.k {
+                    // Too small to see.
+                    continue;
+                }
                 let ax = any_dir(q, 6);
                 let w = (0.6 + 3.2 * hash(q, 7)) * (age + 3.0 * hash(q, 8));
                 let e1 = ax.cross(v3(0.31, 0.9, 0.22)).norm();

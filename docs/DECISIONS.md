@@ -143,3 +143,18 @@ Newest last. One or two lines each: what, why.
 - **Hull budgets are checked by the build** (40,000 triangles full, 13,000 low), like the decks that must fit.
 - **The Outside view and the main menu frame the real hull**, prow included, since hulls are now longer than their decks.
 - **The view into a hole is brighter than the rules of light allow** (`lamplight` 1.3), so the rooms can be read.
+
+## Second look at battle, designer and menus (review 2)
+- Guns draw each shot as a burst of three thin tracers. This is only the picture: the rules still count one shot.
+- Tracers, beams and trails have a greatest width measured in picture height, so one passing the lens never becomes a bar.
+- Battles in dust use the sky that is cold on Halyard's side and burning on Ember's, whichever side each is on. The sky follows the camera a little, so the split stays in the picture.
+- The director scores a shot down for things between lens and ship, for a ship crowding the lens and for looking from below. It leaves room for the panels.
+- "You are ahead" compares hull still able to fight. In a raid each side is measured against what it began with, because walls and ships are not the same coin.
+- Two ships with one name become "Umbrella" and "Umbrella II" on the battle screen only. The war keeps its own names.
+- Names hide behind nearer ships and under panels rather than float beside the wrong hull.
+- Torn plates in battle use a plain material. The hull paint gave a broken colour on plates a few pixels wide, which glow spread into a white ball.
+- A second click on the spot offered by "Next" puts the part down, so a newcomer can finish a ship by agreeing.
+- Drawing a fleet for a small budget tops it up with small ships until the money is mostly used.
+- A refit bill leaves out parts already aboard.
+- Page Down goes to the next challenge, as in a book. On a gamepad the right shoulder button does.
+- With no drawings of your own, "Your designs" opens on the yard's.

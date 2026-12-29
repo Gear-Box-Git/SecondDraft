@@ -376,6 +376,7 @@ func test_designer_edits() -> void:
 	DesignModel.take_out(e, 0)
 	ok(e["main"] == 0, "the main computer is still the same one")
 	ok(DesignModel.bill(e, {"parts": {}})["short"] == {"computer_s": 1}, "stock knows what is short")
+	ok(DesignModel.bill(e, {"parts": {}}, e)["short"] == {}, "a refit does not count what is already aboard")
 
 
 func test_modes() -> void:

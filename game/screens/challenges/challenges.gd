@@ -418,7 +418,7 @@ func first_focus() -> Control:
 func hints() -> Array:
 	if args.get("answer", false):
 		return [["focus_panels", "Ships or buttons"], ["go_back", "To the shelves"]]
-	return [["deck_down", "Previous one"], ["deck_up", "Next one"], ["go_back", "Back"]]
+	return [["deck_down" if Settings.pad else "deck_up", "Previous one"], ["deck_up" if Settings.pad else "deck_down", "Next one"], ["go_back", "Back"]]
 
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -434,6 +434,7 @@ func _unhandled_input(e: InputEvent) -> void:
 				desk.lineup.first().grab_focus()
 		return
 	var step := int(e.is_action_pressed("deck_up")) - int(e.is_action_pressed("deck_down"))
+	if not Settings.pad: step = -step # Page Down reads on, and so does the right shoulder button.
 	if step != 0:
 		get_viewport().set_input_as_handled()
 		_show(all[posmod(all.find(c) + step, all.size())]["id"], false)

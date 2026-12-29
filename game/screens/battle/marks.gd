@@ -9,6 +9,8 @@ var on := true
 ## Space the panels take: left, top, right, bottom.
 var margins := Vector4(24, 24, 24, 90)
 var picked := -1
+## Panels standing over the picture: no name is written under one.
+var panels: Array[Rect2] = []
 var _hit: Array[Rect2] = []
 var _names: Array[Rect2] = []
 
@@ -42,7 +44,7 @@ func _draw() -> void:
 	var cam := director.cam
 	var view := size
 	var font := get_theme_font("font", "Label")
-	var fs := int(15 * UI.text_scale())
+	var fs := int(18 * UI.text_scale())
 	var open := Rect2(margins.x, margins.y, view.x - margins.x - margins.z, view.y - margins.y - margins.w)
 	var tag_at := []
 	for i in world.ships.size():
@@ -51,9 +53,7 @@ func _draw() -> void:
 		if s.gone or s.is_lost(world.now) and i != picked:
 			continue
 		var c := side_colour(s.ember)
-		var top := s.global_position + Vector3(0, s.half.y * s.scale_k * 1.25, 0)
 		var behind := cam.is_position_behind(s.global_position)
-		var p := cam.unproject_position(top)
 		var mid := cam.unproject_position(s.global_position)
 		var px := s.reach / maxf(cam.global_position.distance_to(s.global_position), 1.0) / tan(deg_to_rad(cam.fov * 0.5)) * view.y * 0.5
 		if behind or not Rect2(Vector2.ZERO, view).grow(px * 0.35).has_point(mid):
@@ -62,18 +62,23 @@ func _draw() -> void:
 		_hit[i] = Rect2(mid - Vector2(px, px * 0.55), Vector2(px, px * 0.55) * 2.0)
 		if not on and i != picked:
 			continue
-		var w := clampf(px * 0.8, 46.0, 130.0)
-		p.y -= 10.0
-		p.x -= w * 0.5
-		p = p.clamp(Vector2(8, 30), view - Vector2(w + 8, 12))
-		for q: Rect2 in tag_at:
-			if q.intersects(Rect2(p - Vector2(0, fs + 4), Vector2(w, fs + 10))):
-				p.y = q.position.y - 8.0
-		tag_at.append(Rect2(p - Vector2(0, fs + 4), Vector2(w, fs + 10)))
 		var a := 1.0 if i == picked else clampf(1.25 - px / (view.y * 0.42), 0.0, 0.85)
-		if a <= 0.02:
+		if a <= 0.02 or _hidden(i, mid, cam, view.y):
 			continue
 		var name := s.ship_name
+		var w := clampf(px * 0.8, 46.0, 130.0)
+		var tall := font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		# Just over the plating, as the ship lies now, not over the box its masts would need.
+		var p := Vector2(mid.x - w * 0.5, _top(s, cam, mid.y) - 8.0)
+		p = p.clamp(Vector2(8, 30), view - Vector2(w + 8, 12))
+		var box := Rect2(p - Vector2(0, fs + 4), Vector2(maxf(w, tall), fs + 10))
+		for q: Rect2 in tag_at:
+			if q.intersects(box):
+				p.y = q.position.y - 8.0
+				box.position.y = p.y - fs - 4
+		if panels.any(func(r: Rect2) -> bool: return r.intersects(box)):
+			continue
+		tag_at.append(box)
 		draw_string_outline(font, p + Vector2(0, -5), name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 5, Color(0.02, 0.025, 0.04, 0.8 * a))
 		draw_string(font, p + Vector2(0, -5), name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(UI.TEXT, a))
 		var hull: float = s.frame["hull"]
@@ -83,6 +88,33 @@ func _draw() -> void:
 			draw_colored_polygon([p + Vector2(w, -1), p + Vector2(w + 6, 2), p + Vector2(w, 5)], Color(c, a))
 		else:
 			draw_rect(Rect2(p + Vector2(w, -1), Vector2(4, 6)), Color(c, a))
+
+
+## The highest point of the hull on the screen.
+func _top(s: ShipBody, cam: Camera3D, other: float) -> float:
+	var y := other
+	for k in 8:
+		var c := Vector3(s.half.x * (0.8 if k & 1 else -0.8), s.half.y * (0.85 if k & 2 else -0.85), s.half.z * (0.8 if k & 4 else -0.8))
+		var at := s.global_transform * c
+		if not cam.is_position_behind(at):
+			y = minf(y, cam.unproject_position(at).y)
+	return y
+
+
+## Behind another ship: its name would seem to belong to the one in front.
+func _hidden(i: int, mid: Vector2, cam: Camera3D, high: float) -> bool:
+	if i == picked:
+		return false
+	var far := cam.global_position.distance_to(world.ships[i].global_position)
+	for s in world.ships:
+		var d := cam.global_position.distance_to(s.global_position)
+		if s.index == i or d >= far - 4.0 or cam.is_position_behind(s.global_position):
+			continue
+		var px := s.reach / maxf(d, 1.0) / tan(deg_to_rad(cam.fov * 0.5)) * high * 0.5
+		var off := (cam.unproject_position(s.global_position) - mid) * Vector2(1.0, 1.8)
+		if off.length() < px * 0.7:
+			return true
+	return false
 
 
 func _arrow(i: int, at: Vector2, behind: bool, open: Rect2, c: Color, font: Font, fs: int) -> void:
@@ -100,10 +132,13 @@ func _arrow(i: int, at: Vector2, behind: bool, open: Rect2, c: Color, font: Font
 	draw_polyline([p, p - dir * 15 + n * 8, p - dir * 15 - n * 8, p], Color(0.02, 0.025, 0.04, 0.8), 1.5, true)
 	var name := world.ships[i].ship_name
 	var w := font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	var q := p - dir * 26 + Vector2(-w * 0.5, fs * 0.35)
+	var q := p - dir * (20 + absf(dir.x) * w * 0.5 + absf(dir.y) * fs * 0.5) + Vector2(-w * 0.5, fs * 0.35)
 	q.x = clampf(q.x, open.position.x, open.end.x - w)
 	# Two names on top of one another help nobody: the arrow alone will do.
 	var room := Rect2(q - Vector2(4, fs), Vector2(w + 8, fs + 6))
+	if panels.any(func(r: Rect2) -> bool: return r.intersects(room)):
+		_hit[i] = Rect2(p - dir * 14 - Vector2(16, 16), Vector2(32, 32))
+		return
 	if not _names.any(func(r: Rect2) -> bool: return r.intersects(room)):
 		_names.append(room)
 		draw_string_outline(font, q, name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 5, Color(0.02, 0.025, 0.04, 0.8))

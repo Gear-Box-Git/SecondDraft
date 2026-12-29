@@ -12,7 +12,7 @@ void vertex() {
 	VERTEX.yz *= 0.8 + 0.25 * cus.x;
 }
 void fragment() {
-	float face = clamp(abs(dot(normalize(NORMAL), normalize(VIEW))), 0.0, 1.0);
+	float face = clamp(abs(dot(normalize(NORMAL + vec3(1e-5)), normalize(VIEW))), 0.0, 1.0);
 	float core = pow(face, 2.0);
 	float fade = pow(max(1.0 - along, 0.0), 2.0) * smoothstep(0.0, 0.02, along);
 	float hot = core * pow(max(1.0 - along, 0.0), 3.5);

@@ -68,7 +68,7 @@ A screen names its music with `music()` ("" leaves it as it is) and its backgrou
 The kit already sounds hover, click, open, close and toasts.
 
 ## Ships and space
-`Space.make({..})` (sky, key and rim light; keys at the top of `world/space.gd`) and `Models` (`world/models.gd`):
+`Space.make({..})` (sky, key and rim light; keys at the top of `world/space.gd`, `dust_tint` colours the dust) and `Models` (`world/models.gd`):
 `Models.ship(design, ember, low)` a whole ship; `Models.hull(id)`, `Models.part(id)`; `Models.seat(part, face)` how a part sits on a mount;
 `Models.plumes(ship, thrust, ember)` engine exhausts; `Models.tell(node, "thrust"|"power"|"wreck"|"fade"|"mark".., value)` the shaders' per-copy values;
 `Models.many(mesh, transforms)` lots of one mesh. Models and shader values are listed in `art/README.md`.
@@ -97,3 +97,5 @@ Keep the texts from `war_save()` and `campaign_save()` as text: parsing them in 
 ## Pictures and scripted input
 `tools/shot.sh <screen> <out.png> [--args json] [--size 1280x800] [--text 1.4] [--set key=value] [--do "push Outside; press rotate; wait 0.5; shot /tmp/a.png"]`
 All steps are listed at the top of `game/app/dev.gd`. Nothing is saved to disk while scripted. `tools/smoke.sh` opens every screen and builds a ship.
+
+`Sheet.foot` is a row under the scrolling part of a sheet. Put the buttons that finish the job there, so they are always in the picture.

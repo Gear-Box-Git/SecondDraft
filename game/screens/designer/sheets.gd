@@ -97,7 +97,7 @@ static func orders(d: Control) -> void:
 	var n: int = m.check["stats"]["orders"]
 	var sub: String = {0: "No computer yet: fit one and it will follow these.", 1: "A small computer follows one order at every range.",
 		2: "A medium computer follows two orders: one far off, one close in.", 3: "A large computer follows three orders, and one \"if\"."}[n]
-	var s := UI.sheet("Orders", sub, UI.COMPUTER, 1180)
+	var s := UI.sheet("Orders", sub, UI.COMPUTER, 1340 if n == 3 else 1180)
 	var work := {"o": m.design["orders"].duplicate(true)}
 	var bands: Array = {0: [["far", "At every range", ""]], 1: [["far", "At every range", ""]],
 		2: [["far", "Far off", "Beyond 130"], ["near", "Close in", "Under 130"]],
@@ -118,15 +118,13 @@ static func orders(d: Control) -> void:
 	s.body.add_child(row)
 	if n == 3:
 		s.body.add_child(_condition(work["o"]))
-	var foot := UI.hbox()
-	foot.alignment = BoxContainer.ALIGNMENT_END
-	foot.add_child(UI.button("Leave as it was", s.close))
-	foot.add_child(UI.button("Give these orders", func() -> void:
+	s.foot.visible = true
+	s.foot.add_child(UI.button("Leave as it was", s.close))
+	s.foot.add_child(UI.button("Give these orders", func() -> void:
 		s.close()
 		if work["o"] != m.design["orders"]:
 			m.step("Changed the orders", func(x: Dictionary) -> void: x["orders"] = work["o"])
 			UI.toast("Orders understood.", "good"), "GoComputer"))
-	s.body.add_child(foot)
 	s.show_up(first)
 
 

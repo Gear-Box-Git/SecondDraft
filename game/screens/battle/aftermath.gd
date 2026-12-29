@@ -157,10 +157,13 @@ func _make_side() -> void:
 	add_child(_side)
 	var v := UI.vbox(10)
 	_side.add_child(v)
-	var items := [["moments", "Moments"], ["ships", "Ships"], ["advice", "Changes"]]
+	var items := [["moments", "Moments"], ["ships", "Ships"], ["advice", "What to change"]]
 	if screen.args.get("practice", {}).has("battle"):
 		items.push_front(["compare", "Compare"])
 		_tab = "compare"
+	# After a loss the first question is what to do about it.
+	elif screen.my_side() >= 0 and screen.my_side() == {"side0": 1, "side1": 0}.get(info["outcome"]["verdict"], -1) and not info["advice"].is_empty():
+		_tab = "advice"
 	_tabs = UI.tabs(items, _tab, _open_tab)
 	v.add_child(_tabs)
 	_box = UI.vbox(8)
@@ -327,11 +330,13 @@ func _ship_card(i: int) -> Button:
 func _fill_advice() -> void:
 	var mine := screen.my_side() as int
 	var n := 0
+	var told := []
 	for a: Dictionary in info["advice"]:
 		var i := _index_of(int(a["ship"]))
 		if i < 0 or (mine >= 0 and world.ships[i].side != mine):
 			continue
 		n += 1
+		told.append(i)
 		var p := UI.slab(UI.COMPUTER)
 		var v := UI.vbox(6)
 		p.add_child(v)
@@ -343,12 +348,14 @@ func _fill_advice() -> void:
 		_box.add_child(UI.wrapped("Nothing stands out to change. Any ship can still be tried with a different fit."))
 	else:
 		_box.add_child(UI.wrapped("Practice is free. The same battle is fought again with your change, and shown beside this one.", "Small", UI.DIM))
-	_box.add_child(UI.label("Any other ship", "Small", UI.DIM))
 	var row := UI.flow(8)
 	for i in world.ships.size():
-		if mine < 0 or world.ships[i].side == mine:
+		if (mine < 0 or world.ships[i].side == mine) and i not in told:
 			row.add_child(UI.button(world.ships[i].ship_name, func() -> void: _practise(i, ""), "Chip"))
-	_box.add_child(row)
+	if row.get_child_count() > 0:
+		_box.add_child(UI.label("Change another ship" if n > 0 else "Change a ship", "Small", UI.DIM))
+		_box.add_child(row)
+	else: row.free()
 
 
 func _index_of(id: int) -> int:
@@ -471,6 +478,14 @@ func choose_moment(i: int) -> void:
 func _bring_up(c: Variant) -> void:
 	if is_instance_valid(c) and _scroll.is_ancestor_of(c):
 		_scroll.ensure_control_visible(c)
+
+
+func covered() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for p: Control in [_verdict, _side, _bottom, _note.panel]:
+		if p.is_visible_in_tree():
+			out.append(p.get_global_rect().grow(4))
+	return out
 
 
 func refresh(t: float) -> void:

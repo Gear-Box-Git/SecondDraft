@@ -13,9 +13,9 @@ const PLACES := [
 	["conquest", "Conquest", "A new belt every time. Either side.", {}],
 	["challenges", "Challenges", "Twenty-four odd jobs, with medals.", {}],
 	["skirmish", "Skirmish", "Pick two fleets and watch.", {}],
-	["test_range", "Test range", "Shoot at things that do not mind.", {}],
+	["test_range", "Test range", "Shoot, and read the figures.", {}],
 	["duel", "Local duel", "Two designers, one machine.", {}],
-	["designs", "Your designs", "The drawing board and everything on it.", {}],
+	["designs", "Your designs", "The drawing board is here.", {}],
 	["workshop", "Workshop", "Share fleets and replays.", {}],
 ]
 
@@ -55,9 +55,16 @@ func open() -> void:
 	if not last.is_empty() and App.has_screen("war"):
 		var about: Dictionary = last[0]["about"]
 		_entry("Continue", about.get("title", "Your last war"), func() -> void: App.go("war", {"load": last[0]["name"]}), "Go")
+	# The campaign teaches the game, so a newcomer is shown to it. The rest stand two by two and all fit in the picture.
+	var pairs := GridContainer.new()
+	pairs.columns = 2
+	pairs.add_theme_constant_override("h_separation", 8)
+	pairs.add_theme_constant_override("v_separation", 8)
 	for p in PLACES:
 		if App.has_screen(p[0]):
-			_entry(p[1], p[2], func() -> void: App.go(p[0]))
+			var first: bool = p[0] == "campaign" and last.is_empty()
+			_entry(p[1], p[2] if not first else "Start here. Your first battle is three minutes away.", func() -> void: App.go(p[0]), "Go" if first else "Tab", null if p[0] in ["campaign", "conquest"] else pairs)
+	_list.add_child(pairs)
 	var row := UI.hbox()
 	row.add_child(UI.button("Settings", func() -> void: App.go("settings"), "Chip"))
 	row.add_child(UI.button("Credits", func() -> void: App.go("credits"), "Chip"))
@@ -69,7 +76,7 @@ func open() -> void:
 		UI.arrive(_list.get_child(i), Vector2.ZERO, i * 0.035)
 
 
-func _entry(title: String, body: String, act: Callable, kind := "Tab") -> void:
+func _entry(title: String, body: String, act: Callable, kind := "Tab", pairs: GridContainer = null) -> void:
 	var v := UI.vbox(-3)
 	var a := UI.label(title, "Title", UI.PANEL if kind == "Go" else UI.TEXT)
 	var b := UI.label(body, "Small", UI.PANEL if kind == "Go" else UI.DIM)
@@ -78,9 +85,11 @@ func _entry(title: String, body: String, act: Callable, kind := "Tab") -> void:
 	b.visible = not UI.big_text()
 	var c := UI.card(v, act, kind)
 	if not b.visible: UI.tip(c, body)
-	var wide := 420.0 * (1.2 if UI.big_text() else UI.text_scale())
+	var wide := 624.0 * (1.0 if UI.big_text() else UI.text_scale())
+	if pairs: wide = (wide - 8.0) * 0.5
 	c.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	_list.add_child(c)
+	(pairs if pairs else _list).add_child(c)
+	if pairs: c.size_flags_horizontal = Control.SIZE_FILL
 	var fit := func() -> void: c.custom_minimum_size.x = wide
 	fit.call_deferred()
 	c.minimum_size_changed.connect(func() -> void:

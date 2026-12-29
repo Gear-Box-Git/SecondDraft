@@ -90,7 +90,7 @@ func _process(_dt: float) -> void:
 			_cam.basis = Basis(Vector3.UP, 0.62) * Basis(Vector3.RIGHT, -0.6)
 		var box := bounds(n)
 		_cam.position = box.get_center() + _cam.basis.z * 30.0
-		_cam.size = maxf(box.size.y * 0.8, box.size.x * 0.4) * 0.92 if whole else maxf(box.size.length() * 0.82, 0.8)
+		_cam.size = maxf(box.size.y * 0.8, box.size.x * 0.4) * 0.92 if whole else maxf(box.size.length() * 0.82, 0.8) * {"S": 1.5, "M": 1.2}.get(Core.part(j[0]).get("size", "L"), 1.0)
 		_view.render_target_update_mode = SubViewport.UPDATE_ONCE
 		await RenderingServer.frame_post_draw
 		var im := _view.get_texture().get_image()

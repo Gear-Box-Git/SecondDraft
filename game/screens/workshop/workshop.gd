@@ -114,8 +114,10 @@ func _fill(show := false) -> void:
 		b.set_meta("id", x["id"])
 		_list.add_child(b)
 	if all.is_empty():
-		_list.add_child(UI.wrapped({"designs": "Nothing drawn yet. The drawing board is under \"Your designs\".", "fleets": "No fleets kept yet. Keep one from a skirmish, or open a friend's code.",
+		_list.add_child(UI.wrapped({"designs": "No ships of your own yet. Draw one and it shows up here.", "fleets": "No fleets kept yet. Keep one from a skirmish, or open a friend's code.",
 			"replays": "No battles yet. Every skirmish, challenge and duel leaves one here."}[args["tab"]] if not _only_stars else "No favourites here yet. Pick something and press \"Make it a favourite\".", "Body", UI.DIM))
+		if args["tab"] == "designs" and not _only_stars:
+			_list.add_child(UI.button("To the drawing board", func() -> void: App.go("designs")))
 	if show and _incoming.is_empty():
 		_pick(found)
 
@@ -152,7 +154,10 @@ func _new_desk(fleets: Array, look := {}) -> void:
 
 func _show_nothing() -> void:
 	_new_desk([Fleet.new()])
-	desk.head_row.add_child(UI.info("Give a ship away", "Pick something on the left to get its code, or open one somebody gave you."))
+	var says := UI.info("Give a ship away", "Pick something on the left to get its code, or open one somebody gave you.")
+	says.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	(says.get_meta("body") as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	desk.head_row.add_child(says)
 
 
 ## Shows a design, a fleet or a battle, with its words above and what can be done with it below. `notes`: [[kind, sentence]] for something coming in.

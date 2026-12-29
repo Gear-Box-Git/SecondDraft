@@ -39,6 +39,8 @@ func open() -> void:
 	if not args.has("pick"):
 		row.add_child(UI.button("Share", func() -> void: App.go("workshop"), "Tab", "Codes and files, for ships, fleets and battles."))
 	v.add_child(row)
+	if Saves.design_list().is_empty():
+		_tab = "yard" # somebody new sees ships, not an empty shelf
 	if not Core.stock_designs().is_empty():
 		_tabs = UI.tabs([["mine", "Yours"], ["yard", "The yard's"]], _tab, func(id: String) -> void:
 			_tab = id

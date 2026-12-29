@@ -4,6 +4,8 @@ extends Control
 
 signal closed
 var body: VBoxContainer
+## Buttons that must stay in sight however long the body is.
+var foot: HBoxContainer
 var panel: PanelContainer
 var title_label: Label
 ## Set to stop back / Escape from closing it.
@@ -62,6 +64,10 @@ func setup(title: String, sub: String, accent: Color, width: float) -> void:
 	room.add_child(body)
 	_scroll = UI.scroll(room)
 	v.add_child(_scroll)
+	foot = UI.hbox()
+	foot.alignment = BoxContainer.ALIGNMENT_END
+	foot.visible = false
+	v.add_child(foot)
 	modulate.a = 0.0
 
 
@@ -92,7 +98,7 @@ func show_up(first: Control = null) -> void:
 func _fit() -> void:
 	var view := get_viewport_rect().size
 	var w := minf(_width * lerpf(1.0, UI.text_scale(), 0.8), view.x - 60)
-	_scroll.custom_minimum_size = Vector2(w - 40, minf(body.get_combined_minimum_size().y + 14, view.y - 190 * UI.text_scale()))
+	_scroll.custom_minimum_size = Vector2(w - 40, minf(body.get_combined_minimum_size().y + 14, view.y - 190 * UI.text_scale() - (foot.get_combined_minimum_size().y + 12 if foot.visible else 0.0)))
 
 
 func close() -> void:
