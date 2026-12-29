@@ -2,7 +2,8 @@
  "id": "short_commons",
  "name": "Short Commons",
  "act": 3,
- "minutes": 75,
+ "minutes": 60,
+ "minutes_to": 110,
  "blurb": "The last battle will be won by whoever has fuel left to go to it.",
  "teaches": "Supply routes: standing hauls, guards on the road, and the other side's larder.",
  "brief": [

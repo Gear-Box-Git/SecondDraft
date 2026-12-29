@@ -105,13 +105,13 @@ func _form() -> void:
 		_show_ship()
 		_form.call_deferred(), "Tab" + k)
 	line.call("Your side", "Both have the same hulls, parts and starting stock.", WarSheets.in_row(side))
-	line.call("Map", "A small belt holds three to five bases, a large one a dozen or so.", UI.stepper([["small", "Small, about 40 minutes"], ["medium", "Medium, over an hour"], ["large", "Large, two hours"]], setup["size"], _put.bind("size"), 330))
+	line.call("Map", "A small belt holds three to five bases, a large one a dozen or so.", UI.stepper([["small", "Small, a quick war"], ["medium", "Medium"], ["large", "Large, a long one"]], setup["size"], _put.bind("size"), 330))
 	line.call("Belt", "How much of it is rocks, dust, ice and old wrecks.", UI.stepper([[0.2, "Mostly open"], [0.5, "Mixed"], [0.85, "Thick with rocks and dust"]], setup["density"], _put.bind("density"), 330))
 	line.call("Stock at the start", "The same for both sides.", UI.stepper([[0.5, "Lean"], [1.0, "Normal"], [2.0, "Rich"]], setup["wealth"], _put.bind("wealth"), 330))
 	line.call("The other side", "How often and how far ahead it thinks. It never cheats.", UI.stepper(WarGame.LEVELS.map(func(l: Array) -> Array: return [l[0], l[1]]), level, func(id: String) -> void:
 		level = id
-		_env.text = WarGame.LEVELS.filter(func(l: Array) -> bool: return l[0] == id)[0][2], 330))
-	_env = UI.wrapped(WarGame.LEVELS.filter(func(l: Array) -> bool: return l[0] == level)[0][2].replace("Ember", "The other side"), "Small", UI.DIM, 480 * UI.text_scale())
+		_env.text = WarGame.level_words(id, "Halyard" if _ember() else "Ember"), 330))
+	_env = UI.wrapped(WarGame.level_words(level, "Halyard" if _ember() else "Ember"), "Small", UI.DIM, 480 * UI.text_scale())
 	form.add_child(_env)
 	var seed_row := UI.hbox(8)
 	var num := UI.label(str(setup["seed"]), "Num")

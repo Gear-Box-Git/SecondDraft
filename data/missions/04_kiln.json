@@ -2,7 +2,8 @@
  "id": "kiln",
  "name": "Kiln",
  "act": 1,
- "minutes": 40,
+ "minutes": 30,
+ "minutes_to": 60,
  "blurb": "Ember keeps its fuel in a cloud of burning dust. Go and get it.",
  "teaches": "Breaking a base: bombers for the walls, warships for the guards, a hauler for the tower. Then keep it.",
  "brief": [
