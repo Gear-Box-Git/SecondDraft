@@ -2485,7 +2485,7 @@
     "bottom"
    ],
    "barrels": 1,
-   "damage": 16.5,
+   "damage": 16.0,
    "pierce": 1.0,
    "reload": 1.0,
    "range": 170,
@@ -3098,7 +3098,7 @@
   "one_missiles": 0.45,
   "high_ground": 0.2,
   "mast": 0.06,
-  "swat": 2.6,
+  "swat": 2.3,
   "drawn": 1.5,
   "strain": 3.0,
   "bomb_dodge": 16.0,
