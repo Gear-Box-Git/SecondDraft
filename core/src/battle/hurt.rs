@@ -240,6 +240,12 @@ impl World<'_> {
                 }
                 continue;
             }
+            if !inside {
+                // A thick hull stops part of every shot in its plating, before any room.
+                let skin = left * self.ships[i].hull.skin;
+                left -= skin;
+                hull += skin * self.n.hull_empty;
+            }
             inside = true;
             let take = left.min(self.soak(i, k, hit.pierce));
             left -= take;

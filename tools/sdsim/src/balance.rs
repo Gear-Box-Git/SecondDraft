@@ -13,7 +13,8 @@ use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
 pub const HELP: &str = "sdsim balance <table> [--n battles] [--seed 1] [--threads 2] [--hull id]   tables of what wins, at equal scrap, with margins
-    tables: styles hulls mixed families sizes parts computers motion orders places ambush raids length sides counters foreman drafts | all | report (every table, as docs/BALANCE.md)";
+    tables: styles hulls mixed families sizes parts computers motion orders places ambush raids length sides counters foreman drafts | all | report (every table, as docs/BALANCE.md)
+sdsim balance swap --from booster_m --to sensor_m [--n 300] [--hull lark]   the yard's drafts against themselves with one part, or pair, changed for another";
 
 pub const ENVS: [(&str, Env); 6] = [("clear", Env::Clear), ("dust", Env::Dust), ("rocks", Env::Rocks), ("ice", Env::Ice), ("giant", Env::Giant), ("wreckfield", Env::Wreckfield)];
 /// Fighting hulls and how many of them make a fair test fleet.
@@ -314,7 +315,7 @@ fn tune(o: &Opt) {
                         Style::Missileer => (&[&[Gun, Gun, Gun, Gun], &[Gun, Gun, Pd, Gun], &[Gun, Beam, Gun, Beam]], &[&[Missile, Emitter, Missile, Missile], &[Missile, Missile, Emitter, Missile], &[Missile, Emitter, Missile, Armour]], &[Move::HoldRange, Move::KeepAway, Move::Flank, Move::GetAbove], (0.7, 1.3)),
                         Style::Brawler => (&[&[Gun, Beam, Gun], &[Gun, Gun, Beam], &[Beam, Gun, Beam], &[Gun, Gun, Gun, Gun]], &[&[Booster, Emitter, Armour], &[Armour, Emitter, Booster], &[Emitter, Armour, Booster], &[Armour, Booster, Emitter], &[Emitter, Booster, Armour]], &[Move::CloseIn], (0.9, 1.4)),
                         Style::Bulwark => (&[&[Gun, Gun, Pd, Gun], &[Gun, Gun, Gun, Gun], &[Gun, Beam, Gun, Gun], &[Gun, Gun, Beam, Pd]], &[&[Emitter, Armour, Armour], &[Emitter, Armour, Emitter], &[Armour, Emitter, Armour], &[Emitter, Armour, Missile]], &[Move::CloseIn, Move::HoldRange, Move::GetBelow, Move::GetAbove], (0.6, 1.1)),
-                        Style::Skirmisher => (&[&[Gun, Beam, Beam], &[Gun, Gun, Beam], &[Beam, Gun, Gun], &[Gun, Gun, Gun]], &[&[Emitter, Booster, Missile], &[Booster, Emitter, Missile], &[Emitter, Missile, Booster], &[Missile, Emitter, Booster], &[Emitter, Booster, Armour]], &[Move::Flank, Move::GetAbove, Move::GetBelow], (1.0, 1.4)),
+                        Style::Skirmisher => (&[&[Gun, Beam, Beam], &[Gun, Gun, Beam], &[Beam, Gun, Gun], &[Gun, Gun, Gun]], &[&[Emitter, Booster, Missile], &[Emitter, Sensor, Armour], &[Emitter, Missile, Sensor], &[Missile, Emitter, Booster], &[Emitter, Booster, Armour]], &[Move::Flank, Move::GetAbove, Move::GetBelow], (1.0, 1.4)),
                         Style::Bomber => (&[&[Gun, Pd], &[Gun, Gun], &[Beam, Gun]], &[&[Emitter, Missile, Booster], &[Missile, Emitter, Booster], &[Emitter, Armour, Missile], &[Armour, Emitter, Booster], &[Emitter, Booster, Armour]], &[Move::CloseIn, Move::GetAbove], (0.8, 1.3)),
                         _ => (&[&[Gun, Beam, Gun, Pd], &[Gun, Beam, Gun, Gun], &[Gun, Gun, Beam, Pd], &[Gun, Gun, Beam, Gun]], &[&[Emitter, Missile, Armour], &[Emitter, Armour, Missile], &[Missile, Emitter, Armour], &[Armour, Emitter, Missile], &[Emitter, Missile, Booster]], &[Move::CloseIn, Move::Flank, Move::HoldRange, Move::GetBelow, Move::GetAbove], (0.8, 1.2)),
                     };
@@ -548,6 +549,13 @@ fn families(o: &Opt) {
     for h in SMALL.iter().filter(|h| o.hull.as_ref().map_or(true, |x| h.contains(x.as_str()))) {
         let ds: Vec<Vec<Design>> = (0..6).map(|k| (0..3).map(|s| build(h, k, s)).collect()).collect();
         let n = count_of(h);
+        if std::env::var("PARTS").is_ok() {
+            // What the yard made of each, so that a poor row can be told from a poor drawing.
+            for (k, v) in ds.iter().enumerate() {
+                let s = v[0].check().stats;
+                eprintln!("{} {}: scrap {} shield {:.0} speed {:.0} ammo {:.0} s power {:.0} s fire {:?} repair {:.0} fighters {} | {}", short(h), kinds[k], s.scrap, s.shield, s.top_speed, s.ammo_lasts, s.power_lasts, s.firepower.map(|x| x.round()), s.repair, s.fighters, v[0].outside.iter().map(|o| o.part.as_str()).collect::<Vec<_>>().join(" "));
+            }
+        }
         let (f, _, _) = trial(o.n, 7, o.seed, |_| Env::Clear, |k| {
             let mut r = rng(o, 4, k);
             let i = r.below(6);
@@ -643,6 +651,46 @@ fn parts(o: &Opt) {
     println!("**What each part is worth.** The same ships with and without every part of one kind and size, {} battles a row. \"wins\" is how often the ships that kept it win; \"dearer by\" is what it added to their cost.\n", o.n);
     rows.iter_mut().for_each(|r| r.resize(5, String::new()));
     show(&["part", "drafts using it", "wins", "dearer by %", "scrap each"], &rows);
+}
+/// `sdsim balance swap --from booster_m --to sensor_m [--hull lark]`: drafts that carry one part, against the same drafts with
+/// the first of them (or, on the sides, the first pair) changed for the other. In every place, at equal scrap.
+fn swap(o: &Opt, from: &str, to: &str) {
+    let c = catalog();
+    let mut rows = vec![];
+    for (h, n) in HULLS.iter().filter(|h| !h.0.starts_with("hauler") && o.hull.as_ref().map_or(true, |x| h.0.contains(x.as_str()))) {
+        let hull = c.hull(h).unwrap();
+        let mut made = vec![];
+        for d in pool().iter().filter(|(k, _)| k.0 == *h).flat_map(|(_, v)| v) {
+            let Some(i) = d.outside.iter().position(|x| x.part == from) else { continue };
+            let mut e = d.clone();
+            e.outside[i].part = to.into();
+            let at = e.outside[i].mount.clone();
+            let twin = at.replacen("port", "starboard", 1);
+            if twin != at {
+                if let Some(k) = e.outside.iter().position(|x| x.mount == twin && x.part == from) {
+                    e.outside[k].part = to.into();
+                }
+            }
+            if hull.mounts.iter().any(|m| m.id == at) && e.check().buildable() {
+                made.push((d.clone(), e));
+            }
+        }
+        if made.is_empty() {
+            continue;
+        }
+        let x = std::sync::Mutex::new(0.0);
+        let out = many(o.n, |k| {
+            let mut r = rng(o, 16, k / 2);
+            let (d, e) = r.pick(&made).clone();
+            *x.lock().unwrap() += (scrap(std::slice::from_ref(&e)) / scrap(std::slice::from_ref(&d))).ln() / o.n as f64;
+            battle(&vec![e; *n], &vec![d; *n], k as u64 / 2 * 31 + o.seed, ENVS[k / 2 % 6].1)
+        });
+        let (p, e) = share(&out.iter().map(|o| o.y).collect::<Vec<_>>());
+        let q = (p / 100.0).clamp(0.02, 0.98);
+        rows.push(vec![short(h).into(), format!("{}", made.len()), pm((chance((q / (1.0 - q)).ln() - SLOPE * *x.lock().unwrap()), e)), pm((p, e))]);
+    }
+    println!("**{from} changed for {to}.** {} battles a row.\n", o.n);
+    show(&["hull", "drafts", "wins, equal scrap", "wins, plain"], &rows);
 }
 /// Three ships drawn by the yard around one computer, with different orders.
 fn around(h: &str, id: &str) -> Vec<Design> {
@@ -1007,6 +1055,7 @@ pub fn run(a: &[String]) {
         eprintln!("  ({name}: {:.0} s)", t.elapsed().as_secs_f32());
     };
     match what {
+        "swap" => swap(&Opt { n: num("--n").unwrap_or(300) as usize, seed: num("--seed").unwrap_or(1), hull: word("--hull") }, &word("--from").unwrap_or("booster_m".into()), &word("--to").unwrap_or("sensor_m".into())),
         "all" | "report" => ["mixed", "hulls", "styles", "families", "sizes", "parts", "computers", "motion", "orders", "places", "ambush", "raids", "length", "sides", "counters", "foreman"].into_iter().for_each(table),
         x => table(x),
     }

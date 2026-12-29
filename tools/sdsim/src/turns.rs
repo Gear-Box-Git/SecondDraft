@@ -54,7 +54,7 @@ fn kinds(r: &Record) -> [bool; 9] {
     }
     v
 }
-const TITLES: [(&str, usize); 8] = [("Main computer hit", 0), ("Ammo store exploded", 3), ("Ammo cut off", 4), ("Power ran short", 6), ("Power lost", 6), (" stopped", 5), ("fell silent", 5), ("adrift", 8)];
+const TITLES: [(&str, usize); 8] = [("Main computer hit", 0), ("Ammo store exploded", 3), ("Ammo cut off", 4), ("lost power", 6), ("Power lost", 6), (" stopped", 5), ("fell silent", 5), ("adrift", 8)];
 impl Tally {
     pub fn add(&mut self, r: &Record) {
         self.n += 1;
@@ -92,7 +92,7 @@ impl Tally {
             };
         }
         if let Some(m) = r.moments.first() {
-            let k = ["Power", "Main computer", "shield down", "exploded", "shot away", "away", "lost", "adrift", "got away", "Collision", "cut off"].iter().position(|t| m.title.contains(t)).unwrap_or(11);
+            let k = ["lost power", "Main computer", "shield down", "exploded", "shot away", "away", "lost", "adrift", "got away", "Collision", "cut off"].iter().position(|t| m.title.contains(t)).unwrap_or(11);
             self.first[k] += 1;
         }
     }

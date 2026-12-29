@@ -123,14 +123,17 @@ fn plural(n: usize, w: &str) -> String {
     if n == 1 { format!("1 {w}") } else { format!("{n} {w}s") }
 }
 impl Target {
-    pub fn words(&self) -> String {
+    /// `ships` is how many may be sent: one ship has one hull.
+    pub fn words(&self, ships: usize) -> String {
         match self {
             Target::Win => "Win".into(),
             Target::Scrap { most } => format!("Spend no more than {most} scrap"),
             Target::Time { most } => format!("Win within {}", clock_text(*most)),
+            Target::Lost { most: 0 } if ships == 1 => "Bring your ship home".into(),
             Target::Lost { most: 0 } => "Lose no ships".into(),
             Target::Lost { most } => format!("Lose no more than {}", plural(*most, "ship")),
-            Target::Hull { least } => format!("Finish with {:.0}% of your hulls whole", least * 100.0),
+            Target::Hull { least } if ships == 1 => format!("Finish with at least {:.0}% of your hull left", least * 100.0),
+            Target::Hull { least } => format!("Finish with at least {:.0}% of all your hulls left", least * 100.0),
         }
     }
     fn met(&self, j: &Judged) -> bool {
@@ -262,7 +265,7 @@ impl Challenge {
         for (m, t) in all {
             for t in &t {
                 let ok = t.met(&j);
-                j.lines.push((m, t.words(), ok));
+                j.lines.push((m, t.words(self.limits.ships), ok));
                 going &= ok;
             }
             if going {

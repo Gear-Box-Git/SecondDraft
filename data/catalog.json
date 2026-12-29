@@ -109,7 +109,7 @@
     }
    ],
    "cost": {
-    "scrap": 113
+    "scrap": 124
    },
    "unlock": null
   },
@@ -221,7 +221,7 @@
     }
    ],
    "cost": {
-    "scrap": 114
+    "scrap": 125
    },
    "unlock": "dart"
   },
@@ -234,7 +234,8 @@
    "length": 9,
    "width": 5,
    "mass": 105,
-   "strength": 545,
+   "skin": 0.35,
+   "strength": 460,
    "evade": 1.2,
    "body": {"low": [-9.1, -3.7, -5.3], "high": [9.6, 5.1, 5.3]},
    "lift": {
@@ -336,7 +337,7 @@
     }
    ],
    "cost": {
-    "scrap": 248
+    "scrap": 285
    },
    "unlock": null
   },
@@ -348,9 +349,9 @@
    "squares": 70,
    "length": 10,
    "width": 5,
-   "mass": 92,
-   "strength": 385,
-   "evade": 1.1,
+   "mass": 76,
+   "strength": 365,
+   "evade": 1.2,
    "body": {"low": [-9.9, -3.5, -9.2], "high": [11.7, 4.3, 9.2]},
    "lift": {
     "x": 5,
@@ -617,7 +618,7 @@
     }
    ],
    "cost": {
-    "scrap": 362
+    "scrap": 340
    },
    "unlock": null
   },
@@ -1206,7 +1207,7 @@
     }
    ],
    "cost": {
-    "scrap": 432
+    "scrap": 325
    },
    "unlock": "halberd"
   },
@@ -1219,7 +1220,7 @@
    "length": 11,
    "width": 10,
    "mass": 560,
-   "strength": 1010,
+   "strength": 1040,
    "evade": 0.42,
    "body": {"low": [-13.2, -5.4, -7.4], "high": [15.6, 10.6, 7.4]},
    "lift": {
@@ -1385,7 +1386,7 @@
     }
    ],
    "cost": {
-    "scrap": 395
+    "scrap": 215
    },
    "unlock": null,
    "wing": 40
@@ -1568,7 +1569,7 @@
     }
    ],
    "cost": {
-    "scrap": 405
+    "scrap": 390
    },
    "unlock": "gantry",
    "wing": 24
@@ -2569,7 +2570,7 @@
    "speed": 520,
    "ammo": 3,
    "spread": 0.8,
-   "turn": 33
+   "turn": 42
   },
   {
    "id": "rail_l",
@@ -2594,7 +2595,7 @@
    "speed": 560,
    "ammo": 7,
    "spread": 0.75,
-   "turn": 24
+   "turn": 34
   },
   {
    "id": "beam_s",
@@ -2636,7 +2637,7 @@
    "damage": 59.5296,
    "pierce": 2.2,
    "reload": 3.4,
-   "range": 190,
+   "range": 200,
    "hold": 0.7,
    "turn": 30.0
   },
@@ -2980,7 +2981,7 @@
    "size": "S",
    "name": "Side plate",
    "blurb": "Plate over this face. Heavy.",
-   "mass": 12,
+   "mass": 10,
    "hp": 0,
    "draw": 0,
    "scrap": 10,
@@ -2991,8 +2992,8 @@
     "port",
     "starboard"
    ],
-   "armour": 7,
-   "plate": 90.0
+   "armour": 8,
+   "plate": 140.0
   },
   {
    "id": "armour_m",
@@ -3100,7 +3101,7 @@
   "mast": 0.06,
   "swat": 2.3,
   "drawn": 1.5,
-  "strain": 3.0,
+  "strain": 4.0,
   "bomb_dodge": 16.0,
   "plate_tired": 0.5
  }

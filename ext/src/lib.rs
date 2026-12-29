@@ -270,8 +270,8 @@ impl SdCore {
                 let ships = c.enemy_named();
                 let designs: Vec<Design> = ships.iter().map(|s| s.1.clone()).collect();
                 let goals: Vec<Value> = std::iter::once(json!(["bronze", "Win"]))
-                    .chain(c.silver.iter().map(|t| json!(["silver", t.words()])))
-                    .chain(c.gold.iter().map(|t| json!(["gold", t.words()])))
+                    .chain(c.silver.iter().map(|t| json!(["silver", t.words(c.limits.ships)])))
+                    .chain(c.gold.iter().map(|t| json!(["gold", t.words(c.limits.ships)])))
                     .collect();
                 v["rules"] = json!(c.limits.words());
                 v["goals"] = goals.into();

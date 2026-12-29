@@ -396,3 +396,32 @@ fn the_natural_style_always_suits() {
         assert_eq!(Style::suits(h.class).contains(&Style::natural(h.class)), true, "{}", h.id);
     }
 }
+
+#[test]
+fn a_mend_is_worth_taking() {
+    // Review 3, R6: "Shield strength goes from 614 to 623" is not worth an evening.
+    let mut seen = [0; 3];
+    for h in ["corvette_wren", "bomber_anvil", "destroyer_lark", "destroyer_shrike", "cruiser_bastion", "carrier_rookery"] {
+        for (k, s) in Style::suits(catalog().hull(h).unwrap().class).iter().enumerate() {
+            let d = draft(h, *s, &[], k as u64);
+            let was = d.check().stats;
+            for (i, code) in ["core", "power", "dry", "side:0", "side:3", "fire"].iter().enumerate() {
+                let Some(m) = mend(&d, code, &[]) else { continue };
+                let now = m.design.check().stats;
+                match i {
+                    0 => assert!(now.shield >= was.shield * 1.1, "{h} {s:?}: {}", m.what),
+                    1 => assert!(now.power_made >= was.power_made * 1.1, "{h} {s:?}: {}", m.what),
+                    2 => assert!(now.ammo_fed >= was.ammo_fed * 1.1 || m.what.contains("save ammo"), "{h} {s:?}: {}", m.what),
+                    5 => assert!(now.repair >= was.repair * 1.1, "{h} {s:?}: {}", m.what),
+                    _ => {
+                        // A repair bay may answer a failed shield only when it says why.
+                        assert!(!m.what.contains("repair bay") || m.what.contains("Its shield is as strong as") || m.what.contains("Take out"), "{}", m.what);
+                        assert!(!m.what.contains("Shield strength goes") || now.shield >= was.shield * 1.1, "{}", m.what);
+                    }
+                }
+                seen[(i / 2).min(2)] += 1;
+            }
+        }
+    }
+    assert!(seen.iter().all(|n| *n > 0), "{seen:?}");
+}

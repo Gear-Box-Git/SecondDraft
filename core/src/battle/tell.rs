@@ -3,6 +3,7 @@
 use super::*;
 use crate::catalog::*;
 use crate::design::Design;
+use crate::math::V3;
 
 // ---- naming places --------------------------------------------------------------------------
 fn setup_of(r: &Record, ship: u8) -> Option<&ShipSetup> {
@@ -61,6 +62,13 @@ pub(crate) fn room_place(d: &Design, room: u16) -> String {
     let c = hurt::room_centre(h, &p.cells(k), p.deck);
     where_at(d, p.deck, c.x, c.z)
 }
+/// The side a shot came from (0 bow, 1 stern, 2 port, 3 starboard) and whether the place it struck already says so. Nothing when
+/// the two seem to disagree, as when a shell comes down over the ship and lands on its far half.
+fn from_side(dir: V3, place: &str) -> Option<(usize, bool)> {
+    const ENDS: [&str; 4] = ["towards the bow", "towards the stern", "port side", "starboard side"];
+    let a = hurt::arc_of(-dir);
+    (!place.ends_with(ENDS[a ^ 1])).then(|| (a, place.ends_with(ENDS[a])))
+}
 /// "rear top gun", "front port missile rack"
 pub(crate) fn mount_name(d: &Design, mount: u16) -> String {
     let Some(o) = d.outside.get(mount as usize) else { return "mount".into() };
@@ -101,7 +109,7 @@ pub(crate) fn mount_name(d: &Design, mount: u16) -> String {
     format!("{end}{face} {what}")
 }
 fn arc_name(a: u8) -> &'static str {
-    ["front shield", "rear shield", "port shield", "starboard shield"][(a as usize).min(3)]
+    ["bow shield", "stern shield", "port shield", "starboard shield"][(a as usize).min(3)]
 }
 fn cap(s: &str) -> String {
     let mut c = s.chars();
@@ -134,7 +142,14 @@ fn say(r: &Record, e: &Event, named: bool) -> String {
             _ => format!("{its} {} failed.", arc_name(*arc)),
         },
         What::ShieldArcUp { arc } => format!("{its} {} came back, weaker.", arc_name(*arc)),
-        What::Breach { at, deck, .. } => format!("{its} hull was holed{from}: {}.", where_at(d, *deck as usize, at.x, at.z)),
+        What::Breach { at, deck, dir, .. } => {
+            let place = where_at(d, *deck as usize, at.x, at.z);
+            let side = match from_side(*dir, &place) {
+                Some((a, false)) => [" from the bow", " from the stern", " from port", " from starboard"][a],
+                _ => "",
+            };
+            format!("{its} hull was holed{side}{from}: {place}.")
+        }
         What::RoomDamaged { room, left } => format!("{its} {} was damaged, down to {:.0}%.", room_name(d, *room), left * 100.0),
         What::RoomLost { room } => format!("{its} {} was destroyed ({}).", room_name(d, *room), room_place(d, *room)),
         What::RoomRepaired { room } => format!("Repair drones mended {} {}.", if named { format!("{who}'s") } else { "its".into() }, room_name(d, *room)),
@@ -289,7 +304,12 @@ fn harm(r: &Record) -> Vec<Harm> {
     let mut v: Vec<Harm> = (0..n).map(|_| Harm { by: vec![0.0; n + 1], kinds: [0.0; 6], arcs: [0.0; 4], all: 0.0, racks: 0 }).collect();
     for s in r.shots.iter().filter(|s| (s.to as usize) < n && struck(s)) {
         let f = &r.frames[((s.t1 * 10.0) as usize).min(r.frames.len() - 1)].ships[s.to as usize];
-        let back = crate::math::Attitude { yaw: f.yaw, pitch: f.pitch }.to_local(s.p0 - f.pos);
+        // Missiles curve, so what counts is the last of their way, not where they set out.
+        let came = match s.path.as_slice() {
+            [.., a, b] if a.dist(*b) > 0.01 => *a - *b,
+            _ => s.p0 - f.pos,
+        };
+        let back = crate::math::Attitude { yaw: f.yaw, pitch: f.pitch }.to_local(came);
         let (k, w) = match s.kind {
             ShotKind::Bomb => (4, c.bomb.damage),
             ShotKind::Fighter => (3, c.fighter.damage / 2.0),
@@ -314,8 +334,9 @@ fn most(v: &[f32]) -> usize {
 fn word(n: usize) -> String {
     ["no", "one", "two", "three", "four", "five", "six"].get(n).map_or(n.to_string(), |w| w.to_string())
 }
-/// "Hard Bargain's guns broke it open from starboard"
-fn undone(r: &Record, h: &Harm) -> Option<String> {
+/// "Hard Bargain's guns broke it open from starboard". It must read true beside the chain that ends in `id`: a side is only
+/// named when every shield and hole in the chain is on that side, and the ship that made the last hole is given its due.
+fn undone(r: &Record, h: &Harm, id: u32) -> Option<String> {
     if h.all <= 0.0 {
         return None;
     }
@@ -325,8 +346,17 @@ fn undone(r: &Record, h: &Harm) -> Option<String> {
     let with = KINDS[most(&h.kinds)];
     let crowd = h.by.iter().filter(|b| **b > h.all * 0.12).count();
     let side = most(&h.arcs);
-    let from = if h.arcs[side] > h.all * 0.45 { format!(" from {}", ["the front", "the rear", "port", "starboard"][side]) } else { String::new() };
-    Some(if h.by[top] > h.all * 0.65 {
+    let chain: Vec<&Event> = line(r, id).into_iter().filter_map(|k| event(r, k)).collect();
+    let agree = chain.iter().all(|e| match e.what {
+        What::ShieldArcDown { arc } => arc as usize == side,
+        What::Breach { dir, at, deck, .. } => setup_of(r, e.ship).is_some_and(|s| from_side(dir, &where_at(&s.design, deck as usize, at.x, at.z)).is_some_and(|x| x.0 == side)),
+        _ => true,
+    });
+    let opened = chain.iter().rev().find(|e| matches!(e.what, What::Breach { .. })).map(|e| e.by).filter(|b| (*b as usize) < n && *b as usize != top);
+    let from = if agree && h.arcs[side] > h.all * 0.45 { format!(" from {}", ["the bow", "the stern", "port", "starboard"][side]) } else { String::new() };
+    Some(if let (Some(b), true) = (opened, h.by[top] > h.all * 0.65) {
+        format!("{name}'s {with} did most of the harm, and {} finished it", name_of(r, b))
+    } else if h.by[top] > h.all * 0.65 {
         format!("{name}'s {with} broke it open{from}")
     } else if crowd >= 3 {
         format!("{} were on it at once, {name} above all", cap(&word(crowd)))
@@ -464,7 +494,7 @@ pub(super) fn moments(r: &Record) -> Vec<Moment> {
             What::ShipLost { how } => {
                 lost += 1;
                 let w = 0.55 + 0.35 * v + if lost == 1 { 0.1 } else { 0.0 } + if lost == losses { 0.1 } else { 0.0 };
-                let detail = match (how.as_str(), why, harms.get(i).and_then(|h| undone(r, h))) {
+                let detail = match (how.as_str(), why, harms.get(i).and_then(|h| undone(r, h, e.id))) {
                     ("ammo exploded", Some(w), _) => w.replace(" after ammo store hit", if e.by < 255 { " under fire" } else { "" }),
                     ("hull gave way", _, Some(u)) => u,
                     (_, Some(w), _) if w.starts_with("A collision") => "It hit something hard, and its hull was too thin by then".into(),
@@ -519,13 +549,30 @@ pub(super) fn moments(r: &Record) -> Vec<Moment> {
                     None => format!("{who} is out of ammo"),
                 });
             }
-            // Drones and sensors are the first to go and the least missed: that is no moment. Power that a hit took is one,
-            // power that was never enough is a note.
+            // Drones and sensors are the first to go and the least missed: that is no moment. Guns going dark is one. Shields and
+            // engines count only when they stay off, and then for less than any loss. Power that was never enough is a note.
             What::PowerShort { off } if !matches!(off.as_str(), "repair" | "sensors") && !power[i].contains(&off.as_str()) => {
+                let back = r.events[e.id as usize + 1..].iter().find(|x| x.ship == e.ship && matches!(&x.what, What::PowerBack { on } if on == off)).map_or(ends[i.min(n)], |x| x.tick);
+                let dark = back.max(e.tick).saturating_sub(e.tick) as f32 / TICKS_PER_SEC as f32;
+                let guns = matches!(off.as_str(), "weapons" | "computer");
+                if dark < if guns { 4.0 } else { 8.0 } {
+                    continue;
+                }
                 power[i].push(off.as_str());
-                let much = match off.as_str() { "weapons" | "computer" => 0.24, "shields" => 0.2, _ => 0.08 };
-                let own = if e.cause.is_some() { 0.18 + 0.12 * hold } else { 0.06 };
-                add(own + much + 0.15 * v, "Power ran short".into(), format!("{who}: {} off{}", group(off), why.map_or(String::new(), |w| format!(". {w}"))));
+                let own = if e.cause.is_some() { 0.14 + 0.12 * hold } else { 0.04 };
+                let much = match off.as_str() { "weapons" | "computer" => 0.24, "shields" => 0.08, _ => 0.02 };
+                let title = format!("{} lost power", cap(match off.as_str() { "weapons" => "guns", x => x }));
+                // Name the generator, and what laid it open.
+                let hit = e.cause.and_then(|k| event(r, k)).and_then(|k| Some((brief(r, k)?, because(r, k.id))));
+                let why = match hit {
+                    Some((a, Some(b))) if !b.starts_with("Hull holed") => Some(format!("{a} after {}", b.to_lowercase().split(" after ").next().unwrap_or_default())),
+                    Some((a, _)) => Some(a),
+                    None => why,
+                };
+                add(own + much + 0.12 * v, title, match why {
+                    Some(w) => format!("{who}: {}", w.to_lowercase()),
+                    None => format!("{who} makes too little for everything it carries"),
+                });
             }
             What::ShieldArcDown { arc } if !shield[i] => {
                 shield[i] = true;
@@ -661,7 +708,7 @@ struct Tip {
     ship: usize,
     text: String,
     /// What to say when no change to the drawing answers it. Without this, a fault that cannot be mended is not mentioned.
-    or: Option<&'static str>,
+    or: Option<String>,
 }
 /// The design with a piece of advice taken, or `None` when it is about how to fly, not what to build.
 pub fn follow(r: &Record, a: &Advice, unlocked: &[String]) -> Option<Design> {
@@ -689,7 +736,7 @@ pub(super) fn advice(r: &Record) -> Vec<Advice> {
                 break;
             }
             let set = setup_of(r, t.ship as u8).unwrap();
-            let Some(fix) = crate::drafting::mend(&set.design, &t.code, &[]).map(|m| m.what).or(t.or.map(|s| s.into())) else { continue };
+            let Some(fix) = crate::drafting::mend(&set.design, &t.code, &[]).map(|m| m.what).or(t.or.clone()) else { continue };
             had.push((kind, t.ship));
             out.push(Advice { ship: set.id, text: t.text.clone(), fix, code: t.code.clone() });
         }
@@ -710,7 +757,7 @@ fn ship_tips(r: &Record, i: usize, h: &Harm, harms: &[Harm], tips: &mut Vec<Tip>
     let side = r.ships[i].0;
     let all: f32 = (0..r.ships.len()).filter(|j| r.ships[*j].0 == side).filter_map(|j| setup_of(r, j as u8)).map(|s| s.design.hull().map_or(1.0, |h| h.squares as f32)).sum();
     let scale = if lost { 1.0 } else { 0.6 } * (0.8 + 0.3 * d.hull().map_or(1.0, |h| h.squares as f32) / all.max(1.0));
-    let mut tip = |weight: f32, code: String, text: String, or: Option<&'static str>| tips.push(Tip { weight: weight * scale, code, ship: i, text, or });
+    let mut tip = |weight: f32, code: String, text: String, or: Option<&str>| tips.push(Tip { weight: weight * scale, code, ship: i, text, or: or.map(|s| s.into()) });
     let end = mine.iter().find(|e| matches!(e.what, What::ShipLost { .. })).map_or(r.outcome.ticks, |e| e.tick);
     let effects = |id: u32| r.events.iter().filter(move |x| x.cause == Some(id));
     let won = r.outcome.verdict == if side == 0 { Verdict::Side0 } else { Verdict::Side1 };
@@ -786,19 +833,27 @@ fn ship_tips(r: &Record, i: usize, h: &Harm, harms: &[Harm], tips: &mut Vec<Tip>
     }
 
     // Where it was being hit, and by what.
+    let friends: Vec<&ShipSetup> = (0..r.ships.len()).filter(|j| *j != i && r.ships[*j].0 == side).filter_map(|j| setup_of(r, j as u8)).collect();
+    let carries = |s: &ShipSetup, k: OutsideKind| s.design.outside.iter().any(|o| c.outside(&o.part).is_some_and(|p| p.kind == k));
+    // It has no gun to spare for a turret, so somebody else must bring one.
+    let guard = match friends.iter().find(|s| carries(s, OutsideKind::Pd)) {
+        Some(s) => format!("It has no gun to spare for a turret, but {} has one. Put {} first in the squad and order {who} to escort.", s.name, s.name),
+        None if friends.is_empty() => "It has no gun to spare for a turret. Send a ship with point defence along.".into(),
+        None => "It has no gun to spare for a turret, and nobody in the squad carries one. Give one ship point defence, and keep it close.".into(),
+    };
     let pd = d.outside.iter().filter(|o| c.outside(&o.part).is_some_and(|p| p.kind == OutsideKind::Pd)).count();
     let share = |x: f32| x / h.all.max(1e-3);
     if h.racks >= 6 && share(h.kinds[2]) > 0.4 {
-        tip(if pd == 0 { 0.5 } else { 0.4 }, "missiles".into(), format!("Missiles did {:.0}% of the harm to {who}{}.", 100.0 * share(h.kinds[2]), if pd == 0 { ", and it had nothing to stop them" } else { "" }), Some("It has no gun to spare for a turret. Keep it beside a ship that carries point defence."));
+        tip(if pd == 0 { 0.5 } else { 0.4 }, "missiles".into(), format!("Missiles did {:.0}% of the harm to {who}{}.", 100.0 * share(h.kinds[2]), if pd == 0 { ", and it had nothing to stop them" } else { "" }), Some(&guard));
     }
     if share(h.kinds[3]) > 0.35 {
-        tip(if pd == 0 { 0.5 } else { 0.42 }, "fighters".into(), format!("Fighters did {:.0}% of the harm to {who}{}.", 100.0 * share(h.kinds[3]), if pd == 0 { ", and it had no turret to meet them" } else { "" }), Some("It has no gun to spare for a turret. Keep it beside a ship with flak, or with light guns told to shoot at fighters."));
+        tip(if pd == 0 { 0.5 } else { 0.42 }, "fighters".into(), format!("Fighters did {:.0}% of the harm to {who}{}.", 100.0 * share(h.kinds[3]), if pd == 0 { ", and it had no turret to meet them" } else { "" }), Some(&guard));
     }
     let arc = most(&h.arcs);
     if h.all > 0.0 && res.condition.hull < if won { 0.55 } else { 0.75 } {
         let part = 100.0 * share(h.arcs[arc]);
         let down = mine.iter().find(|e| matches!(e.what, What::ShieldArcDown { arc: a } if a as usize == arc));
-        let name = ["front", "rear", "port side", "starboard side"][arc];
+        let name = ["bow", "stern", "port side", "starboard side"][arc];
         let shield = arc_name(arc as u8);
         let text = match down {
             Some(e) if part < 40.0 => format!("{who} was hit from every side. Its {shield} failed at {}.", clock(e.tick)),
@@ -876,10 +931,11 @@ fn ship_tips(r: &Record, i: usize, h: &Harm, harms: &[Harm], tips: &mut Vec<Tip>
     // There is always something to say, if only that it went well.
     let text = format!("{who} came through with {:.0}% of its hull.", res.condition.hull * 100.0);
     if lost {
-        tip(0.05, "guns".into(), format!("{who} was lost at {}.", clock(end)), Some("Give it company: a ship on its own draws every gun."));
+        let how = mine.iter().find(|e| matches!(e.what, What::ShipLost { .. })).and_then(|e| undone(r, h, e.id));
+        tip(0.05, "guns".into(), format!("{who} was lost at {}.{}", clock(end), how.map_or(String::new(), |h| format!(" {h}."))), Some(if friends.is_empty() { "Give it company: a ship on its own draws every gun." } else { "Let a tougher ship close in first, and tell this one to flank or hold its range." }));
     } else if k.mounts_total > k.mounts_used {
         tip(0.12, "guns".into(), text, Some("Put something on its empty mounts."));
     } else {
-        tip(0.08, "lead".into(), text, Some("It could lead the line: put it first, and tell the others to fight the same target as the leader."));
+        tip(0.08, "lead".into(), text, Some(if friends.is_empty() { "Nothing here has to change. Try it against something bigger." } else { "It could lead the line: put it first, and tell the others to fight the same target as the leader." }));
     }
 }

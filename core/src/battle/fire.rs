@@ -62,6 +62,8 @@ impl World<'_> {
         let mut w = self.n.aim_base + self.n.aim_miss * (1.0 - a);
         if self.setup.env == Env::Dust {
             let bad = ((dist - 80.0) / 100.0).clamp(0.0, 1.5) * 0.8;
+            // A beam lights up its own path through the dust, so its gunner sees where it went.
+            let bad = if part.kind == OutsideKind::Beam { bad * 0.6 } else { bad };
             w *= 1.0 + if s.has(Trait::DustBorn) { bad * 0.5 } else { bad };
         }
         // Past what this ship can see for itself it is shooting on someone else's word.
@@ -477,9 +479,9 @@ impl World<'_> {
                 _ => miss,
             };
         // Light spreads with distance, and burning dust eats it.
-        let mut force = 1.0 - 0.35 * (dist / part.range).min(1.0);
+        let mut force = 1.0 - 0.2 * (dist / part.range).min(1.0);
         if self.setup.env == Env::Dust {
-            force *= 0.8;
+            force *= 0.92;
         }
         let hit = Hit { by: i as u8, kind: ShotKind::Beam, damage: part.damage * force * DT / part.hold.max(DT), weight: part.damage, pierce: part.pierce, burst: 0.0, from_dist: dist };
         self.ships[i].tally.shots += 1;

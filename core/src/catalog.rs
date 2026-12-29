@@ -88,6 +88,9 @@ pub struct Hull {
     /// Most fighters its deck crews can keep flying; hangars beyond that stay shut.
     #[serde(default)]
     pub wing: i32,
+    /// Share of a shot that thick plating stops before it reaches any room. The hull still feels it. 0 for most.
+    #[serde(default)]
+    pub skin: f32,
     #[serde(default)]
     pub unlock: Option<String>,
 }

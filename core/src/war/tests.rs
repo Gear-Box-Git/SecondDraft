@@ -884,6 +884,40 @@ fn challenge_enemies_sail_under_their_own_names() {
     assert_eq!(c.enemy_named().iter().map(|n| n.0.as_str()).collect::<Vec<_>>(), ["Problem", "Problem 2", "Problem 3"]);
 }
 #[test]
+fn a_challenge_ship_has_a_name_of_its_own() {
+    // Review 3, R21: "Second Opinion" was a stock Shrike, a squad in mission 7 and a missile Lark.
+    use crate::drafting::{names, stock_designs};
+    let mut taken: BTreeSet<String> = stock_designs().iter().map(|s| s.design.name.clone()).collect();
+    for m in campaign::missions() {
+        let v = serde_json::to_value(m).unwrap();
+        fn walk(v: &serde_json::Value, out: &mut BTreeSet<String>) {
+            match v {
+                serde_json::Value::Object(o) => o.iter().for_each(|(k, x)| match x.as_str() {
+                    Some(n) if k == "name" => drop(out.insert(n.into())),
+                    _ => walk(x, out),
+                }),
+                serde_json::Value::Array(a) => a.iter().for_each(|x| walk(x, out)),
+                _ => {}
+            }
+        }
+        walk(&v, &mut taken);
+    }
+    taken.extend([names::HALYARD_SHIPS, names::EMBER_SHIPS, names::HALYARD_SQUADS, names::EMBER_SQUADS].concat().iter().map(|s| s.to_string()));
+    taken.remove("");
+    for c in super::challenges::challenges() {
+        for e in &c.enemy {
+            assert!(taken.insert(e.name.clone()), "{}: {} is used elsewhere", c.id, e.name);
+        }
+    }
+}
+#[test]
+fn medal_words_know_how_many_ships_there_are() {
+    use super::challenges::Target;
+    assert_eq!(Target::Hull { least: 0.5 }.words(1), "Finish with at least 50% of your hull left");
+    assert_eq!(Target::Hull { least: 0.5 }.words(4), "Finish with at least 50% of all your hulls left");
+    assert_eq!(Target::Lost { most: 0 }.words(1), "Bring your ship home");
+}
+#[test]
 fn twenty_four_challenges_with_rules_that_bite() {
     use super::challenges::*;
     let all = challenges();

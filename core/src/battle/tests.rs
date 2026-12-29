@@ -1003,6 +1003,50 @@ fn moments_open_with_a_blow_and_end_with_the_end() {
     assert!(told[1] * 10 >= told[0] * 9, "{told:?}");
 }
 #[test]
+fn a_summary_never_names_another_side_than_its_chain() {
+    // Review 3, R5: "broke it open from the front", and then "rear shield failed ... towards the stern".
+    let ends = [("the bow", "bow", "stern"), ("the stern", "stern", "bow"), ("port", "port", "starboard"), ("starboard", "starboard", "port")];
+    let mut named = 0;
+    for k in 0..120 {
+        let r = run(&random_setup(k * 7 + 1));
+        for m in &r.moments {
+            for (from, own, other) in ends {
+                if m.detail.split(['.', ',']).any(|s| s.trim_end().ends_with(&format!("broke it open from {from}"))) {
+                    named += 1;
+                    for c in &m.chain {
+                        assert!(!c.contains(&format!("{other} shield")) && !c.contains(&format!("from {other}")) && !c.contains(&format!("from the {other}")), "{} | {:?}", m.detail, m.chain);
+                        assert!(!c.contains("holed") || !c.ends_with(&format!("{other} side.")) && !c.ends_with(&format!("towards the {other}.")), "{} | {:?}", m.detail, m.chain);
+                    }
+                    assert!(m.chain.iter().filter(|c| c.contains("shield failed")).all(|c| c.contains(&format!("{own} shield"))), "{} | {:?}", m.detail, m.chain);
+                }
+            }
+            for c in &m.chain {
+                for (a, b) in [("from port", "starboard side."), ("from starboard", " port side.")] {
+                    assert!(!(c.contains(a) && c.ends_with(b)), "{c}");
+                }
+                assert!(!c.contains("front shield") && !c.contains("rear shield"), "bow and stern: {c}");
+            }
+        }
+    }
+    assert!(named > 10, "{named}");
+}
+#[test]
+fn power_is_a_key_moment_only_when_it_matters() {
+    let (mut power, mut n) = (0, 0);
+    for k in 0..60 {
+        let r = run(&random_setup(k * 11 + 4));
+        n += 1;
+        power += r.moments.iter().any(|m| m.title.ends_with("lost power")) as i32;
+        for m in r.moments.iter().filter(|m| m.title.ends_with("lost power")) {
+            let e = &r.events[m.event as usize];
+            let What::PowerShort { off } = &e.what else { panic!("{e:?}") };
+            let back = r.events[m.event as usize..].iter().find(|x| x.ship == e.ship && matches!(&x.what, What::PowerBack { on } if on == off));
+            assert!(back.is_none_or(|b| b.tick >= e.tick + 4 * TICKS_PER_SEC), "a flicker is no moment: {m:?}");
+        }
+    }
+    assert!(power * 2 < n, "{power} of {n}");
+}
+#[test]
 fn three_hundred_random_battles_keep_the_rules() {
     let fine = |v: V3| v.x.is_finite() && v.y.is_finite() && v.z.is_finite();
     let (mut worst, mut deep, mut close) = ([0u32; 2], 0.0f32, 99.0f32);

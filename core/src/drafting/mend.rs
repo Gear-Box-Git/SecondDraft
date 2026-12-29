@@ -56,6 +56,10 @@ pub fn mend(d: &Design, code: &str, unlocked: &[String]) -> Option<Mend> {
     (now.buildable() && clean && s.d != *d).then(|| Mend { design: s.d, what })
 }
 
+/// A change must move the number it is about by a tenth, or it is not worth the player's evening.
+fn enough(was: f32, now: f32) -> bool {
+    now >= was * 1.1 && now > was
+}
 fn place_of(d: &Design, i: usize) -> String {
     room_place(d, i as u16)
 }
@@ -210,10 +214,16 @@ fn blast(s: &mut Shop, room: usize) -> Option<String> {
         if f.add_plain(InsideKind::Ammo, need * 0.8) && f.stats().ammo_lasts > 75.0 {
             let small = name_of(&f.d, f.d.inside.len() - 1);
             // And the squares it leaves go to the shield, if there is one.
-            let more = f.stats().shield > 0.0 && f.add(InsideKind::ShieldCore, 40.0);
+            let was = f.stats().shield;
+            let keep = f.d.clone();
+            let more = was > 0.0 && f.add(InsideKind::ShieldCore, 40.0) && enough(was, f.stats().shield);
+            if !more {
+                f.d = keep;
+            }
             s.d = f.d;
             if small != name {
-                return Some(format!("It carried more shots than it could use. A {small} is enough{}.", if more { ", and leaves room for another shield core" } else { ", and makes a smaller bang" }));
+                let now = f_shield(&s.d);
+                return Some(if more { format!("It carried more shots than it could use. A {small} is enough, and leaves room for another shield core. Shield strength goes from {was:.0} to {now:.0}.") } else { format!("It carried more shots than it could use. A {small} is enough, and makes a smaller bang.") });
             }
         }
     }
@@ -225,6 +235,9 @@ fn blast(s: &mut Shop, room: usize) -> Option<String> {
     f.place(at);
     s.d = f.d;
     Some("Fit a vaulted store in its place. It sends the blast outside.".into())
+}
+fn f_shield(d: &Design) -> f32 {
+    d.check().stats.shield
 }
 fn second_store(s: &mut Shop) -> Option<String> {
     let c = catalog();
@@ -259,7 +272,7 @@ fn more_ammo(s: &mut Shop) -> Option<String> {
     let k = s.d.check().stats;
     let want = (k.ammo_fed * 0.35).max(40.0);
     if let Some((what, note)) = with_room(s, 2, |f| {
-        f.add_plain(InsideKind::Ammo, want).then(|| format!("Add a {} on the {}, where it can reach the lift.", name_of(&f.d, f.d.inside.len() - 1), place_of(&f.d, f.d.inside.len() - 1)))
+        (f.add_plain(InsideKind::Ammo, want) && enough(k.ammo_fed, f.stats().ammo_fed)).then(|| format!("Add a {} on the {}, where it can reach the lift.", name_of(&f.d, f.d.inside.len() - 1), place_of(&f.d, f.d.inside.len() - 1)))
     }) {
         return Some(what + &note);
     }
@@ -271,7 +284,7 @@ fn more_power(s: &mut Shop) -> Option<String> {
     let k = s.d.check().stats;
     let want = (k.power_used * 0.22).max(8.0);
     let (what, note) = with_room(s, 2, |f| {
-        f.add_plain(InsideKind::Generator, want).then(|| format!("Add a {} on the {}, so that there is some to spare.", name_of(&f.d, f.d.inside.len() - 1), place_of(&f.d, f.d.inside.len() - 1)))
+        (f.add_plain(InsideKind::Generator, want) && enough(k.power_made, f.stats().power_made)).then(|| format!("Add a {} on the {}. Power goes from {:.0} to {:.0}, so that there is more to spare when a room is hit.", name_of(&f.d, f.d.inside.len() - 1), place_of(&f.d, f.d.inside.len() - 1), k.power_made, f.stats().power_made))
     })?;
     Some(what + &note)
 }
@@ -322,9 +335,8 @@ fn cover(s: &mut Shop, side: usize) -> Option<String> {
     }
     let a = [2, 3, 2, 3][side.min(3)];
     let thin = k.shield > 0.0 && k.shield_cover[a] < 0.7;
-    // Drones before another core: in practice battles they were worth a little more. Not without end, though.
-    let bare = k.repair < squares * 0.09;
-    (if thin { emitter(s) } else { None }).or_else(|| plate(s)).or_else(|| if bare { more_drones(s) } else { None }).or_else(|| core(s))
+    // Drones do not hold a shield up, so they come last, and say what they are for.
+    (if thin { emitter(s) } else { None }).or_else(|| plate(s)).or_else(|| core(s)).or_else(|| more_drones(s))
 }
 /// A second emitter where a pair of mounts is free.
 fn emitter(s: &mut Shop) -> Option<String> {
@@ -348,7 +360,7 @@ fn core(s: &mut Shop) -> Option<String> {
         return None;
     }
     let (what, note) = with_room(s, 2, |f| {
-        f.add(InsideKind::ShieldCore, (k.shield * 0.35).max(9.0)).then(|| {
+        (f.add(InsideKind::ShieldCore, (k.shield * 0.35).max(9.0)) && enough(k.shield, f.stats().shield)).then(|| {
             let i = f.d.inside.iter().rposition(|p| catalog().inside(&p.part).is_some_and(|p| p.kind == InsideKind::ShieldCore)).unwrap_or(0);
             format!("Add a {} on the {}. Shield strength goes from {:.0} to {:.0}, on every side.", name_of(&f.d, i), place_of(&f.d, i), k.shield, f.stats().shield)
         })
@@ -356,10 +368,12 @@ fn core(s: &mut Shop) -> Option<String> {
     Some(what + &note)
 }
 fn more_drones(s: &mut Shop) -> Option<String> {
+    let k = s.d.check().stats;
+    let want = (s.hull.squares as f32 * 0.02).max(1.0).max(k.repair * 0.25);
     let (what, note) = with_room(s, 1, |f| {
-        f.add(InsideKind::Repair, (f.hull.squares as f32 * 0.02).max(1.0)).then(|| {
+        (f.add(InsideKind::Repair, want) && f.stats().repair >= k.repair * 1.25).then(|| {
             let i = f.d.inside.iter().rposition(|p| catalog().inside(&p.part).is_some_and(|p| p.kind == InsideKind::Repair)).unwrap_or(0);
-            format!("Add a {} on the {}. More drones put out fires, then patch rooms and guns while it fights.", name_of(&f.d, i), place_of(&f.d, i))
+            format!("Its shield is as strong as the hull has room for, so mend what gets through: add a {} on the {}.", name_of(&f.d, i), place_of(&f.d, i))
         })
     })?;
     Some(what + &note)
@@ -470,7 +484,7 @@ fn closer(s: &mut Shop) -> Option<String> {
 fn drones(s: &mut Shop) -> Option<String> {
     let k = s.d.check().stats;
     let want = (s.hull.squares as f32 * 0.02).max(1.0);
-    let (_, note) = with_room(s, 1, |f| f.add(InsideKind::Repair, want).then(String::new))?;
+    let (_, note) = with_room(s, 1, |f| (f.add(InsideKind::Repair, want) && enough(k.repair, f.stats().repair)).then(String::new))?;
     let i = s.d.inside.iter().rposition(|p| catalog().inside(&p.part).is_some_and(|p| p.kind == InsideKind::Repair))?;
     Some(format!("{} on the {}. Drones put fires out before anything else.{note}", if k.repair > 0.0 { "Add another repair bay" } else { "It has no repair bay. Fit one" }, place_of(&s.d, i)))
 }
