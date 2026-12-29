@@ -369,15 +369,19 @@ fn missiles_curve_home_and_point_defence_stops_some() {
     let fly = |pd: bool| {
         let mut d = bare(&[put("ammo_m", 1, 6, 2)], if pd { &[("top1", "pd_m"), ("bottom1", "pd_m")] } else { &[] });
         d.name = "t".into();
-        let s = one(samples::get("tern").unwrap(), d);
-        let r = run(&s);
-        let m: Vec<&Shot> = r.shots.iter().filter(|s| s.kind == ShotKind::Missile && s.from == 0).collect();
+        let r: Vec<Shot> = (0..6)
+            .flat_map(|seed| {
+                let mut s = one(samples::get("tern").unwrap(), d.clone());
+                s.seed = seed;
+                run(&s).shots
+            })
+            .collect();
+        let m: Vec<&Shot> = r.iter().filter(|s| s.kind == ShotKind::Missile && s.from == 0).collect();
         let bent = m.iter().filter(|s| s.path.iter().any(|p| (*p - s.p0).cross((s.p1 - s.p0).norm()).len() > 3.0)).count();
         assert!(m.len() > 10 && bent * 2 > m.len(), "{} of {} bend", bent, m.len());
-        (m.iter().filter(|s| s.outcome == Outcome::Intercepted).count() as f32 / m.len() as f32, r)
+        m.iter().filter(|s| s.outcome == Outcome::Intercepted).count() as f32 / m.len() as f32
     };
-    let (none, _) = fly(false);
-    let (some, _) = fly(true);
+    let (none, some) = (fly(false), fly(true));
     assert!(none == 0.0 && some > 0.15, "{none} {some}");
 }
 #[test]
@@ -609,6 +613,7 @@ fn a_ship_with_several_hunters_is_harder_to_hit() {
     let s = one(lark(), samples::get("wren").unwrap());
     let mut w = run::begin(&s);
     let gun = catalog().outside("gun_m").unwrap();
+    w.ships[1].vel = v3(13.0, 0.0, 0.0);
     let alone = w.scatter_of(0, Aim::Ship(1), 100.0, 0.5, gun);
     w.ships[1].hunters = 4;
     assert!(w.scatter_of(0, Aim::Ship(1), 100.0, 0.5, gun) > alone * 1.2);
@@ -881,8 +886,9 @@ fn random_setup(k: u64) -> Setup {
 #[test]
 fn three_hundred_random_battles_keep_the_rules() {
     let fine = |v: V3| v.x.is_finite() && v.y.is_finite() && v.z.is_finite();
-    let mut worst = [0u32; 2];
-    for k in 0..300 {
+    let (mut worst, mut deep) = ([0u32; 2], 0.0f32);
+    let many = std::env::var("SD_BATTLES").ok().and_then(|n| n.parse().ok()).unwrap_or(300);
+    for k in 0..many {
         let s = random_setup(k);
         let r = run(&s);
         let n = r.ships.len();
@@ -907,6 +913,11 @@ fn three_hundred_random_battles_keep_the_rules() {
                         *w = (*w).max((jerk * 1000.0) as u32);
                     }
                     assert!(wrap(x.yaw - p.yaw).abs() < 0.12, "battle {k} ship {i} spun at {t}");
+                    // Rocks are solid. A hard knock may dent, never swallow.
+                    for o in r.obstacles.iter().filter(|o| x.state != ShipState::Gone && o.kind < 48) {
+                        let nose = s.sides[r.ships[i].0 as usize].ships[r.ships[i].1 as usize].design.hull().unwrap().length as f32 * 0.45;
+                        deep = deep.max(o.radius + nose - o.pos.dist(x.pos));
+                    }
                 }
             }
             for i in 0..n {
@@ -949,6 +960,8 @@ fn three_hundred_random_battles_keep_the_rules() {
     }
     // Only touching another ship changes a ship's pace by much in a tenth of a second.
     assert!(worst[0] < 900 && worst[1] < 1600, "{worst:?}");
+    assert!(deep < 6.0, "{deep}");
+    println!("worst change of pace {worst:?} thousandths, deepest into a rock {deep:.1}");
 }
 #[test]
 fn fleet_battles_have_four_to_ten_moments() {
@@ -1008,10 +1021,14 @@ fn a_lost_store_does_not_take_shots_out_of_the_others_in_the_next_battle() {
     assert!((w.ships[0].ammo_part() - 0.5).abs() < 1e-4, "{}", w.ships[0].ammo_part());
 }
 #[test]
-fn nobody_hits_more_often_than_they_shoot() {
-    for s in golden() {
-        for o in run(&s).outcome.ships {
-            assert!(o.hits <= o.shots, "ship {}: {} hits from {} shots", o.id, o.hits, o.shots);
+fn hits_and_shots_count_the_same_things() {
+    // One round, one missile, one bomb or one burn of a beam: each is one shot, and at most one hit. Point defence is neither.
+    for s in golden().into_iter().chain((0..24).map(random_setup)) {
+        let r = run(&s);
+        for (i, o) in r.outcome.ships.iter().enumerate() {
+            let mine: Vec<&Shot> = r.shots.iter().filter(|x| x.from as usize == i && x.kind != ShotKind::Pd).collect();
+            let hits = mine.iter().filter(|x| matches!(x.outcome, Outcome::Shield | Outcome::Armour | Outcome::Hull | Outcome::Base | Outcome::Fighter)).count();
+            assert_eq!((o.shots as usize, o.hits as usize), (mine.len(), hits), "seed {} ship {i}", s.seed);
         }
     }
 }
@@ -1052,4 +1069,132 @@ fn golden_hashes() {
     let want = GOLDEN.split_whitespace().collect::<Vec<_>>();
     assert_eq!(got, want, "\nnew line: {}\n", got.join(" "));
 }
-const GOLDEN: &str = "4ff5d327b6e0903b 44474e9e6eeade48 c43c5a3d41fbb607 2bae2e39ee10d54f 5753a51195e0818f b16918a7deacba29 ff9c4277225a4441";
+const GOLDEN: &str = "d1b1a125e678251b 71c0863a48c93973 b30775dbc21f1f8b 02ed8ed9a8211b23 481e6f80f2a23a84 d7bcb0623fa990b9 019f0c8fa2a53927";
+
+// ---- what a player can see and use ----------------------------------------------------------------
+/// The yard's Lark drawn around one computer.
+fn around(comp: &str) -> Design {
+    let mut d = Design::new("Test", "destroyer_lark");
+    let h = d.hull().unwrap();
+    let at = (0..h.decks.len()).flat_map(|k| (0..h.length).flat_map(move |x| (0..h.width).map(move |z| put(comp, k, x, z)))).filter(|p| d.cannot_place(p, None).is_none()).min_by_key(|p| ((2 * p.x - h.length).abs(), p.deck, p.z)).unwrap();
+    d.inside.push(at);
+    d.main = Some(0);
+    let mut d = crate::drafting::autofill(&d, crate::drafting::Style::Balanced);
+    d.orders = Orders::all(Order { movement: Move::HoldRange, target: Target::Nearest, fire: Fire::FireAll });
+    d
+}
+#[test]
+fn each_size_of_computer_shows_in_how_the_ship_moves() {
+    // Metres a second of side slip, read off the recorded tracks, before anything is broken.
+    let slip = |comp: &str| {
+        let (mut sum, mut n) = (0.0, 0);
+        for seed in 0..6 {
+            let mut s = one(around(comp), lark());
+            s.seed = seed;
+            let r = run(&s);
+            let end = r.events.iter().find(|e| matches!(e.what, What::RoomLost { .. } | What::ShipLost { .. })).map_or(r.frames.len(), |e| e.tick as usize / 3).min(r.frames.len());
+            for k in 41..end {
+                let (a, b) = (r.frames[k - 1].ships[0], r.frames[k].ships[0]);
+                let v = (b.pos - a.pos) * 10.0;
+                let bow = v3(cos(b.yaw), 0.0, sin(b.yaw));
+                sum += (v - bow * v.dot(bow)).len();
+                n += 1;
+            }
+        }
+        sum / n as f32
+    };
+    let (s, m, l) = (slip("computer_s"), slip("computer_m"), slip("computer_l"));
+    assert!(m > s * 1.5 && l > m * 1.4, "side slip, m/s: small {s:.2}, medium {m:.2}, large {l:.2}");
+}
+#[test]
+fn light_guns_are_the_ones_to_shoot_fighters_with() {
+    // The same carrier's wing against a ship with light guns, and with medium ones. Both told to shoot fighters.
+    let downed = |gun: &str| {
+        let mut n = 0;
+        for seed in 0..4 {
+            let mut d = bare(&[put("ammo_m", 1, 6, 2), put("computer_s", 0, 6, 2)], &[("top1", gun), ("top2", gun)]);
+            d.orders = Orders::all(Order { movement: Move::HoldRange, target: Target::Fighters, fire: Fire::FireAll });
+            let mut s = one(d, samples::get("rookery").unwrap());
+            s.seed = seed;
+            let r = run(&s);
+            n += r.shots.iter().filter(|x| x.from == 0 && x.outcome == Outcome::Fighter).count() as i32;
+            n += 5 * r.events.iter().filter(|e| matches!(e.what, What::FighterLost { .. }) && e.by == 0).count() as i32;
+        }
+        n
+    };
+    let (s, m) = (downed("gun_s"), downed("gun_m"));
+    assert!(s > m, "light {s}, medium {m}");
+    assert!(catalog().battle.swat > 1.0);
+}
+#[test]
+fn plates_work_loose_late_in_a_fight() {
+    let through = |t: f32| {
+        let s = one(lark(), bare(&[], &[("port2", "armour_m")]));
+        let mut w = run::begin(&s);
+        w.t = t;
+        w.ships[1].shield = [0.0; 4];
+        let hp = w.ships[1].mounts[0].hp;
+        poke(&mut w, 1, v3(-1.0, 0.5, -2.0), PORT, &hit(40.0, 0.0, 0.0));
+        hp - w.ships[1].mounts[0].hp
+    };
+    let (early, late) = (through(5.0), through(100.0));
+    assert!(early > late && late > 0.0, "stopped {early} early, {late} late");
+}
+#[test]
+fn advice_can_be_taken_and_makes_a_flawed_ship_better() {
+    use crate::drafting::{draft_for, Style};
+    let c = catalog();
+    let (mut taken, mut gain, mut n) = (0, 0.0f32, 0);
+    for k in 0..14u64 {
+        // A ship as someone might draw it on their second evening: too simple a computer, or half its guns forgotten.
+        let mut d = draft_for(Faction::Halyard, "destroyer_lark", Style::FIGHTING[k as usize % Style::FIGHTING.len()], &[], k);
+        match k % 2 {
+            0 => d.inside.iter_mut().filter(|p| p.part.starts_with("computer_")).for_each(|p| p.part = "computer_s".into()),
+            _ => {
+                let mut left = 1;
+                d.outside.retain(|o| c.outside(&o.part).is_none_or(|p| p.kind != OutsideKind::Gun) || { left -= 1; left >= 0 });
+            }
+        }
+        d.main = None;
+        let foe = draft_for(Faction::Ember, "destroyer_lark", Style::Balanced, &[], k + 50);
+        let s = one(d, foe);
+        let r = run(&s);
+        for a in r.advice.iter().filter(|a| a.ship == s.sides[0].ships[0].id) {
+            assert!(a.fix.ends_with('.') && !a.fix.contains("  "), "{}", a.fix);
+            let Some(better) = follow(&r, a, &[]) else { continue };
+            assert!(better.check().buildable(), "{}", a.fix);
+            taken += 1;
+            let score = |s: &Setup| {
+                (0..6).map(|q| {
+                    let mut s = s.clone();
+                    s.seed = 100 + q;
+                    match run(&s).outcome.verdict { Verdict::Side0 => 1.0, Verdict::Side1 => 0.0, _ => 0.5f32 }
+                }).sum::<f32>() / 6.0
+            };
+            let mut t = s.clone();
+            t.sides[0].ships[0].design = better;
+            gain += score(&t) - score(&s);
+            n += 1;
+        }
+    }
+    let gain = 100.0 * gain / n as f32;
+    println!("{taken} pieces of advice taken: {gain:+.0} points");
+    assert!(taken >= 14 && gain > 4.0, "{taken} taken, {gain:+.1} points");
+}
+#[test]
+fn a_shortage_of_power_names_the_generator_that_was_hit() {
+    let mut seen = 0;
+    for k in 0..24u64 {
+        let d = |k| crate::drafting::draft_for(Faction::Halyard, ["bomber_anvil", "corvette_wren", "destroyer_shrike"][k as usize % 3], crate::drafting::Style::Balanced, &[], k);
+        let mut s = one(d(k), d(k + 3));
+        s.seed = k;
+        let r = run(&s);
+        for e in r.events.iter().filter(|e| matches!(e.what, What::PowerShort { .. })) {
+            if let Some(c) = e.cause.and_then(|c| r.events.iter().find(|x| x.id == c)) {
+                assert!(c.tick <= e.tick && c.ship == e.ship);
+                seen += matches!(c.what, What::RoomDamaged { .. } | What::RoomLost { .. }) as i32;
+            }
+        }
+    }
+    assert!(seen > 0);
+}

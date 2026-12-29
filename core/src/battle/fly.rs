@@ -258,7 +258,8 @@ impl World<'_> {
             let mut v = match order.target {
                 Target::Nearest | Target::Fighters | Target::SameAsLeader => -d,
                 Target::Biggest => o.hull.squares as f32 * 1.2 - d * 0.6,
-                Target::Weakest => 170.0 * (1.0 - o.hp / o.hp_max) - o.hp * 0.08 - o.shield.iter().sum::<f32>() * 0.1 - d * 1.5,
+                // The most battered first; between two fresh ones, the slighter. Not too much, or a fleet chases corvettes while cruisers shoot.
+                Target::Weakest => 190.0 * (1.0 - o.hp / o.hp_max) - o.hp * 0.035 - o.shield.iter().sum::<f32>() * 0.05 - d * 1.5,
                 Target::MostDangerous => self.danger(j) * 2.0 - d * 0.6,
             };
             if s.target == Aim::Ship(j) {
@@ -605,7 +606,7 @@ impl World<'_> {
         // Weaving: only computers that dodge do it, and only light ships do it well.
         let dodge = ((s.dodge_stat() - 18.0) / 55.0).clamp(0.0, 1.1);
         let light = (s.hull.evade * s.thrust / s.mass * 6.0).clamp(0.2, 1.8);
-        let amp = dodge * light * 4.4 * power;
+        let amp = dodge * light * 6.6 * power;
         if t >= s.jink_at {
             s.jink_at = t + roll_t;
             let far = if live { 1.0 } else { 0.0 };
@@ -689,9 +690,12 @@ impl World<'_> {
                 let s = &mut self.ships[i];
                 let closing = -s.vel.dot(away);
                 let k = ((touch + 8.0 - l) / 8.0).clamp(0.0, 1.0);
-                s.vel += away * (k * k * 34.0 * DT + closing.max(0.0) * k * 0.09);
+                // Everything goes through the speed, and never faster than 60 squares a second a second: shoving the hull itself
+                // out of the rock was seen as a jolt. The deeper it has got, the harder it is pushed.
+                let deep = (touch - l).max(0.0);
+                s.vel += away * ((k * k * 34.0 + deep * 9.0) * DT + closing.max(0.0) * k * 0.09).min(60.0 * DT);
                 if l < touch {
-                    s.pos += away * ((touch - l) * 0.15);
+                    s.pos += away * (deep * 0.15).min(0.05);
                     if closing > 3.0 {
                         self.bump(i, NOBODY, closing * 2.0);
                     }

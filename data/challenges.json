@@ -11,7 +11,7 @@
   "seed": 3,
   "limits": {"ships": 1, "classes": ["corvette"]},
   "silver": [{"k": "hull", "least": 0.5}],
-  "gold": [{"k": "time", "most": 55}, {"k": "hull", "least": 0.75}]
+  "gold": [{"k": "time", "most": 55}, {"k": "hull", "least": 0.7}]
  },
  {
   "id": "three_small_problems",
@@ -222,9 +222,9 @@
   "enemy": [{"stock": "lark_standard", "name": "Stubborn, first draft"}],
   "env": "clear",
   "seed": 33,
-  "limits": {"ships": 1, "scrap": 2100, "classes": ["destroyer"]},
+  "limits": {"ships": 1, "scrap": 2250, "classes": ["destroyer"]},
   "silver": [{"k": "hull", "least": 0.4}],
-  "gold": [{"k": "time", "most": 50}, {"k": "hull", "least": 0.45}]
+  "gold": [{"k": "time", "most": 60}, {"k": "hull", "least": 0.45}]
  },
  {
   "id": "big_and_slow",
@@ -267,7 +267,7 @@
   "seed": 39,
   "limits": {"ships": 3, "without": ["gun", "beam"], "with": ["missile"]},
   "silver": [{"k": "lost", "most": 0}],
-  "gold": [{"k": "scrap", "most": 5100}]
+  "gold": [{"k": "scrap", "most": 7500}]
  },
  {
   "id": "four_of_a_kind",
@@ -347,12 +347,12 @@
    {"stock": "bastion_town", "name": "Founder"},
    {"stock": "halberd_side", "name": "And Sons"},
    {"stock": "shrike_lance", "n": 2, "name": "Goodwill"},
-   {"stock": "lark_racks", "n": 2, "name": "Fixtures"}
+   {"stock": "lark_racks", "n": 1, "name": "Fixtures"}
   ],
   "env": "clear",
   "seed": 49,
   "limits": {"ships": 6, "scrap": 17000},
   "silver": [{"k": "lost", "most": 1}],
-  "gold": [{"k": "hull", "least": 0.5}, {"k": "lost", "most": 0}]
+  "gold": [{"k": "hull", "least": 0.6}]
  }
 ]

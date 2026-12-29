@@ -277,6 +277,9 @@ pub struct BattleNumbers {
     pub shield_tires: f32,
     /// How much a slow turret loses against a nimble target: spread from dodging grows with (45 / turn) to this power.
     pub track: f32,
+    /// How much harder a light gun or beam cutter hits a fighter: fused shells, and crews who train for it.
+    #[serde(default = "one")]
+    pub swat: f32,
     /// Aim a ship loses while it is being hit hard, and the share of its hull that must land in a few seconds to cost it half of that.
     pub rattle: f32,
     pub rattle_at: f32,
@@ -288,6 +291,9 @@ pub struct BattleNumbers {
     pub beam_lag: f32,
     /// Share of their speed that repair bays keep once shields have tired.
     pub repair_tired: f32,
+    /// Share of its stopping power that plate keeps by then.
+    #[serde(default = "one")]
+    pub plate_tired: f32,
     /// Reload of the racks of a ship told to use missiles only: every hand passes missiles.
     pub one_missiles: f32,
     /// How much each point of sensor aim tightens a ship's fire.

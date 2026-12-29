@@ -93,73 +93,52 @@
         "rot": false
       },
       {
-        "part": "fuel_s",
-        "deck": 0,
-        "x": 4,
-        "z": 3,
-        "rot": false
-      },
-      {
-        "part": "shield_core_m",
+        "part": "engine_m",
         "deck": 1,
         "x": 2,
         "z": 0,
         "rot": false
       },
       {
-        "part": "generator_s",
+        "part": "fuel_s",
+        "deck": 0,
+        "x": 3,
+        "z": 1,
+        "rot": false
+      },
+      {
+        "part": "repair_s",
         "deck": 1,
         "x": 1,
         "z": 3,
         "rot": false
       },
       {
-        "part": "repair_s",
+        "part": "shield_core_s",
         "deck": 1,
         "x": 0,
         "z": 3,
         "rot": false
       },
       {
-        "part": "engine_s",
-        "deck": 0,
-        "x": 3,
-        "z": 3,
-        "rot": false
-      },
-      {
-        "part": "engine_s",
-        "deck": 1,
-        "x": 4,
-        "z": 3,
-        "rot": false
-      },
-      {
-        "part": "engine_s",
-        "deck": 1,
-        "x": 4,
-        "z": 0,
-        "rot": false
-      },
-      {
-        "part": "engine_s",
-        "deck": 1,
-        "x": 4,
-        "z": 2,
-        "rot": false
-      },
-      {
         "part": "generator_s",
+        "deck": 1,
+        "x": 4,
+        "z": 3,
+        "rot": false
+      },
+      {
+        "part": "engine_m",
         "deck": 0,
         "x": 3,
         "z": 2,
         "rot": false
       },
       {
-        "part": "engine_s",
+        "part": "shield_core_s",
         "deck": 0,
-        "x": 3,
-        "z": 1,
+        "x": 5,
+        "z": 2,
         "rot": false
       }
     ],
@@ -199,7 +178,7 @@
     ],
     "orders": {
       "far": {
-        "movement": "flank",
+        "movement": "close_in",
         "target": "weakest",
         "fire": "fire_all"
       },
@@ -209,15 +188,15 @@
         "fire": "fire_all"
       },
       "near": {
-        "movement": "flank",
+        "movement": "close_in",
         "target": "weakest",
         "fire": "fire_all"
       },
       "condition": [
         "shields_down",
         {
-          "movement": "keep_away",
-          "target": "nearest",
+          "movement": "close_in",
+          "target": "weakest",
           "fire": "fire_all"
         }
       ]

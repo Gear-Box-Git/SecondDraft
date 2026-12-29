@@ -19,7 +19,7 @@ fn part_of(d: &Design, room: u16) -> Option<&'static InsidePart> {
     catalog().inside(&d.inside.get(room as usize)?.part)
 }
 /// "medium ammo store"
-fn room_name(d: &Design, room: u16) -> String {
+pub(crate) fn room_name(d: &Design, room: u16) -> String {
     part_of(d, room).map_or("room".into(), |p| p.name.to_lowercase())
 }
 /// "ammo store": the same without its size.
@@ -40,7 +40,7 @@ fn room_kind(d: &Design, room: u16) -> &'static str {
     }
 }
 /// "middle deck, port side" or "crown deck, rear"
-fn where_at(d: &Design, deck: usize, x: f32, z: f32) -> String {
+pub(crate) fn where_at(d: &Design, deck: usize, x: f32, z: f32) -> String {
     let Some(h) = d.hull() else { return "inside".into() };
     let deck = h.decks.get(deck).map_or("lower".into(), |k| k.name.to_lowercase());
     let side = if z < -0.9 {
@@ -56,13 +56,13 @@ fn where_at(d: &Design, deck: usize, x: f32, z: f32) -> String {
     };
     format!("{deck} deck{side}")
 }
-fn room_place(d: &Design, room: u16) -> String {
+pub(crate) fn room_place(d: &Design, room: u16) -> String {
     let (Some(p), Some(k), Some(h)) = (d.inside.get(room as usize), part_of(d, room), d.hull()) else { return "inside".into() };
     let c = hurt::room_centre(h, &p.cells(k), p.deck);
     where_at(d, p.deck, c.x, c.z)
 }
 /// "rear top gun", "front port missile rack"
-fn mount_name(d: &Design, mount: u16) -> String {
+pub(crate) fn mount_name(d: &Design, mount: u16) -> String {
     let Some(o) = d.outside.get(mount as usize) else { return "mount".into() };
     let (Some(h), Some(p)) = (d.hull(), catalog().outside(&o.part)) else { return "mount".into() };
     let Some(m) = h.mount(&o.mount) else { return "mount".into() };
@@ -160,8 +160,10 @@ fn say(r: &Record, e: &Event, named: bool) -> String {
         }
         What::WeaponBack { mount } => format!("{its} {} fired again.", mount_name(d, *mount)),
         What::AmmoCut { rooms } => format!("{} lost the way to the lift, so {} shots could not reach the guns.", cap(&plural(rooms.len(), "ammo store", "ammo stores")), if rooms.len() == 1 { "its" } else { "their" }),
+        What::PowerShort { off } if matches!(cause, Some(What::RoomDamaged { .. })) => format!("That was no longer enough power, and {} {} switched off.", if named { format!("{who}'s {}", group(off)) } else { format!("the {}", group(off)) }, if group(off).ends_with('s') { "were" } else { "was" }),
         What::PowerShort { off } => format!("Power ran short and {} {} switched off.", if named { format!("{who}'s {}", group(off)) } else { format!("the {}", group(off)) }, if group(off).ends_with('s') { "were" } else { "was" }),
         What::PowerBack { on } => format!("There was power again for {} {}.", if named { format!("{who}'s") } else { "the".into() }, group(on)),
+        What::ComputerLost { .. } if matches!(cause, Some(What::RoomLost { .. })) => "That was the computer it steered and aimed with.".into(),
         What::ComputerLost { .. } => format!("{its} main computer was gone."),
         What::BackupOn { aim_from, aim_to, .. } => format!("The backup computer took over. Aim went from {aim_from:.0}% to {aim_to:.0}%."),
         What::Drifting => match cause {
@@ -172,7 +174,10 @@ fn say(r: &Record, e: &Event, named: bool) -> String {
             "ammo exploded" => format!("{it} broke up when the ammo exploded."),
             "burned out" => format!("{it} burned out."),
             "wrecked in a collision" => format!("{it} was wrecked in a collision."),
-            _ => format!("{it} was lost: the hull gave way."),
+            _ => match r.shots.iter().filter(|s| s.to == e.ship && struck(s) && s.t1 * TICKS_PER_SEC as f32 <= e.tick as f32 + 1.0).count() {
+                n if n >= 10 => format!("{it} was lost: the hull gave way after {n} hits."),
+                _ => format!("{it} was lost: the hull gave way."),
+            },
         },
         What::OrderChanged { band } => format!("{it} switched to {} orders.", ["its far", "its middle", "its near", "its special"][(*band as usize).min(3)]),
         What::Withdrew => format!("{it} got away."),
@@ -229,6 +234,7 @@ fn brief(r: &Record, e: &Event) -> Option<String> {
     Some(match &e.what {
         What::ShieldArcDown { arc } => format!("{} failed", arc_name(*arc)),
         What::RoomLost { room } => format!("{} hit", room_kind(d, *room)),
+        What::RoomDamaged { room, .. } => format!("{} damaged", room_kind(d, *room)),
         What::MountLost { mount } => format!("{} shot away", mount_name(d, *mount)),
         What::PlateGone { mount } => format!("{} used up", mount_name(d, *mount)),
         What::AmmoExploded { .. } => "ammo store exploded".into(),
@@ -261,6 +267,104 @@ fn first_half(w: &str) -> String {
     w.split(" after ").next().unwrap_or(w).to_lowercase()
 }
 
+// ---- who did what to whom ----
+fn struck(s: &Shot) -> bool {
+    matches!(s.outcome, Outcome::Hull | Outcome::Shield | Outcome::Armour)
+}
+/// What one ship took, added up from the shots that reached it.
+struct Harm {
+    /// By ship; the last place is the base.
+    by: Vec<f32>,
+    /// Guns, beams, missiles, fighters, bombs, base guns.
+    kinds: [f32; 6],
+    /// Front, rear, left, right.
+    arcs: [f32; 4],
+    all: f32,
+    racks: u32,
+}
+const KINDS: [&str; 6] = ["guns", "beams", "missiles", "fighters", "bombs", "guns"];
+fn harm(r: &Record) -> Vec<Harm> {
+    let c = catalog();
+    let n = r.ships.len();
+    let mut v: Vec<Harm> = (0..n).map(|_| Harm { by: vec![0.0; n + 1], kinds: [0.0; 6], arcs: [0.0; 4], all: 0.0, racks: 0 }).collect();
+    for s in r.shots.iter().filter(|s| (s.to as usize) < n && struck(s)) {
+        let f = &r.frames[((s.t1 * 10.0) as usize).min(r.frames.len() - 1)].ships[s.to as usize];
+        let back = crate::math::Attitude { yaw: f.yaw, pitch: f.pitch }.to_local(s.p0 - f.pos);
+        let (k, w) = match s.kind {
+            ShotKind::Bomb => (4, c.bomb.damage),
+            ShotKind::Fighter => (3, c.fighter.damage / 2.0),
+            ShotKind::BaseGun => (5, c.battle.turret_damage / 5.0),
+            kind => {
+                let w = setup_of(r, s.from).and_then(|a| a.design.outside.get(s.mount as usize)).and_then(|o| c.outside(&o.part)).map_or(0.0, |p| p.damage / p.rounds.max(1) as f32);
+                (match kind { ShotKind::Beam => 1, ShotKind::Missile | ShotKind::Torpedo => 2, _ => 0 }, w)
+            }
+        };
+        let h = &mut v[s.to as usize];
+        h.by[(s.from as usize).min(n)] += w;
+        h.kinds[k] += w;
+        h.arcs[hurt::arc_of(back)] += w;
+        h.all += w;
+        h.racks += (k == 2) as u32;
+    }
+    v
+}
+fn most(v: &[f32]) -> usize {
+    (0..v.len()).fold(0, |b, a| if v[a] > v[b] { a } else { b })
+}
+fn word(n: usize) -> String {
+    ["no", "one", "two", "three", "four", "five", "six"].get(n).map_or(n.to_string(), |w| w.to_string())
+}
+/// "Hard Bargain's guns broke it open from the right"
+fn undone(r: &Record, h: &Harm) -> Option<String> {
+    if h.all <= 0.0 {
+        return None;
+    }
+    let n = r.ships.len();
+    let top = most(&h.by);
+    let name = if top == n { name_of(r, 254) } else { name_of(r, top as u8) };
+    let with = KINDS[most(&h.kinds)];
+    let crowd = h.by.iter().filter(|b| **b > h.all * 0.12).count();
+    let side = most(&h.arcs);
+    let from = if h.arcs[side] > h.all * 0.45 { format!(" from the {}", ["front", "rear", "left", "right"][side]) } else { String::new() };
+    Some(if h.by[top] > h.all * 0.65 {
+        format!("{name}'s {with} broke it open{from}")
+    } else if crowd >= 3 {
+        format!("{} were on it at once, {name} above all", cap(&word(crowd)))
+    } else {
+        format!("{name} and {} broke it open{from}, mostly with {with}", match (0..=n).filter(|k| *k != top).fold(None, |b: Option<usize>, k| if b.map_or(true, |b| h.by[k] > h.by[b]) { Some(k) } else { b }) {
+            Some(k) if k < n => name_of(r, k as u8),
+            _ => name_of(r, 254),
+        })
+    })
+}
+/// How the numbers stand once this ship is gone: "One left against three".
+fn tide(r: &Record, id: u32) -> Option<String> {
+    let e = event(r, id)?;
+    let side = r.ships.get(e.ship as usize)?.0;
+    let mut out = vec![false; r.ships.len()];
+    for x in &r.events[..=id as usize] {
+        if matches!(x.what, What::ShipLost { .. } | What::Withdrew | What::Drifting) && (x.ship as usize) < out.len() {
+            out[x.ship as usize] = true;
+        }
+    }
+    let left = |s: u8| r.ships.iter().zip(&out).filter(|(x, o)| x.0 == s && !**o).count();
+    let (us, them) = (left(side), left(1 - side));
+    if r.ships.iter().filter(|x| x.0 == side).count() < 2 || them == 0 {
+        return None;
+    }
+    Some(if us == 0 { "It was the last of them".into() } else { format!("That left {} against {}", word(us), word(them)) })
+}
+/// Hull left on a side, each ship counting for what it cost.
+fn left_of(r: &Record, side: u8) -> f32 {
+    let (mut a, mut b) = (0.0, 0.0);
+    for i in (0..r.ships.len()).filter(|i| r.ships[*i].0 == side) {
+        let cost = setup_of(r, i as u8).map_or(1.0, |s| s.design.check().stats.scrap as f32);
+        a += cost * if r.outcome.ships[i].state == ShipState::Wreck { 0.0 } else { r.outcome.ships[i].condition.hull };
+        b += cost;
+    }
+    a / b.max(1.0)
+}
+
 // ---- key moments --------------------------------------------------------------------------------
 struct Pick {
     id: u32,
@@ -283,6 +387,7 @@ pub(super) fn moments(r: &Record) -> Vec<Moment> {
     let whole: Vec<usize> = (0..n).map(|i| r.fighters.iter().filter(|f| **f as usize == i).count()).collect();
     let losses = r.events.iter().filter(|e| matches!(e.what, What::ShipLost { .. })).count();
     let mut lost = 0;
+    let harms = harm(r);
     let mut guns_left = r.base_guns.len();
     for e in &r.events {
         let i = e.ship as usize;
@@ -296,10 +401,16 @@ pub(super) fn moments(r: &Record) -> Vec<Moment> {
             What::ShipLost { how } => {
                 lost += 1;
                 let w = 0.55 + 0.35 * v + if lost == 1 { 0.1 } else { 0.0 } + if lost == losses { 0.1 } else { 0.0 };
-                let detail = match (how.as_str(), why) {
-                    ("ammo exploded", Some(w)) => w,
-                    (_, Some(w)) => format!("{} after {}", cap(how), first_half(&w)),
-                    (_, None) => cap(how),
+                let detail = match (how.as_str(), why, harms.get(i).and_then(|h| undone(r, h))) {
+                    ("ammo exploded", Some(w), _) => w.replace(" after ammo store hit", if e.by < 255 { " under fire" } else { "" }),
+                    ("hull gave way", _, Some(u)) => u,
+                    (_, Some(w), _) if w.starts_with("A collision") => "It hit something hard, and its hull was too thin by then".into(),
+                    (_, Some(w), _) => format!("{} after {}", cap(how), first_half(&w)),
+                    (_, None, _) => cap(how),
+                };
+                let detail = match tide(r, e.id) {
+                    Some(t) => format!("{detail}. {t}"),
+                    None => detail,
                 };
                 add(w, format!("{who} lost"), detail);
             }
@@ -327,9 +438,10 @@ pub(super) fn moments(r: &Record) -> Vec<Moment> {
                     None => format!("{who} is out of ammo"),
                 });
             }
-            What::PowerShort { off } if !power[i] => {
+            // Drones and sensors are the first to go and the least missed: keep looking for worse.
+            What::PowerShort { off } if !power[i] || !matches!(off.as_str(), "repair" | "sensors") => {
                 power[i] = true;
-                add(0.3 + 0.2 * v + if off == "weapons" || off == "shields" { 0.12 } else { 0.0 }, "Power ran short".into(), format!("{who}: {} off{}", group(off), why.map_or(String::new(), |w| format!(". {w}"))));
+                add(0.16 + 0.12 * v + match off.as_str() { "weapons" | "shields" | "computer" => 0.28, "engines" => 0.16, _ => 0.0 }, "Power ran short".into(), format!("{who}: {} off{}", group(off), why.map_or(String::new(), |w| format!(". {w}"))));
             }
             What::ShieldArcDown { arc } if !shield[i] => {
                 shield[i] = true;
@@ -361,7 +473,16 @@ pub(super) fn moments(r: &Record) -> Vec<Moment> {
             }
             What::Withdrew => add(0.42 + 0.2 * v, format!("{who} got away"), "Out of reach, with its damage".into()),
             What::Collided { with } => add(0.26 + 0.1 * v, "Collision".into(), if *with < 254 { format!("{who} ran into {}", name_of(r, *with)) } else { format!("{who} ran into a rock") }),
-            What::TimeUp => add(0.4, "Time ran out".into(), "Both sides pulled back with their damage".into()),
+            What::TimeUp => {
+                let (a, b) = (left_of(r, 0), left_of(r, 1));
+                let lead = |s: u8| r.ships.iter().position(|x| x.0 == s).map_or("the base".into(), |i| name_of(r, i as u8));
+                let better = if a >= b { 0 } else { 1 };
+                add(0.4, "Time ran out".into(), if (a - b).abs() < 0.08 {
+                    format!("Nothing in it: {:.0}% of the hull left on one side, {:.0}% on the other", 100.0 * a.max(b), 100.0 * a.min(b))
+                } else {
+                    format!("{}'s side had the better of it: {:.0}% of the hull left against {:.0}%", lead(better), 100.0 * a.max(b), 100.0 * a.min(b))
+                })
+            }
             _ => {}
         }
     }
@@ -395,65 +516,122 @@ pub(super) fn moments(r: &Record) -> Vec<Moment> {
         .map(|k| {
             let p = &c[k];
             let e = event(r, p.id).unwrap();
-            Moment { tick: e.tick, event: p.id, ship: e.ship, title: p.title.clone(), detail: p.detail.clone(), chain: explain(r, p.id), weight: p.weight }
+            let chain = match e.what {
+                What::FighterLost => wing_chain(r, e),
+                What::TimeUp => time_chain(r, e),
+                _ => explain(r, p.id),
+            };
+            Moment { tick: e.tick, event: p.id, ship: e.ship, title: p.title.clone(), detail: p.detail.clone(), chain, weight: p.weight }
         })
         .collect()
+}
+
+/// Where half a wing went.
+fn wing_chain(r: &Record, e: &Event) -> Vec<String> {
+    let mut by: Vec<(usize, u8)> = vec![];
+    let mut v = vec![];
+    for x in r.events[..=e.id as usize].iter().filter(|x| x.ship == e.ship) {
+        match x.what {
+            What::FightersOut { .. } => v.push(say(r, x, true)),
+            What::FighterLost => match by.iter_mut().find(|b| b.1 == x.by) {
+                Some(b) => b.0 += 1,
+                None => by.push((1, x.by)),
+            },
+            _ => {}
+        }
+    }
+    by.sort_by_key(|b| (std::cmp::Reverse(b.0), b.1));
+    let all: usize = by.iter().map(|b| b.0).sum();
+    v.push(format!("By {} it had lost {all} of them.", clock(e.tick)));
+    for b in by.iter().filter(|b| b.1 < 255).take(2) {
+        v.push(format!("{} shot down {}.", name_of(r, b.1), b.0));
+    }
+    v
+}
+/// Why nobody finished it: who had run dry by the end, or was still far off.
+fn time_chain(r: &Record, e: &Event) -> Vec<String> {
+    let mut v = vec![];
+    for i in 0..r.ships.len() as u8 {
+        let dry = r.events.iter().find(|x| x.ship == i && x.cause.is_none() && matches!(&x.what, What::WeaponSilent { why, .. } if why == "ammo"));
+        if let (Some(x), true, true) = (dry, r.outcome.ships[i as usize].state == ShipState::Fighting, v.len() < 3) {
+            v.push(format!("{} had been out of ammo since {}.", name_of(r, i), clock(x.tick)));
+        }
+    }
+    v.push(say(r, e, true));
+    v
 }
 
 // ---- what to change -------------------------------------------------------------------------------
 struct Tip {
     weight: f32,
-    code: &'static str,
+    /// For `drafting::mend`.
+    code: String,
     ship: usize,
     text: String,
-    fix: String,
+    /// What to say when no change to the drawing answers it. Without this, a fault that cannot be mended is not mentioned.
+    or: Option<&'static str>,
+}
+/// The design with a piece of advice taken, or `None` when it is about how to fly, not what to build.
+pub fn follow(r: &Record, a: &Advice, unlocked: &[String]) -> Option<Design> {
+    let s = r.setup.sides.iter().flat_map(|s| &s.ships).find(|s| s.id == a.ship)?;
+    crate::drafting::mend(&s.design, &a.code, unlocked).map(|m| m.design)
 }
 /// One to three changes for each side, drawn from what went wrong for it.
 pub(super) fn advice(r: &Record) -> Vec<Advice> {
     let mut tips: Vec<Tip> = vec![];
-    for i in 0..r.ships.len() {
-        ship_tips(r, i, &mut tips);
+    let harms = harm(r);
+    for (i, h) in harms.iter().enumerate() {
+        ship_tips(r, i, h, &harms, &mut tips);
     }
-    tips.sort_by(|a, b| b.weight.partial_cmp(&a.weight).unwrap().then(a.ship.cmp(&b.ship)).then(a.code.cmp(b.code)));
+    tips.sort_by(|a, b| b.weight.partial_cmp(&a.weight).unwrap().then(a.ship.cmp(&b.ship)).then(a.code.cmp(&b.code)));
     let mut out = vec![];
     for side in 0..2u8 {
         let mut had: Vec<(&str, usize)> = vec![];
         for t in tips.iter().filter(|t| r.ships[t.ship].0 == side) {
+            let kind = t.code.split(':').next().unwrap_or("");
             // One tip of each sort, and no more than two about one ship.
-            if had.len() >= 3 || had.iter().any(|h| h.0 == t.code) || had.iter().filter(|h| h.1 == t.ship).count() >= 2 {
+            if had.len() >= 3 || had.iter().any(|h| h.0 == kind) || had.iter().filter(|h| h.1 == t.ship).count() >= 2 {
                 continue;
             }
             if !had.is_empty() && t.weight < 0.3 {
                 break;
             }
-            had.push((t.code, t.ship));
-            out.push(Advice { ship: setup_of(r, t.ship as u8).unwrap().id, text: t.text.clone(), fix: t.fix.clone() });
+            let set = setup_of(r, t.ship as u8).unwrap();
+            let Some(fix) = crate::drafting::mend(&set.design, &t.code, &[]).map(|m| m.what).or(t.or.map(|s| s.into())) else { continue };
+            had.push((kind, t.ship));
+            out.push(Advice { ship: set.id, text: t.text.clone(), fix, code: t.code.clone() });
         }
     }
     out
 }
-fn ship_tips(r: &Record, i: usize, tips: &mut Vec<Tip>) {
+fn ship_tips(r: &Record, i: usize, h: &Harm, harms: &[Harm], tips: &mut Vec<Tip>) {
     let Some(set) = setup_of(r, i as u8) else { return };
     let d = &set.design;
     let who = &set.name;
     let res = &r.outcome.ships[i];
     let lost = matches!(res.state, ShipState::Wreck | ShipState::Drifting);
-    let scale = if lost { 1.0 } else { 0.6 };
     let c = catalog();
     let check = d.check();
+    let k = &check.stats;
     let mine: Vec<&Event> = r.events.iter().filter(|e| e.ship as usize == i).collect();
-    let mut add = |weight: f32, code: &'static str, text: String, fix: String| tips.push(Tip { weight: weight * scale, code, ship: i, text, fix });
+    // The ships that were lost, and the dear ones, first.
+    let side = r.ships[i].0;
+    let all: f32 = (0..r.ships.len()).filter(|j| r.ships[*j].0 == side).filter_map(|j| setup_of(r, j as u8)).map(|s| s.design.hull().map_or(1.0, |h| h.squares as f32)).sum();
+    let scale = if lost { 1.0 } else { 0.6 } * (0.8 + 0.3 * d.hull().map_or(1.0, |h| h.squares as f32) / all.max(1.0));
+    let mut tip = |weight: f32, code: String, text: String, or: Option<&'static str>| tips.push(Tip { weight: weight * scale, code, ship: i, text, or });
     let end = mine.iter().find(|e| matches!(e.what, What::ShipLost { .. })).map_or(r.outcome.ticks, |e| e.tick);
     let effects = |id: u32| r.events.iter().filter(move |x| x.cause == Some(id));
+    let won = r.outcome.verdict == if side == 0 { Verdict::Side0 } else { Verdict::Side1 };
 
     // Computers.
+    let flown = check.main.and_then(|m| part_of(d, m as u16));
     if let Some(e) = mine.iter().find(|e| matches!(e.what, What::Drifting)) {
         if matches!(e.cause.and_then(|k| event(r, k)).map(|k| &k.what), Some(What::PowerShort { .. })) {
-            add(0.95, "power", format!("{who} lost its power at {} and drifted.", clock(e.tick)), "Split the power between two generators on different decks, so that one hit cannot take it all.".into());
-        } else if check.stats.computers <= 1 {
-            add(1.0, "backup", format!("{who}'s only computer was hit at {}, and it drifted.", clock(e.tick)), "Fit a small backup computer on another deck. It takes one square.".into());
+            tip(0.95, "power".into(), format!("{who} lost its power at {} and drifted.", clock(e.tick)), Some("Spread its generators over two decks, so that one hit cannot take them all."));
+        } else if k.computers <= 1 {
+            tip(1.0, "backup".into(), format!("{who}'s only computer was hit at {}, and it drifted.", clock(e.tick)), Some("Make room for a small backup computer, away from the main one. It takes one square."));
         } else {
-            add(0.8, "backup", format!("{who} lost every computer by {}.", clock(e.tick)), "Put the backup on another deck, at the other end of the ship from the main one.".into());
+            tip(0.7, "backup".into(), format!("{who} lost every computer by {}.", clock(e.tick)), None);
         }
     } else if let Some((e, room, from, to)) = mine.iter().find_map(|e| match e.what {
         What::BackupOn { room: _, aim_from, aim_to } if aim_from - aim_to > 12.0 => {
@@ -463,7 +641,14 @@ fn ship_tips(r: &Record, i: usize, tips: &mut Vec<Tip>) {
         }
         _ => None,
     }) {
-        add(0.72, "computer", format!("{who}'s main computer was hit at {}, and its aim fell from {from:.0}% to {to:.0}%.", clock(e.tick)), format!("It sat on the {}. Put it behind other rooms nearer the middle, or fit a medium backup.", room_place(d, room)));
+        // Early on it costs the battle; near the end it costs little.
+        let early = 1.0 - e.tick as f32 / end.max(1) as f32;
+        tip(0.4 + 0.4 * early, format!("computer:{room}"), format!("{who}'s main computer was hit at {}, and its aim fell from {from:.0}% to {to:.0}%.", clock(e.tick)), None);
+    }
+    if flown.is_some_and(|p| p.orders <= 1) && d.hull().is_some_and(|h| h.class != HullClass::Hauler) {
+        let (gone, met) = (res.shots, res.hits);
+        let text = if gone >= 30 { format!("With a small computer, {who} hit with {} shots in 100 and flew almost straight.", 100 * met / gone) } else { format!("With a small computer, {who} flew almost straight and shot where the target had been.") };
+        tip(0.9, "brain".into(), text, None);
     }
 
     // Ammo.
@@ -477,86 +662,74 @@ fn ship_tips(r: &Record, i: usize, tips: &mut Vec<Tip>) {
         }
     }
     if let Some((broke, e, room)) = worst {
-        let next = effects(e.id).find_map(|x| if let What::RoomLost { room } = x.what { Some(room_kind(d, room)) } else { None });
+        let mut next: Vec<&str> = effects(e.id).filter_map(|x| if let What::RoomLost { room } = x.what { Some(room_kind(d, room)) } else { None }).collect();
+        next.dedup();
         let ended = effects(e.id).any(|x| matches!(x.what, What::ShipLost { .. }));
-        let took = match next {
-            Some(n) if broke > 1 => format!("the {n} and {} more", broke - 1),
-            Some(n) => format!("the {n}"),
-            None if ended => "the ship".into(),
-            None => "a mount".into(),
+        let took = match next.as_slice() {
+            [] if ended => "the ship".into(),
+            [] => "a mount".into(),
+            [a] => format!("the {a}"),
+            [a, b, ..] => format!("the {a}, the {b}{}", if broke > 2 { format!(" and {} more", broke - 2) } else { String::new() }).replacen(", the", if broke > 2 { ", the" } else { " and the" }, 1),
         };
-        add(0.62 + 0.05 * broke.min(5) as f32 + if ended { 0.12 } else { 0.0 }, "blast", format!("{who}'s {} exploded at {} and took {took} with it.", room_name(d, room), clock(e.tick)),
-            format!("Leave empty squares around the store on the {}, split it into smaller ones, or use a vaulted store.", room_place(d, room)));
+        tip(0.5 + 0.03 * broke.min(5) as f32 + if ended { 0.15 } else { 0.0 }, format!("blast:{room}"), format!("{who}'s {} exploded at {} and took {took} with it.", room_name(d, room), clock(e.tick)), None);
     }
     if let Some(e) = mine.iter().find(|e| matches!(e.what, What::AmmoCut { .. })) {
-        add(0.75, "blast", format!("One hit at {} cut {who}'s ammo off from the lift.", clock(e.tick)), "Put a second store directly beside the lift, on another deck, so that the guns have two ways to be fed.".into());
+        tip(0.75, "cut".into(), format!("One hit at {} cut {who}'s ammo off from the lift.", clock(e.tick)), Some("Put a second store beside the lift on another deck, so that the guns have two ways to be fed."));
     }
     if let Some(e) = mine.iter().find(|e| matches!(&e.what, What::WeaponSilent { why, .. } if why == "ammo") && e.cause.is_none()) {
-        if e.tick + 15 * TICKS_PER_SEC < r.outcome.ticks {
-            add(0.7, "dry", format!("{who} ran out of ammo at {}.", clock(e.tick)), "Add a store beside the lift, or set the far order to save ammo.".into());
+        if e.tick + 15 * TICKS_PER_SEC < end {
+            tip(0.55 + 0.3 * (1.0 - e.tick as f32 / end as f32), "dry".into(), format!("{who} ran out of ammo at {}, with {} seconds still to fight.", clock(e.tick), (end - e.tick) / TICKS_PER_SEC), None);
         }
     }
 
-    // Power.
-    if let Some((e, off)) = mine.iter().find_map(|e| if let What::PowerShort { off } = &e.what { Some((e, off)) } else { None }) {
-        match e.cause {
-            Some(_) => add(0.6, "power", format!("Losing a generator at {} left {who} without {}.", clock(e.tick), group(off)), "Use two smaller generators on different decks, or carry a battery to bridge the gap.".into()),
-            None => add(0.66, "power", format!("{who} could not feed everything, and its {} went off at {}.", group(off), clock(e.tick)), format!("It uses {:.0} power and makes {:.0}. Add a generator, or move {} up the shutdown list.", check.stats.power_used, check.stats.power_made, group(off))),
+    // Power. The drones and the sensors going off is a nuisance, not a reason.
+    let shorts = || mine.iter().filter_map(|e| if let What::PowerShort { off } = &e.what { Some((e, off.as_str())) } else { None });
+    if let Some((e, off)) = shorts().find(|x| !matches!(x.1, "repair" | "sensors")) {
+        let weight = if off == "engines" { 0.5 } else { 0.68 };
+        match e.cause.and_then(|k| event(r, k)).map(|k| &k.what) {
+            // Lost to a hit: more generators help little, so other faults go first.
+            Some(What::RoomLost { room } | What::RoomDamaged { room, .. }) => tip(weight * 0.65, "power".into(), format!("A hit on a {} left {who} short of power, and its {} went off at {}.", room_kind(d, *room), group(off), clock(e.tick)), None),
+            _ => tip(weight + 0.1, "power".into(), format!("{who} could not feed everything: its {} went off at {}.", group(off), clock(e.tick)), None),
         }
     }
 
     // Where it was being hit, and by what.
-    let mut hurt = [0.0f32; 4];
-    let (mut racks, mut raised, mut stings, mut taken) = (0.0f32, 0u32, 0.0f32, 0.0f32);
-    for s in r.shots.iter().filter(|s| s.to as usize == i && matches!(s.outcome, Outcome::Hull | Outcome::Shield | Outcome::Armour)) {
-        let f = &r.frames[((s.t1 * 10.0) as usize).min(r.frames.len() - 1)].ships[i];
-        let back = crate::math::Attitude { yaw: f.yaw, pitch: f.pitch }.to_local(s.p0 - f.pos);
-        let w = match s.kind {
-            ShotKind::Bomb => c.bomb.damage,
-            ShotKind::Fighter => c.fighter.damage / 2.0,
-            ShotKind::BaseGun => c.battle.turret_damage / 5.0,
-            _ => setup_of(r, s.from)
-                .and_then(|a| a.design.outside.get(s.mount as usize))
-                .and_then(|o| c.outside(&o.part))
-                .map_or(0.0, |p| p.damage / p.rounds.max(1) as f32),
-        };
-        hurt[hurt::arc_of(back)] += w;
-        taken += w;
-        match s.kind {
-            ShotKind::Missile | ShotKind::Torpedo => {
-                racks += w;
-                raised += 1;
-            }
-            ShotKind::Fighter => stings += w,
-            _ => {}
-        }
-    }
     let pd = d.outside.iter().filter(|o| c.outside(&o.part).is_some_and(|p| p.kind == OutsideKind::Pd)).count();
-    if taken > 0.0 && racks > taken * 0.4 && raised >= 6 {
-        add(if pd == 0 { 0.74 } else { 0.5 }, "missiles", format!("Missiles did {:.0}% of the harm to {who}.", 100.0 * racks / taken), if pd == 0 { "It has no point defence. One on the top and one on the bottom would stop many of them.".into() } else { "Add another point defence on the opposite face, or fly beside a ship that has some.".into() });
+    let share = |x: f32| x / h.all.max(1e-3);
+    if h.racks >= 6 && share(h.kinds[2]) > 0.4 {
+        tip(if pd == 0 { 0.5 } else { 0.4 }, "missiles".into(), format!("Missiles did {:.0}% of the harm to {who}{}.", 100.0 * share(h.kinds[2]), if pd == 0 { ", and it had nothing to stop them" } else { "" }), Some("It has no gun to spare for a turret. Keep it beside a ship that carries point defence."));
     }
-    if taken > 0.0 && stings > taken * 0.35 {
-        add(if pd == 0 { 0.7 } else { 0.48 }, "fighters", format!("Fighters did {:.0}% of the harm to {who}.", 100.0 * stings / taken), if pd == 0 { "Fit point defence, or give one ship with light guns the order to shoot at fighters.".into() } else { "Add a flak turret, or order a ship with light guns to shoot at fighters.".into() });
+    if share(h.kinds[3]) > 0.35 {
+        tip(if pd == 0 { 0.5 } else { 0.42 }, "fighters".into(), format!("Fighters did {:.0}% of the harm to {who}{}.", 100.0 * share(h.kinds[3]), if pd == 0 { ", and it had no turret to meet them" } else { "" }), Some("It has no gun to spare for a turret. Keep it beside a ship with flak, or with light guns told to shoot at fighters."));
     }
-    let side = (0..4).fold(0, |b, a| if hurt[a] > hurt[b] { a } else { b });
-    if taken > 0.0 && res.condition.hull < 0.75 {
-        let part = 100.0 * hurt[side] / taken;
-        let down = mine.iter().find(|e| matches!(e.what, What::ShieldArcDown { arc } if arc as usize == side));
-        let (name, face) = [("front", "either side near the bow"), ("rear", "either side near the stern"), ("left", "the port side"), ("right", "the starboard side")][side];
+    let arc = most(&h.arcs);
+    if h.all > 0.0 && res.condition.hull < if won { 0.55 } else { 0.75 } {
+        let part = 100.0 * share(h.arcs[arc]);
+        let down = mine.iter().find(|e| matches!(e.what, What::ShieldArcDown { arc: a } if a as usize == arc));
+        let name = ["front", "rear", "left", "right"][arc];
         let text = match down {
-            Some(e) => format!("{part:.0}% of the hits on {who} came from the {name}, where the shield failed at {}.", clock(e.tick)),
-            None => format!("{part:.0}% of the hits on {who} came from the {name}."),
+            Some(e) if part < 40.0 => format!("{who} was hit from every side. Its {name} shield failed at {}.", clock(e.tick)),
+            Some(e) => format!("{who}'s {name} shield failed at {}, and {part:.0}% of the harm came from that side.", clock(e.tick)),
+            None if part < 40.0 => format!("{who} was hit from every side{}.", if k.shield <= 0.0 { ", with no shield to stop it" } else { "" }),
+            None => format!("{part:.0}% of the harm to {who} came from the {name}{}.", if k.shield <= 0.0 { ", with no shield to stop it" } else { "" }),
         };
-        let fix = if check.stats.shield <= 0.0 {
-            format!("It has no shields. Fit a core inside and an emitter on each side, or a plate on {face}.")
-        } else if side >= 2 && check.stats.shield_cover[side] < 0.8 {
-            format!("A wider emitter on {face} would hold more, or put a plate there.")
-        } else if check.stats.manoeuvre < 45.0 {
-            "A larger computer turns the fresher side to the enemy. A plate there also buys time.".into()
-        } else {
-            format!("Put a plate on {face}, and keep the computer and ammo on the other side.")
-        };
-        add(0.42 + 0.25 * (part / 100.0), "side", text, fix);
+        let early = down.map_or(0.5, |e| 1.0 - e.tick as f32 / end.max(1) as f32);
+        tip(0.36 + 0.2 * (part / 100.0) + 0.14 * early, format!("side:{arc}"), text, None);
+    }
+
+    // Did it pull its weight?
+    let dealt: Vec<f32> = harms.iter().map(|x| x.by[i]).collect();
+    let gave: f32 = dealt.iter().sum();
+    if !won && gave < h.all * 0.7 && h.all > 0.0 && k.fighters == 0 {
+        tip(0.52 + 0.2 * (1.0 - gave / h.all), "guns".into(), format!("{who} gave {gave:.0} damage and took {:.0}: it was outgunned.", h.all), None);
+    }
+    let foes = dealt.iter().filter(|x| **x > gave * 0.12).count();
+    let killed = res.kills > 0;
+    if !won && !killed && foes >= 3 && k.orders >= 1 && d.orders.middle.target != crate::design::Target::Weakest {
+        tip(0.46, "spread".into(), format!("{who} shot at {} ships and finished none of them.", word(foes)), None);
+    }
+    if r.outcome.how == "time" && !lost {
+        tip(0.8, "late".into(), format!("Time ran out before {who} could finish the fight."), None);
     }
 
     // Guns that hardly spoke, and shots that hardly hit.
@@ -582,7 +755,7 @@ fn ship_tips(r: &Record, i: usize, tips: &mut Vec<Tip>) {
         }
     }
     for (m, o) in d.outside.iter().enumerate() {
-        let (Some(p), Some(mt)) = (c.outside(&o.part), d.hull().and_then(|h| h.mount(&o.mount))) else { continue };
+        let Some(p) = c.outside(&o.part) else { continue };
         let gun = matches!(p.kind, OutsideKind::Gun | OutsideKind::Beam);
         if !gun || mine.iter().any(|e| matches!(e.what, What::MountLost { mount } if mount as usize == m) || matches!(e.what, What::WeaponSilent { mount, .. } if mount as usize == m)) {
             continue;
@@ -591,41 +764,29 @@ fn ship_tips(r: &Record, i: usize, tips: &mut Vec<Tip>) {
         let could = (end as f32 / 20.0 - 14.0).max(1.0) / p.reload;
         let did = fired[m] as f32 / each;
         if could > 6.0 && did < could * 0.3 {
-            let fix = match mt.face {
-                Face::Top => "Top guns cannot point far down. Order it to get below, or to hold range where height matters less.",
-                Face::Bottom => "Bottom guns cannot point far up. Order it to get above, or to hold range where height matters less.",
-                _ => "Move it to a mount that faces the enemy more often.",
-            };
-            let fix = if p.range < 150.0 { "Its range is short. Order the ship to close in, or fit something with more reach.".to_string() } else { fix.to_string() };
-            add(0.45, "arc", format!("{who}'s {} {}.", mount_name(d, m as u16), match did.round() as usize { 0 => "never fired".into(), n => format!("fired only {} in the whole fight", plural(n, "time", "times")) }), fix);
+            tip(0.5, format!("arc:{m}"), format!("{who}'s {} {}.", mount_name(d, m as u16), match did.round() as usize { 0 => "never fired".into(), n => format!("fired only {} in the whole fight", plural(n, "time", "times")) }), None);
         }
     }
     if gone >= 60 && (met as f32) < gone as f32 * 0.22 {
-        let far = range / gone as f32;
-        add(0.55, "aim", format!("Only {} in 100 of {who}'s shells hit anything, at an average range of {far:.0}.", 100 * met / gone), if check.stats.aim < 55.0 { "A medium computer leads its targets. A sensor mast helps too.".into() } else { "Hold range closer in, or save ammo until the enemy is near.".into() });
+        tip(0.55, "aim".into(), format!("Only {} in 100 of {who}'s shells hit anything, at an average range of {:.0}.", 100 * met / gone, range / gone as f32), None);
     }
     if out >= 12 && stopped * 100 > out * 45 {
-        add(0.5, "stopped", format!("Their point defence stopped {stopped} of {who}'s {out} missiles."), "Use bigger racks so that more arrive together, or knock out the point defence with guns first.".into());
-    }
-    let knocks = mine.iter().filter(|e| matches!(e.what, What::Collided { .. })).count();
-    if knocks >= 2 {
-        add(0.4, "bump", format!("{who} ran into things {knocks} times."), "A medium computer sees a collision coming sooner.".into());
+        tip(0.42, "stopped".into(), format!("Their point defence stopped {stopped} of {who}'s {out} missiles."), Some("Send a ship with guns in first, or bring enough racks to swamp the turrets."));
     }
     if mine.iter().any(|e| matches!(&e.what, What::ShipLost { how } if how == "burned out")) {
-        add(0.68, "fire", format!("{who} burned out."), if check.stats.repair <= 0.0 { "It has no repair bay. Drones put fires out first of all.".into() } else { "Foamed fuel tanks do not burn, and a second repair bay puts fires out faster.".into() });
+        tip(0.6, "fire".into(), format!("{who} burned out."), None);
     }
     let start = set.condition.as_ref().map_or(1.0, |c| c.hull);
     if start < 0.8 {
-        add(if lost { 0.5 } else { 0.15 }, "worn", format!("{who} went in with its hull at {:.0}%.", 100.0 * sim::safe(start)), "Dock it for repairs before the next fight.".into());
+        tip(if lost { 0.6 } else { 0.35 }, "worn".into(), format!("{who} went in with its hull at {:.0}%.", 100.0 * sim::safe(start)), Some("Dock it for repairs before the next fight."));
     }
-    if res.condition.hull >= 0.75 {
-        let (spare, mounts) = (check.stats.squares_total - check.stats.squares_used, check.stats.mounts_total - check.stats.mounts_used);
-        if mounts > 0 {
-            add(0.12, "spare", format!("{who} came through well with {} empty.", plural(mounts as usize, "mount", "mounts")), "There is room for another weapon or a plate.".into());
-        } else if spare > 12 {
-            add(0.1, "spare", format!("{who} came through well with {spare} squares empty."), "There is room for a larger computer, or a second repair bay.".into());
-        } else {
-            add(0.08, "spare", format!("{who} came through with {:.0}% of its hull.", res.condition.hull * 100.0), "It could lead the line: order the others to fight the same target as the leader.".into());
-        }
+    // There is always something to say, if only that it went well.
+    let text = format!("{who} came through with {:.0}% of its hull.", res.condition.hull * 100.0);
+    if lost {
+        tip(0.05, "guns".into(), format!("{who} was lost at {}.", clock(end)), Some("Give it company: a ship on its own draws every gun."));
+    } else if k.mounts_total > k.mounts_used {
+        tip(0.12, "guns".into(), text, Some("Put something on its empty mounts."));
+    } else {
+        tip(0.08, "lead".into(), text, Some("It could lead the line: put it first, and tell the others to fight the same target as the leader."));
     }
 }

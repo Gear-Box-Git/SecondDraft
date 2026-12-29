@@ -53,7 +53,7 @@ impl World<'_> {
                 let big = if s.has(Trait::GiantKiller) && o.hull.squares >= s.hull.squares { 5.0 } else { 0.0 };
                 // A hull fighting the planet's pull cannot jump about.
                 let low = if self.setup.env == Env::Giant { 1.0 - (-o.pos.y / 80.0).clamp(0.0, 0.6) } else { 1.0 };
-                let pace = (o.vel.len() / 12.0).clamp(0.25, 1.3) * o.hunted();
+                let pace = o.pace() * o.hunted();
                 (big, o.nimble() * low * pace, o.hull.evade)
             }
             _ => (0.0, 0.0, 0.0),
@@ -394,10 +394,12 @@ impl World<'_> {
             }
             Aim::Craft(j) => {
                 let q = b.p0 + b.dir * along;
-                if q.dist(p) > 1.9 {
+                // Light shells are fused to burst close by.
+                let light = b.hit.kind == ShotKind::Gun && self.shots[b.shot].size == Size::S as u8;
+                if q.dist(p) > if light { 2.6 } else { 1.9 } {
                     return None;
                 }
-                self.hurt_craft(j, b.hit.damage, b.hit.by);
+                self.hurt_craft(j, b.hit.damage * if light { self.n.swat } else { 1.0 }, b.hit.by);
                 Some((Outcome::Fighter, q))
             }
             Aim::Base => {
@@ -534,7 +536,8 @@ impl World<'_> {
                     if let Some((o, q)) = r {
                         end = q;
                         out = o;
-                        if first {
+                        // One beam, one hit, whenever it first bites.
+                        if first || matches!(self.shots[shot].outcome, Outcome::Miss | Outcome::Rock) {
                             self.score(&hit);
                             if let Aim::Ship(j) = aim {
                                 self.ships[j].tally.hit_by += 1;
@@ -545,8 +548,8 @@ impl World<'_> {
                 let sh = &mut self.shots[shot];
                 if first {
                     sh.p1 = end;
-                    sh.outcome = out;
-                } else if out == Outcome::Hull {
+                }
+                if first || out == Outcome::Hull || sh.outcome == Outcome::Miss || sh.outcome == Outcome::Rock && out != Outcome::Miss {
                     sh.outcome = out;
                 }
                 sh.path = vec![from, end];

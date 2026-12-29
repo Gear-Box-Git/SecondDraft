@@ -11,7 +11,7 @@
    "length": 7,
    "width": 4,
    "mass": 60,
-   "strength": 185,
+   "strength": 140,
    "evade": 2.1,
    "lift": {
     "x": 4,
@@ -108,7 +108,7 @@
     }
    ],
    "cost": {
-    "scrap": 110
+    "scrap": 125
    },
    "unlock": null
   },
@@ -121,7 +121,7 @@
    "length": 9,
    "width": 4,
    "mass": 56,
-   "strength": 155,
+   "strength": 140,
    "evade": 2.2,
    "lift": {
     "x": 4,
@@ -232,7 +232,7 @@
    "length": 9,
    "width": 5,
    "mass": 105,
-   "strength": 320,
+   "strength": 440,
    "evade": 1.2,
    "lift": {
     "x": 5,
@@ -333,7 +333,7 @@
     }
    ],
    "cost": {
-    "scrap": 170
+    "scrap": 295
    },
    "unlock": null
   },
@@ -346,7 +346,7 @@
    "length": 10,
    "width": 5,
    "mass": 92,
-   "strength": 300,
+   "strength": 305,
    "evade": 1.5,
    "lift": {
     "x": 5,
@@ -437,7 +437,7 @@
     }
    ],
    "cost": {
-    "scrap": 104
+    "scrap": 98
    },
    "unlock": "kestrel"
   },
@@ -450,7 +450,7 @@
    "length": 13,
    "width": 6,
    "mass": 240,
-   "strength": 310,
+   "strength": 370,
    "evade": 0.72,
    "lift": {
     "x": 8,
@@ -625,7 +625,7 @@
    "length": 14,
    "width": 6,
    "mass": 225,
-   "strength": 510,
+   "strength": 600.0,
    "evade": 0.95,
    "lift": {
     "x": 8,
@@ -792,7 +792,7 @@
    "length": 13,
    "width": 8,
    "mass": 520,
-   "strength": 600,
+   "strength": 655,
    "evade": 0.5,
    "lift": {
     "x": 8,
@@ -1016,7 +1016,7 @@
    "length": 13,
    "width": 8,
    "mass": 500,
-   "strength": 580,
+   "strength": 585,
    "evade": 0.54,
    "lift": {
     "x": 7,
@@ -1211,7 +1211,7 @@
    "length": 11,
    "width": 10,
    "mass": 560,
-   "strength": 740,
+   "strength": 980,
    "evade": 0.42,
    "lift": {
     "x": 7,
@@ -1390,7 +1390,7 @@
    "length": 12,
    "width": 10,
    "mass": 590,
-   "strength": 1000,
+   "strength": 1080,
    "evade": 0.4,
    "lift": {
     "x": 7,
@@ -1558,7 +1558,7 @@
     }
    ],
    "cost": {
-    "scrap": 530
+    "scrap": 390
    },
    "unlock": "gantry",
    "wing": 24
@@ -2462,7 +2462,7 @@
    "kind": "gun",
    "size": "S",
    "name": "Light gun",
-   "blurb": "Balanced. Uses ammo.",
+   "blurb": "Quick on small ships and fighters. Uses ammo.",
    "mass": 4,
    "hp": 20,
    "draw": 2,
@@ -2473,14 +2473,14 @@
     "bottom"
    ],
    "barrels": 1,
-   "damage": 14,
+   "damage": 15.0,
    "pierce": 1.0,
    "reload": 1.0,
    "range": 170,
    "speed": 190,
    "ammo": 1,
    "spread": 1.0,
-   "turn": 80
+   "turn": 130.0
   },
   {
    "id": "gun_m",
@@ -2488,7 +2488,7 @@
    "kind": "gun",
    "size": "M",
    "name": "Twin gun",
-   "blurb": "Balanced. Uses ammo.",
+   "blurb": "Good at most things. Uses ammo.",
    "mass": 14,
    "hp": 55,
    "draw": 5,
@@ -2499,7 +2499,7 @@
     "bottom"
    ],
    "barrels": 2,
-   "damage": 17,
+   "damage": 18.0,
    "pierce": 1.2,
    "reload": 1.7,
    "range": 220,
@@ -2514,7 +2514,7 @@
    "kind": "gun",
    "size": "L",
    "name": "Quad gun",
-   "blurb": "Balanced. Uses ammo.",
+   "blurb": "Turns slowly. Best against big ships. Uses ammo.",
    "mass": 36,
    "hp": 110,
    "draw": 11,
@@ -2550,7 +2550,7 @@
     "bottom"
    ],
    "barrels": 1,
-   "damage": 74,
+   "damage": 77.0,
    "pierce": 2.6,
    "reload": 4.2,
    "range": 300,
@@ -2575,7 +2575,7 @@
     "bottom"
    ],
    "barrels": 1,
-   "damage": 218,
+   "damage": 218.0,
    "pierce": 3.2,
    "reload": 6.5,
    "range": 350,
@@ -2589,7 +2589,7 @@
    "kind": "beam",
    "size": "S",
    "name": "Beam cutter",
-   "blurb": "Instant and deep. No ammo, all power.",
+   "blurb": "Quick on small ships. No ammo, all power.",
    "mass": 5,
    "hp": 16,
    "draw": 9,
@@ -2599,12 +2599,12 @@
     "top",
     "bottom"
    ],
-   "damage": 20,
+   "damage": 22.5,
    "pierce": 1.8,
    "reload": 2.2,
    "range": 140,
    "hold": 0.5,
-   "turn": 90
+   "turn": 130.0
   },
   {
    "id": "beam_m",
@@ -2621,12 +2621,12 @@
     "top",
     "bottom"
    ],
-   "damage": 53,
+   "damage": 59.5296,
    "pierce": 2.2,
    "reload": 3.4,
    "range": 190,
    "hold": 0.7,
-   "turn": 38
+   "turn": 30.0
   },
   {
    "id": "beam_l",
@@ -2643,7 +2643,7 @@
     "top",
     "bottom"
    ],
-   "damage": 162.0,
+   "damage": 170.0,
    "pierce": 2.6,
    "reload": 5.2,
    "range": 240,
@@ -2713,12 +2713,12 @@
     "starboard"
    ],
    "tubes": 2,
-   "damage": 19,
+   "damage": 21.5,
    "pierce": 0.8,
    "reload": 11,
    "range": 260,
    "speed": 62,
-   "ammo": 4,
+   "ammo": 3,
    "burst": 1,
    "turn": 1.5
   },
@@ -2738,12 +2738,12 @@
     "starboard"
    ],
    "tubes": 6,
-   "damage": 24,
+   "damage": 22.0,
    "pierce": 0.8,
    "reload": 14,
    "range": 280,
    "speed": 62,
-   "ammo": 4,
+   "ammo": 3,
    "burst": 1,
    "turn": 1.5
   },
@@ -2763,12 +2763,12 @@
     "starboard"
    ],
    "tubes": 15,
-   "damage": 18,
+   "damage": 19.6,
    "pierce": 0.8,
    "reload": 18,
    "range": 300,
    "speed": 62,
-   "ammo": 4,
+   "ammo": 3,
    "burst": 1,
    "turn": 1.5
   },
@@ -2788,12 +2788,12 @@
     "starboard"
    ],
    "tubes": 2,
-   "damage": 118,
+   "damage": 112.1,
    "pierce": 1.3,
    "reload": 20,
    "range": 230,
    "speed": 38,
-   "ammo": 18,
+   "ammo": 14,
    "burst": 2,
    "turn": 0.7
   },
@@ -2980,7 +2980,7 @@
     "starboard"
    ],
    "armour": 7,
-   "plate": 95.0
+   "plate": 90.0
   },
   {
    "id": "armour_m",
@@ -3000,7 +3000,7 @@
     "starboard"
    ],
    "armour": 10.5,
-   "plate": 266.0
+   "plate": 310.0
   },
   {
    "id": "armour_l",
@@ -3020,20 +3020,20 @@
     "starboard"
    ],
    "armour": 14,
-   "plate": 644.0
+   "plate": 750.0
   }
  ],
  "fighter": {
   "hp": 17,
   "speed": 46,
-  "damage": 4.2,
+  "damage": 4.0,
   "reload": 0.6,
   "range": 38,
   "scrap": 6,
   "pierce": 0.7
  },
  "bomb": {
-  "damage": 130,
+  "damage": 110.5,
   "pierce": 1.5,
   "burst": 2,
   "speed": 34,
@@ -3072,7 +3072,7 @@
   "turret_reload": 2.0,
   "turret_range": 230,
   "shield_tires": 75,
-  "track": 0.8,
+  "track": 0.88,
   "rattle": 12,
   "rattle_at": 0.06,
   "climb": 0.26,
@@ -3081,10 +3081,12 @@
   "wing_side": 120,
   "hunted": 0.22,
   "one_kind": 0.84,
-  "beam_lag": 0.34,
+  "beam_lag": 0.38,
   "repair_tired": 0.3,
   "one_missiles": 0.45,
   "high_ground": 0.2,
-  "mast": 0.06
+  "mast": 0.06,
+  "swat": 2.6,
+  "plate_tired": 0.5
  }
 }

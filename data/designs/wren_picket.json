@@ -79,13 +79,6 @@
         "rot": false
       },
       {
-        "part": "engine_m",
-        "deck": 0,
-        "x": 2,
-        "z": 0,
-        "rot": false
-      },
-      {
         "part": "fuel_s",
         "deck": 1,
         "x": 2,
@@ -100,6 +93,13 @@
         "rot": false
       },
       {
+        "part": "engine_m",
+        "deck": 0,
+        "x": 2,
+        "z": 0,
+        "rot": false
+      },
+      {
         "part": "generator_s",
         "deck": 1,
         "x": 1,
@@ -107,10 +107,24 @@
         "rot": false
       },
       {
-        "part": "engine_m",
+        "part": "fuel_s",
+        "deck": 1,
+        "x": 3,
+        "z": 0,
+        "rot": false
+      },
+      {
+        "part": "repair_s",
+        "deck": 1,
+        "x": 4,
+        "z": 0,
+        "rot": false
+      },
+      {
+        "part": "engine_s",
         "deck": 1,
         "x": 2,
-        "z": 2,
+        "z": 1,
         "rot": false
       }
     ],
@@ -150,17 +164,17 @@
     ],
     "orders": {
       "far": {
-        "movement": "close_in",
+        "movement": "hold_range",
         "target": "nearest",
         "fire": "fire_all"
       },
       "middle": {
-        "movement": "close_in",
+        "movement": "hold_range",
         "target": "nearest",
         "fire": "fire_all"
       },
       "near": {
-        "movement": "close_in",
+        "movement": "hold_range",
         "target": "nearest",
         "fire": "fire_all"
       },

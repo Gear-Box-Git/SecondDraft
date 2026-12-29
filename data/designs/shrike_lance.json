@@ -107,6 +107,13 @@
         "rot": false
       },
       {
+        "part": "shield_core_l",
+        "deck": 2,
+        "x": 4,
+        "z": 3,
+        "rot": false
+      },
+      {
         "part": "fuel_long",
         "deck": 1,
         "x": 8,
@@ -114,31 +121,10 @@
         "rot": false
       },
       {
-        "part": "engine_l",
-        "deck": 2,
-        "x": 4,
-        "z": 3,
-        "rot": false
-      },
-      {
-        "part": "shield_core_m",
+        "part": "engine_m",
         "deck": 2,
         "x": 2,
         "z": 4,
-        "rot": false
-      },
-      {
-        "part": "shield_core_m",
-        "deck": 0,
-        "x": 6,
-        "z": 3,
-        "rot": false
-      },
-      {
-        "part": "repair_s",
-        "deck": 0,
-        "x": 6,
-        "z": 5,
         "rot": false
       },
       {
@@ -149,10 +135,10 @@
         "rot": false
       },
       {
-        "part": "battery_s",
-        "deck": 0,
-        "x": 2,
-        "z": 5,
+        "part": "shield_core_m",
+        "deck": 1,
+        "x": 6,
+        "z": 2,
         "rot": false
       },
       {
@@ -163,17 +149,10 @@
         "rot": false
       },
       {
-        "part": "engine_m",
-        "deck": 1,
-        "x": 5,
-        "z": 0,
-        "rot": false
-      },
-      {
-        "part": "shield_core_m",
-        "deck": 1,
-        "x": 6,
-        "z": 2,
+        "part": "repair_s",
+        "deck": 0,
+        "x": 2,
+        "z": 5,
         "rot": false
       },
       {
@@ -181,6 +160,62 @@
         "deck": 0,
         "x": 3,
         "z": 2,
+        "rot": false
+      },
+      {
+        "part": "shield_core_m",
+        "deck": 1,
+        "x": 6,
+        "z": 0,
+        "rot": false
+      },
+      {
+        "part": "generator_s",
+        "deck": 1,
+        "x": 11,
+        "z": 1,
+        "rot": false
+      },
+      {
+        "part": "engine_m",
+        "deck": 2,
+        "x": 7,
+        "z": 3,
+        "rot": false
+      },
+      {
+        "part": "repair_s",
+        "deck": 0,
+        "x": 6,
+        "z": 5,
+        "rot": false
+      },
+      {
+        "part": "battery_s",
+        "deck": 1,
+        "x": 5,
+        "z": 5,
+        "rot": false
+      },
+      {
+        "part": "shield_core_m",
+        "deck": 0,
+        "x": 6,
+        "z": 3,
+        "rot": false
+      },
+      {
+        "part": "generator_s",
+        "deck": 0,
+        "x": 4,
+        "z": 2,
+        "rot": false
+      },
+      {
+        "part": "generator_s",
+        "deck": 1,
+        "x": 4,
+        "z": 5,
         "rot": false
       },
       {
@@ -191,24 +226,10 @@
         "rot": false
       },
       {
-        "part": "generator_s",
-        "deck": 0,
-        "x": 4,
-        "z": 2,
-        "rot": false
-      },
-      {
         "part": "fuel_s",
-        "deck": 1,
-        "x": 7,
-        "z": 0,
-        "rot": false
-      },
-      {
-        "part": "engine_m",
         "deck": 2,
-        "x": 7,
-        "z": 3,
+        "x": 2,
+        "z": 0,
         "rot": false
       },
       {
@@ -226,20 +247,6 @@
         "rot": false
       },
       {
-        "part": "battery_s",
-        "deck": 0,
-        "x": 6,
-        "z": 2,
-        "rot": false
-      },
-      {
-        "part": "fuel_s",
-        "deck": 2,
-        "x": 2,
-        "z": 0,
-        "rot": false
-      },
-      {
         "part": "engine_m",
         "deck": 1,
         "x": 9,
@@ -247,16 +254,23 @@
         "rot": false
       },
       {
-        "part": "repair_s",
+        "part": "battery_s",
         "deck": 2,
         "x": 3,
         "z": 0,
         "rot": false
       },
       {
+        "part": "repair_s",
+        "deck": 0,
+        "x": 6,
+        "z": 2,
+        "rot": false
+      },
+      {
         "part": "generator_s",
         "deck": 1,
-        "x": 11,
+        "x": 8,
         "z": 1,
         "rot": false
       },
@@ -270,21 +284,7 @@
       {
         "part": "shield_core_s",
         "deck": 1,
-        "x": 5,
-        "z": 5,
-        "rot": false
-      },
-      {
-        "part": "shield_core_s",
-        "deck": 1,
         "x": 3,
-        "z": 5,
-        "rot": false
-      },
-      {
-        "part": "generator_s",
-        "deck": 1,
-        "x": 4,
         "z": 5,
         "rot": false
       },
@@ -296,14 +296,14 @@
         "rot": false
       },
       {
-        "part": "engine_s",
+        "part": "shield_core_s",
         "deck": 0,
         "x": 1,
         "z": 1,
         "rot": false
       },
       {
-        "part": "shield_core_s",
+        "part": "generator_s",
         "deck": 0,
         "x": 0,
         "z": 1,
@@ -358,17 +358,17 @@
     ],
     "orders": {
       "far": {
-        "movement": "close_in",
+        "movement": "get_above",
         "target": "biggest",
         "fire": "fire_all"
       },
       "middle": {
-        "movement": "close_in",
+        "movement": "get_above",
         "target": "biggest",
         "fire": "fire_all"
       },
       "near": {
-        "movement": "close_in",
+        "movement": "get_above",
         "target": "nearest",
         "fire": "fire_all"
       },

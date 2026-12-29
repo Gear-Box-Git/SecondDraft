@@ -379,7 +379,7 @@ impl Fitter {
         }
     }
     /// Adds one part of about the size wanted, without looking at power.
-    fn add_plain(&mut self, kind: InsideKind, want: f32) -> bool {
+    pub fn add_plain(&mut self, kind: InsideKind, want: f32) -> bool {
         // A smaller store out of the way beats a large one against the computer.
         if explosive(kind) && !self.strict {
             self.strict = true;

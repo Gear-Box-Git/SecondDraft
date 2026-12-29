@@ -84,12 +84,22 @@ Newest last. One or two lines each: what, why.
 - **Wings are capped by the hull**, not by the hangars, so eight fighters can still fit in nine squares without one carrier holding 140.
 - **The ambusher starts on the quarter, not dead astern.** From dead astern a single ship won three times in four.
 - **Fighters were weakened and the Gantry made dearer**: fleets with carriers won nine times in ten in every place.
-- **All-missile ships stay weak on purpose** outside corvette hunting and carriers. Making them fair alone made them best beside guns.
 - **`counter_tried` flies practice battles** (about forty) because a rule of thumb alone beat an ordinary draft only half the time.
 - **Strategic computers take turns at thinking first.** The second to think saw what the first had just done, and won two wars in three.
 - **Mission raiders go home when spent.** They used to stand beside a base for ever, and a mission waiting for them to be beaten never ended.
 - **The help every last base gets follows its supply road**, so cutting off the Assay Yard or the Crucible now starves it. That was the real cause of the endless sieges.
 - **Longer missions by second stages** (a counter-attack, a relief, a van to take the base back), never by longer waits.
+- **Rocks push on a ship's speed, never on its place.** The shove used to move the hull itself, up to 0.6 in a tick, which looked like a jolt.
+- **Hits and shots count the same thing**: rounds that left the barrel, and how many of them did harm. A beam counts once however long it burns.
+- **Light guns are for small ships.** They turn quickly, and their shells burst near a fighter and do it more harm. Against cruisers they are meant to lose.
+- **A turret is never advised in place of a gun.** Taking that advice cost a finished ship about 16 points in 100. Reports suggest a consort with flak instead, or an empty mount.
+- **Plates work loose after 75 s**, when shields tire, so that two well-plated ships cannot sit out the clock.
+- **A ship is only as hard to hit as it is moving.** Weaving counts for more at speed and for little when the ship has nearly stopped.
+- **Advice and its cure are one thing.** `drafting::mend` makes the change to the drawing and writes the sentence about it, so a report never asks for something that does not fit. A fault with no cure that fits is not mentioned, unless there is something to say about flying.
+- **Advice is judged by taking it** (`sdsim advice`): the change is made and the battle fought again. Tips that did not help were changed or moved down the list.
+- **The yard's habits per hull and style are data** (`data/yard.json`), found by search (`sdsim balance tune`) and picked to be about as good as each other, not to be the best possible. A sharper drawing than the yard's exists for most hulls, and finding it is the game.
+- **Not every style suits every hull** (`Style::suits`): carriers do not brawl, bombers do not skirmish, haulers haul.
+- **The Foreman mends one thing on a sound ship and two on one with worries.** Two on a sound ship made his copy too hard to beat with the ship it came from.
 ## Battle screen
 - **The picture is worked out in Rust, whole, for any `t`** (`ext/src/battle/fx.rs`): poses, turrets, tracers, sparks, smoke, debris, fighters and lights come back as MultiMesh rows. Nothing is remembered between pictures, so rewind, scrubbing and comparison need no special case, and each kind of effect is one draw.
 - **Ships are drawn 1.5 times their size in the rules**, and shots are bent to leave the drawn muzzles and end on the drawn plating. At true size a fight at range is a fight between specks.
@@ -99,7 +109,7 @@ Newest last. One or two lines each: what, why.
 - **Withdrawing runs the battle again** with the order added. The screen checks that everything up to that tick is identical before it takes the new record, and refuses it otherwise.
 - **Practice goes by way of the drawing board** (its `done` button), so there is one place to change a ship. Going back returns to the first battle's result.
 - **Looking back at a moment stops 0.35 s after it**, when the flash has cleared and the harm can be seen.
-- **Hits in the ship table are counted shot by shot from the record.** The rules' own tally counts salvos fired but single hits.
+- **Hits in the ship table are counted shot by shot from the record.** The rules' own tally counts the same things and agrees.
 - **The test range sets range through orders** (close in, hold, keep away) and reports hits by distance, because every battle starts 300 apart. Its moving target carries a gun it is ordered never to fire: unarmed ships run for home.
 ## Skirmish, challenges, duel, workshop
 - **Everything is unlocked in skirmish, challenges and duels.** Only the campaign rations parts; limits elsewhere come from the rules of that fight, and the drawing board says so on the part before it is picked up.
