@@ -190,9 +190,14 @@ func hints() -> Array:
 
 ## Map seconds a second right now.
 func pace() -> float:
-	if busy or paused or _finished or view.is_empty() or UI.top_sheet() != null or view.get("battle") != null or view.get("choice") != null or (menu and menu.visible):
+	if busy or paused or _finished or leaving() or view.is_empty() or UI.top_sheet() != null or view.get("battle") != null or view.get("choice") != null or (menu and menu.visible):
 		return 0.0
 	return float(maxi(HOLD, speed) if holding() else speed)
+
+
+## The next screen is on its way in. Nothing may happen on the map now: a contact card would be left hanging over that screen.
+func leaving() -> bool:
+	return App._busy or is_queued_for_deletion()
 
 
 func holding() -> bool:
@@ -226,7 +231,7 @@ func _process(dt: float) -> void:
 			_auto = 0.0
 			WarGame.save_auto()
 			hud.saved()
-	elif not busy and not _finished and UI.top_sheet() == null and (view["battle"] != null or view["choice"] != null or view["status"] != "running"):
+	elif not busy and not _finished and not leaving() and UI.top_sheet() == null and (view["battle"] != null or view["choice"] != null or view["status"] != "running"):
 		refresh() # something waits for an answer, and whatever was in its way has closed
 	if base_view:
 		base_view.glide(dt)
@@ -721,7 +726,7 @@ func _from_drawing_board(a: Dictionary) -> void:
 
 ## Others are fighting: the other side at a base that is nobody's. It is settled and nothing is said of it.
 func _elsewhere() -> void:
-	if busy:
+	if busy or leaving():
 		return
 	busy = true
 	if not await WarGame.settle():
@@ -732,7 +737,7 @@ func _elsewhere() -> void:
 
 
 func _contact() -> void:
-	if busy or UI.top_sheet() != null:
+	if busy or leaving() or UI.top_sheet() != null:
 		return
 	var p: Variant = Core.war_pending()
 	if p == null:
@@ -784,7 +789,7 @@ func _after_battle() -> void:
 # ---- the end ----
 
 func _finish() -> void:
-	if _finished or busy or UI.top_sheet() != null:
+	if _finished or busy or leaving() or UI.top_sheet() != null:
 		return
 	_finished = true
 	busy = true

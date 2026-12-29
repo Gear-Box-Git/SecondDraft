@@ -118,6 +118,7 @@ func _swap(name: String, args: Dictionary) -> void:
 		await _fade_to(1.0, 0.14)
 	if screen:
 		screen.close()
+		UI.close_sheets() # whatever it opened while it faded
 		screen.queue_free()
 		screen = null
 		await get_tree().process_frame

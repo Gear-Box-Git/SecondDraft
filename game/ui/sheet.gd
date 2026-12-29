@@ -104,7 +104,7 @@ func close() -> void:
 	closed.emit()
 	if UI.top_sheet() == null:
 		App.lock_focus(false)
-	if is_instance_valid(_before) and _before.is_inside_tree() and _before.is_visible_in_tree():
+	if is_instance_valid(_before) and _before.is_inside_tree() and _before.is_visible_in_tree() and _before.get_focus_mode_with_override() != Control.FOCUS_NONE:
 		_before.grab_focus()
 	UI.sound("back")
 	if UI.still() or App.is_scripted():

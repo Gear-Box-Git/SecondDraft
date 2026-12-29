@@ -21,8 +21,12 @@ func push(words: String) -> bool:
 	return true
 
 
+## Waits for something: so many frames, and on a busy machine at least so many seconds.
 func until(what: Callable, frames := 400) -> bool:
-	for i in frames:
+	var i := 0
+	var clock := Time.get_ticks_msec()
+	while i < frames or Time.get_ticks_msec() - clock < frames * 10:
+		i += 1
 		if what.call():
 			return true
 		await dev.frames(1)
@@ -467,7 +471,7 @@ func every_mission() -> void:
 	var only := OS.get_environment("MISSION")
 	ok(Core.campaign_new(5, "journeyman"), "a campaign")
 	for m in Core.campaign_view()["missions"]:
-		if only != "" and m["id"] != only:
+		if only != "" and m["id"] not in only.split(","):
 			continue
 		var clock := Time.get_ticks_msec()
 		await App.go("war", {"rehearse": {"mission": m["id"], "minutes": 0}})
