@@ -351,9 +351,10 @@ pub fn foreman(best_seen: &[Design], unlocked: &[String], seed: u64) -> Drafted 
     let mut d = base.clone();
     let mut done: Vec<String> = vec![];
     let steps: [fn(&mut Shop) -> Option<String>; 9] = [ammo_to_lift, spare_computer, shield_whole, computer_clear, fill_mounts, bigger_parts, bigger_computer, special_parts, spare_squares];
+    // The Foreman mends two things, or one if the ship has no worries: a sound ship improved twice would leave its own designer behind.
+    let most = if base.check().problems.is_empty() { 1 } else { 2 };
     for step in steps {
-        // The Foreman mends two things. The rest is left for you to find.
-        if done.len() == 2 {
+        if done.len() == most {
             break;
         }
         let mut shop = Shop { d: d.clone(), hull, unlocked, rng: rng.fork(done.len() as u64) };
@@ -391,20 +392,20 @@ pub fn foreman(best_seen: &[Design], unlocked: &[String], seed: u64) -> Drafted 
     };
     Drafted { design: d, why }
 }
-struct Shop<'a> {
-    d: Design,
-    hull: &'static Hull,
-    unlocked: &'a [String],
-    rng: Rng,
+pub(super) struct Shop<'a> {
+    pub d: Design,
+    pub hull: &'static Hull,
+    pub unlocked: &'a [String],
+    pub rng: Rng,
 }
 impl Shop<'_> {
-    fn fitter(&self) -> Fitter {
+    pub fn fitter(&self) -> Fitter {
         let mut f = Fitter::new(self.d.clone(), self.hull, self.unlocked, self.rng.clone());
         f.calm = true;
         f
     }
     /// Takes a room out, keeping `main` pointed at the same computer.
-    fn remove(&mut self, i: usize) {
+    pub fn remove(&mut self, i: usize) {
         self.d.inside.remove(i);
         self.d.main = match self.d.main {
             Some(m) if m == i => None,
@@ -412,11 +413,11 @@ impl Shop<'_> {
             m => m,
         };
     }
-    fn kind(&self, i: usize) -> Option<&'static InsidePart> {
+    pub fn kind(&self, i: usize) -> Option<&'static InsidePart> {
         catalog().inside(&self.d.inside[i].part)
     }
     /// The least missed single room, to make space.
-    fn spare_room(&self) -> Option<usize> {
+    pub fn spare_room(&self) -> Option<usize> {
         let s = self.d.check().stats;
         (0..self.d.inside.len())
             .filter(|i| {
@@ -431,7 +432,7 @@ impl Shop<'_> {
             .min_by_key(|i| self.kind(*i).map_or(99, |p| p.w * p.d))
     }
 }
-fn ammo_to_lift(s: &mut Shop) -> Option<String> {
+pub(super) fn ammo_to_lift(s: &mut Shop) -> Option<String> {
     let fed = s.d.fed_ammo(|_| true);
     let mut lost = 0.0;
     for i in (0..s.d.inside.len()).rev() {
@@ -450,7 +451,7 @@ fn ammo_to_lift(s: &mut Shop) -> Option<String> {
     s.d = f.d;
     got.then(|| "moved the ammo to where the guns can reach it".into())
 }
-fn spare_computer(s: &mut Shop) -> Option<String> {
+pub(super) fn spare_computer(s: &mut Shop) -> Option<String> {
     if s.d.check().stats.computers != 1 {
         return None;
     }
@@ -520,7 +521,7 @@ fn computer_clear(s: &mut Shop) -> Option<String> {
     s.d = f.d;
     Some("moved the main computer away from what burns".into())
 }
-fn fill_mounts(s: &mut Shop) -> Option<String> {
+pub(super) fn fill_mounts(s: &mut Shop) -> Option<String> {
     let mut f = s.fitter();
     let before = f.d.outside.len();
     let shields = f.stats().shield > 0.0;
@@ -541,7 +542,7 @@ fn fill_mounts(s: &mut Shop) -> Option<String> {
     s.d = f.d;
     (n > 0).then(|| if n == 1 { "filled the empty mount".into() } else { format!("filled {} empty mounts", number(n)) })
 }
-fn bigger_parts(s: &mut Shop) -> Option<String> {
+pub(super) fn bigger_parts(s: &mut Shop) -> Option<String> {
     let mut n = 0;
     for i in 0..s.d.outside.len() {
         let o = s.d.outside[i].clone();
@@ -559,7 +560,7 @@ fn bigger_parts(s: &mut Shop) -> Option<String> {
     }
     (n > 0).then(|| if n == 1 { "put a bigger weapon on a mount that had room for it".into() } else { "put bigger weapons on the mounts that had room for them".into() })
 }
-fn bigger_computer(s: &mut Shop) -> Option<String> {
+pub(super) fn bigger_computer(s: &mut Shop) -> Option<String> {
     let main = s.d.best_computer(|_| true)?;
     let part = s.kind(main)?;
     let want = match part.size {

@@ -3,6 +3,8 @@ use super::Style;
 use crate::catalog::*;
 use crate::design::{Design, Fire, Move, Order, Orders, PowerGroup, Target, When};
 use crate::rng::Rng;
+use serde::{Deserialize, Serialize};
+use std::sync::OnceLock;
 
 /// Jobs a mount can be given.
 pub(super) type Role = OutsideKind;
@@ -38,8 +40,67 @@ pub(super) struct Plan {
     pub power: [PowerGroup; 6],
 }
 
+/// How one hull is best drawn in one style, where the general habits below do not suit it: `data/yard.json`.
+/// Found by drawing hundreds of variations and flying them against the other styles (`sdsim balance tune`).
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Habit {
+    pub hull: String,
+    pub style: Style,
+    /// Replace the jobs for the mounts.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub top: Vec<OutsideKind>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub side: Vec<OutsideKind>,
+    /// Multiply the targets.
+    #[serde(default = "one")]
+    pub speed: f32,
+    #[serde(default = "one")]
+    pub shield: f32,
+    #[serde(default = "one")]
+    pub ammo: f32,
+    #[serde(default = "one")]
+    pub repair: f32,
+    /// Fly this way at every range but the far one's conditions, and shoot at these first.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub movement: Option<Move>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target: Option<Target>,
+}
+fn one() -> f32 {
+    1.0
+}
+impl Habit {
+    pub fn plain(hull: &str, style: Style) -> Habit {
+        Habit { hull: hull.into(), style, top: vec![], side: vec![], speed: 1.0, shield: 1.0, ammo: 1.0, repair: 1.0, movement: None, target: None }
+    }
+}
+/// The habit for this hull and style, if it has one of its own.
+pub fn habit(hull: &str, style: Style) -> Option<&'static Habit> {
+    static H: OnceLock<Vec<Habit>> = OnceLock::new();
+    H.get_or_init(|| serde_json::from_str(include_str!("../../../data/yard.json")).expect("data/yard.json")).iter().find(|h| h.hull == hull && h.style == style)
+}
+
 impl Plan {
     pub fn new(hull: &Hull, style: Style) -> Plan {
+        let mut p = Plan::usual(hull, style);
+        if let Some(h) = habit(&hull.id, style) {
+            p.suit(h);
+        }
+        p
+    }
+    pub fn suit(&mut self, h: &Habit) {
+        if !h.top.is_empty() {
+            self.top = h.top.clone();
+        }
+        if !h.side.is_empty() {
+            self.side = h.side.clone();
+        }
+        self.speed *= h.speed;
+        self.shield *= h.shield;
+        self.ammo *= h.ammo;
+        self.repair *= h.repair;
+    }
+    pub fn usual(hull: &Hull, style: Style) -> Plan {
         use OutsideKind::*;
         use PowerGroup as P;
         use Size::*;
@@ -66,8 +127,8 @@ impl Plan {
         };
         let bay = match (class, at_home) {
             (HullClass::Carrier, true) => (hull.wing as f32 / (0.87 * hull.squares as f32)).min(0.13),
-            (HullClass::Carrier, false) => 0.05,
-            (HullClass::Bomber, true) => 0.3,
+            (HullClass::Carrier, false) => 0.09,
+            (HullClass::Bomber, true) => 0.24,
             (HullClass::Bomber, false) => 0.12,
             (HullClass::Hauler, true) => 0.45,
             (HullClass::Hauler, false) => 0.15,
@@ -135,6 +196,19 @@ impl Plan {
 /// Small computers follow only `far`, so `far` alone has to be a fair way to fight.
 /// `d` decides which way is up: a ship with its heavier guns on top fights best from below its target, and the other way round.
 pub(super) fn orders(style: Style, variant: usize, d: &Design) -> Orders {
+    let mut o = usual_orders(style, variant, d);
+    if let Some(h) = habit(&d.hull, style) {
+        steer(&mut o, h);
+    }
+    o
+}
+pub(super) fn steer(o: &mut Orders, h: &Habit) {
+    for b in [&mut o.far, &mut o.middle, &mut o.near] {
+        b.movement = h.movement.unwrap_or(b.movement);
+        b.target = h.target.unwrap_or(b.target);
+    }
+}
+pub(super) fn usual_orders(style: Style, variant: usize, d: &Design) -> Orders {
     use Fire::*;
     use Move::*;
     use Target::*;
@@ -149,9 +223,9 @@ pub(super) fn orders(style: Style, variant: usize, d: &Design) -> Orders {
             (o(m, t, FireAll), o(m, t, FireAll), o(m, Nearest, FireAll), (When::HullBelowHalf, o(KeepAway, Nearest, FireAll)))
         }
         Style::Gunline => {
-            let t = pick([MostDangerous, Nearest, Biggest]);
+            let t = pick([Weakest, Nearest, MostDangerous]);
             let m = way([HoldRange, height, CloseIn]);
-            (o(m, t, FireAll), o(m, t, FireAll), o(way([KeepAway, height, Flank]), Nearest, FireAll), (When::ShieldsDown, o(KeepAway, Nearest, FireAll)))
+            (o(m, t, FireAll), o(m, t, FireAll), o(way([HoldRange, height, HoldRange]), Nearest, FireAll), (When::ShieldsDown, o(HoldRange, Weakest, FireAll)))
         }
         Style::Lancer => {
             let t = pick([Biggest, Nearest, MostDangerous]);
@@ -170,7 +244,7 @@ pub(super) fn orders(style: Style, variant: usize, d: &Design) -> Orders {
             (o(CloseIn, t, FireAll), o(CloseIn, t, FireAll), o(way([CloseIn, height, CloseIn]), Nearest, FireAll), (When::HullBelowHalf, o(HoldRange, Nearest, FireAll)))
         }
         Style::Skirmisher => {
-            let t = pick([Weakest, Weakest, SameAsLeader]);
+            let t = pick([Weakest, Weakest, Nearest]);
             (o(Flank, t, FireAll), o(way([Flank, height, height]), t, FireAll), o(way([Flank, height, height]), t, FireAll), (When::ShieldsDown, o(KeepAway, Nearest, FireAll)))
         }
         Style::Carrier => {

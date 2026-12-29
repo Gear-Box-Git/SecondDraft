@@ -605,7 +605,7 @@ impl World<'_> {
         // Weaving: only computers that dodge do it, and only light ships do it well.
         let dodge = ((s.dodge_stat() - 18.0) / 55.0).clamp(0.0, 1.1);
         let light = (s.hull.evade * s.thrust / s.mass * 6.0).clamp(0.2, 1.8);
-        let amp = dodge * light * 4.4 * power;
+        let amp = dodge * light * 6.6 * power;
         if t >= s.jink_at {
             s.jink_at = t + roll_t;
             let far = if live { 1.0 } else { 0.0 };

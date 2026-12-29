@@ -349,3 +349,33 @@ fn computers_sit_clear_of_what_explodes() {
     }
     assert!(touching * 10 <= n, "{touching} of {n} main computers sit next to ammo");
 }
+#[test]
+fn every_mend_fits_and_brings_no_new_worry() {
+    let codes_ = ["backup", "computer:0", "brain", "blast:4", "cut", "dry", "power", "missiles", "fighters", "side:0", "side:2", "guns", "late", "spread", "arc:0", "aim", "fire", "core", "plate", "emitter", "racks", "close"];
+    let mut r = Rng::new(8);
+    let mut did = vec![0; codes_.len()];
+    for i in 0..240u64 {
+        let h = &catalog().hulls[i as usize % 12];
+        let d = if i % 2 == 0 { draft(&h.id, Style::ALL[i as usize % 10], &[], i) } else { autofill(&scribble(h, &mut r, 6), Style::ALL[i as usize / 12 % 10]) };
+        for (k, code) in codes_.iter().enumerate() {
+            let Some(m) = mend(&d, code, &[]) else { continue };
+            did[k] += 1;
+            assert!(m.design.check().buildable() && m.design != d, "{code}: {}", m.what);
+            assert!(codes(&m.design).iter().all(|c| codes(&d).contains(c)), "{code}: {}\n{}", m.what, describe(&m.design));
+            assert!(m.what.ends_with('.') && m.what.chars().next().unwrap().is_uppercase() && m.what.len() < 200, "{}", m.what);
+        }
+    }
+    println!("{:?}", codes_.iter().zip(&did).collect::<Vec<_>>());
+    assert!(did.iter().filter(|n| **n > 0).count() >= codes_.len() - 2, "{did:?}");
+    assert!(mend(&Design::new("Empty", "destroyer_lark"), "nonsense", &[]).is_none());
+}
+#[test]
+fn every_yard_habit_is_for_a_real_hull_and_draws_a_sound_ship() {
+    let all: Vec<Habit> = serde_json::from_str(include_str!("../../../data/yard.json")).unwrap();
+    for (i, h) in all.iter().enumerate() {
+        assert!(catalog().hull(&h.hull).is_some() && (0.5..=1.6).contains(&h.speed) && (0.5..=1.6).contains(&h.shield));
+        assert!(all[..i].iter().all(|o| (&o.hull, o.style) != (&h.hull, h.style)), "{} twice", h.hull);
+        let d = draft(&h.hull, h.style, &[], i as u64);
+        assert!(codes(&d).is_empty(), "{}", describe(&d));
+    }
+}

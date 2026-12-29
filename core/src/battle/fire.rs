@@ -53,7 +53,7 @@ impl World<'_> {
                 let big = if s.has(Trait::GiantKiller) && o.hull.squares >= s.hull.squares { 5.0 } else { 0.0 };
                 // A hull fighting the planet's pull cannot jump about.
                 let low = if self.setup.env == Env::Giant { 1.0 - (-o.pos.y / 80.0).clamp(0.0, 0.6) } else { 1.0 };
-                let pace = (o.vel.len() / 12.0).clamp(0.25, 1.3) * o.hunted();
+                let pace = o.pace() * o.hunted();
                 (big, o.nimble() * low * pace, o.hull.evade)
             }
             _ => (0.0, 0.0, 0.0),
@@ -394,10 +394,12 @@ impl World<'_> {
             }
             Aim::Craft(j) => {
                 let q = b.p0 + b.dir * along;
-                if q.dist(p) > 1.9 {
+                // Light shells are fused to burst close by.
+                let light = b.hit.kind == ShotKind::Gun && self.shots[b.shot].size == Size::S as u8;
+                if q.dist(p) > if light { 2.6 } else { 1.9 } {
                     return None;
                 }
-                self.hurt_craft(j, b.hit.damage, b.hit.by);
+                self.hurt_craft(j, b.hit.damage * if light { self.n.swat } else { 1.0 }, b.hit.by);
                 Some((Outcome::Fighter, q))
             }
             Aim::Base => {

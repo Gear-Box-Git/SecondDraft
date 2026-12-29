@@ -90,7 +90,9 @@ impl World<'_> {
             }
         }
         if let Some(m) = first {
-            let a = plate * self.n.armour * if side_on { 1.0 } else { 0.5 };
+            // Late in a fight the bolts have worked loose.
+            let loose = if self.t > self.n.shield_tires { self.n.plate_tired } else { 1.0 };
+            let a = plate * self.n.armour * loose * if side_on { 1.0 } else { 0.5 };
             let stop = left * a / (a + hit.weight);
             let mt = &mut self.ships[i].mounts[m];
             let stop = stop.min(mt.hp);
@@ -290,7 +292,11 @@ impl World<'_> {
             if now < room.step {
                 room.step = now;
                 let left = room.hp / room.max;
-                self.event(i, by, What::RoomDamaged { room: r as u16, left }, cause);
+                let makes = room.part.kind == InsideKind::Generator;
+                let e = self.event(i, by, What::RoomDamaged { room: r as u16, left }, cause);
+                if makes {
+                    self.ships[i].power_ev = Some(e);
+                }
             }
             return;
         }

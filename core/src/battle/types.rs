@@ -274,12 +274,15 @@ pub struct Moment {
     /// 0..1 how much this mattered.
     pub weight: f32,
 }
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Advice {
     pub ship: u32,
     /// What went wrong, then what to try.
     pub text: String,
     pub fix: String,
+    /// The fault in one word, for `battle::follow` and `drafting::mend`.
+    #[serde(default)]
+    pub code: String,
 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ShipResult {

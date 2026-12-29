@@ -1,0 +1,23 @@
+[
+ {"hull": "bomber_anvil", "style": "bomber", "top": ["beam", "gun"], "side": ["emitter", "armour", "missile"], "speed": 1.15, "shield": 1.2, "ammo": 1.1, "repair": 1.05, "movement": "close_in", "target": "weakest"},
+ {"hull": "bomber_anvil", "style": "bulwark", "top": ["gun", "beam", "gun", "gun"], "side": ["emitter", "armour", "missile"], "speed": 1.05, "shield": 1.25, "ammo": 1.1, "repair": 1.25, "movement": "close_in", "target": "most_dangerous"},
+ {"hull": "bomber_anvil", "style": "gunline", "top": ["gun", "gun", "gun", "gun"], "side": ["emitter", "missile", "armour"], "speed": 1.05, "shield": 0.75, "ammo": 1.2, "repair": 0.65, "movement": "get_below"},
+ {"hull": "bomber_anvil", "style": "lancer", "top": ["beam", "beam", "gun", "beam"], "side": ["armour", "emitter", "armour"], "speed": 1.15, "shield": 0.75, "ammo": 1.25, "repair": 1.35, "movement": "flank", "target": "most_dangerous"},
+ {"hull": "bomber_kestrel", "style": "bomber", "top": ["gun", "pd"], "side": ["emitter", "booster", "armour"], "speed": 1.2, "ammo": 1.25, "repair": 0.75, "movement": "close_in", "target": "most_dangerous"},
+ {"hull": "bomber_kestrel", "style": "gunline", "top": ["gun", "gun", "sensor", "gun"], "side": ["emitter", "armour", "booster"], "speed": 0.9, "shield": 0.95, "ammo": 1.05, "repair": 1.1, "movement": "get_below", "target": "weakest"},
+ {"hull": "bomber_kestrel", "style": "lancer", "top": ["beam", "beam", "beam", "beam"], "side": ["armour", "emitter", "armour"], "speed": 0.75, "shield": 0.75, "ammo": 1.1, "repair": 1.15},
+ {"hull": "destroyer_lark", "style": "balanced", "top": ["gun", "gun", "beam", "gun"], "side": ["emitter", "armour", "missile"], "speed": 1.15, "shield": 1.4, "ammo": 1.05, "repair": 1.1},
+ {"hull": "destroyer_lark", "style": "bulwark", "top": ["gun", "gun", "gun", "gun"], "side": ["emitter", "armour", "armour"], "shield": 1.3, "ammo": 0.95, "repair": 0.85, "movement": "hold_range", "target": "most_dangerous"},
+ {"hull": "destroyer_lark", "style": "missileer", "top": ["gun", "gun", "gun", "gun"], "side": ["missile", "emitter", "missile", "armour"], "speed": 1.05, "shield": 1.05, "ammo": 1.2, "repair": 0.75, "movement": "get_above"},
+ {"hull": "destroyer_lark", "style": "skirmisher", "top": ["beam", "gun", "gun"], "side": ["booster", "emitter", "missile"], "speed": 1.1, "shield": 1.35, "ammo": 1.15, "repair": 1.2},
+ {"hull": "destroyer_shrike", "style": "bulwark", "top": ["gun", "beam", "gun", "gun"], "side": ["emitter", "armour", "missile"], "speed": 1.05, "shield": 1.25, "ammo": 1.1, "repair": 1.25, "movement": "close_in", "target": "most_dangerous"},
+ {"hull": "destroyer_shrike", "style": "gunline", "top": ["gun", "gun", "sensor", "gun"], "side": ["emitter", "armour", "missile"], "speed": 0.85, "shield": 1.15, "ammo": 1.2, "movement": "get_above"},
+ {"hull": "cruiser_bastion", "style": "brawler", "top": ["gun", "beam", "gun"], "side": ["emitter", "armour", "booster"], "speed": 1.25, "shield": 1.2, "ammo": 1.1, "repair": 1.05, "movement": "close_in", "target": "weakest"},
+ {"hull": "cruiser_bastion", "style": "bulwark", "top": ["gun", "gun", "beam", "pd"], "side": ["emitter", "armour", "missile"], "speed": 0.75, "shield": 1.2, "ammo": 0.95, "repair": 0.75, "movement": "hold_range", "target": "weakest"},
+ {"hull": "cruiser_halberd", "style": "balanced", "top": ["gun", "gun", "beam", "gun"], "side": ["emitter", "missile", "armour"], "speed": 0.95, "shield": 1.2, "ammo": 0.95, "repair": 0.75, "movement": "flank", "target": "weakest"},
+ {"hull": "cruiser_halberd", "style": "bulwark", "top": ["gun", "beam", "gun", "gun"], "side": ["emitter", "armour", "missile"], "speed": 1.05, "shield": 1.25, "ammo": 1.1, "repair": 1.25, "movement": "close_in", "target": "most_dangerous"},
+ {"hull": "carrier_rookery", "style": "brawler", "top": ["gun", "gun", "gun", "gun"], "side": ["booster", "emitter", "armour"], "speed": 0.95, "shield": 1.2, "ammo": 1.15, "repair": 0.6, "target": "weakest"},
+ {"hull": "carrier_rookery", "style": "lancer", "top": ["beam", "beam", "gun", "beam"], "side": ["emitter", "missile", "armour"], "speed": 1.25, "shield": 1.25, "ammo": 1.1, "repair": 1.25, "movement": "close_in", "target": "most_dangerous"},
+ {"hull": "carrier_rookery", "style": "skirmisher", "top": ["gun", "gun", "gun"], "side": ["emitter", "booster", "missile"], "speed": 1.05, "shield": 1.2, "ammo": 1.15, "repair": 0.6, "target": "weakest"},
+ {"hull": "carrier_gantry", "style": "lancer", "top": ["beam", "beam", "beam", "beam"], "side": ["emitter", "missile", "armour"], "speed": 1.15, "shield": 1.2, "ammo": 1.1, "repair": 1.05, "movement": "close_in", "target": "weakest"}
+]

@@ -262,6 +262,10 @@ impl Ship<'_> {
             _ => 0.0,
         }
     }
+    /// A quick ship is harder to hit; one that has nearly stopped is a mark.
+    pub fn pace(&self) -> f32 {
+        (self.vel.len() / 13.0).clamp(0.25, 1.7)
+    }
     /// A ship that several enemies aim at stops thinking about its own attack and weaves for its life.
     pub fn hunted(&self) -> f32 {
         1.0 + catalog().battle.hunted * (self.hunters - 1).clamp(0, 4) as f32

@@ -1,6 +1,7 @@
 //! Balance and simulation tool. `sdsim help` lists the commands.
 mod balance;
 mod battle;
+mod reports;
 mod war;
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -14,6 +15,8 @@ fn main() {
         Some("mass") => battle::mass(&args[1..]),
         Some("war") => war::run(&args[1..]),
         Some("balance") => balance::run(&args[1..]),
-        _ => println!("{}\n{}\n{}", balance::HELP, battle::HELP, war::HELP),
+        Some("advice") => reports::advice(&args[1..]),
+        Some("reports") => reports::run(&args[1..]),
+        _ => println!("{}\n{}\n{}\n{}", balance::HELP, battle::HELP, reports::HELP, war::HELP),
     }
 }

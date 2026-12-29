@@ -3,11 +3,14 @@
 //! Everything here is a pure function of its arguments. Same design, style and seed: same ship.
 mod counter;
 mod fit;
+mod mend;
 pub mod names;
 mod plan;
 mod stock;
 mod suggest;
 pub use counter::{counter, counter_tried, foreman, study, Drafted, Study};
+pub use mend::{mend, Mend};
+pub use plan::{habit, Habit};
 pub use stock::{stock_designs, stock_json, StockDesign};
 pub use suggest::{suggest, Suggestion};
 
@@ -134,6 +137,19 @@ pub fn draft_for(faction: Faction, hull: &str, style: Style, unlocked: &[String]
     d.name = names::ship_name(faction, seed ^ style.salt() << 32);
     d.orders = plan::orders(style, rng.below(3), &d);
     d
+}
+/// For the balance tool: a draft by another habit than the one in `data/yard.json`.
+pub fn draft_habit(h: &Habit, seed: u64) -> Option<Design> {
+    let hull = catalog().hull(&h.hull)?;
+    let mut rng = Rng::new(seed).fork(h.style.salt());
+    let mut plan = Plan::usual(hull, h.style);
+    plan.suit(h);
+    plan.vary(&mut rng);
+    let mut d = build(hull, &plan, &[], rng.fork(2));
+    d.name = hull.name.clone();
+    d.orders = plan::usual_orders(h.style, rng.below(3), &d);
+    plan::steer(&mut d.orders, h);
+    Some(d)
 }
 fn build(hull: &'static crate::catalog::Hull, plan: &Plan, unlocked: &[String], rng: Rng) -> Design {
     let mut d = Design::new("", &hull.id);

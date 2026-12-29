@@ -14,7 +14,8 @@ mod tell;
 #[cfg(test)]
 mod tests;
 mod wing;
-pub use tell::explain;
+pub use tell::{explain, follow};
+pub(crate) use tell::{mount_name, room_name, room_place};
 
 /// Fights the whole battle and returns everything there is to know about it.
 pub fn run(setup: &Setup) -> Record {
