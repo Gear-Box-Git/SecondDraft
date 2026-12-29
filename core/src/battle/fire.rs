@@ -235,7 +235,6 @@ impl World<'_> {
         let jitter = self.rng.range(0.94, 1.06);
         let mt = &mut self.ships[i].mounts[m];
         mt.cool = part.reload * jitter;
-        self.ships[i].tally.shots += 1;
         if beam {
             self.light_beam(i, m, aim, from, tp, dist, sigma);
         } else {
@@ -300,6 +299,9 @@ impl World<'_> {
         let end = at + len / speed;
         if let Aim::Ship(j) = aim {
             self.ships[j].tally.shot_at += 1;
+        }
+        if let Some(s) = self.ships.get_mut(from as usize) {
+            s.tally.shots += 1;
         }
         let shot = self.shot(Shot {
             kind: hit.kind, size, from, mount,
@@ -461,6 +463,7 @@ impl World<'_> {
             force *= 0.68;
         }
         let hit = Hit { by: i as u8, kind: ShotKind::Beam, damage: part.damage * force * DT / part.hold.max(DT), weight: part.damage, pierce: part.pierce, burst: 0.0, from_dist: dist };
+        self.ships[i].tally.shots += 1;
         let shot = self.shot(Shot {
             kind: ShotKind::Beam, size: part.size as u8, from: i as u8, mount: m as u8,
             to: match aim { Aim::Ship(j) => j as u8, Aim::Base => BASE, _ => NOBODY },
@@ -574,7 +577,6 @@ impl World<'_> {
         let jitter = self.rng.range(0.94, 1.06);
         let t = self.t;
         let s = &mut self.ships[i];
-        s.tally.shots += 1;
         let mt = &mut s.mounts[m];
         mt.aim = a;
         mt.left = part.tubes.max(1);
@@ -614,6 +616,7 @@ impl World<'_> {
             to: match aim { Aim::Ship(j) => j as u8, Aim::Base => BASE, _ => NOBODY },
             t0: at, t1: at, p0: from, p1: from, path: vec![], outcome: Outcome::Miss,
         });
+        self.ships[hit.by as usize].tally.shots += 1;
         let side = self.ships[hit.by as usize].side;
         self.seekers.push(Seeker {
             shot, side, pos: from, vel, speed, turn, born: at, life, hp, lock: turn > 0.0, aim, trail: vec![from], hit, rolled: false, veer: None, dead: false,
@@ -657,7 +660,6 @@ impl World<'_> {
         let s = &mut self.ships[i];
         s.bombs -= 1;
         s.bomb_cool = bomb.reload * jitter;
-        s.tally.shots += 1;
         if s.bombs == 0 {
             s.set_armed();
         }

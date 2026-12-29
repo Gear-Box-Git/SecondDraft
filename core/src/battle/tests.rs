@@ -864,6 +864,14 @@ fn a_lost_store_does_not_take_shots_out_of_the_others_in_the_next_battle() {
     let w = run::begin(&s);
     assert!((w.ships[0].ammo_part() - 0.5).abs() < 1e-4, "{}", w.ships[0].ammo_part());
 }
+#[test]
+fn nobody_hits_more_often_than_they_shoot() {
+    for s in golden() {
+        for o in run(&s).outcome.ships {
+            assert!(o.hits <= o.shots, "ship {}: {} hits from {} shots", o.id, o.hits, o.shots);
+        }
+    }
+}
 
 // ---- the same everywhere -------------------------------------------------------------------------
 fn golden() -> Vec<Setup> {

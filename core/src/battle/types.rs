@@ -290,6 +290,7 @@ pub struct ShipResult {
     pub damage_dealt: f32,
     pub damage_taken: f32,
     pub kills: u32,
+    /// Everything that left a barrel, tube or bay, fighters' shots too; `hits` counts the same things.
     pub shots: u32,
     pub hits: u32,
     /// Traits it could earn from what it did; the map may grant one.
