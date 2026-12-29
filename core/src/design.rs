@@ -303,6 +303,9 @@ impl Design {
         if !part.only.is_empty() && !part.only.contains(&hull.class) {
             return Some(format!("{} only fits a {}.", part.name, format!("{:?}", part.only[0]).to_lowercase()));
         }
+        if !(0..hull.length).contains(&p.x) || !(0..hull.width).contains(&p.z) {
+            return Some("It would stick out through the hull.".into());
+        }
         let cells = p.cells(part);
         if cells.iter().any(|(x, z)| hull.is_lift(*x, *z)) && p.deck < hull.decks.len() {
             return Some("The lift shaft runs through here.".into());
@@ -521,5 +524,12 @@ mod tests {
         assert!(d.cannot_place(&put("ammo_s", 0, 2, 2), None).is_none());
         assert!(d.cannot_mount("top1", "gun_m").unwrap().contains("Too big"));
         assert!(d.cannot_mount("port1", "gun_s").unwrap().contains("not the side"));
+    }
+    #[test]
+    fn a_part_at_the_edge_of_the_number_line_is_not_a_fit() {
+        let d = Design::new("Far", "destroyer_lark");
+        for (x, z) in [(i32::MAX, 0), (0, i32::MAX), (i32::MIN, i32::MIN), (i32::MAX, i32::MAX)] {
+            assert!(d.cannot_place(&Placed { part: "ammo_m".into(), deck: 0, x, z, rot: false }, None).is_some(), "{x} {z}");
+        }
     }
 }
