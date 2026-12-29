@@ -884,6 +884,10 @@ impl<'a> World<'a> {
             return;
         }
         rate *= self.n.repair * if s.has(Trait::Tinkerer) { 1.15 } else { 1.0 };
+        // The good spares go first.
+        if self.t > self.n.shield_tires {
+            rate *= self.n.repair_tired;
+        }
         let give = rate * DT;
         // Fires first, then the room that matters most, then the outside.
         if let Some(r) = s.rooms.iter().position(|r| r.fire > 0.0 && r.alive()) {

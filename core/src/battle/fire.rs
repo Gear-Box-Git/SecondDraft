@@ -72,7 +72,7 @@ impl World<'_> {
         let track = pow(45.0 / part.turn.max(5.0), self.n.track);
         // Waiting for the good shot is worth something.
         let calm = if s.order.fire == Fire::SaveAmmo { 0.8 } else { 1.0 };
-        let (own, wild) = (dist * w * part.spread * calm, self.n.evade * dodge * hull * (tof + if part.kind == OutsideKind::Beam { 0.12 } else { 0.0 }) * track);
+        let (own, wild) = (dist * w * part.spread * calm, self.n.evade * dodge * hull * (tof + if part.kind == OutsideKind::Beam { self.n.beam_lag } else { 0.0 }) * track);
         (own * own + wild * wild).sqrt()
     }
     /// Rough chance to hit, used by captains who save their shots.

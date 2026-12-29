@@ -393,13 +393,13 @@ fn families(o: &Opt) {
                 (true, "missiles") if i != 1 => sized("missile", m, Size::L),
                 (true, "torpedoes") if i != 1 && m.size >= Size::M => Some("torpedo_m".into()),
                 (true, "torpedoes") if i != 1 => sized("missile", m, Size::L),
-                (true, "mixed") if i % 3 == 1 => sized("missile", m, Size::L),
-                (true, _) if i <= 1 => sized("emitter", m, Size::L),
-                (true, _) => sized(if i == 2 { "armour" } else { "booster" }, m, Size::M),
+                (true, "mixed") if i == 2 => sized("missile", m, Size::L),
+                (true, _) if i == 1 => sized("emitter", m, Size::L),
+                (true, _) => sized(if i == 0 { "armour" } else { "booster" }, m, Size::L),
                 (false, "rails") if m.size >= Size::M => sized("rail", m, Size::L),
                 (false, "beams") => sized("beam", m, Size::L),
                 (false, "mixed") if i % 2 == 1 => sized("beam", m, Size::L),
-                (false, "missiles" | "torpedoes") if i >= 1 => sized("pd", m, Size::M),
+                (false, "missiles" | "torpedoes") if i == 2 => sized("pd", m, Size::M),
                 _ => gun,
             }
         })

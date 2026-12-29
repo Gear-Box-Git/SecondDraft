@@ -284,6 +284,10 @@ pub struct BattleNumbers {
     pub hunted: f32,
     /// Reload when only one kind of weapon is allowed to fire: the other crews help.
     pub one_kind: f32,
+    /// A beam has no flight time; a dodging hull spoils it as if it took this many seconds.
+    pub beam_lag: f32,
+    /// Share of their speed that repair bays keep once shields have tired.
+    pub repair_tired: f32,
     /// How steeply a ship told to get above or below goes, as a share of its distance.
     pub climb: f32,
     /// Seconds an ambushed ship with a small computer takes to answer, and the shield it is caught with.
