@@ -179,7 +179,7 @@ func _show_hover() -> void:
 		var a: Vector2 = aim.call()
 		var s := hover_note.panel.size
 		var y := a.y - s.y - 90
-		if y < 130:
+		if y < view.margins.y + 60.0:
 			y = a.y + 90
 		return Vector2(clampf(a.x - s.x - 30, UI.MARGIN, _right_scroll.position.x - s.x - 20), y)
 	hover_note.visible = true
