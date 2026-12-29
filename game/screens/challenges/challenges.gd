@@ -418,7 +418,7 @@ func first_focus() -> Control:
 func hints() -> Array:
 	if args.get("answer", false):
 		return [["focus_panels", "Ships or orders"], ["go_back", "To the shelves"]]
-	return [["deck_down", "Last one"], ["deck_up", "Next one"], ["go_back", "Back"]]
+	return [["deck_down", "Previous one"], ["deck_up", "Next one"], ["go_back", "Back"]]
 
 
 func _unhandled_input(e: InputEvent) -> void:

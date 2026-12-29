@@ -4,6 +4,7 @@ use godot::prelude::*;
 use sd_core::battle::*;
 use sd_core::math::{wrap, V3};
 use serde_json::json;
+mod fx;
 
 /// `ships_at`: x y z, yaw, pitch, turn, thrust, hull, shield fore aft port starboard, ammo, power, state, target, band.
 pub const SHIP_STRIDE: usize = 17;
@@ -21,6 +22,7 @@ pub struct SdBattle {
     /// Shot indices by start time, and the longest shot, so `shots_alive` only looks at a short window.
     order: Vec<u32>,
     longest: f32,
+    look: Option<fx::Look>,
 }
 fn secs(tick: u32) -> f32 {
     tick as f32 / TICKS_PER_SEC as f32
@@ -53,7 +55,7 @@ impl SdBattle {
         let mut order: Vec<u32> = (0..rec.shots.len() as u32).collect();
         order.sort_by(|a, b| rec.shots[*a as usize].t0.total_cmp(&rec.shots[*b as usize].t0));
         let longest = rec.shots.iter().map(|s| s.t1 - s.t0).fold(0.0, f32::max);
-        Gd::from_object(SdBattle { rec, order, longest })
+        Gd::from_object(SdBattle { rec, order, longest, look: None })
     }
     pub fn record(&self) -> &Record {
         &self.rec
@@ -217,6 +219,90 @@ impl SdBattle {
     #[func]
     fn explain(&self, event_id: i64) -> GString {
         reply(|| Ok(sd_core::battle::explain(&self.rec, event_id as u32)))
+    }
+
+    // ---- the picture: see `battle/fx.rs`. Each call is a pure function of `t`; most give MultiMesh rows. ----
+    /// Once, before the calls below. Ships are drawn `scale` times their size in the rules; `half` holds each hull's half extents,
+    /// `muzzles` the drawn base guns, in the order of `base_guns`.
+    #[func]
+    fn set_look(&mut self, scale: f64, half: PackedVector3Array, muzzles: PackedVector3Array, base_scale: f64) {
+        let v = |a: &PackedVector3Array| a.as_slice().iter().map(|p| sd_core::math::v3(p.x, p.y, p.z)).collect::<Vec<_>>();
+        if !self.rec.frames.is_empty() {
+            self.look = Some(fx::Look::new(&self.rec, scale as f32, v(&half), &v(&muzzles), base_scale as f32));
+        }
+    }
+    /// 12 floats a ship: its drawn transform, row by row as in a MultiMesh, unscaled.
+    #[func]
+    fn poses(&self, t: f64) -> PackedFloat32Array {
+        self.draw(|l| {
+            l.poses(&self.rec, t as f32).iter().flat_map(|p| [p.f.x, p.u.x, p.s.x, p.pos.x, p.f.y, p.u.y, p.s.y, p.pos.y, p.f.z, p.u.z, p.s.z, p.pos.z]).collect()
+        })
+    }
+    /// For each outside part of a ship: turn, tilt, recoil.
+    #[func]
+    fn turrets(&self, ship: i64, t: f64) -> PackedFloat32Array {
+        self.draw(|l| if ship >= 0 && (ship as usize) < self.rec.ships.len() { l.turrets(&self.rec, ship as usize, t as f32) } else { vec![] })
+    }
+    /// Bright lines, 16 floats each: tracers, beams, trails, sparks, fighter exhausts.
+    #[func]
+    fn streaks(&self, t: f64, most: i64) -> PackedFloat32Array {
+        self.draw(|l| l.streaks(&self.rec, &self.order, t as f32, most.max(1) as usize))
+    }
+    /// Clouds, 20 floats each: flashes, fireballs, flames, smoke, blast rings.
+    #[func]
+    fn puffs(&self, t: f64, most: i64) -> PackedFloat32Array {
+        self.draw(|l| l.puffs(&self.rec, &self.order, t as f32, most.max(1) as usize))
+    }
+    /// Shield flashes, 20 floats each.
+    #[func]
+    fn shells(&self, t: f64) -> PackedFloat32Array {
+        self.draw(|l| l.shells(&self.rec, t as f32))
+    }
+    /// Torn plating of one side, 12 floats each.
+    #[func]
+    fn bits(&self, t: f64, side: i64) -> PackedFloat32Array {
+        self.draw(|l| l.bits(&self.rec, t as f32, side as usize))
+    }
+    /// 0 and 1 fighters by side, 2 missiles, 3 torpedoes, 4 bombs; 12 floats each.
+    #[func]
+    fn craft(&self, t: f64, what: i64) -> PackedFloat32Array {
+        self.draw(|l| l.craft(&self.rec, &self.order, t as f32, what))
+    }
+    /// The strongest lights near `eye`, 8 floats each: x y z, r g b, energy, reach.
+    #[func]
+    fn lights(&self, t: f64, eye: Vector3, most: i64) -> PackedFloat32Array {
+        self.draw(|l| l.lights(&self.rec, &self.order, t as f32, sd_core::math::v3(eye.x, eye.y, eye.z), most.max(0) as usize))
+    }
+    /// Shots fired and landed from `t0` up to `t1`, 12 floats each: 0 fired / 1 landed, kind, size, outcome, from, to, x y z, seconds, index, when.
+    #[func]
+    fn heard(&self, t0: f64, t1: f64) -> PackedFloat32Array {
+        self.draw(|l| l.heard(&self.rec, &self.order, t0 as f32, t1 as f32))
+    }
+    /// How much is going on in each of `n` equal stretches, 0..1.
+    #[func]
+    fn busy(&self, n: i64) -> PackedFloat32Array {
+        self.draw(|l| l.busy(&self.rec, n.clamp(1, 4096) as usize))
+    }
+    /// Base walls 0..1 at `n` even steps from start to end.
+    #[func]
+    fn walls(&self, n: i64) -> PackedFloat32Array {
+        self.draw(|l| l.walls(&self.rec, n.clamp(2, 4096) as usize))
+    }
+    /// Hull left of side 0 at `n` even steps, then of side 1.
+    #[func]
+    fn hulls(&self, n: i64) -> PackedFloat32Array {
+        self.draw(|l| l.hulls(&self.rec, n.clamp(2, 4096) as usize))
+    }
+    /// Seconds between a ship being lost and its hull parting.
+    #[func]
+    fn split_after(&self) -> f64 {
+        fx::SPLIT as f64
+    }
+}
+impl SdBattle {
+    fn draw(&self, f: impl FnOnce(&fx::Look) -> Vec<f32>) -> PackedFloat32Array {
+        let out = self.look.as_ref().and_then(|l| crate::guard(|| Ok(f(l))).ok()).unwrap_or_default();
+        PackedFloat32Array::from(out.as_slice())
     }
 }
 impl SdBattle {

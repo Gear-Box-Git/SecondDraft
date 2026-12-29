@@ -1,0 +1,440 @@
+extends Screen
+## A battle, watched and then looked back on. It reads an SdBattle at any time `t` and never simulates.
+## args: `setup`; `purpose` war|skirmish|challenge|duel|test|replay|practice; `title`; `then` Callable({info, setup, battle}) when leaving;
+##   `battle` an SdBattle to show without running; `withdraw_side` 0|1|-1; `can_redraft` and `redraft` Callable;
+##   `practice` {setup, battle, ship, text}: the battle this one refights, for the comparison;
+##   `at` seconds and `after` true: open part-way or at the aftermath (kept when coming back).
+## For scripts: `call seek [12.5]`, `call hold`, `call shot_of [ship, yaw, pitch, dist]`, `call finish`, `print about`.
+
+const PAD_DEAD := 0.18
+
+var battle: SdBattle
+var info := {}
+var world: BattleWorld
+var director: Director
+var sound: BattleSound
+var hud: BattleHud
+var marks: BattleMarks
+var after: Control
+var inside: Control
+var t := 0.0
+var playing := true
+var speed := 1.0
+## Ship the panel speaks of, or -1 to let the camera decide.
+var picked := -1
+var _wait: PanelContainer
+var _dragging := 0
+var _held := false
+var _last_look := 0.0
+
+
+func music() -> String:
+	return "" if args.get("after", false) else ("foreman" if args.get("foreman", false) else "battle")
+
+
+func place() -> String:
+	return args.get("setup", {}).get("env", "clear")
+
+
+func open() -> void:
+	battle = args.get("battle")
+	if battle == null:
+		_wait = UI.info("Battle stations", "Both fleets are closing.")
+		_wait.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
+		_wait.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		add_child(_wait)
+		battle = await Core.run_battle(args.get("setup", {}))
+		_wait.queue_free()
+	if battle == null:
+		_sorry(Core.error)
+		return
+	args["battle"] = battle
+	_build()
+	t = clampf(args.get("at", 0.0), 0.0, world.seconds)
+	_look(0.0)
+	if args.get("after", false):
+		_show_after()
+	else:
+		UI.sound("battle_start")
+		if App.is_scripted():
+			playing = false
+		_teach.call_deferred()
+
+
+func _sorry(why: String) -> void:
+	var v := UI.info("This battle cannot be fought", why, UI.EMBER)
+	v.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
+	v.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	v.grow_vertical = Control.GROW_DIRECTION_BOTH
+	(v.get_child(0) as Control).add_child(UI.button("Back", func() -> void: App.back(), "Go"))
+	add_child(v)
+
+
+func _build() -> void:
+	info = Core.info(battle)
+	args["setup"] = args.get("setup", info["setup"])
+	world = BattleWorld.new()
+	add_child(world)
+	world.setup(battle, info)
+	director = Director.new()
+	director.setup(world)
+	sound = BattleSound.new()
+	sound.setup(world, director)
+	marks = BattleMarks.new()
+	marks.world = world
+	marks.director = director
+	add_child(marks)
+	_build_hud()
+
+
+func _build_hud() -> void:
+	hud = BattleHud.new()
+	add_child(hud)
+	hud.setup(self, world, director)
+	hud.ship_picked.connect(follow)
+
+
+func close() -> void:
+	if sound:
+		sound.quiet()
+	args["at"] = t
+
+
+func can_leave() -> bool:
+	return true
+
+
+func first_focus() -> Control:
+	if after:
+		return App.first_focus_in(after)
+	return hud.first_focus() if hud else null
+
+
+func hints() -> Array:
+	if after:
+		return [["pause", "Play or pause"], ["slower", "Back"], ["faster", "Forward"], ["next_moment", "Next moment"], ["cutaway", "See inside"]]
+	return [["pause", "Pause"], ["faster", "Faster"], ["next_ship", "Next ship"], ["cam_reset", "Hand the camera back"], ["next_moment", "Next moment"], ["cutaway", "See inside"]]
+
+
+func my_side() -> int:
+	return args.get("my_side", maxi(0, args.get("withdraw_side", 0)) if args.get("purpose", "") != "duel" else -1)
+
+
+func about() -> Dictionary:
+	return {"t": t, "seconds": world.seconds, "mode": "after" if after else "watch", "camera": director.mode, "plan": director.plan.size(), "playing": playing, "speed": speed, "picked": picked, "outcome": info["outcome"]["verdict"]}
+
+
+# ---- time ----
+
+func _process(dt: float) -> void:
+	if world == null:
+		return
+	dt = minf(dt, 0.1)
+	_steer(dt)
+	if playing:
+		var was := t
+		t = clampf(t + dt * speed, 0.0, world.seconds)
+		Sfx.time_scale = speed
+		sound.cross(was, t)
+		if t >= world.seconds and speed > 0.0:
+			playing = false
+			if after == null:
+				_show_after()
+		elif t <= 0.0 and speed < 0.0:
+			playing = false
+	else:
+		Sfx.time_scale = 0.0
+	_look(dt)
+
+
+func _look(dt: float) -> void:
+	world.fussy = director.ship if director.mode == "follow" else -1
+	director.place(t, dt)
+	world.show_at(t)
+	marks.picked = picked
+	if hud and hud.visible:
+		marks.margins = hud.margins()
+		hud.refresh(t, watching())
+	if after:
+		after.refresh(t)
+	if playing and speed > 0.0:
+		var w := watching()
+		if w >= 0:
+			sound.hum(w, t)
+
+
+## The ship the picture is about.
+func watching() -> int:
+	if picked >= 0:
+		return picked
+	if director.mode == "follow":
+		return director.ship
+	if director.mode == "director":
+		var p: Dictionary = director.plan[director.shot_at(t)]
+		if p["kind"] in ["pair", "close"] and p["a"] < world.ships.size():
+			return p["a"]
+	return -1
+
+
+func seek(to: float) -> void:
+	t = clampf(to, 0.0, world.seconds)
+	_look(0.0)
+
+
+func hold(on := true) -> void:
+	playing = not on
+
+
+func toggle_play() -> void:
+	if not playing and t >= world.seconds and speed > 0.0:
+		seek(0.0)
+	playing = not playing
+	if playing and speed == 0.0:
+		speed = 1.0
+
+
+func set_speed(s: float) -> void:
+	speed = s
+	playing = true
+
+
+const STEPS := [0.25, 1.0, 2.0, 4.0]
+const STEPS_BACK := [-4.0, -2.0, -1.0, 0.25, 1.0, 2.0, 4.0]
+func change_speed(way: int) -> void:
+	# Running backwards belongs to the look back, once the battle has been seen.
+	var steps: Array = STEPS_BACK if after else STEPS
+	var i := steps.find(speed)
+	speed = steps[clampi((i if i >= 0 else steps.find(1.0)) + way, 0, steps.size() - 1)]
+	playing = true
+	UI.sound("tab")
+
+
+func step_moment(way: int) -> void:
+	var m: Array = info["moments"]
+	var best := -1
+	for i in m.size():
+		if way > 0 and m[i]["t"] > t + 1.7 and best < 0:
+			best = i
+		if way < 0 and m[i]["t"] < t - (0.4 if not playing else 2.6):
+			best = i
+	if best >= 0:
+		go_moment(best)
+	elif way < 0:
+		seek(0.0)
+	elif after == null:
+		finish()
+
+
+func go_moment(i: int) -> void:
+	picked = -1
+	director.give_back()
+	seek(maxf(0.0, info["moments"][i]["t"] - (0.0 if after else 1.2)))
+	if after:
+		after.choose_moment(i)
+	else:
+		playing = true
+
+
+func finish() -> void:
+	seek(world.seconds)
+	playing = false
+	if after == null:
+		_show_after()
+
+
+# ---- camera and ships ----
+
+func follow(i: int) -> void:
+	picked = i
+	director.follow(i)
+	UI.sound("tab")
+
+
+func next_ship(way: int) -> void:
+	var n := world.ships.size()
+	var i := watching()
+	for k in n:
+		i = posmod(i + way, n)
+		if not world.ships[i].gone:
+			break
+	follow(i)
+
+
+func toggle_camera() -> void:
+	if director.mode == "director":
+		var w := watching()
+		follow(w if w >= 0 else 0)
+	else:
+		picked = -1
+		director.give_back()
+
+
+## For pictures: look at a ship from a set place.
+func shot_of(ship: int, yaw: float, pitch: float, dist: float) -> void:
+	picked = ship
+	director.follow(ship)
+	director._blend = 0.0
+	for w in [["yaw", yaw], ["pitch", pitch], ["dist", dist]]:
+		director._want[w[0]] = w[1]
+		director.set(w[0], w[1])
+	_look(0.0)
+
+
+func _steer(dt: float) -> void:
+	if UI.top_sheet() or (inside and inside.visible):
+		return
+	var k: float = dt * 1.6 * Settings.get_v("control/pad_speed" if Settings.pad else "control/mouse_speed")
+	var d := Vector2(Input.get_axis("cam_left", "cam_right"), Input.get_axis("cam_down", "cam_up"))
+	if d.length() > PAD_DEAD:
+		director.orbit(Vector2(-d.x, d.y) * k)
+	var z := 0.0
+	if Settings.pad:
+		z = Input.get_action_strength("zoom_out") - Input.get_action_strength("zoom_in")
+	if absf(z) > PAD_DEAD:
+		director.zoom(1.0 + z * dt * 1.6)
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	if world == null or (inside and inside.visible):
+		return
+	if e is InputEventMouseButton:
+		if e.button_index == MOUSE_BUTTON_LEFT and e.double_click:
+			var i := marks.ship_at(e.position)
+			if i >= 0:
+				follow(i)
+				return
+		if e.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
+			_dragging = e.button_index if e.pressed else 0
+			return
+	if e is InputEventMouseMotion and _dragging:
+		if _dragging == MOUSE_BUTTON_LEFT:
+			director.orbit(e.relative * 0.0055 * Settings.get_v("control/mouse_speed"))
+		else:
+			director.pan(e.relative * 0.0009)
+		get_viewport().set_input_as_handled()
+		return
+	var used := true
+	if e.is_action_pressed("pause"): toggle_play()
+	elif e.is_action_pressed("faster"): change_speed(1)
+	elif e.is_action_pressed("slower"): change_speed(-1)
+	elif e.is_action_pressed("next_moment"): step_moment(1)
+	elif e.is_action_pressed("prev_moment"): step_moment(-1)
+	elif e.is_action_pressed("next_ship"): next_ship(1)
+	elif e.is_action_pressed("prev_ship"): next_ship(-1)
+	elif e.is_action_pressed("cutaway"): see_inside()
+	elif e.is_action_pressed("cam_reset"):
+		picked = -1
+		director.give_back()
+	elif not Settings.pad and e.is_action_pressed("zoom_in"): director.zoom(0.88)
+	elif not Settings.pad and e.is_action_pressed("zoom_out"): director.zoom(1.14)
+	else: used = false
+	if used:
+		get_viewport().set_input_as_handled()
+
+
+func on_back() -> bool:
+	if inside and inside.visible:
+		inside.shut()
+		return true
+	if director and director.mode != "director" and after == null:
+		picked = -1
+		director.give_back()
+		return true
+	if after:
+		leave()
+		return true
+	if world == null:
+		return false
+	finish()
+	return true
+
+
+# ---- calling the squad home ----
+
+func can_withdraw() -> bool:
+	return args.get("withdraw_side", -1) >= 0 and args.get("purpose", "") not in ["replay"]
+
+
+func withdraw_open() -> bool:
+	var side: int = args.get("withdraw_side", -1)
+	if after or side < 0 or t >= world.seconds - 3.2:
+		return false
+	for w in args["setup"].get("withdraw", []):
+		if w["side"] == side:
+			return false
+	for s in world.ships:
+		if s.side == side and s.frame["state"] < 2:
+			return true
+	return false
+
+
+func withdraw() -> void:
+	if not withdraw_open():
+		return
+	var was := playing
+	playing = false
+	var side: int = args["withdraw_side"]
+	var out := 0
+	for s in world.ships:
+		if s.side == side and s.frame["state"] < 2: out += 1
+	if not await UI.confirm("Call them home?", "%s will turn and run from %s. Those that get clear keep their damage. The battle counts as lost." % ["The ship" if out == 1 else "All %d ships" % out, "%d:%02d" % [int(t) / 60, int(t) % 60]], "Withdraw", "Fight on", true):
+		playing = was
+		return
+	var again: Dictionary = args["setup"].duplicate(true)
+	var tick := int(ceil(t * 20.0)) + 1
+	again["withdraw"] = again.get("withdraw", []) + [{"tick": tick, "side": side}]
+	var b: SdBattle = await Core.run_battle(again)
+	if b == null:
+		UI.toast(Core.error, "bad")
+		playing = was
+		return
+	if not same_past(battle, b, (tick - 1) / 20.0):
+		push_error("The battle changed its past after a withdrawal")
+		UI.toast("The order did not get through. The battle goes on.", "bad")
+		playing = was
+		return
+	args["setup"] = again
+	args["battle"] = b
+	battle = b
+	var at := t
+	for n: Node in [world, marks, hud]:
+		n.queue_free()
+	hud = null
+	_build()
+	seek(at)
+	UI.sound("withdraw")
+	playing = true
+
+
+## Everything up to `upto` must be the very same battle.
+static func same_past(a: SdBattle, b: SdBattle, upto: float) -> bool:
+	var k := 0.0
+	while k <= upto:
+		if a.ships_at(k) != b.ships_at(k) or a.fighters_at(k) != b.fighters_at(k):
+			# The last tenth is drawn between two moments, one of which is already different.
+			return k > upto - 0.11
+		k += 0.1
+	return a.shots_between(0.0, maxf(0.0, upto - 0.2)).size() == b.shots_between(0.0, maxf(0.0, upto - 0.2)).size()
+
+
+# ---- looking back ----
+
+func _show_after() -> void:
+	pass
+
+
+func see_inside() -> void:
+	pass
+
+
+func leave() -> void:
+	var then: Callable = args.get("then", Callable())
+	if then.is_valid():
+		then.call({"info": info, "setup": args["setup"], "battle": battle})
+	else:
+		App.back()
+
+
+func _teach() -> void:
+	if not App.is_scripted() and args.get("purpose", "") != "replay":
+		Hints.once("battle", "The computers fight now", "You drew the ships. Watch, turn the camera, slow things down. Afterwards you can go back to any moment and see why it happened.")
