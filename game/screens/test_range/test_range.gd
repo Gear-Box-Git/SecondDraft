@@ -168,10 +168,16 @@ static func targets_for(kind: String) -> Array:
 	match kind:
 		"hulk": return [["Still hulk", bare(_stock("lark_standard"), ["computer", "generator"], [], "Still hulk")]]
 		"dummy": return [["Shielded dummy", bare(_stock("lark_wall"), ["computer", "generator", "shield_core", "battery"], ["emitter", "armour"], "Shielded dummy")]]
-		"mover": return [["Moving target", bare(_stock("lark_standard"), ["computer", "generator", "shield_core", "engine", "fuel", "battery"], ["emitter", "booster"], "Moving target")]]
+		"mover":
+			# A ship with no guns at all runs for home at once. This one keeps a gun and orders never to use it.
+			var d := bare(_stock("lark_standard"), ["computer", "generator", "shield_core", "engine", "fuel", "battery", "ammo"], ["emitter", "booster", "gun"], "Moving target")
+			for band in ["far", "middle", "near"]:
+				d["orders"][band] = {"movement": "hold_range", "target": "nearest", "fire": "hold_fire"}
+			d["orders"]["condition"] = null
+			return [["Moving target", d]]
 		"fleet": return [["Hard Bargain", _stock("shrike_hunter")], ["Clinker", _stock("wren_cutter")], ["Soot", _stock("wren_picket")]]
-	var d := _stock(kind.trim_prefix("stock:"))
-	return [[d["name"], d]]
+	var stock := _stock(kind.trim_prefix("stock:"))
+	return [[stock["name"], stock]]
 
 
 static func make_setup(mine: Dictionary, kind: String, how: String, where: String, dice: int) -> Dictionary:
@@ -282,7 +288,8 @@ func _show_results() -> void:
 	var mine: Dictionary = info["outcome"]["ships"][0]
 	var title := "Nothing settled in two minutes"
 	match info["outcome"]["verdict"]:
-		"side0": title = ("Target beaten" if targets_for(target).size() == 1 else "Targets beaten") + " in %s" % UI.clock(info["seconds"])
+		"side0":
+			title = ("Target beaten" if targets_for(target).size() == 1 else "Targets beaten") + " in %s" % UI.clock(info["seconds"])
 			if info["outcome"]["how"] == "withdrew": title = "Driven off in %s" % UI.clock(info["seconds"])
 		"side1": title = "Your ship was beaten in %s" % UI.clock(info["seconds"])
 		_:

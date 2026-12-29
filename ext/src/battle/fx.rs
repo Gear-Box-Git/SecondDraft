@@ -673,7 +673,7 @@ impl Look {
                 }
             }
             ShotKind::Missile | ShotKind::Torpedo | ShotKind::Bomb => {
-                let (life, w, seg) = match s.kind { ShotKind::Missile => (2.6, 0.055, 0.16), ShotKind::Torpedo => (3.2, 0.12, 0.2), _ => (0.8, 0.05, 0.2) };
+                let (life, w, seg) = match s.kind { ShotKind::Missile => (2.6, 0.055, 0.1), ShotKind::Torpedo => (3.2, 0.12, 0.13), _ => (0.8, 0.05, 0.2) };
                 let old = (t - life).max(s.t0);
                 let new = t.min(s.t1);
                 if new <= old {
@@ -1065,7 +1065,7 @@ impl Look {
                 let was = self.pose(r, i, born);
                 let from = v3(-h.x * (0.25 + 0.4 * hash(q, 4)), h.y * 0.45 * hash(q, 5), h.z * 0.5 * sway(q, 6));
                 let at = was.out(from) + any_dir(q, 1) * (0.7 * a);
-                o.put(at, h.y * (0.28 + 0.22 * a) * (0.7 + 0.5 * bad), SMOKE, q, a / life, Tint(0.085, 0.072, 0.065), (0.28 + 0.42 * bad) * smooth(0.0, 0.2, a / life) * (1.0 - a / life));
+                o.put(at, h.y * (0.28 + 0.22 * a) * (0.7 + 0.5 * bad), SMOKE, q, a / life, Tint(0.085, 0.072, 0.065), (0.24 + 0.36 * bad) * smooth(0.0, 0.2, a / life) * (1.0 - a / life));
             }
         }
     }

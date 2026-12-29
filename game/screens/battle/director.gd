@@ -25,6 +25,7 @@ var _from_sky := 0.0
 ## The lights keep to the camera's shoulder while the director has it.
 var _lamps := 0.0
 var _from_lamps := 0.0
+var _snap := false
 var _shake := 0.0
 var _last_cut := -1
 ## Pixels the panels cover, left top right bottom, so that a followed ship sits in the open middle.
@@ -440,6 +441,17 @@ func _sky_of(i: int) -> float:
 	return plan[i]["sky"]
 
 
+## Be there now: after a jump in time there is nothing to glide from.
+func settle() -> void:
+	_snap = true
+	_blend = 0.0
+	yaw = _want["yaw"]
+	pitch = _want["pitch"]
+	dist = _want["dist"]
+	if mode == "free":
+		pivot = _want["pivot"]
+
+
 func _start_blend() -> void:
 	_from_sky = _sky
 	_from_lamps = _lamps
@@ -481,6 +493,9 @@ func place(t: float, dt: float) -> void:
 			pivot = pivot.lerp(_want["pivot"], k)
 		var b := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, -pitch)
 		at = Transform3D(b, pivot + b.z * dist)
+		# The key light comes round after the camera, unhurried, so that no ship is left with only the fire's light on it.
+		_lamps = lerp_angle(_lamps, atan2(-b.x.z, b.x.x), 1.0 if _snap else 1.0 - exp(-1.8 * dt))
+		_snap = false
 	if _blend > 0.0:
 		_blend = maxf(0.0, _blend - dt / 0.55)
 		at = at.interpolate_with(_from, smoothstep(0.0, 1.0, _blend))

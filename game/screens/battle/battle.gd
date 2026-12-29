@@ -24,8 +24,7 @@ var speed := 1.0
 var picked := -1
 var _wait: PanelContainer
 var _dragging := 0
-var _held := false
-var _last_look := 0.0
+var _way_out: Button
 
 
 func music() -> String:
@@ -53,10 +52,12 @@ func open() -> void:
 		battle = await Core.run_battle(args.get("setup", {}))
 		_wait.queue_free()
 	if battle == null:
-		_sorry(Core.error)
+		_sorry(Core.error if Core.error != "" else "There is nobody to fight.")
 		return
 	args["battle"] = battle
 	_build()
+	if not args.get("after", false):
+		await _warm()
 	t = clampf(args.get("at", 0.0), 0.0, world.seconds)
 	_look(0.0)
 	if args.get("after", false):
@@ -68,13 +69,30 @@ func open() -> void:
 		_teach.call_deferred()
 
 
+## Everything a shot of the plan needs is made ready before the first picture, so that no cut stutters.
+func _warm() -> void:
+	var playing_was := playing
+	playing = false
+	hud.visible = false
+	for p: Dictionary in director.plan:
+		for at: float in [p["t0"] + 0.05, (p["t0"] + p["t1"]) * 0.5]:
+			director.place(at, 0.0)
+			world.show_at(at)
+		if not App.is_scripted():
+			await get_tree().process_frame
+	hud.visible = true
+	playing = playing_was
+
+
 func _sorry(why: String) -> void:
 	var v := UI.info("This battle cannot be fought", why, UI.EMBER)
 	v.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
 	v.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	v.grow_vertical = Control.GROW_DIRECTION_BOTH
-	(v.get_child(0) as Control).add_child(UI.button("Back", func() -> void: App.back(), "Go"))
+	var b := UI.button("Back", func() -> void: App.back(), "Go")
+	(v.get_child(0) as Control).add_child(b)
 	add_child(v)
+	_way_out = b
 
 
 func _build() -> void:
@@ -116,7 +134,7 @@ func can_leave() -> bool:
 func first_focus() -> Control:
 	if after:
 		return App.first_focus_in(after)
-	return hud.first_focus() if hud else null
+	return hud.first_focus() if hud else _way_out
 
 
 func hints() -> Array:
@@ -138,6 +156,10 @@ func about() -> Dictionary:
 ## For scripts: what a stretch of the battle costs. Milliseconds of our own work for each picture, draw calls and triangles.
 func cost(from: float, to: float, steps := 40) -> Dictionary:
 	var spent := []
+	var seen := []
+	var drew := RenderingServer.render_loop_enabled
+	RenderingServer.render_loop_enabled = true
+	get_viewport().disable_3d = false
 	var calls := 0
 	var tris := 0
 	var rows := {}
@@ -149,12 +171,19 @@ func cost(from: float, to: float, steps := 40) -> Dictionary:
 		spent.append((Time.get_ticks_usec() - was) / 1000.0)
 		if i % 8 == 0:
 			await RenderingServer.frame_post_draw
-			calls = maxi(calls, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
-			tris = maxi(tris, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
+			var v := get_viewport().get_viewport_rid()
+			var c := []
+			for kind in [RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_CANVAS]:
+				c.append(RenderingServer.viewport_get_render_info(v, kind, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME))
+				tris = maxi(tris, RenderingServer.viewport_get_render_info(v, kind, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME))
+			calls = maxi(calls, c[0] + c[1] + c[2])
+			seen.append(c)
 			for k: String in world._mm:
 				rows[k] = maxi(rows.get(k, 0), world._mm[k].instance_count)
+	RenderingServer.render_loop_enabled = drew
+	get_viewport().disable_3d = not drew
 	spent.sort()
-	return {"ms_middle": spent[steps / 2], "ms_worst": spent[-1], "draw_calls": calls, "triangles": tris, "rows": rows}
+	return {"ms_middle": spent[steps / 2], "ms_worst": spent[-1], "draw_calls": calls, "seen_shadow_canvas": seen, "triangles": tris, "rows": rows}
 
 
 # ---- time ----
@@ -215,7 +244,10 @@ func watching() -> int:
 
 
 func seek(to: float) -> void:
-	t = clampf(to, 0.0, world.seconds)
+	to = clampf(to, 0.0, world.seconds)
+	if absf(to - t) > 1.0:
+		director.settle()
+	t = to
 	_look(0.0)
 
 
@@ -315,7 +347,7 @@ func toggle_camera() -> void:
 func shot_of(ship: int, yaw: float, pitch: float, dist: float) -> void:
 	picked = ship
 	director.follow(ship)
-	director._blend = 0.0
+	director.settle()
 	for w in [["yaw", yaw], ["pitch", pitch], ["dist", dist]]:
 		director._want[w[0]] = w[1]
 		director.set(w[0], w[1])

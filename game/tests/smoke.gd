@@ -27,6 +27,7 @@ func run() -> int:
 			for e in _ears.errors.slice(0, 5):
 				ok(false, "error: " + e)
 			print("%s %s (%d ms)" % ["ok  " if _failed == before else "FAIL", t, Time.get_ticks_msec() - start])
+	await load("res://tests/battle_smoke.gd").new().run(self, only)
 	print("%d checks, %d failed" % [_checks, _failed])
 	return 1 if _failed else 0
 

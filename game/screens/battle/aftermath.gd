@@ -448,8 +448,7 @@ func choose_moment(i: int) -> void:
 	if m["ship"] < world.ships.size():
 		screen.picked = -1
 	screen.hold()
-	_note.words(m["title"], m["detail"])
-	_note.panel.reset_size()
+	BattleHud.fit_note(_note, m["title"], m["detail"], size.x)
 	_note.aim = func() -> Variant: return screen.hud.moment_point(i)
 	_note.spot = func() -> Vector2:
 		var p: Variant = _note.aim.call()
@@ -464,9 +463,14 @@ func choose_moment(i: int) -> void:
 			at.x = _verdict.get_rect().end.x + 16
 		return at
 	if _rows.size() > i and _rows[i]:
-		_scroll.ensure_control_visible.call_deferred(_rows[i])
+		_bring_up.call_deferred(_rows[i])
 		if Settings.pad:
-			_rows[i].grab_focus.call_deferred()
+			_rows[i].grab_focus()
+
+
+func _bring_up(c: Variant) -> void:
+	if is_instance_valid(c) and _scroll.is_ancestor_of(c):
+		_scroll.ensure_control_visible(c)
 
 
 func refresh(t: float) -> void:

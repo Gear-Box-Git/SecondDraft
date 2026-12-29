@@ -137,7 +137,11 @@ func _fit() -> void:
 	_left.size.y = size.y - 36 - _bottom.size.y - 46 - 14
 	if view:
 		view.margins = Vector4(_left.position.x + _left.size.x, 20, 20, _bottom.size.y + 60)
-		view._frame(true)
+		view._frame(false)
+		view._want["dist"] *= 1.12 # names stand above the rooms
+		view.dist = view._want["dist"]
+		view.yaw = view._want["yaw"]
+		view.pitch = view._want["pitch"]
 
 
 func shut() -> void:
@@ -288,7 +292,7 @@ func refresh(t: float) -> void:
 		_events[k][0].modulate.a = 1.0 if past else 0.5
 		if past: last = k
 	if last != _at and last >= 0:
-		_scroll.ensure_control_visible.call_deferred(_events[last][0])
+		_bring_up.call_deferred(_events[last][0])
 	_at = last
 	var seen := 0
 	for i in range(_paths.size() - 1, -1, -1):
@@ -323,6 +327,11 @@ func refresh(t: float) -> void:
 		view.decks[k].light(lit[k])
 
 
+func _bring_up(c: Variant) -> void:
+	if is_instance_valid(c) and _scroll.is_ancestor_of(c):
+		_scroll.ensure_control_visible(c)
+
+
 ## 0 working, 1 damaged, 2 wrecked, 3 on fire.
 func state_of(i: int, t: float) -> int:
 	if world.ships[ship].burning(i, t):
@@ -341,7 +350,7 @@ func _draw_notes() -> void:
 	order.sort_custom(func(a: int, b: int) -> bool: return _rank(a) > _rank(b))
 	for i: int in order:
 		var kind := state_of(i, world.now)
-		if kind == 0 and i != _hover:
+		if (kind == 0 or taken.size() >= int(11.0 / UI.text_scale())) and i != _hover:
 			continue
 		var p: Dictionary = world.ships[ship].design["inside"][i]
 		var name: String = Core.part(p["part"])["name"]

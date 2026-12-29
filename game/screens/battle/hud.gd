@@ -239,6 +239,17 @@ func margins() -> Vector4:
 	return Vector4(26, 26, 26, maxf(_bar.size.y, 60.0) + 60.0)
 
 
+## With large text the controls take the whole width: the fleets then stand above them.
+func _settle() -> void:
+	var clash: float = _bar.position.x < _fleets[0]["panel"].get_rect().end.x + 8.0
+	for f: Dictionary in _fleets:
+		var low := -46.0 - (_bar.size.y + 10.0 if clash else 0.0)
+		if f["panel"].offset_bottom != low:
+			var tall: float = f["panel"].size.y
+			f["panel"].offset_bottom = low
+			f["panel"].offset_top = low - tall
+
+
 func first_focus() -> Control:
 	return _play
 
@@ -256,6 +267,7 @@ func refresh(t: float, watching: int) -> void:
 	if absf(t - _shown) < 0.09 and t != _shown:
 		return
 	_shown = t
+	_settle()
 	for side in 2:
 		var f: Dictionary = _fleets[side]
 		if f["raid"]:
@@ -298,6 +310,18 @@ func _show_ship(t: float, i: int) -> void:
 
 # ---- notes at key moments ----
 
+## Long details go on two lines.
+static func fit_note(c: Callout, title: String, detail: String, wide: float) -> void:
+	var l: Label = c.panel.get_meta("body")
+	l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	l.custom_minimum_size.x = 0.0
+	c.words(title, detail)
+	var most := minf(wide * 0.3, 460.0 * UI.text_scale())
+	if l.get_minimum_size().x > most:
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = most
+	c.panel.reset_size()
+
 func _show_note(t: float) -> void:
 	var m := -1
 	for i in world.info["moments"].size():
@@ -324,8 +348,7 @@ func _dress_note(m: int) -> void:
 	var tint := UI.COMPUTER if kind in ["computer_lost", "backup_on"] else (UI.EMBER if hurt == mine else UI.HALYARD)
 	_note.accent = tint
 	_note.panel.theme_type_variation = "Fill" + {UI.COMPUTER: "Computer", UI.EMBER: "Ember"}.get(tint, "")
-	_note.words(q["title"], q["detail"])
-	_note.panel.reset_size()
+	BattleHud.fit_note(_note, q["title"], q["detail"], size.x)
 	var aim := func() -> Variant: return moment_point(m)
 	_note.aim = aim
 	_note.spot = func() -> Vector2:
@@ -337,7 +360,7 @@ func _dress_note(m: int) -> void:
 			return Vector2((view.x - box.x) * 0.5, low)
 		var right: bool = p.x < view.x * 0.55
 		var at := Vector2(p.x + 90.0 if right else p.x - box.x - 90.0, p.y + 120.0)
-		return at.clamp(Vector2(UI.MARGIN, 150), Vector2(view.x - box.x - UI.MARGIN, minf(low, view.y - 250.0 - box.y if at.x < 340.0 or at.x + box.x > view.x - 340.0 else low)))
+		return at.clamp(Vector2(UI.MARGIN, 150), Vector2(view.x - box.x - UI.MARGIN, minf(low, _fleets[0]["panel"].position.y - 16.0 - box.y if at.x < 340.0 or at.x + box.x > view.x - 340.0 else low)))
 
 
 ## Where a moment is on the screen, or null when it is behind the camera or has no place.

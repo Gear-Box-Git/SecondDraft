@@ -26,6 +26,8 @@ void vertex() {
 	UV = (UV * 2.0 - 1.0) * room;
 	// Too close to see past: let it go.
 	tint.a *= smoothstep(0.4, 2.5, -o.z / max(size, 0.5) * 1.2);
+	// Smoke thins out from close by, or it would hide the very ship one came to look at.
+	if (cus.x > 2.5 && cus.x < 3.5) { tint.a *= mix(0.3, 1.0, smoothstep(5.0, 24.0, -o.z / max(size, 0.5))); }
 }
 
 void fragment() {

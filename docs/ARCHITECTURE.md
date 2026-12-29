@@ -19,6 +19,7 @@ Godot 4.7.2 (GDScript, Forward+) draws and listens. A Rust rules engine decides.
 ## Rules that keep it repeatable
 - `core` has no clocks, threads, globals, hash-map iteration or `std` trigonometry (use `math`). Randomness only from `rng::Rng` seeded by the setup.
 - A battle is a pure function `Setup -> Record`. The screen never simulates; it reads the record at any time `t`. Rewind is reading an earlier `t`.
+- What a battle looks like at `t` comes from `SdBattle` too (`set_look`, then `poses`, `streaks`, `puffs`, `craft`..): pure functions of `t`, as MultiMesh rows. `BattleWorld` (`game/world/battle`) shows them for any screen.
 - The first battle result is saved by the war state **before** the screen shows it.
 - The enemy uses `War::view(side)` and `War::command(side, ..)` exactly like the player.
 
