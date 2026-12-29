@@ -2,13 +2,16 @@
  "id": "dead_weight",
  "name": "Dead Weight",
  "act": 2,
- "minutes": 40,
+ "minutes": 50,
  "blurb": "A cruiser wants to come home. It has no engines to speak of.",
  "teaches": "Escort: be where the trouble will be, not where it is.",
  "brief": [
   {"who": "sefa", "text": "I've got a voice on the old yard channel. It's a ship. It says it's called Patience and it would like to resign."},
   {"who": "pask", "text": "Patience is a Halberd. I drew her stern. She was on the locked side of the door when we left."},
-  {"who": "sefa", "text": "She walked out by herself. Took fire the whole way. No engines, one shield, and she's leaking something every sensor in the belt can follow."},
+  {
+   "who": "sefa",
+   "text": "She walked out by herself. Took fire the whole way. No engines, one shield, and she's leaking something every sensor in the belt can follow."
+  },
   {"who": "tarrow", "text": "A computer decided to join a strike."},
   {"who": "pask", "text": "A computer worked beside us for nine years and drew a conclusion."},
   {"who": "kettle", "text": "So we're going to go and get her. That wasn't a question. I just noticed nobody had said it."}
@@ -31,7 +34,16 @@
   {"env": "giant", "at": [380, 0, 430], "r": 130}
  ],
  "bases": [
-  {"key": "slip4", "name": "Slip Four", "kind": "slip", "side": 0, "at": [690, 0, 190], "walls": 1.0, "known": true, "stock": {"scrap": 3000, "fuel": 420, "ammo": 1350}}
+  {
+   "key": "slip4",
+   "name": "Slip Four",
+   "kind": "slip",
+   "side": 0,
+   "at": [690, 0, 190],
+   "walls": 1.0,
+   "known": true,
+   "stock": {"scrap": 3000, "fuel": 420, "ammo": 1350}
+  }
  ],
  "squads": [
   {
@@ -75,6 +87,7 @@
   },
   {
    "key": "h3",
+   "steady": true,
    "side": 1,
    "name": "Hammer line",
    "ships": [{"stock": "anvil_drop", "n": 2, "hurt": 0.5}, {"stock": "wren_picket", "hurt": 0.5}],
@@ -102,6 +115,26 @@
    "present": false,
    "locked": true,
    "fuel": 0.0
+  },
+  {
+   "key": "rp1",
+   "side": 1,
+   "name": "Repossession",
+   "ships": [{"stock": "lark_gunline", "hurt": 0.35}, {"stock": "wren_picket", "n": 2, "hurt": 0.2}],
+   "at": [745, 0, 20],
+   "present": false,
+   "locked": true,
+   "task": {"k": "raid", "base": "slip4"}
+  },
+  {
+   "key": "rp2",
+   "side": 1,
+   "name": "Second reminder",
+   "ships": [{"stock": "anvil_plated", "n": 2, "hurt": 0.35}, {"stock": "lark_brawler", "hurt": 0.35}],
+   "at": [470, 0, 20],
+   "present": false,
+   "locked": true,
+   "task": {"k": "raid", "base": "slip4"}
   }
  ],
  "objectives": [
@@ -120,6 +153,14 @@
    "main": false,
    "shown": false,
    "goal": {"k": "reach", "at": [430, 0, 322], "r": 24}
+  },
+  {
+   "id": "fit",
+   "text": "Keep Slip Four while Patience is mended",
+   "hint": "She is yours to command now, and to redraw. Open her at Slip Four, and decide whether the scrap goes into her or into new ships.",
+   "main": true,
+   "shown": false,
+   "goal": {"k": "hold", "base": "slip4"}
   }
  ],
  "triggers": [
@@ -211,10 +252,46 @@
     {"a": "goal", "id": "bring", "state": "done"},
     {"a": "flag", "flag": "patience", "n": 1},
     {"a": "say", "who": "pask", "text": "Patience is in the slip. Welcome back. Wipe your feet."},
-    {"a": "win"}
+    {"a": "release", "squad": "patience"},
+    {"a": "order", "squad": "patience", "task": {"k": "dock", "base": "slip4"}},
+    {"a": "goal", "id": "fit", "state": "open"},
+    {"a": "say", "who": "sefa", "text": "They haven't stopped. Two lots, forming up. They know exactly where she is now."},
+    {"a": "say", "who": "pask", "text": "She has asked for engines. There is scrap for engines, or for another ship to stand in front of her. Not for both."}
    ]
   },
-  {"id": "lost", "when": [{"k": "lost", "squad": "patience"}], "then": [{"a": "lose", "text": "Patience is gone. She had asked for very little."}]}
+  {
+   "id": "rp1",
+   "when": [{"k": "after", "trigger": "home", "s": 70}],
+   "then": [{"a": "arrive", "squad": "rp1"}, {"a": "say", "who": "sefa", "text": "First lot. {N:rp1}, from the north-east corner."}]
+  },
+  {
+   "id": "rp2",
+   "when": [{"k": "after", "trigger": "home", "s": 190}],
+   "then": [
+    {"a": "arrive", "squad": "rp2"},
+    {
+     "a": "say",
+     "who": "sorrel",
+     "text": "This is Sorrel. I have been told to break the slip if I cannot have the ship. I have asked for that in writing. The bombers are on their way."
+    },
+    {"a": "say", "who": "tarrow", "text": "She's telling us about the bombers."}
+   ]
+  },
+  {
+   "id": "kept",
+   "when": [{"k": "after", "trigger": "rp2", "s": 0}, {"k": "lost", "squad": "rp1"}, {"k": "lost", "squad": "rp2"}],
+   "then": [
+    {"a": "goal", "id": "fit", "state": "done"},
+    {"a": "say", "who": "kettle", "text": "She's asked if she can have her name painted back on. I've already found the brush."}
+   ]
+  },
+  {"id": "win", "when": [{"k": "after", "trigger": "kept", "s": 4}], "then": [{"a": "win"}]},
+  {"id": "lost2", "when": [{"k": "held", "base": "slip4", "side": 1}], "then": [{"a": "lose", "text": "Slip Four is gone, and Patience with it."}]},
+  {
+   "id": "lost",
+   "when": [{"k": "lost", "squad": "patience"}, {"k": "not", "of": {"k": "after", "trigger": "home", "s": 0}}],
+   "then": [{"a": "lose", "text": "Patience is gone. She had asked for very little."}]
+  }
  ],
  "rewards": ["sprint_engine", "halberd"]
 }

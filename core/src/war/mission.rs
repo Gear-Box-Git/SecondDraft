@@ -18,6 +18,7 @@ impl War {
             GoalSpec::Supply { base, item, amount } => Goal::Supply { base: self.key(base), item: item.clone(), amount: *amount },
             GoalSpec::FeedGuns => Goal::FeedGuns,
             GoalSpec::Ambush { at } => Goal::Ambush { at: p3(*at) },
+            GoalSpec::Fetch { wreck } => Goal::Fetch { wreck: self.key(wreck) },
         }
     }
     pub(crate) fn start_objectives(&mut self) {
@@ -45,6 +46,7 @@ impl War {
                 Goal::Capture { base: b } | Goal::Hold { base: b } => (base(self, *b), (0.0, 0.0)),
                 // An enemy is marked where it was last seen, not where it is.
                 Goal::Destroy { squad } => (self.sides[0].ghosts.get(squad).map(|g| g.pos), (0.0, 0.0)),
+                Goal::Fetch { wreck } => (self.sides[0].wreck_seen.get(wreck).map(|w| w.pos), (0.0, 0.0)),
                 Goal::Escort { squad } => (self.squad(*squad).map(|q| q.pos), (0.0, 0.0)),
                 Goal::Salvage { n } => (None, (self.sides[0].tally.salvaged as f32, *n as f32)),
                 Goal::Supply { base: b, item, amount } => (base(self, *b), (self.base(*b).map_or(0.0, |b| b.stock.item(item)).min(*amount), *amount)),
@@ -81,6 +83,7 @@ impl War {
             Cond::Stock { side, item, n } => self.bases.iter().filter(|b| b.side == *side).map(|b| b.stock.item(item)).sum::<f32>() >= *n,
             Cond::BaseStock { base, item, n } => self.base(self.key(base)).is_some_and(|b| b.stock.item(item) >= *n),
             Cond::Salvaged { side: s, n } => side(*s).tally.salvaged >= *n,
+            Cond::Fetched { wreck, side } => self.fetched.get(&self.key(wreck)) == Some(side),
             Cond::Built { side: s, class, n } => {
                 let b = &side(*s).tally.built;
                 (if class == "any" { b.values().sum() } else { b.get(class).copied().unwrap_or(0) }) >= *n
@@ -235,6 +238,16 @@ impl War {
                 }
                 for w in self.wrecks.iter().filter(|w| near(w.pos)) {
                     self.sides[0].wreck_seen.insert(w.id, wreck_card(w));
+                }
+            }
+            Act::Spot { squad } => {
+                if let Some(q) = self.squad(self.key(&squad)).filter(|q| q.side == 1) {
+                    let (id, g) = (q.id, Ghost { pos: q.pos, heading: q.heading, speed: q.speed, t, now: false, close: false, name: q.name.clone(), count: q.ships.len() as u32, ships: vec![] });
+                    let g = match self.sides[0].ghosts.get(&id) {
+                        Some(old) => Ghost { ships: old.ships.clone(), close: old.close, now: old.now, ..g },
+                        None => g,
+                    };
+                    self.sides[0].ghosts.insert(id, g);
                 }
             }
             Act::Notice { text } => self.tell(0, NoticeKind::Info, text, None),

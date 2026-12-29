@@ -94,9 +94,9 @@ fn line(name: &str, w: &War, o: &Watch) {
     let s = &w.sides;
     let held = |i: u8| w.bases.iter().filter(|b| b.side == i).count();
     println!(
-        "{name:<18} {:<8} {:>6}  battles {:>3} (draws {:>2}, {:>3} ms)  bases {}:{}  kills {}:{}  built {}:{}  salvage {}:{}  quiet {}  stuck {:.0}s {}",
+        "{name:<18} {:<8} {:>6}  battles {:>3} (draws {:>2}, {:>3} ms)  bases {}:{}  kills {}:{}  built {}:{}  salvage {}:{}  quiet {}  stuck {:.0}s {} {}",
         format!("{:?}", w.status), clock_text(w.t()), o.battles, o.draws, o.battle_ms / o.battles.max(1) as u128, held(0), held(1), s[0].tally.kills, s[1].tally.kills,
-        s[0].tally.built.values().sum::<u32>(), s[1].tally.built.values().sum::<u32>(), s[0].tally.salvaged, s[1].tally.salvaged, clock_text(o.quiet), o.stranded, w.why
+        s[0].tally.built.values().sum::<u32>(), s[1].tally.built.values().sum::<u32>(), s[0].tally.salvaged, s[1].tally.salvaged, clock_text(o.quiet), o.stranded, w.objectives.iter().filter(|o| !o.main).map(|x| format!("{}{}", if x.state == GoalState::Done { '+' } else { '-' }, x.id)).collect::<Vec<_>>().join(" "), w.why
     );
 }
 pub fn run(a: &[String]) {

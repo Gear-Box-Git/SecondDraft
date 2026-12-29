@@ -315,6 +315,7 @@ pub enum Goal {
     /// Move an ammo store so that it can feed the guns.
     FeedGuns,
     Ambush { at: V3 },
+    Fetch { wreck: Id },
 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Choice {

@@ -61,7 +61,7 @@ func run() -> void:
 
 ## Plays the war on the screen until it is over. Gives what is worth writing down.
 func war() -> Dictionary:
-	var row := {"t": 0.0, "battles": 0, "won": 0, "lost": 0, "kills": 0, "redrafts": 0, "fuel": INF, "ammo": INF, "scrap": INF, "status": "running", "ms": Time.get_ticks_msec()}
+	var row := {"t": 0.0, "battles": 0, "won": 0, "lost": 0, "kills": 0, "redrafts": 0, "fuel": INF, "ammo": INF, "scrap": INF, "status": "running", "fights": 0.0, "short": {}, "ms": Time.get_ticks_msec()}
 	while App.screen_name == "war":
 		var w := App.screen
 		if w == null or w.view.is_empty() or App._busy:
@@ -104,6 +104,17 @@ func _note(row: Dictionary, v: Dictionary) -> void:
 	for k in [["battles", "fought"], ["won", "won"], ["lost", "ships_lost"], ["kills", "kills"]]:
 		row[k[0]] = v["tally"][k[1]]
 	row["jobs"] = v["objectives"].filter(func(o: Dictionary) -> bool: return not o["main"]).map(func(o: Dictionary) -> String: return ("+" if o["state"] == "done" else "-") + o["id"])
+	# How often, and for how long, each supply held things up.
+	me.v = v
+	var now := me.short_of()
+	for k in now:
+		var x: Array = row["short"].get(k, [0, 0.0, false, v["t"]])
+		if now[k]:
+			x[0] += int(not x[2])
+			x[1] += v["t"] - x[3]
+		x[2] = now[k]
+		x[3] = v["t"]
+		row["short"][k] = x
 	if v["bases"].is_empty():
 		return
 	for k in ["fuel", "ammo", "scrap"]:
@@ -122,6 +133,7 @@ func _battle(row: Dictionary) -> bool:
 	var r := WarGame.report
 	var we: int = r["we"]
 	var won: bool = r["outcome"]["verdict"] == "side%d" % we
+	row["fights"] += r["outcome"]["ticks"] / 20.0
 	var cost := 0.0
 	for x in r["outcome"]["ships"]:
 		if x["side"] == we and (x["state"] == "wreck" or x["condition"]["hull"] <= 0.0 or x["state"] == "drifting" and not won):
@@ -225,11 +237,17 @@ func _num(x: float) -> String:
 
 
 func _line(r: Dictionary) -> void:
-	print("     %-16s %-5s %s, %d battles, lost %d, beat %d, low fuel %s ammo %s scrap %s, redrafts %d, jobs %s (%d s)" % [r["name"], r["status"], UI.clock(r["t"]), r["battles"], r["lost"], r["kills"], _num(r["fuel"]), _num(r["ammo"]), _num(r["scrap"]), r["redrafts"], r.get("jobs", []), r["ms"] / 1000])
+	print("     %-16s %-5s %s, %d battles, lost %d, beat %d, low fuel %s ammo %s scrap %s, redrafts %d, jobs %s, short %s, fights %d s (%d s)" % [r["name"], r["status"], UI.clock(r["t"]), r["battles"], r["lost"], r["kills"], _num(r["fuel"]), _num(r["ammo"]), _num(r["scrap"]), r["redrafts"], r.get("jobs", []), _short(r), r["fights"], r["ms"] / 1000])
+
+
+func _short(r: Dictionary) -> String:
+	return ", ".join(["fuel", "ammo", "mending", "building"].map(func(k: String) -> String:
+		var x: Array = r["short"].get(k, [0, 0.0])
+		return "%d (%d s)" % [x[0], x[1]]))
 
 
 func _table() -> void:
-	print("| Mission | Map time | Battles (won) | Ships lost / beaten | Least fuel / ammo / scrap | Redrafts | Retries | Optional jobs done |")
+	print("| Mission | Map time | Battles (won) | Ships lost / beaten | Short of fuel, ammo, scrap to mend, scrap to build: times (s) | Redrafts | Retries | Optional jobs done |")
 	print("|---|---|---|---|---|---|---|---|")
 	var tries := {}
 	for r in rows:
@@ -239,7 +257,7 @@ func _table() -> void:
 		if r["status"] != "won":
 			tries[r["id"]] = tries.get(r["id"], 0) + 1
 			continue
-		print("| %s | %s | %d (%d) | %d / %d | %s / %s / %s | %d | %d | %s |" % [r["name"], UI.clock(r["t"]), r["battles"], r["won"], r["lost"], r["kills"], _num(r["fuel"]), _num(r["ammo"]), _num(r["scrap"]), r["redrafts"], tries.get(r["id"], 0), ", ".join(r.get("jobs", []))])
+		print("| %s | %s | %d (%d) | %d / %d | %s | %d | %d | %s |" % [r["name"], UI.clock(r["t"]), r["battles"], r["won"], r["lost"], r["kills"], _short(r), r["redrafts"], tries.get(r["id"], 0), ", ".join(r.get("jobs", []))])
 
 
 # ---- single missions and Conquest ----

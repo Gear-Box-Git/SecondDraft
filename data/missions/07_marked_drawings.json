@@ -45,7 +45,16 @@
    "stock": {"scrap": 4800, "fuel": 420, "ammo": 1800, "parts": {"gun_m": 2, "missile_m": 2, "beam_m": 2}}
   },
   {"key": "kiln", "name": "Kiln", "kind": "depot", "side": 0, "at": [110, 0, 320], "walls": 1.0, "known": true, "stock": {"scrap": 900, "fuel": 420, "ammo": 1350}},
-  {"key": "tanks", "name": "Sixpenny Tanks", "kind": "depot", "side": 2, "at": [305, 0, 235], "walls": 0.0, "known": true, "stock": {"scrap": 200, "fuel": 440, "ammo": 800}},
+  {
+   "key": "tanks",
+   "name": "Sixpenny Tanks",
+   "kind": "depot",
+   "side": 2,
+   "at": [305, 0, 235],
+   "walls": 0.0,
+   "known": true,
+   "stock": {"scrap": 200, "fuel": 440, "ammo": 800}
+  },
   {
    "key": "assay",
    "name": "The Assay Yard",
@@ -92,6 +101,20 @@
    "dock": "assay",
    "present": false,
    "task": {"k": "raid", "base": "tanks"}
+  },
+  {
+   "key": "third",
+   "side": 1,
+   "name": "Corrected proof",
+   "ships": [
+    {"hull": "destroyer_shrike", "seed": 41, "style": "gunline", "after": "counter"},
+    {"hull": "destroyer_lark", "seed": 43, "style": "bulwark", "after": "counter"},
+    {"hull": "corvette_wren", "seed": 45, "style": "missileer", "n": 2, "after": "counter"}
+   ],
+   "at": [552, 0, 40],
+   "present": false,
+   "locked": true,
+   "task": {"k": "raid", "base": "assay"}
   }
  ],
  "wrecks": [{"key": "evidence", "name": "Exhibit Nine", "at": [330, 0, 300], "stock": {"scrap": 400, "fuel": 20, "ammo": 100, "parts": {"torpedo_m": 2, "engine_m": 1}}}],
@@ -127,6 +150,14 @@
    "main": false,
    "shown": true,
    "goal": {"k": "salvage", "n": 1}
+  },
+  {
+   "id": "keep",
+   "text": "Keep the Assay Yard",
+   "hint": "It is a full yard, and it is yours: it can build a cruiser. Mend or build before they arrive, and send them something they have not read.",
+   "main": true,
+   "shown": false,
+   "goal": {"k": "hold", "base": "assay"}
   }
  ],
  "triggers": [
@@ -141,7 +172,13 @@
   {
    "id": "saw",
    "when": [{"k": "seen", "what": "red"}],
-   "then": [{"a": "say", "who": "pask", "text": "There is a note pinned to it, in red. '{counter}' So. See what it has fitted, and ask what it is afraid of. That is you, that is."}]
+   "then": [
+    {
+     "a": "say",
+     "who": "pask",
+     "text": "There is a note pinned to it, in red. '{counter}' So. See what it has fitted, and ask what it is afraid of. That is you, that is."
+    }
+   ]
   },
   {
    "id": "beat",
@@ -156,7 +193,11 @@
      "text": "Assay note. The drafter has changed style. Previous conclusions withdrawn. New conclusions pending. This is the interesting part."
     },
     {"a": "say", "who": "tarrow", "text": "Is it talking to US?"},
-    {"a": "say", "who": "kettle", "text": "They were parked on Sixpenny Tanks. Fuel, shells, nobody home. Send a hauler and it's ours, and it's halfway to the Assay Yard."}
+    {
+     "a": "say",
+     "who": "kettle",
+     "text": "They were parked on Sixpenny Tanks. Fuel, shells, nobody home. Send a hauler and it's ours, and it's halfway to the Assay Yard."
+    }
    ]
   },
   {
@@ -209,10 +250,30 @@
     {"a": "goal", "id": "first", "state": "done"},
     {"a": "goal", "id": "new", "state": "done"},
     {"a": "goal", "id": "assay", "state": "done"},
-    {"a": "say", "who": "pask", "text": "Nobody is to tidy that office until I have been in it."}
+    {"a": "say", "who": "pask", "text": "Nobody is to tidy that office until I have been in it."},
+    {"a": "goal", "id": "keep", "state": "open"},
+    {"a": "say", "who": "sefa", "text": "Something's turned round on the north road. It was on its way here with this month's drawings. It's built them."}
    ]
   },
-  {"id": "win", "when": [{"k": "after", "trigger": "won", "s": 4}], "then": [{"a": "win"}]},
+  {
+   "id": "third",
+   "when": [{"k": "after", "trigger": "won", "s": 75}],
+   "then": [
+    {"a": "arrive", "squad": "third"},
+    {
+     "a": "say",
+     "who": "foreman",
+     "text": "Assay note, final. The drafter's habits are now well understood. Sending the corrected proof. I should like it back with comments."
+    },
+    {"a": "say", "who": "pask", "text": "By all means."}
+   ]
+  },
+  {
+   "id": "proofed",
+   "when": [{"k": "after", "trigger": "third", "s": 0}, {"k": "lost", "squad": "third"}],
+   "then": [{"a": "goal", "id": "keep", "state": "done"}, {"a": "say", "who": "pask", "text": "Returned with comments."}]
+  },
+  {"id": "win", "when": [{"k": "after", "trigger": "proofed", "s": 4}], "then": [{"a": "win"}]},
   {
    "id": "lost",
    "when": [{"k": "not", "of": {"k": "held", "base": "slip4", "side": 0}}, {"k": "not", "of": {"k": "held", "base": "kiln", "side": 0}}],

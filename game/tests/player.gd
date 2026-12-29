@@ -303,6 +303,8 @@ func _haulers() -> void:
 		if _supply(q, brought):
 			continue
 		var wrecks: Array = by_near(v["wrecks"].filter(func(x: Dictionary) -> bool: return x["id"] not in taken and x["worth"] > 20 and _safe(at(x["pos"])) and not home.is_empty()), p)
+		for o in jobs("fetch"):
+			wrecks.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["id"] == o["goal"]["wreck"] and b["id"] != o["goal"]["wreck"])
 		wrecks = wrecks.filter(func(x: Dictionary) -> bool: return at(x["pos"]).distance_to(p) < (400.0 if not jobs("salvage").is_empty() else 260.0))
 		if not wrecks.is_empty():
 			taken.append(wrecks[0]["id"])
@@ -425,6 +427,20 @@ func _berthed(e: Dictionary) -> bool:
 	return v["sites"].any(func(s: Dictionary) -> bool: return at(s["pos"]).distance_to(at(e["pos"])) < 7.0)
 
 
+## Which supplies are holding this player up right now. Fuel and ammo: a squad waits in a dock that has none.
+## Mending: hurt ships and no scrap. Building: an idle slip that cannot pay for a destroyer.
+func short_of() -> Dictionary:
+	var out := {"fuel": false, "ammo": false, "mending": false, "building": false}
+	for b in v.get("bases", []):
+		var here: Array = v["squads"].filter(func(q: Dictionary) -> bool: return q["docked"] == b["id"])
+		var s: Dictionary = b["stock"]
+		out["fuel"] = out["fuel"] or s["fuel"] < 9.0 and here.any(func(q: Dictionary) -> bool: return q["fuel"] < 0.9)
+		out["ammo"] = out["ammo"] or s["ammo"] < 60.0 and here.any(func(q: Dictionary) -> bool: return q["ammo"] < 0.9)
+		out["mending"] = out["mending"] or s["scrap"] < 10.0 and here.any(func(q: Dictionary) -> bool: return wear(q) > 0.05)
+		out["building"] = out["building"] or b["kind"] in ["slip", "yard", "foundry"] and b["queue"].is_empty() and s["scrap"] < 1100.0
+	return out
+
+
 ## Something is close enough to the base this squad is docked at that waiting to be mended is a luxury.
 func _alarm(q: Dictionary) -> bool:
 	var b := base_of(q["docked"])
@@ -512,6 +528,11 @@ func _pursue(o: Dictionary, free: Array) -> void:
 					tell(fit[0], {"k": "raid", "base": in_dock[0]["id"]})
 				free.erase(fit[0])
 				return
+		"fetch":
+			# Stand over it until the hauler has been.
+			var worth: Array = free.filter(func(q: Dictionary) -> bool: return q["worth"] > 1500.0)
+			if not worth.is_empty():
+				_go(by_near(worth, p)[0], p, free)
 		"escort":
 			var who := by_near(free, p)
 			if not v["squads"].any(func(q: Dictionary) -> bool: return q["task"]["k"] == "escort" and q["task"]["squad"] == g["squad"] and q not in free):

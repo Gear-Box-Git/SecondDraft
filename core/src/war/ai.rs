@@ -435,7 +435,8 @@ impl Ai {
             }
             let reach = if self.spec.stance == Stance::Guard { 95.0 } else { 100.0 + v.size[0] * 0.5 };
             let mut w: Vec<&SeenWreck> = v.wrecks.iter().filter(|w| w.worth > 20.0 && safe(w.pos) && !taken.contains(&w.id) && home.is_some_and(|h| flat(h.pos, w.pos) < reach)).collect();
-            w.sort_by(|a, b| (flat(a.pos, q.pos) - a.worth * 0.15).total_cmp(&(flat(b.pos, q.pos) - b.worth * 0.15)));
+            let asked = |id: Id| v.objectives.iter().any(|o| o.state == GoalState::Open && matches!(o.goal, Goal::Fetch { wreck } if wreck == id)) as u32 as f32 * 900.0;
+            w.sort_by(|a, b| (flat(a.pos, q.pos) - a.worth * 0.15 - asked(a.id)).total_cmp(&(flat(b.pos, q.pos) - b.worth * 0.15 - asked(b.id))));
             if let Some(w) = w.first().filter(|_| home.is_some()) {
                 taken.push(w.id);
                 out.push(Command::Task { squad: q.id, task: Task::Salvage { wreck: w.id } });
@@ -786,7 +787,7 @@ impl Ai {
                     send(q, Task::Go { path: vec![*at] });
                 }
             }
-            Goal::None | Goal::Salvage { .. } | Goal::Build { .. } | Goal::Supply { .. } | Goal::FeedGuns => {}
+            Goal::None | Goal::Fetch { .. } | Goal::Salvage { .. } | Goal::Build { .. } | Goal::Supply { .. } | Goal::FeedGuns => {}
         }
     }
     fn drones(&mut self, v: &View, out: &mut Vec<Command>) {

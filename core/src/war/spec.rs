@@ -287,6 +287,8 @@ pub enum GoalSpec {
     Supply { base: String, item: String, amount: f32 },
     FeedGuns,
     Ambush { at: P },
+    /// Bring home this very wreck.
+    Fetch { wreck: String },
 }
 /// When every line of `when` is true, `then` happens, once.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -350,6 +352,8 @@ pub enum Cond {
     BaseStock { base: String, item: String, n: f32 },
     /// Wrecks `side` has cut up and brought home.
     Salvaged { #[serde(default)] side: u8, n: u32 },
+    /// This wreck has been cut up by `side`.
+    Fetched { wreck: String, #[serde(default)] side: u8 },
     /// Ships of a class (or "any") finished by `side`.
     Built { #[serde(default)] side: u8, class: String, n: u32 },
     Kills { #[serde(default)] side: u8, n: u32 },
@@ -393,6 +397,8 @@ pub enum Act {
     Flag { flag: String, #[serde(default = "one")] n: i32 },
     /// Everything in this circle is known to the player's side from now on.
     Reveal { at: P, r: f32 },
+    /// Somebody reports where an enemy squad is right now, as if a drone had passed it.
+    Spot { squad: String },
     Notice { text: String },
     /// Countdown shown on screen; 0 takes it away.
     /// With `until`, it runs to the moment that (timed) trigger fires, whatever the difficulty made of it.

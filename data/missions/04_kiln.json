@@ -8,7 +8,10 @@
  "brief": [
   {"who": "tarrow", "text": "We've nine days of fuel. I have been saying nine days for a week."},
   {"who": "sefa", "text": "Kiln. Fuel depot. Inside the burn, so you can't see it until you're nearly on it. It can't see you either."},
-  {"who": "pask", "text": "Guns will chip at walls all day. Bombs do it in an afternoon. There is an Anvil in the berth, and I have left you room to draw a better one."},
+  {
+   "who": "pask",
+   "text": "Guns will chip at walls all day. Bombs do it in an afternoon. There is an Anvil in the berth, and I have left you room to draw a better one."
+  },
   {"who": "pask", "text": "If they cannot dodge, bomb them. If they can, do not. That is the whole of bombing."},
   {"who": "kettle", "text": "And when it's flat, call me, and I'll bring a Mule and be charming at the tower."}
  ],
@@ -67,7 +70,8 @@
    "at": [590, 0, 330],
    "present": false,
    "locked": true,
-   "task": {"k": "go", "path": [[440, 0, 330], [300, 0, 350], [140, 0, 370], [10, 0, 372]]}
+   "task": {"k": "go", "path": [[440, 0, 330], [300, 0, 352]]},
+   "steady": true
   },
   {
    "key": "visit",
@@ -123,7 +127,7 @@
   {
    "id": "tanker",
    "text": "Stop Tanker Six before it leaves the map",
-   "hint": "It is running fuel out by the south side, lightly guarded.",
+   "hint": "It is running fuel out along the south edge, lightly guarded. It will have to rest by the rocks, south of the middle. Send whatever is quickest.",
    "main": false,
    "shown": false,
    "goal": {"k": "destroy", "squad": "tanker"}
@@ -156,9 +160,28 @@
    "when": [{"k": "time", "s": 280}],
    "then": [
     {"a": "arrive", "squad": "tanker"},
+    {"a": "spot", "squad": "tanker"},
     {"a": "goal", "id": "tanker", "state": "open"},
     {"a": "say", "who": "sefa", "text": "Something's leaving by the south. Tanker, one escort."},
     {"a": "say", "who": "kettle", "text": "That's OUR fuel. I mean it will be."}
+   ],
+   "steady": true
+  },
+  {
+   "id": "rests",
+   "when": [{"k": "after", "trigger": "tanker", "s": 0}, {"k": "reach", "at": [300, 0, 352], "r": 12, "side": 1, "squad": "tanker"}],
+   "then": [
+    {"a": "spot", "squad": "tanker"},
+    {"a": "say", "who": "sefa", "text": "Tanker Six has stopped by the south rocks. I think it's letting its engine cool. A minute, maybe a bit more."}
+   ]
+  },
+  {
+   "id": "goes",
+   "when": [{"k": "after", "trigger": "rests", "s": 75}],
+   "then": [
+    {"a": "order", "squad": "tanker", "task": {"k": "go", "path": [[140, 0, 370], [10, 0, 372]]}},
+    {"a": "spot", "squad": "tanker"},
+    {"a": "say", "who": "sefa", "text": "It's off again. Heading west, along the edge."}
    ]
   },
   {

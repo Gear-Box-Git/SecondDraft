@@ -13,6 +13,8 @@ pub struct Terms {
     pub tired: f32,
     /// Ships more (or fewer) in each of a mission's enemy squads of three and over.
     pub ships: i32,
+    /// Times the most warships a mission lets Ember keep.
+    pub fleet: f32,
     /// Times the waits before a mission's enemy squads set out.
     pub wait: f32,
     /// How many ships of each arriving squad are drawn to answer what Ember has met.
@@ -23,10 +25,10 @@ pub struct Terms {
 impl Difficulty {
     pub fn terms(self) -> Terms {
         match self {
-            Difficulty::Apprentice => Terms { theirs: 0.6, yours: 1.3, worn: 1.3, tired: 0.12, ships: -1, wait: 1.2, answers: 0, tries: 0 },
-            Difficulty::Journeyman => Terms { theirs: 1.0, yours: 1.0, worn: 1.0, tired: 0.0, ships: 0, wait: 1.0, answers: 0, tries: 0 },
-            Difficulty::Master => Terms { theirs: 1.3, yours: 0.9, worn: 0.75, tired: 0.0, ships: 0, wait: 0.92, answers: 1, tries: 0 },
-            Difficulty::Foreman => Terms { theirs: 1.6, yours: 0.8, worn: 0.5, tired: 0.0, ships: 1, wait: 0.85, answers: 2, tries: 1 },
+            Difficulty::Apprentice => Terms { theirs: 0.6, yours: 1.3, worn: 1.3, tired: 0.12, fleet: 0.6, ships: -1, wait: 1.2, answers: 0, tries: 0 },
+            Difficulty::Journeyman => Terms { theirs: 1.0, yours: 1.0, worn: 1.0, tired: 0.0, fleet: 1.0, ships: 0, wait: 1.0, answers: 0, tries: 0 },
+            Difficulty::Master => Terms { theirs: 1.3, yours: 0.9, worn: 0.75, tired: 0.0, fleet: 1.1, ships: 0, wait: 0.92, answers: 1, tries: 0 },
+            Difficulty::Foreman => Terms { theirs: 1.6, yours: 0.8, worn: 0.5, tired: 0.0, fleet: 1.25, ships: 1, wait: 0.85, answers: 2, tries: 1 },
         }
     }
 }
@@ -64,6 +66,9 @@ impl MapSpec {
         m.levelled = true;
         let k = level.terms();
         if m.kind == MapKind::Mission && m.sides[1].ai.is_some() {
+            if let Some(most) = m.sides[1].ai.as_mut().and_then(|a| a.most.as_mut()) {
+                *most = ((*most as f32 * k.fleet).round() as usize).max(2);
+            }
             for q in m.squads.iter_mut().filter(|q| q.side == 1 && !q.steady) {
                 let guns = q.ships.iter().filter(|s| warship(s)).map(|s| s.n.unwrap_or(1)).sum::<u32>();
                 if k.ships < 0 && guns >= 3 {

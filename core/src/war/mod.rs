@@ -93,6 +93,9 @@ pub struct War {
     pub last: Option<LastBattle>,
     /// Names used by the mission script.
     pub keys: BTreeMap<String, Id>,
+    /// Wrecks cut up to the last plate, and by which side.
+    #[serde(default)]
+    pub fetched: BTreeMap<Id, u8>,
     /// When each trigger fired.
     pub fired: BTreeMap<String, f32>,
     pub flags: BTreeMap<String, i32>,
@@ -422,9 +425,9 @@ impl BaseKind {
     pub fn makes(self) -> (f32, f32, f32) {
         match self {
             BaseKind::Depot => (1.0, 1.6, 1.6),
-            BaseKind::Slip => (4.0, 0.7, 0.8),
-            BaseKind::Yard => (6.5, 0.9, 1.2),
-            BaseKind::Foundry => (9.0, 1.0, 1.8),
+            BaseKind::Slip => (4.0, 0.9, 0.9),
+            BaseKind::Yard => (6.5, 1.4, 1.3),
+            BaseKind::Foundry => (9.0, 1.4, 1.8),
             BaseKind::Lifeboat => (0.0, 0.8, 1.5),
         }
     }
@@ -463,6 +466,7 @@ impl War {
             pending: None,
             last: None,
             keys: BTreeMap::new(),
+            fetched: BTreeMap::new(),
             fired: BTreeMap::new(),
             flags: past.flags,
             objectives: vec![],

@@ -2,7 +2,7 @@
  "id": "finders",
  "name": "Finders",
  "act": 1,
- "minutes": 45,
+ "minutes": 50,
  "blurb": "Nine old wrecks, two sides, and no polite way to share.",
  "teaches": "Haulers win wars. A wreck belongs to whoever cuts it up first.",
  "brief": [
@@ -85,6 +85,26 @@
    "present": false,
    "locked": true,
    "task": {"k": "raid", "base": "slip4"}
+  },
+  {
+   "key": "auditors",
+   "side": 1,
+   "name": "Auditors",
+   "ships": [{"stock": "lark_escort", "hurt": 0.2}, {"stock": "wren_cutter"}, {"stock": "wren_picket"}],
+   "at": [545, 0, 20],
+   "present": false,
+   "locked": true,
+   "task": {"k": "go", "path": [[436, 0, 54]]}
+  },
+  {
+   "key": "eh3",
+   "side": 1,
+   "name": "Weighbridge Three",
+   "ships": [{"stock": "mule_pack"}],
+   "at": [548, 0, 30],
+   "present": false,
+   "locked": true,
+   "task": {"k": "salvage", "wreck": "partner"}
   }
  ],
  "wrecks": [
@@ -120,6 +140,13 @@
    "at": [300, 0, 290],
    "stock": {"scrap": 330, "fuel": 50, "ammo": 120, "parts": {"gun_m": 1, "generator_m": 1}},
    "ship": {"stock": "wren_picket"}
+  },
+  {
+   "key": "partner",
+   "name": "Quiet Partner",
+   "at": [430, 0, 48],
+   "stock": {"scrap": 850, "fuel": 60, "ammo": 120, "parts": {"gun_l": 1, "generator_l": 1, "engine_l": 1}},
+   "known": false
   }
  ],
  "objectives": [
@@ -154,6 +181,14 @@
    "main": true,
    "shown": false,
    "goal": {"k": "hold", "base": "slip4"}
+  },
+  {
+   "id": "partner",
+   "text": "Bring home Quiet Partner before Ember does",
+   "hint": "A tenth wreck, in the dust to the north-east. It is guarded, and an Ember hauler is on its way. Clear the guard first, or meet the hauler on the road.",
+   "main": false,
+   "shown": false,
+   "goal": {"k": "fetch", "wreck": "partner"}
   }
  ],
  "triggers": [
@@ -290,7 +325,46 @@
    "then": [{"a": "goal", "id": "keep", "state": "done"}, {"a": "say", "who": "tarrow", "text": "That's ours, then. Properly ours."}]
   },
   {"id": "lost2", "when": [{"k": "held", "base": "slip4", "side": 1}], "then": [{"a": "lose", "text": "Slip Four is gone, with everything you carried home in it."}]},
-  {"id": "winnow", "when": [{"k": "after", "trigger": "weighed", "s": 3}], "then": [{"a": "win"}]},
+  {
+   "id": "partner",
+   "when": [{"k": "after", "trigger": "weighed", "s": 3}],
+   "then": [
+    {"a": "reveal", "at": [430, 0, 48], "r": 30},
+    {"a": "arrive", "squad": "auditors"},
+    {"a": "goal", "id": "partner", "state": "open"},
+    {
+     "a": "say",
+     "who": "sefa",
+     "text": "There's a tenth. It isn't on anybody's list. Up in the dust, with its transponder still whispering. It says it's called Quiet Partner."
+    },
+    {"a": "say", "who": "pask", "text": "That was a gunship. It went missing with a large gun and a large engine, both of them mine."},
+    {"a": "say", "who": "sefa", "text": "Ember's heard it too. {N:auditors} ships, going to stand on it."}
+   ]
+  },
+  {
+   "id": "eh3",
+   "when": [{"k": "after", "trigger": "partner", "s": 110}],
+   "then": [{"a": "arrive", "squad": "eh3"}, {"a": "say", "who": "sefa", "text": "And there's their hauler, coming to collect."}]
+  },
+  {
+   "id": "partnerhome",
+   "when": [{"k": "fetched", "wreck": "partner"}],
+   "then": [{"a": "goal", "id": "partner", "state": "done"}, {"a": "say", "who": "kettle", "text": "Quiet Partner's in the slip! She's not quiet at all. She rattles."}]
+  },
+  {
+   "id": "partnergone",
+   "when": [{"k": "fetched", "wreck": "partner", "side": 1}],
+   "then": [
+    {"a": "goal", "id": "partner", "state": "failed"},
+    {"a": "say", "who": "sefa", "text": "They got it. The whispering's stopped."},
+    {"a": "say", "who": "tarrow", "text": "Five's what we came for. Five's what we've got."}
+   ]
+  },
+  {
+   "id": "winnow",
+   "when": [{"k": "any", "of": [{"k": "after", "trigger": "partnerhome", "s": 3}, {"k": "after", "trigger": "partnergone", "s": 3}]}],
+   "then": [{"a": "win"}]
+  },
   {
    "id": "lost",
    "when": [{"k": "salvaged", "side": 1, "n": 5}, {"k": "not", "of": {"k": "salvaged", "n": 5}}],
