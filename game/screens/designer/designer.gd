@@ -29,7 +29,9 @@ func open() -> void:
 	board = Control.new()
 	board.name = "Board"
 	board.set_anchors_preset(Control.PRESET_FULL_RECT)
-	board.focus_mode = Control.FOCUS_ALL
+	# Not FOCUS_ALL: the board fills the picture, so every step from button to button would land on it.
+	# `_next_zone`, back and a click still give it focus.
+	board.focus_mode = Control.FOCUS_CLICK
 	board.gui_input.connect(_board_input)
 	board.mouse_exited.connect(func() -> void: if held == null: _point_nowhere())
 	add_child(board)

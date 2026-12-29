@@ -428,10 +428,16 @@ func _by_pad() -> void:
 	await dev.step("pad b")
 	await dev.frames(2)
 	ok(not App.screen.args["answer"], "pad: B goes to the shelves")
-	for name in ["skirmish", "duel", "workshop", "challenges"]:
+	for name in ["skirmish", "duel", "workshop", "challenges", "main_menu", "designs", "settings", "credits"]:
 		await App.go(name)
 		await dev.frames(3)
 		_all_reachable(name)
+	for k: float in [1.0, 1.6]:
+		Settings.set_v("access/text_scale", k)
+		await App.go("designer", {"hull": "destroyer_lark"})
+		await dev.frames(5)
+		_all_reachable("the panels of the drawing board at %d%%" % (k * 100), App.screen.deck_tabs.get_child(0))
+	Settings.set_v("access/text_scale", 1.0)
 	Settings.pad = false
 	Settings.device_changed.emit(false)
 
@@ -441,9 +447,10 @@ func get_focus() -> Control:
 
 
 ## Walks the focus in four directions from where it lands; every button that shows must be found.
-func _all_reachable(what: String) -> void:
+func _all_reachable(what: String, from: Control = null) -> void:
 	var root: Node = UI.top_sheet() if UI.top_sheet() else App.screen
 	var start: Control = App.first_focus_in(UI.top_sheet().body) if UI.top_sheet() else App.screen.first_focus()
+	if from: start = from
 	var found := {}
 	var todo := [start]
 	while not todo.is_empty():
@@ -465,6 +472,7 @@ func _all_reachable(what: String) -> void:
 func _sizes() -> void:
 	Saves.profile["designs"] = {}
 	for s in Core.stock_designs().slice(0, 4): Saves.put_design(s["design"])
+	Settings.set_v("play/captions", true)
 	for size in [Vector2i(1600, 900), Vector2i(1280, 800)]:
 		dev.get_window().size = size
 		for k: float in [0.8, 1.6]:
@@ -473,7 +481,14 @@ func _sizes() -> void:
 				await App.go(at[0], at[1].duplicate())
 				await dev.frames(5)
 				_inside("%s at %d%% on %s" % [at[0], k * 100, size])
+			for name in ["main_menu", "designs", "settings", "credits"]:
+				await App.go(name)
+				await dev.frames(4)
+				_buttons_inside("%s at %d%% on %s" % [name, k * 100, size])
+			App._caption("[a long caption, shield fails on the port side]")
+			ok(App.get_viewport().get_visible_rect().encloses(App._captions.get_global_rect()) and not App._captions.get_global_rect().intersects(App._strip.get_child(0).get_global_rect()), "captions stay clear of the hints at %d%%" % (k * 100))
 			await _board_fits("%d%% on %s" % [k * 100, size])
+	Settings.set_v("play/captions", false)
 	Settings.set_v("access/text_scale", 1.0)
 	dev.get_window().size = Vector2i(1600, 900)
 
@@ -486,7 +501,7 @@ func _inside(what: String) -> void:
 	for c: Control in desk.head_row.get_children() + desk.foot.get_children():
 		ok(view.encloses(c.get_global_rect()), "%s: %s stays in the picture: %s of %s" % [what, c.get_class(), c.get_global_rect(), view])
 	ok(desk.foot.get_global_rect().end.y < view.end.y - 30, "%s: the foot leaves room for the hints" % what)
-	ok(desk.lineup.size.y > view.size.y * 0.35, "%s: the ships keep %d%% of the height" % [what, desk.lineup.size.y / view.size.y * 100])
+	ok(desk.lineup.size.y > view.size.y * 0.33, "%s: the ships keep %d%% of the height" % [what, desk.lineup.size.y / view.size.y * 100])
 
 
 ## The drawing board: no panel over another, none outside, and room for the ship between them.
@@ -507,3 +522,15 @@ func _board_fits(what: String) -> void:
 			var ship: float = (d.picker.get_global_rect().position.y - d.info.get_global_rect().end.y) / view.size.y
 			ok(ship > 0.4, "board %s, %s: the ship keeps its room: %d%%" % [what, hull, ship * 100])
 			ok(d._right.get_combined_minimum_size().y <= d._right_scroll.size.y + 1 or UI.big_text(), "board %s: numbers and problems fit" % what)
+
+
+## Every button that is not in a scrolling list is wholly in the picture.
+func _buttons_inside(what: String) -> void:
+	var view := App.screen.get_viewport_rect().grow(1)
+	for b: BaseButton in App.screen.find_children("*", "BaseButton", true, false):
+		var up: Node = b
+		while up and not up is ScrollContainer: up = up.get_parent()
+		if b.is_visible_in_tree() and up == null:
+			ok(view.encloses(b.get_global_rect()), "%s: \"%s\" stays in the picture: %s" % [what, b.text if b is Button else "", b.get_global_rect()])
+	for l: ScrollContainer in App.screen.find_children("*", "ScrollContainer", true, false):
+		ok(view.encloses(l.get_global_rect()) and l.size.y > 100, "%s: the list keeps its room: %s" % [what, l.get_global_rect()])

@@ -91,7 +91,8 @@ static func fittings(design: Dictionary) -> String:
 		if n.get(k[0], 0) > 0:
 			o.append(UI.count(n[k[0]], k[1]))
 	o.append("shields" if n.get("shield_core", 0) > 0 and n.get("emitter", 0) > 0 else "no shields")
-	return ", ".join(o) + "."
+	var line := ", ".join(o) + "."
+	return line.left(1).to_upper() + line.substr(1)
 
 
 static func habits(design: Dictionary) -> String:

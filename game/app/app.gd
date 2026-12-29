@@ -158,7 +158,17 @@ func quit() -> void:
 		return
 	Saves.flush()
 	Settings.flush()
-	get_tree().quit()
+	leave()
+
+
+## Ends the program once the sounds have been let go; quitting with them still playing leaves them behind in memory.
+func leave(code := 0) -> void:
+	Music.hush()
+	Sfx.hush()
+	var until := Time.get_ticks_msec() + 120
+	while Time.get_ticks_msec() < until:
+		await get_tree().process_frame
+	get_tree().quit(code)
 
 
 func _notification(what: int) -> void:
@@ -168,7 +178,7 @@ func _notification(what: int) -> void:
 			screen.close()
 		Saves.flush()
 		Settings.flush()
-		get_tree().quit()
+		leave()
 
 
 # ---- hints strip ----
@@ -267,10 +277,16 @@ func _caption(words: String) -> void:
 		_captions.add_theme_stylebox_override("normal", UI.theme.get_stylebox("panel", "SlabComputer"))
 		UI.add_child(_captions)
 	_captions.theme = UI.theme
-	_captions.text = words.trim_prefix("[").trim_suffix("]")
+	words = words.trim_prefix("[").trim_suffix("]")
+	_captions.text = words.left(1).to_upper() + words.substr(1)
 	_captions.reset_size()
 	var v := get_viewport().get_visible_rect().size
-	_captions.position = Vector2((v.x - _captions.size.x) / 2.0, v.y - _captions.size.y - 64)
+	# In the free corner beside the hints; above them when the hints need the whole width.
+	_captions.position = Vector2(40, v.y - _captions.size.y - 5)
+	if _strip.get_child_count() > 0:
+		var from: float = _strip.get_children().map(func(c: Control) -> float: return c.global_position.x if c.visible else v.x).min()
+		if from < _captions.position.x + _captions.size.x + 12:
+			_captions.position.y = _strip.global_position.y - _captions.size.y - 6
 	_captions.visible = true
 	_caption_left = 2.6
 

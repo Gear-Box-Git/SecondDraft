@@ -36,6 +36,8 @@ func open() -> void:
 	var row := UI.flow()
 	row.add_child(UI.button("New ship", _new, "Go"))
 	row.add_child(UI.button("Open a code", _code))
+	if not args.has("pick"):
+		row.add_child(UI.button("Share", func() -> void: App.go("workshop"), "Tab", "Codes and files, for ships, fleets and battles."))
 	v.add_child(row)
 	if not Core.stock_designs().is_empty():
 		_tabs = UI.tabs([["mine", "Yours"], ["yard", "The yard's"]], _tab, func(id: String) -> void:
@@ -46,14 +48,14 @@ func open() -> void:
 	var sc := UI.scroll(_list)
 	# The right of the picture belongs to the ship being looked at.
 	sc.size_flags_horizontal = Control.SIZE_FILL
-	sc.size_flags_stretch_ratio = 0.62
+	sc.size_flags_stretch_ratio = 0.5 if UI.big_text() else 0.62
 	var split := UI.hbox(0)
 	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	split.add_child(sc)
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	gap.size_flags_stretch_ratio = 0.38
+	gap.size_flags_stretch_ratio = 0.5 if UI.big_text() else 0.38
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	split.add_child(gap)
 	v.add_child(split)
@@ -124,7 +126,11 @@ func _card(d: Dictionary, id: String, about: String) -> Control:
 	var c := Core.check(d)
 	var s: Dictionary = c["stats"]
 	var h := Core.hull(d["hull"])
-	v.add_child(UI.label(d["name"], "Title"))
+	var top := UI.hbox(8)
+	top.add_child(UI.label(d["name"], "Title"))
+	if id != "" and Saves.design_entry(id).get("star", false):
+		top.add_child(UI.icon("star", 20, UI.YELLOW))
+	v.add_child(top)
 	v.add_child(UI.label("%s, %s hull" % [h["class"].capitalize(), h["name"]], "Small"))
 	v.add_child(UI.wrapped(about, "Small", UI.DIM))
 	var r := UI.hbox(16)
@@ -160,6 +166,9 @@ func _card(d: Dictionary, id: String, about: String) -> Control:
 		else:
 			UI.toast("Copied as the %s." % n["name"], "good"), "Chip"))
 	if id != "":
+		var star: bool = Saves.design_entry(id).get("star", false)
+		row.add_child(UI.button("Unstar" if star else "Star", func() -> void:
+			Saves.star_design(id, not star), "Chip", "Starred ships stand first, here and wherever a ship is chosen."))
 		row.add_child(UI.button("Delete", func() -> void:
 			if await UI.confirm("Delete the %s?" % d["name"], "Its kept versions go with it.", "Delete it", "Keep it", true):
 				var gone := Saves.delete_design(id)

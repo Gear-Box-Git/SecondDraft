@@ -14,7 +14,7 @@ const PLACES := [
 	["challenges", "Challenges", "Twenty-four odd jobs, with medals.", {}],
 	["skirmish", "Skirmish", "Pick two fleets and watch.", {}],
 	["test_range", "Test range", "Shoot at things that do not mind.", {}],
-	["duel", "Local duel", "Two designers, one keyboard.", {}],
+	["duel", "Local duel", "Two designers, one machine.", {}],
 	["designs", "Your designs", "The drawing board and everything on it.", {}],
 	["workshop", "Workshop", "Share fleets and replays.", {}],
 ]
@@ -36,15 +36,21 @@ func open() -> void:
 	Models.plumes(_ship, 0.75)
 	_rig.rotation = Vector3(0.05, 0.42, 0.03)
 
+	var big := UI.big_text()
 	var left := UI.vbox(4)
-	left.position = Vector2(UI.MARGIN + 24, 56)
+	left.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
+	left.offset_left = UI.MARGIN + 24
+	left.offset_top = 24 if big else 56
+	left.offset_bottom = -24
 	add_child(left)
 	var name := UI.label("Second Draft", "Huge")
 	left.add_child(name)
 	left.add_child(UI.label("Draw the ship. Let it fly itself. Draw it better.", "Title", UI.HALYARD))
-	left.add_child(UI.spacer(22))
+	left.add_child(UI.spacer(8 if big else 22))
+	# However many places there are, and however large the words, Settings and Quit stay in the picture.
 	_list = UI.vbox(8)
-	left.add_child(_list)
+	var all := UI.scroll(_list)
+	left.add_child(all)
 	var last := Saves.list("war_")
 	if not last.is_empty() and App.has_screen("war"):
 		var about: Dictionary = last[0]["about"]
@@ -58,10 +64,7 @@ func open() -> void:
 	row.add_child(UI.button("Quit", _quit, "Chip"))
 	left.add_child(UI.spacer(8))
 	left.add_child(row)
-	var v := UI.label("Version %s" % Core.version["game"], "Small", UI.DIM)
-	v.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	v.position = Vector2(UI.MARGIN + 24, get_viewport_rect().size.y - 40)
-	add_child(v)
+	row.add_child(UI.label("Version %s" % Core.version["game"], "Small", UI.DIM))
 	for i in _list.get_child_count():
 		UI.arrive(_list.get_child(i), Vector2.ZERO, i * 0.035)
 
@@ -72,13 +75,16 @@ func _entry(title: String, body: String, act: Callable, kind := "Tab") -> void:
 	var b := UI.label(body, "Small", UI.PANEL if kind == "Go" else UI.DIM)
 	v.add_child(a)
 	v.add_child(b)
+	b.visible = not UI.big_text()
 	var c := UI.card(v, act, kind)
+	if not b.visible: UI.tip(c, body)
+	var wide := 420.0 * (1.2 if UI.big_text() else UI.text_scale())
 	c.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_list.add_child(c)
-	var fit := func() -> void: c.custom_minimum_size.x = 420 * UI.text_scale()
+	var fit := func() -> void: c.custom_minimum_size.x = wide
 	fit.call_deferred()
 	c.minimum_size_changed.connect(func() -> void:
-		if c.custom_minimum_size.x < 420 * UI.text_scale(): fit.call())
+		if c.custom_minimum_size.x < wide: fit.call())
 
 
 ## The player's latest finished ship, or one the yard draws.

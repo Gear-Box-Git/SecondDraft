@@ -66,7 +66,11 @@ func open() -> void:
 	_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(_panel)
 	_list = UI.vbox(6)
-	_scroll = UI.scroll(_list)
+	var room := MarginContainer.new()
+	room.add_theme_constant_override("margin_right", 14)
+	room.add_theme_constant_override("margin_left", 5)
+	room.add_child(_list)
+	_scroll = UI.scroll(room)
 	_panel.add_child(_scroll)
 	var row := UI.hbox()
 	row.add_child(UI.button("Back", App.back, "Go"))
@@ -76,7 +80,7 @@ func open() -> void:
 
 
 func hints() -> Array:
-	return [["go_back", "Back"]] + ([["deck_down", "Last page"], ["deck_up", "Next page"]] if Settings.pad else [])
+	return [["go_back", "Back"]] + ([["deck_down", "Previous page"], ["deck_up", "Next page"]] if Settings.pad else [])
 
 
 func _show(tab: String) -> void:

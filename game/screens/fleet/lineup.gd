@@ -318,16 +318,20 @@ func _grid(area: Vector2, n: int, _mine: Array) -> Array:
 func _place_label(c: Dictionary) -> void:
 	var b: Button = c["button"]
 	var l: Control = c["label"]
-	l.reset_size()
 	if c["index"] >= 0:
-		# Long names and reasons are cut to the cell.
-		var over := l.size.x > b.size.x
-		for x: Label in l.find_children("*", "Label", true, false):
-			x.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS if over else TextServer.OVERRUN_NO_TRIMMING
-			x.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		l.size.x = minf(l.size.x, b.size.x)
+		var words := l.find_children("*", "Label", true, false)
+		if not c.has("wide"):
+			# Measured once, with its words whole; after that long names and reasons are cut to the cell.
+			for x: Label in words:
+				x.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			l.reset_size()
+			c["wide"] = l.size.x
+			for x: Label in words:
+				x.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		l.size = Vector2(minf(c["wide"] + 1.0, b.size.x), l.size.y)
 		l.position = Vector2((b.size.x - l.size.x) / 2.0, b.size.y - l.size.y)
 	else:
+		l.reset_size()
 		l.position = (b.size - l.size) / 2.0
 
 

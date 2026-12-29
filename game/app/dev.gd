@@ -32,7 +32,7 @@ func start() -> void:
 	if "--smoke" in _args:
 		var t: Node = load("res://tests/smoke.gd").new()
 		add_child(t)
-		get_tree().quit(await t.run())
+		await App.leave(await t.run())
 		return
 	var i := _args.find("--shot")
 	# Only the frames around a picture are drawn: software drawing takes a second or more each. Safe because the
@@ -50,7 +50,7 @@ func start() -> void:
 	await run_steps(steps)
 	if i >= 0:
 		await shot(_args[i + 2])
-	get_tree().quit()
+	await App.leave()
 
 
 func _after(flag: String, other: String) -> String:
@@ -139,7 +139,7 @@ func step(s: String) -> void:
 			Settings.device_changed.emit(Settings.pad)
 			await frames(2)
 		"shot": await shot(rest)
-		"quit": get_tree().quit()
+		"quit": await App.leave()
 		_: _fail("unknown step " + s)
 
 
