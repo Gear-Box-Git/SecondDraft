@@ -40,14 +40,19 @@ func _ready() -> void:
 			accept_event())
 
 
-## Low in the middle, clear of the squads on the left; above the button on the right when it would reach it.
-func place(view: Vector2, left: float, hold: Rect2) -> void:
-	if visible:
-		reset_size()
-		var x := maxf(left + 12.0, (view.x - size.x) / 2.0 + 60)
-		position = Vector2(clampf(x, 8, maxf(8.0, view.x - size.x - 8)), view.y - 50 - size.y)
-		if position.x + size.x > hold.position.x - 8.0:
-			position.y = hold.position.y - 10.0 - size.y
+## Low in the middle; above the button on the right when it would reach it, and to the right of the squads when it would reach them.
+func place(view: Vector2, left: Rect2, hold: Rect2) -> void:
+	if not visible:
+		return
+	reset_size()
+	var x := (view.x - size.x) / 2.0 + 60.0
+	var y := view.y - 50 - size.y
+	for pass_ in 2:
+		if x + size.x > hold.position.x - 8.0:
+			y = hold.position.y - 10.0 - size.y
+		if left.end.y > y - 8.0:
+			x = maxf(x, left.end.x + 12.0)
+	position = Vector2(clampf(x, 8, maxf(8.0, view.x - size.x - 8)), y)
 
 
 func sync(lines: Array) -> void:

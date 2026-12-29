@@ -13,10 +13,11 @@ var _first: Control
 var _speech: Speech
 var _t := 0.0
 var _rocks: Node3D
+var _ships: Node3D
 
 
 func open() -> void:
-	add_child(Space.make({"sky": "front", "dust_energy": 1.25, "ambient": 0.4, "key": 2.0, "rim": 2.0, "planet_size": 0.0, "dust_turn": 0.1,
+	add_child(Space.make({"sky": "front", "dust_energy": 0.62, "dust_tint": Vector3(1.12, 0.86, 0.72), "ambient": 0.34, "key": 2.0, "rim": 2.2, "planet_size": 0.0, "dust_turn": -0.22,
 		"sun_dir": Vector3(0.5, -0.6, -0.6), "rim_dir": Vector3(-0.9, 0.0, -0.1)}))
 	var cam := Camera3D.new()
 	cam.fov = 36
@@ -33,6 +34,21 @@ func open() -> void:
 		n.scale = Vector3.ONE * r.randf_range(0.3, 1.5)
 		n.rotation = Vector3(r.randf(), r.randf(), r.randf()) * TAU
 		_rocks.add_child(n)
+	# White ships on the dark side, black ones out of the dust: the line runs between them.
+	_ships = Node3D.new()
+	_ships.visible = false
+	add_child(_ships)
+	for f in [["destroyer_lark", 5, Vector3(-23, 5.2, -12), 0.62, 1.0], ["corvette_wren", 3, Vector3(-15.5, 8.4, -20), 0.5, 1.0], ["cruiser_halberd", 7, Vector3(24, -8.6, -12), PI + 0.55, 0.9], ["destroyer_shrike", 11, Vector3(14.5, -10.6, -20), PI + 0.7, 1.0]]:
+		var design: Variant = Core.draft(f[0], "balanced", [], f[1])
+		if design == null:
+			continue
+		var ember: bool = f[2].x > 0.0
+		var ship := Models.ship(design, ember)
+		Models.plumes(ship, 0.8, ember)
+		ship.position = f[2]
+		ship.rotation = Vector3(0.12, f[3], 0)
+		ship.scale = Vector3.ONE * f[4] * 0.55
+		_ships.add_child(ship)
 	var d: Variant = args.get("debrief")
 	if d != null:
 		args.erase("debrief")
@@ -68,6 +84,7 @@ func _wipe() -> void:
 	for c in [_front, _panel]:
 		if is_instance_valid(c):
 			c.queue_free()
+	_ships.visible = false
 	_nodes.clear()
 	_front = null
 	_panel = null
@@ -110,15 +127,19 @@ func _begin_new() -> void:
 
 func _show_front() -> void:
 	_wipe()
+	_ships.visible = true
 	view = Core.campaign_view()
 	_front = Control.new()
 	_front.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_front.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_front.draw.connect(_draw_front)
 	add_child(_front)
+	# On a panel: the dust behind is too bright for words.
+	var plate := UI.slab()
+	plate.position = Vector2(UI.MARGIN + 24, 36)
+	_front.add_child(plate)
 	var head := UI.vbox(0)
-	head.position = Vector2(UI.MARGIN + 24, 36)
-	_front.add_child(head)
+	plate.add_child(head)
 	head.add_child(UI.label("The front line", "Big"))
 	var over: bool = view["next"] >= view["count"]
 	var act: int = clampi(_act(mini(view["next"], 11)), 0, 2)

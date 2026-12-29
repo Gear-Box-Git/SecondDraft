@@ -21,15 +21,15 @@ const PLACES := [
 
 
 func open() -> void:
-	add_child(Space.make({"sky": "front", "ambient": 0.32, "key": 2.1, "rim": 2.0,
+	add_child(Space.make({"sky": "front", "dust_energy": 0.7, "dust_tint": Vector3(1.1, 0.88, 0.76), "ambient": 0.32, "key": 2.1, "rim": 2.0,
 		"sun_dir": Vector3(0.45, -0.6, -0.66), "rim_dir": Vector3(-0.95, 0.05, 0.1), "shadow_far": 90.0}))
 	_rig = Node3D.new()
 	add_child(_rig)
 	var cam := Camera3D.new()
 	cam.fov = 30
-	cam.position = Vector3(-1.4, 4.0, 40)
+	cam.position = Vector3(-1.4, 4.0, 42.5)
 	cam.rotation = Vector3(-0.1, 0.0, 0)
-	cam.h_offset = -5.6
+	cam.h_offset = -6.9
 	add_child(cam)
 	_ship = Models.ship(_favourite())
 	_rig.add_child(_ship)

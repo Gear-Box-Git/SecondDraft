@@ -637,12 +637,17 @@ func note(title: String, text: String, at: Control = null, clear := Callable()) 
 	for n in _note_layer.get_children():
 		n.queue_free()
 	var p := slab(COMPUTER)
+	# Solid: a note may lie on other words, and those must not show through.
+	var back: StyleBox = theme.get_stylebox("panel", p.theme_type_variation).duplicate()
+	if back is StyleBoxFlat:
+		back.bg_color.a = 1.0
+		p.add_theme_stylebox_override("panel", back)
 	var v := vbox(8)
 	var head := hbox()
 	head.add_child(icon("hint", 24, COMPUTER))
 	head.add_child(label(title, "Title"))
 	v.add_child(head)
-	v.add_child(keyed(text, "Body", 400 * text_scale() * (1.35 if big_text() else 1.0)))
+	v.add_child(keyed(text, "Body", 400 * text_scale() * (1.0 if not big_text() else (0.9 if clear.is_valid() else 1.35))))
 	var ok := button("Got it", p.queue_free, "Chip")
 	ok.size_flags_horizontal = Control.SIZE_SHRINK_END
 	v.add_child(ok)

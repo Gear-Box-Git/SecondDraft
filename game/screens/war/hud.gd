@@ -175,7 +175,7 @@ func _process(_dt: float) -> void:
 	_paused.get_meta("body").text = "The clock waits while you read." if reading else "Orders can still be given."
 	_paused.reset_size()
 	_paused.position = Vector2((v.x - _paused.size.x) / 2.0, 26)
-	talk.place(v, _left.position.x + _squads.get_combined_minimum_size().x if _left.position.y + _left.get_combined_minimum_size().y > v.y - 60 - talk.size.y else 0.0, _hold.get_rect())
+	talk.place(v, Rect2(_left.position, Vector2(_squads.get_combined_minimum_size().x, _left.get_combined_minimum_size().y)), _hold.get_rect())
 
 
 func sync() -> void:
