@@ -23,6 +23,7 @@ func run(smoke: Node) -> void:
 	await _by_pad()
 	await _sizes()
 	Fights.stand_in = Callable()
+	last = {}
 	Settings.pad_only = Settings.ANY_PAD
 
 
