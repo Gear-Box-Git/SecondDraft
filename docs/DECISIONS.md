@@ -45,7 +45,7 @@ Newest last. One or two lines each: what, why.
 - **"Save scrap"** exists because mending used to eat what was being saved for a ship.
 - **No two ships share a name in a war**: the second Umbrella is Umbrella II, on either side.
 - **Later stages were added to five missions** (Finders, Dust Rules, Dead Weight, Marked Drawings, The Night Shift): something to go and do, never a longer wait.
-- **`minutes` in a mission** is an estimate with design, pauses and battles watched. Only map time and wins by the computer were measured; no person has timed a mission.
+- **`minutes` in a mission** is an estimate with design, pauses and battles watched, worked out in `PLAYTHROUGH.md`. Only map time and battles were measured, with a scripted player; no person has timed a mission.
 - **Endings**: nine points of conduct can be earned. The Open Yard takes four if the drawings were shared, seven if the cores were taken. Anything less is New Owners.
 - **Challenge dice are fixed**, so a winning fleet always wins. Medal limits were set from what drafted fleets managed, and each gold was won by at least one of them.
 ## Battle

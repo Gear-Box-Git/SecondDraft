@@ -2,7 +2,7 @@
  "id": "foreman",
  "name": "The Foreman",
  "act": 3,
- "minutes": 75,
+ "minutes": 50,
  "blurb": "It has seen everything you have drawn, and it has notes.",
  "teaches": "An enemy that copies your best work copies its weaknesses too.",
  "brief": [

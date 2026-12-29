@@ -2,7 +2,7 @@
  "id": "clocking_off",
  "name": "Clocking Off",
  "act": 1,
- "minutes": 25,
+ "minutes": 20,
  "blurb": "Get out of the yard with one ship, one hauler and forty years of drawings.",
  "teaches": "Reading a ship from the inside: an ammo store only feeds the guns if it reaches the lift.",
  "brief": [

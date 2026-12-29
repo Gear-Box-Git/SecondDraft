@@ -2,7 +2,7 @@
  "id": "slip_four",
  "name": "Slip Four",
  "act": 1,
- "minutes": 45,
+ "minutes": 40,
  "blurb": "An empty slip on a rock nobody wanted. It will do.",
  "teaches": "Bases: take one with a hauler, build from its stock, hold it, and hit back.",
  "brief": [

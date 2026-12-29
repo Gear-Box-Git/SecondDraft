@@ -2,7 +2,7 @@
  "id": "two_kettles",
  "name": "Two Kettles",
  "act": 2,
- "minutes": 50,
+ "minutes": 60,
  "blurb": "Two bases, one fleet, and Ember can count.",
  "teaches": "Defending more than one place: walls buy time, mines buy more, and haste costs fuel.",
  "brief": [

@@ -2,7 +2,7 @@
  "id": "marked_drawings",
  "name": "Marked Drawings",
  "act": 2,
- "minutes": 75,
+ "minutes": 50,
  "blurb": "Somebody at Ember has been reading your work, with a red pencil.",
  "teaches": "The enemy draws against what it has seen. Draw something it has not.",
  "brief": [
@@ -121,6 +121,14 @@
    "side": 0,
    "name": "Paint shop",
    "ships": [{"stock": "lark_wall"}, {"stock": "lark_gunline"}, {"stock": "anvil_plated"}],
+   "at": [40, 0, 250],
+   "present": false
+  },
+  {
+   "key": "loan2",
+   "side": 0,
+   "name": "Paint shop nights",
+   "ships": [{"stock": "lark_wall"}, {"stock": "lark_gunline"}, {"stock": "anvil_plated"}, {"stock": "anvil_drop"}],
    "at": [40, 0, 250],
    "present": false
   }
@@ -258,6 +266,16 @@
     {"a": "weaken", "base": "assay", "flow": 0.0, "walls": 0.4},
     {"a": "say", "who": "sefa", "text": "They're unbolting guns from the Assay Yard's walls and putting them on ships. I think that's all they've got."},
     {"a": "say", "who": "tarrow", "text": "Then go now, with everything. Don't send it in ones and twos."}
+   ]
+  },
+  {
+   "id": "walkout",
+   "when": [{"k": "after", "trigger": "bare", "s": 420}, {"k": "not", "of": {"k": "held", "base": "assay", "side": 0}}],
+   "then": [
+    {"a": "weaken", "base": "assay", "flow": 0.0, "walls": 0.1},
+    {"a": "arrive", "squad": "loan2"},
+    {"a": "say", "who": "sefa", "text": "The Assay Yard's day shift has walked off. What's left of the walls is mostly doors."},
+    {"a": "say", "who": "kettle", "text": "Four more out of the paint shop. Still wet. Bring the bombers and a Mule, and go in behind them."}
    ]
   },
   {

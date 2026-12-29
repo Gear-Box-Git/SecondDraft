@@ -2,7 +2,7 @@
  "id": "night_shift",
  "name": "The Night Shift",
  "act": 3,
- "minutes": 50,
+ "minutes": 45,
  "blurb": "The Foreman would like a word, and so would the people who own it.",
  "teaches": "A choice that stays made, and a station that has to be held while you make it good.",
  "brief": [

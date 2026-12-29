@@ -2,7 +2,7 @@
  "id": "dust_rules",
  "name": "Dust Rules",
  "act": 2,
- "minutes": 50,
+ "minutes": 45,
  "blurb": "The convoy is stronger than you. So do not let it see you.",
  "teaches": "Ambush: hold still in dust, rocks or ice, and strike first from close in.",
  "brief": [
