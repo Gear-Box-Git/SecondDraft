@@ -418,3 +418,20 @@ func on_back() -> bool:
 		_show_front()
 		return true
 	return false
+
+
+# ---- for scripted pictures ----
+
+func dev_debrief(won := true) -> void:
+	WarGame.campaign_new("journeyman")
+	view = Core.campaign_view()
+	var spec := Core.mission_map("kiln")
+	_debrief({"won": won, "mission": "kiln", "why": "" if won else "Slip Four is lost, and there is nowhere left to go.", "lines": spec["debrief"], "objectives": spec["objectives"].map(func(o: Dictionary) -> Dictionary: return {"text": o["text"], "state": "done" if o["main"] and won else "failed"}),
+		"tally": {"won": 3, "fought": 4, "kills": 6, "ships_lost": 2, "salvaged": 3}, "veterans": ["Stubborn", "Second Watch"], "unlocked": spec["rewards"] if won else [], "ending": null})
+
+
+func dev_ending(i := 0) -> void:
+	WarGame.campaign_new("journeyman")
+	_ending(Core.book()["endings"][i])
+	for k in 3:
+		_speech.next()

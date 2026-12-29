@@ -823,6 +823,11 @@ func dev_orders(n: int, x: float, z: float, key := "") -> void:
 	open_orders(key, at, belt.screen(at))
 
 
+## For scripts: squad `n` raids the first base in sight that is not ours.
+func dev_raid(n: int) -> void:
+	dev_give(n, {"k": "raid", "base": view["sites"][0]["id"]})
+
+
 func dev_look(x: float, z: float, d: float) -> void:
 	belt.look_at_place(Vector3(x, 0, z), d, true)
 

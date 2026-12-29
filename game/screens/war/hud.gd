@@ -24,6 +24,7 @@ var _wait: PanelContainer
 var _paused: PanelContainer
 var _said := {} # what each list shows now, so it is only made again when it changes
 var _cards := {}
+var _tight := false
 var talk: WarTalk
 var _news_seen := 0
 
@@ -149,6 +150,12 @@ func _process(_dt: float) -> void:
 	_left.position = Vector2(UI.MARGIN, 26)
 	_right.reset_size()
 	_right.position = Vector2(v.x - UI.MARGIN - _right.size.x, 26)
+	# The news gives way to the squads: the oldest lines go first.
+	var free := v.y - 58 - _left.position.y - _left.get_combined_minimum_size().y
+	for i in range(_news.get_child_count() - 1, -1, -1):
+		var c: Control = _news.get_child(i)
+		free -= c.get_combined_minimum_size().y + 3
+		c.visible = free > 0.0
 	_news.reset_size()
 	_news.position = Vector2(UI.MARGIN, v.y - 50 - _news.size.y)
 	_hold.position = Vector2(v.x - UI.MARGIN - _hold.size.x, v.y - 50 - _hold.size.y)
@@ -156,7 +163,7 @@ func _process(_dt: float) -> void:
 	_paused.visible = war.paused and UI.top_sheet() == null
 	_paused.reset_size()
 	_paused.position = Vector2((v.x - _paused.size.x) / 2.0, 26)
-	talk.place(v)
+	talk.place(v, _left.position.x + _squads.get_combined_minimum_size().x if _left.position.y + _left.get_combined_minimum_size().y > v.y - 60 - talk.size.y else 0.0, _hold.get_rect())
 
 
 func sync() -> void:
@@ -262,7 +269,9 @@ func _refocus(b: Node, i: int) -> void:
 
 
 func _sync_squads(v: Dictionary) -> void:
-	var key := [war.chosen, UI.text_scale()]
+	# Many squads or large words: every card but the chosen one gives up its bars, and speaks up only when low.
+	_tight = v["squads"].size() * UI.text_scale() * 900.0 / get_viewport_rect().size.y > 3.9
+	var key := [war.chosen, UI.text_scale(), _tight]
 	for q in v["squads"]:
 		key.append([q["id"], q["name"], q["ships"].size(), q["locked"]])
 	if _new("squads", key):
@@ -280,6 +289,9 @@ func _sync_squads(v: Dictionary) -> void:
 		c["doing"].text = q["doing"] + ("" if q["eta"] == null or q["eta"] > 900 else ", %s" % UI.clock(q["eta"]))
 		if c.has("tanks"):
 			c["tanks"].text = WarTags._tanks(q)
+		elif not c.has("fuel"):
+			if q["fuel"] < 0.35 or q["ammo"] < 0.35:
+				c["doing"].text += ". " + WarTags._tanks(q)
 		else:
 			for w in ["fuel", "ammo"]:
 				c[w].value = q[w]
@@ -313,7 +325,7 @@ func _squad_card(q: Dictionary) -> Control:
 	if sel:
 		card["tanks"] = UI.label("", "Small", ink)
 		v.add_child(card["tanks"])
-	else:
+	elif not _tight:
 		var bars := UI.hbox(8)
 		for w in ["fuel", "ammo"]:
 			bars.add_child(UI.label(w.capitalize(), "Small", UI.DIM))

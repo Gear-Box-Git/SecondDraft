@@ -53,7 +53,7 @@ func _process(_dt: float) -> void:
 				best = i
 				best_cost = cost
 				best_rect = rect
-		if best_cost > 700.0 and w["rank"] < 40 or best_cost > 3000.0 and w["rank"] < 60:
+		if best_cost > 700.0 and w["rank"] < 40 or best_cost > 860.0 and w["rank"] != 85:
 			tag["panel"].visible = false
 			shown[w["key"]] = true
 			continue

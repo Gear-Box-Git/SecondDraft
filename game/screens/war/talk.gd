@@ -40,10 +40,14 @@ func _ready() -> void:
 			accept_event())
 
 
-func place(view: Vector2) -> void:
+## Low in the middle, clear of the squads on the left; above the button on the right when it would reach it.
+func place(view: Vector2, left: float, hold: Rect2) -> void:
 	if visible:
 		reset_size()
-		position = Vector2(clampf((view.x - size.x) / 2.0 + 60, 8, view.x - size.x - 8), view.y - 50 - size.y)
+		var x := maxf(left + 12.0, (view.x - size.x) / 2.0 + 60)
+		position = Vector2(clampf(x, 8, maxf(8.0, view.x - size.x - 8)), view.y - 50 - size.y)
+		if position.x + size.x > hold.position.x - 8.0:
+			position.y = hold.position.y - 10.0 - size.y
 
 
 func sync(lines: Array) -> void:
