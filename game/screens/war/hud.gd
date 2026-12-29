@@ -150,6 +150,10 @@ func _process(_dt: float) -> void:
 	_left.position = Vector2(UI.MARGIN, 26)
 	_right.reset_size()
 	_right.position = Vector2(v.x - UI.MARGIN - _right.size.x, 26)
+	if war.belt and war.belt._omat:
+		var jobs := _jobs.get_combined_minimum_size()
+		war.belt._omat.set_shader_parameter("columns", PackedVector4Array([Vector4(_left.position.x, _left.position.y, minf(jobs.x, 380.0), _left.get_combined_minimum_size().y), Vector4(_right.position.x, _right.position.y, _right.size.x, _right.size.y)]))
+		war.belt._omat.set_shader_parameter("view", v)
 	# The news gives way to the squads: the oldest lines go first.
 	var free := v.y - 58 - _left.position.y - _left.get_combined_minimum_size().y
 	for i in range(_news.get_child_count() - 1, -1, -1):
