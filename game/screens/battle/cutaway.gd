@@ -297,7 +297,7 @@ func refresh(t: float) -> void:
 		if on:
 			_paths[i][2].albedo_color.a = lerpf(1.0, 0.22, float(seen) / PATHS)
 			seen += 1
-	_rooms = world.battle.room_state(ship, t)
+	_rooms = world.battle.room_state(ship, t).slice(0, s.design["inside"].size()) # the rest are outside parts
 	var lit := []
 	for d in view.decks:
 		lit.append({})

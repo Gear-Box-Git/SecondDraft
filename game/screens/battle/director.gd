@@ -450,7 +450,11 @@ func place(t: float, dt: float) -> void:
 		_last_cut = i
 		var v := view(plan[i], t)
 		at = Transform3D(Basis.IDENTITY, v[0]).looking_at(v[1], Vector3.UP)
-		reach = v[0].distance_to(v[3])
+		# Panels at the sides leave less room: stand further off, so that both ships still fit between them.
+		var wide := cam.get_viewport().get_visible_rect().size.x
+		var back := clampf(1.0 / maxf(1.0 - (margins.x + margins.z) / maxf(wide, 1.0) * 0.8, 0.5), 1.0, 1.7)
+		at.origin = v[3] + (v[0] - v[3]) * back
+		reach = at.origin.distance_to(v[3])
 		var right := at.basis.x
 		_lamps = lerp_angle(atan2(-right.z, right.x), _from_lamps, smoothstep(0.0, 1.0, _blend))
 		_sky = lerp_angle(_sky_of(i), _from_sky, smoothstep(0.0, 1.0, _blend))

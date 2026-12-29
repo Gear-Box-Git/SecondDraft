@@ -54,7 +54,7 @@ func _fit() -> void:
 		return
 	_side.size = Vector2(WIDE * (0.6 + 0.4 * UI.text_scale()), size.y - 36 - _bottom.size.y - 46 - 14)
 	_side.position = Vector2(size.x - UI.MARGIN - _side.size.x, 36)
-	screen.director.margins = Vector4(0, 0, _side.size.x, _bottom.size.y + 20)
+	screen.director.margins = Vector4(220 if _verdict.visible else 0, 0, _side.size.x, _bottom.size.y + 20)
 
 
 func first_focus() -> Control:

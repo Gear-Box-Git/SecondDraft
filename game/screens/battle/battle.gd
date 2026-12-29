@@ -493,6 +493,13 @@ func first_info() -> Dictionary:
 	return _first
 
 
+## The same battle with one ship changed, without the drawing board. For scripts and tests; players come by way of the designer.
+func refight(ship: int, design: Dictionary) -> void:
+	args["after"] = true
+	App.go("battle", {"purpose": "practice", "title": "Practice: %s refitted" % world.ships[ship].ship_name, "my_side": my_side(), "design": design,
+		"practice": {"setup": args["setup"], "battle": battle, "ship": ship, "text": ""}})
+
+
 ## Any ship at any moment, decks lifted apart. `ship` -1 takes the one in view.
 func see_inside(ship := -1) -> void:
 	if inside:
