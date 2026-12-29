@@ -248,7 +248,7 @@ static func _row_pos(rows: PackedFloat32Array, i: int) -> Vector3:
 ## A ship's place with its small jerks taken out.
 func _calm_pos(i: int, t: float) -> Vector3:
 	if i == 254 or i < 0:
-		return world.base.position + Vector3(0, 7, 0) if world.base else Vector3.ZERO
+		return world.base.position + Vector3(0, 6, 0) * world.base.scale.x if world.base else Vector3.ZERO
 	var sum := Vector3.ZERO
 	for k in 5:
 		sum += _row_pos(world.battle.ships_at(clampf(t + (k - 2) * 0.55, 0.0, world.seconds)), i)
@@ -275,6 +275,8 @@ func view(p: Dictionary, t: float) -> Array:
 func _pair(p: Dictionary, t: float, u: float) -> Array:
 	var a := _calm_pos(p["a"], t)
 	var b := _calm_pos(p["b"], t)
+	if p["b"] == 254 and a.distance_to(b) < 230.0:
+		return _raid(p, t, u)
 	var ab := b - a
 	var d := maxf(ab.length(), 1.0)
 	ab /= d
@@ -338,10 +340,48 @@ func _close(p: Dictionary, t: float, u: float) -> Array:
 	return [a + world_dir * away, look, FOV, a]
 
 
+## A base under attack, broadside on and a little from above: its skyline fills one part of the picture and whoever bombs it
+## hangs over the rest. The camera stands on the ship's side of the base, so that the ship is the nearer of the two.
+func _raid(p: Dictionary, t: float, u: float) -> Array:
+	var k: float = world.base.scale.x
+	var c := world.base.position + Vector3(0, 5.0 * k, 0)
+	var from := _calm_pos(p["a"], t) - c
+	var mid := _calm_pos(p["a"], (p["t0"] + p["t1"]) * 0.5) - c
+	var w := Vector3(-0.30, 0.0, 1.0 if mid.z > -25.0 else -1.0).rotated(Vector3.UP, lerpf(-0.07, 0.07, u)).normalized()
+	w = (w + Vector3.UP * (0.10 + 0.4 * p.get("tilt", 0.3))).normalized()
+	var right := (-w).cross(Vector3.UP).normalized()
+	var up := right.cross(-w).normalized()
+	# As much of the base as matters, and all of the ship. The base may run out of the picture at its far end.
+	var r := _reach(p["a"])
+	var x := from.dot(right)
+	var y := from.dot(up)
+	var lo := Vector2(minf(x - r, -27.0 * k), minf(y - r * 0.6, -14.0 * k))
+	var hi := Vector2(maxf(x + r, 27.0 * k), maxf(y + r * 0.7, 22.0 * k))
+	if x < 0.0: hi.x = 20.0 * k
+	else: lo.x = -20.0 * k
+	var th := tan(deg_to_rad(FOV * 0.5))
+	var away := maxf((hi.x - lo.x) * 0.5 / (th * 1.62), (hi.y - lo.y) * 0.5 / (th * 0.86))
+	# What is nearer looks larger and further out: room for that as well.
+	away = maxf(away + clampf(from.dot(w), 0.0, 60.0) * 0.5, from.dot(w) + r * 3.2)
+	var look := c + right * (lo.x + hi.x) * 0.5 + up * ((lo.y + hi.y) * 0.5 - 1.5 * k)
+	# A ship near the lens stands further out than it lies: turn towards it and step back until it is well inside.
+	for i in 6:
+		var q := c + from - (look + w * away)
+		var deep := maxf(-q.dot(w), 1.0)
+		var out := Vector2(q.dot(right) / (deep * th * 1.78), q.dot(up) / (deep * th))
+		var over := Vector2(out.x - clampf(out.x, -0.66, 0.66), out.y - clampf(out.y, -0.50, 0.62))
+		if over.length() < 0.01:
+			break
+		look += (right * over.x * 1.78 + up * over.y) * deep * th * 0.55
+		away *= 1.05
+	return [look + w * away, look, FOV, c]
+
+
 func _round_base(p: Dictionary, t: float, u: float) -> Array:
-	var at := world.base.position + Vector3(0, 6, 0)
-	var w := -0.9 + 0.35 * u
-	return [at + Vector3(-sin(w + 1.6) * 105.0, 34.0 + 20.0 * p.get("tilt", 0.3), cos(w + 1.6) * 105.0 + 20.0), at, FOV, at]
+	var k: float = world.base.scale.x
+	var at := world.base.position + Vector3(0, 5, 0) * k
+	var w := lerpf(-0.42, -0.12, u)
+	return [at + Vector3(sin(w) * 88.0, 22.0 + 20.0 * p.get("tilt", 0.3), cos(w) * 88.0) * k, at, FOV, at]
 
 
 ## Everyone still in it.

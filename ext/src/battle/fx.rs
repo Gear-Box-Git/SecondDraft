@@ -231,7 +231,7 @@ impl Look {
                 let when = k as f32 / (N - 1) as f32 * end;
                 let hit = l.by_end.iter().rev().find(|i| r.shots[**i as usize].t1 <= when && r.shots[**i as usize].outcome == Outcome::Base);
                 if let Some(i) = hit {
-                    l.base_fires.push((l.vis[*i as usize].q1, when, 1.0 + 0.7 * hash(n as u32, 77)));
+                    l.base_fires.push((l.vis[*i as usize].q1, when, (0.8 + 0.55 * hash(n as u32, 77)) * base_k));
                 }
             }
         }
@@ -295,6 +295,13 @@ impl Look {
         let to = s.to as usize;
         let way = if let Some(p) = s.path.last().filter(|_| s.kind != ShotKind::Beam) { (s.p1 - *p).norm() } else { (s.p1 - s.p0).norm() };
         let mut v = Vis { q0, q1: s.p1, on: None, way };
+        if let (Outcome::Base, Some(c)) = (s.outcome, r.base_pos) {
+            let at = self.base_at(r).unwrap_or(c);
+            // The drawn base is longer and taller than the rules' ball: hits spread along its deck and up its towers.
+            let (off, q) = (s.p1 - c, s.t1.to_bits());
+            let up = if matches!(s.kind, ShotKind::Bomb | ShotKind::Torpedo) { 0.5 + 9.0 * hash(q, 3) * hash(q, 4) } else { 0.5 + 6.0 * hash(q, 3) };
+            v.q1 = at + v3(off.x * 0.7 + 5.0 + sway(q, 1) * 13.0, up, off.z * 0.6 + sway(q, 2) * 3.0) * self.base_k;
+        }
         if to < n {
             let p = self.pose(r, to, s.t1);
             let l = self.local(r, to, s.t1, s.p1);
@@ -328,19 +335,25 @@ impl Look {
     }
     /// When and where each turret was pointing each time it fired.
     fn lay(&mut self, r: &Record) {
-        for s in &r.shots {
+        for (n, s) in r.shots.iter().enumerate() {
             let i = s.from as usize;
             if i >= r.ships.len() || !matches!(s.kind, ShotKind::Gun | ShotKind::Rail | ShotKind::Beam | ShotKind::Pd) {
                 continue;
             }
             let Some(face) = self.face(r, i, s.mount as usize) else { continue };
-            let d = self.local(r, i, s.t0, s.p1) - self.local(r, i, s.t0, s.p0);
+            let end = if s.outcome == Outcome::Base { self.vis[n].q1 } else { s.p1 };
+            let d = self.local(r, i, s.t0, end) - self.local(r, i, s.t0, s.p0);
             let (yaw, pitch) = angles(to_mount(face, d).norm());
             self.laid[i][s.mount as usize].push(Laid { t: s.t0, yaw, pitch });
         }
         for l in self.laid.iter_mut().flatten() {
             l.sort_by(|a, b| a.t.total_cmp(&b.t));
         }
+    }
+    /// Where the drawn base stands: lower and further back than the rules' ball, because it is drawn larger and ships pass over
+    /// that ball. `BattleWorld.BASE_OFF` says the same.
+    fn base_at(&self, r: &Record) -> Option<V3> {
+        r.base_pos.map(|p| p + v3(12.0, -13.0, -2.0) * self.base_k)
     }
     fn face(&self, r: &Record, i: usize, m: usize) -> Option<Face> {
         let (s, k) = *r.ships.get(i)?;
@@ -359,7 +372,7 @@ impl Look {
         let goal = if (f.target as usize) < r.ships.len() {
             Some(self.pose(r, f.target as usize, t).pos)
         } else if f.target == 254 {
-            r.base_pos
+            self.base_at(r)
         } else {
             None
         };
@@ -392,7 +405,7 @@ impl Look {
     }
     fn gather(&mut self, r: &Record, muzzles: &[V3]) {
         let n = r.ships.len();
-        let base = r.base_pos.unwrap_or(V3::ZERO);
+        let base = self.base_at(r).unwrap_or(V3::ZERO);
         let design = |i: usize| {
             let (s, k) = r.ships[i];
             &r.setup.sides[s as usize].ships[k as usize].design
@@ -858,6 +871,8 @@ impl Look {
                 _ => if s.size >= 1 { 1.5 } else { 0.5 },
             };
             let heavy = big > 2.4;
+            // On a base a bomb has something to throw about.
+            let big = if heavy && s.outcome == Outcome::Base { big * 1.3 } else { big };
             match s.outcome {
                 Outcome::Shield => {
                     let cool = Self::side_of(r, s.to as usize) == Faction::Halyard;
