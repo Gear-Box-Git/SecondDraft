@@ -173,7 +173,7 @@ impl War {
             }
             redone = l.redone;
             let before = l.before.clone();
-            *self = *before;
+            self.go_back(*before);
         }
         let p = self.pending.clone().filter(|p| p.id == battle_id).ok_or("That battle is already settled.")?;
         if (Setup { withdraw: vec![], ..r.setup.clone() }) != p.setup {
@@ -224,7 +224,7 @@ impl War {
             return Err("That battle can no longer be redrafted.".into());
         }
         let before = l.before.clone();
-        *self = *before;
+        self.go_back(*before);
         self.sides[side as usize].tokens -= 1;
         let seed = self.rng.next_u64();
         let p = self.pending.as_mut().unwrap();
@@ -233,6 +233,12 @@ impl War {
         Ok(())
     }
 
+    /// Back to an earlier map. Ids still only go up, or the screen would take new messages for old ones.
+    fn go_back(&mut self, before: War) {
+        let next = self.next_id;
+        *self = before;
+        self.next_id = self.next_id.max(next);
+    }
     fn apply(&mut self, p: &PendingBattle, r: &Record) {
         let t = self.t();
         let winner: Option<u8> = match r.outcome.verdict {

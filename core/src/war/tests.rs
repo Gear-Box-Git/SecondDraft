@@ -855,3 +855,13 @@ fn a_refit_is_not_a_free_repair() {
     bases::refit(&mut t, d);
     assert_eq!(t.condition.rooms[k], 0.0);
 }
+#[test]
+fn ids_only_go_up_even_after_a_redraft() {
+    let mut w = clash();
+    let p = w.pending().unwrap();
+    settle(&mut w);
+    let last = w.view(0).notices.last().unwrap().id;
+    w.command(0, Command::Redraft { battle: p.id }).unwrap();
+    settle(&mut w);
+    assert!(w.view(0).notices.last().unwrap().id > last, "the screen would not show the second result");
+}
