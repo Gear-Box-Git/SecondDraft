@@ -685,7 +685,8 @@ impl World<'_> {
     /// Ships that are leaving, or have nothing left to fight with, get away once they are far enough.
     pub fn leave(&mut self, i: usize) {
         let s = &self.ships[i];
-        if !s.able() {
+        // Between computers nobody changes their mind: an order to withdraw waits for the backup.
+        if !s.able() || s.state == ShipState::Rebooting {
             return;
         }
         if s.armed && s.state != ShipState::Withdrawing {

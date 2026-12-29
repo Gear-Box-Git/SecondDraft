@@ -833,6 +833,25 @@ fn hostile_or_empty_setups_do_not_crash() {
     assert!(e.outcome.verdict == Verdict::Draw && e.outcome.ticks <= 100);
 }
 
+// ---- found in review ---
+#[test]
+fn a_ship_between_computers_still_hears_the_order_to_withdraw() {
+    let mut d = bare(&[put("ammo_m", 1, 6, 2)], &[("top1", "gun_m")]);
+    d.inside.push(put("computer_s", 1, 4, 0));
+    assert!(d.check().buildable(), "{:?}", d.check().problems);
+    let s = one(d, lark());
+    let mut w = run::begin(&s);
+    w.hurt_room(0, 0, 999.0, None, 1, false);
+    assert_eq!(w.ships[0].state, ShipState::Rebooting);
+    w.call_off(0);
+    for k in 0..60 {
+        w.tick = k;
+        w.t = k as f32 * DT;
+        w.step();
+    }
+    assert_eq!(w.ships[0].state, ShipState::Withdrawing);
+}
+
 // ---- the same everywhere -------------------------------------------------------------------------
 fn golden() -> Vec<Setup> {
     let mut v = vec![

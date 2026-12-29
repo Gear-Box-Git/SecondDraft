@@ -174,7 +174,7 @@ impl World<'_> {
             .collect();
         Frame { ships, fighters }
     }
-    fn call_off(&mut self, side: usize) {
+    pub fn call_off(&mut self, side: usize) {
         for i in 0..self.ships.len() {
             let s = &mut self.ships[i];
             if s.side == side && matches!(s.state, ShipState::Fighting | ShipState::Rebooting) {
