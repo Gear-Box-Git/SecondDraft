@@ -25,6 +25,10 @@ var level := 2 # 0 low, 1 medium, 2 high
 ## Set for a ship that must be drawn in full whatever its size on screen.
 var fussy := -1
 
+var _turned := 0.0
+var _lamps := 0.0
+var _sun_was := Basis.IDENTITY
+var _rim_was := Basis.IDENTITY
 var _mm := {}
 var _lights: Array[OmniLight3D] = []
 var _exhaust: MultiMesh
@@ -70,8 +74,8 @@ func _make_place(env: String, a: String, b: String) -> void:
 	var sky: String = SKIES.get(env, "front")
 	if sky == "front" and a == b:
 		sky = "clear"
-	var look := {"sky": sky, "key": 2.3, "rim": 1.5, "ambient": 0.42, "glow": 0.75, "shadow_far": 260.0,
-		"sun_dir": Vector3(0.42, -0.72, -0.5), "rim_dir": Vector3(-0.92, 0.12, 0.2)}
+	var look := {"sky": sky, "key": 2.6, "rim": 0.95, "ambient": 0.42, "glow": 0.75, "shadow_far": 260.0,
+		"sun_dir": Vector3(0.40, -0.66, -0.64), "rim_dir": Vector3(-0.80, 0.10, 0.48)}
 	match env:
 		"dust": look.merge({"key": 1.7, "rim": 2.3, "ambient": 0.5}, true)
 		"ice": look.merge({"key": 2.6, "rim": 0.5, "ambient": 0.55}, true)
@@ -82,8 +86,31 @@ func _make_place(env: String, a: String, b: String) -> void:
 		look["dust_turn"] = PI
 	space = Space.make(look)
 	add_child(space)
+	# The planet is a backdrop here: smaller, lower and darker, so that ships stand out in front of it.
+	if sky != "giant":
+		for k in ["band_a", "band_b", "band_c"]:
+			var was: Variant = space.sky_mat.get_shader_parameter(k)
+			var c: Color = was if was is Color else {"band_a": Color(0.50, 0.40, 0.29), "band_b": Color(0.22, 0.155, 0.105), "band_c": Color(0.66, 0.58, 0.46)}[k]
+			space.sky_mat.set_shader_parameter(k, Color(c.r * 0.62, c.g * 0.62, c.b * 0.60))
+		if sky == "front":
+			space.sky_mat.set_shader_parameter("planet_size", 0.5)
+			space.sky_mat.set_shader_parameter("planet_dir", Vector3(-0.62, -0.62, -0.62))
 	space.sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if level < 2 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	space.env.ssao_radius = 1.6
+	_sun_was = space.sun.basis
+	_rim_was = space.rim.basis
+
+
+## Turns the sky and its two lights together. The director does this at every cut, so that the cold lies behind one fleet and
+## the fire behind the other whichever way the camera happens to face.
+func turn_place(a: float, lamps: float) -> void:
+	if not is_equal_approx(a, _turned):
+		_turned = a
+		space.env.sky_rotation = Vector3(0, a, 0)
+	if not is_equal_approx(lamps, _lamps):
+		_lamps = lamps
+		space.sun.basis = Basis(Vector3.UP, lamps) * _sun_was
+		space.rim.basis = Basis(Vector3.UP, lamps) * _rim_was
 
 
 func _make_obstacles() -> void:
