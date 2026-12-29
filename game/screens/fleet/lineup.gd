@@ -8,6 +8,7 @@ signal pressed(side: int, index: int)
 signal add(side: int)
 ## A ship is pointed at or has focus (-1: none).
 signal looked(side: int, index: int)
+signal laid_out
 
 const FAR := 100.0
 const FOV := 24.0
@@ -288,6 +289,7 @@ func _lay_out() -> void:
 					m["new"] = false
 					m["at"] = m["goal"] + (Vector3.ZERO if _t < 0.15 or UI.still() or App.is_scripted() else Vector3(-40 if s == 0 else 40, 0, 0))
 	_pose(0.0)
+	laid_out.emit()
 
 
 func _tag_height() -> float:
@@ -380,7 +382,24 @@ func focus_ship(side: int, index: int) -> void:
 			if c["index"] == index:
 				break
 	if last and last.focus_mode != Control.FOCUS_NONE:
-		last.grab_focus.call_deferred()
+		_grab.call_deferred(last)
+
+
+## The line-up may have been laid again before the deferred call comes round.
+static func _grab(b: Variant) -> void:
+	if is_instance_valid(b) and b.is_inside_tree():
+		b.grab_focus()
+
+
+## The ships of one side that stand highest, left to right.
+func top_row(side: int) -> Array:
+	var mine := _cells.filter(func(c: Dictionary) -> bool: return c["side"] == side and c["button"].focus_mode != Control.FOCUS_NONE).map(func(c: Dictionary) -> Button: return c["button"])
+	if mine.is_empty():
+		return []
+	var high: float = mine.map(func(b: Button) -> float: return b.position.y).min()
+	var row := mine.filter(func(b: Button) -> bool: return b.position.y < high + b.size.y * 0.5)
+	row.sort_custom(func(a: Button, b: Button) -> bool: return a.position.x < b.position.x)
+	return row
 
 
 func first() -> Control:

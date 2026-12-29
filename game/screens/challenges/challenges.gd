@@ -97,6 +97,9 @@ func _show(id: String, answer: bool) -> void:
 	else:
 		_pick()
 	App.refresh_hints()
+	# The button that was pressed is gone with the page.
+	if Settings.pad and UI.top_sheet() == null:
+		first_focus().grab_focus()
 
 
 func _enemy() -> Fleet:
@@ -181,7 +184,7 @@ func _pick() -> void:
 	desk.foot.add_child(p)
 	var h := UI.hbox(20)
 	p.add_child(h)
-	var board := UI.flow(26)
+	var board := UI.flow(18 if UI.text_scale() > 1.3 else 26)
 	board.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(board)
 	for s in 4:
@@ -208,7 +211,7 @@ func _shelf(s: int) -> Control:
 	var v := UI.vbox(4)
 	var is_open := shelf_open(s)
 	var more: int = OPENS[s] - wins()
-	v.add_child(UI.label(SHELVES[s] if is_open else "Opens with %s more" % UI.count(more, "win"), "Small", UI.DIM))
+	v.add_child(UI.label(SHELVES[s] if is_open else UI.count(more, "more win") + " to open", "Small", UI.DIM))
 	var row := UI.hbox(5)
 	v.add_child(row)
 	for i in range(s * 6, s * 6 + 6):
@@ -219,10 +222,13 @@ func _shelf(s: int) -> Control:
 			if not is_open: UI.toast("This shelf opens with %s more." % UI.count(more, "win")), "Chip")
 		b.toggle_mode = true
 		b.set_pressed_no_signal(x["id"] == c["id"])
-		b.custom_minimum_size = Vector2(42, 48) * UI.text_scale()
+		# No words in these, so they do not grow with the text; four shelves stay side by side.
+		b.custom_minimum_size = Vector2(38 if UI.text_scale() > 1.3 else 42, 48)
 		var inner: Control
 		if is_open:
 			inner = Medal.make(record(x["id"])["medal"], 30)
+			inner.custom_minimum_size = Vector2(30, 30)
+			inner.on_light = x["id"] == c["id"]
 		else:
 			inner = UI.icon("lock", 18, Color(UI.TEXT, 0.5))
 		var mid := CenterContainer.new()

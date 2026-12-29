@@ -2,7 +2,7 @@ extends Screen
 ## Two people, one machine, nobody peeking. Rules together, then each draws alone, then both see everything at once.
 ## The whole match lives in `args["bout"]`, so it is still there after the drawing board or a battle.
 
-const LISTS := [["all", "Every part there is", {}], ["basics", "What every yard has", {"basics": true}], ["guns", "Guns and beams only", {"without": ["missile", "hangar", "bomb_bay"]}],
+const LISTS := [["all", "Every part", {}], ["basics", "The basics", {"basics": true}], ["guns", "Guns and beams", {"without": ["missile", "hangar", "bomb_bay"]}],
 	["bare", "No shields", {"without": ["shield_core"]}], ["small", "Small ships", {"classes": ["corvette", "bomber", "destroyer"]}]]
 const PURSES := [1200, 2200, 3500, 5000, 7500, 10000, 15000]
 
@@ -155,7 +155,7 @@ func _page_rules() -> void:
 	desk.lineup.open_to_look = false
 	desk.lineup.tags = false
 	desk.lineup.refresh()
-	_title("Local duel", "Each of you draws a fleet for the same money from the same parts, while the other looks away. Then both are shown at once, and the ships settle it.", UI.YELLOW)
+	_title("Local duel", "Same money, same parts. Each of you draws in secret, then both fleets are shown at once.", UI.YELLOW)
 	var h := _foot(UI.YELLOW)
 	var v := UI.vbox(10)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -163,7 +163,7 @@ func _page_rules() -> void:
 	var k := lerpf(1.0, UI.text_scale(), 0.8)
 	var who := UI.flow(14)
 	v.add_child(who)
-	var hands := [[-1, "Mouse and keyboard, or any pad"]]
+	var hands := [[-1, "Anything"]]
 	for p in Input.get_connected_joypads():
 		hands.append([p, "Gamepad %d only" % (p + 1)])
 	for i in 2:
@@ -174,8 +174,10 @@ func _page_rules() -> void:
 				_remember()
 				_show("rules"), ["Tab", "TabEmber"][i], "Press to put your name here.")
 		b.custom_minimum_size.x = 170 * k
-		who.add_child(_ask(["Halyard, white ships", "Ember, black ships"][i], b))
-		who.add_child(_ask("Plays with", UI.stepper(hands, bout["hands"][i] if hands.any(func(x: Array) -> bool: return x[0] == bout["hands"][i]) else -1, func(id: int) -> void: bout["hands"][i] = id, 320 * k)))
+		var pair := UI.hbox(6)
+		who.add_child(pair)
+		pair.add_child(_ask(["Halyard, white", "Ember, black"][i], b))
+		pair.add_child(_ask("Plays with", UI.stepper(hands, bout["hands"][i] if hands.any(func(x: Array) -> bool: return x[0] == bout["hands"][i]) else -1, func(id: int) -> void: bout["hands"][i] = id, 200 * k)))
 	var row := UI.flow(14)
 	v.add_child(row)
 	var pick := func(words: String, key: String, options: Array, wide: float) -> void:
@@ -187,7 +189,7 @@ func _page_rules() -> void:
 				desk.lineup.refresh(), wide * k)))
 	pick.call("Scrap each", "purse", PURSES.map(func(n: int) -> Array: return [n, UI.num(n)]), 140)
 	pick.call("Most ships", "ships", range(1, 7).map(func(n: int) -> Array: return [n, str(n)]), 100)
-	pick.call("Parts", "list", LISTS.map(func(l: Array) -> Array: return [l[0], l[1]]), 235)
+	pick.call("Parts", "list", LISTS.map(func(l: Array) -> Array: return [l[0], l[1]]), 190)
 	pick.call("Where", "env", Places.ALL.map(func(x: Dictionary) -> Array: return [x["id"], x["name"]]), 190)
 	pick.call("Best of", "best", [[1, "One round"], [3, "Three rounds"], [5, "Five rounds"]], 170)
 	pick.call("Time to draw", "minutes", [[0, "No clock"], [3, "3 minutes"], [5, "5 minutes"], [10, "10 minutes"], [15, "15 minutes"]], 160)

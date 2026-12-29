@@ -66,7 +66,22 @@ static func make(f: Array, look := {}) -> FleetDesk:
 func _ready() -> void:
 	for f: Fleet in fleets:
 		f.changed.connect(_on_fleet)
+	lineup.laid_out.connect(_link)
 	lineup.refresh()
+
+
+## Up from the ships leads to the buttons over them, and down again; the slabs are too far apart for the engine to guess.
+func _link() -> void:
+	for h: FleetHead in find_children("*", "PanelContainer", true, false).filter(func(x: Node) -> bool: return x is FleetHead):
+		var side := fleets.find(h.fleet)
+		var row := lineup.top_row(side) if side >= 0 else []
+		var chips := h.chips.get_children().filter(func(b: Node) -> bool: return b is Button)
+		if row.is_empty() or chips.is_empty():
+			continue
+		for b: Button in row:
+			b.focus_neighbor_top = b.get_path_to(chips[0])
+		for b: Button in chips:
+			b.focus_neighbor_bottom = b.get_path_to(row[0])
 
 
 func _on_fleet() -> void:

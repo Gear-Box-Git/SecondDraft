@@ -347,9 +347,10 @@ func _workshop() -> void:
 	var s: Screen = App.screen
 	for kind in codes:
 		ok(codes[kind] is String, "%s makes a code: %s" % [kind, Core.error])
+		var before := [Saves.design_list().size(), Fleet.kept().size(), Replays.list().size()]
 		ok(s.look_inside(codes[kind]) == "", "%s opens" % kind)
 		await dev.frames(2)
-		ok(s._items().is_empty() or kind != s._incoming["kind"], "looking keeps nothing")
+		ok(before == [Saves.design_list().size(), Fleet.kept().size(), Replays.list().size()], "looking keeps nothing")
 		s.keep_incoming()
 		await dev.frames(2)
 		ok(s._items().size() == 1, "%s is kept" % kind)

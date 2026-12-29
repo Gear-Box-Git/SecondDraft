@@ -16,6 +16,13 @@ var ghost := false:
 		queue_redraw()
 
 
+## Set when the empty place lies on a light button.
+var on_light := false:
+	set(v):
+		on_light = v
+		queue_redraw()
+
+
 static func make(k: String, px := 40.0, as_ghost := false) -> Medal:
 	var m := Medal.new()
 	m.kind = k
@@ -32,7 +39,7 @@ func _draw() -> void:
 	var r := minf(size.x, size.y) * 0.44
 	if kind == "none":
 		for i in 10:
-			draw_arc(c, r, TAU * i / 10.0, TAU * (i + 0.55) / 10.0, 5, Color(UI.TEXT, 0.3), maxf(1.5, r * 0.08), true)
+			draw_arc(c, r, TAU * i / 10.0, TAU * (i + 0.55) / 10.0, 5, Color(UI.PANEL, 0.8) if on_light else Color(UI.TEXT, 0.3), maxf(1.5, r * 0.08), true)
 		return
 	var tint: Color = TINT[kind]
 	var n: int = RANK[kind]

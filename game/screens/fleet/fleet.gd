@@ -130,7 +130,8 @@ func redrawn(i: int, design: Dictionary, id: String, only := false) -> void:
 	for k in ships.size():
 		var s: Dictionary = ships[k]
 		if k == i or (not only and same_drawing(s["design"], old)):
-			if s["name"] == old["name"] and design["name"] != old["name"]:
+			# A name taken from the drawing ("Lark", "Lark 2") follows it; one the player gave stays.
+			if (s["name"] == old["name"] or (s["name"].begins_with(old["name"] + " ") and s["name"].substr(old["name"].length() + 1).is_valid_int())) and design["name"] != old["name"]:
 				s["name"] = free_name(design["name"], k)
 			s["design"] = design.duplicate(true)
 			s["id"] = id

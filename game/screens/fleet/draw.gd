@@ -114,8 +114,10 @@ static func fleet(scrap: int, rules: DraftRules, draw_seed: int, ember := false,
 	var f := Fleet.new()
 	f.name = _fleet_name(ember, draw_seed)
 	var aim := float(scrap)
+	var best := []
+	var best_cost := 0
 	for attempt in 5:
-		f.ships.clear()
+		f.ships = []
 		for h in _pick_hulls(int(aim), rules.ships, rules, r, bombs):
 			var st := styles(Core.hull(h), rules)
 			if st.is_empty():
@@ -126,9 +128,16 @@ static func fleet(scrap: int, rules: DraftRules, draw_seed: int, ember := false,
 		if rules.one_design and f.ships.size() > 1:
 			for s in f.ships:
 				s["design"] = f.ships[0]["design"].duplicate(true)
-		if f.cost() <= scrap or rules.scrap == 0:
+		var c := f.cost()
+		if c <= scrap and c > best_cost:
+			best = f.ships
+			best_cost = c
+		if c <= scrap * (1.0 if rules.scrap > 0 else 1.15) and c > scrap * 0.75:
+			best = f.ships
 			break
-		aim *= 0.93
+		aim *= 0.93 if c > scrap else 1.08
+	if not best.is_empty():
+		f.ships = best
 	while rules.scrap > 0 and f.cost() > rules.scrap and f.ships.size() > 1:
 		f.ships.pop_back()
 	return f
