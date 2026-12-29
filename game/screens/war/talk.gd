@@ -106,6 +106,24 @@ static func choose(w: Node, c: Dictionary) -> void:
 	w.busy = true
 	if w.base_view:
 		w.close_base()
+	if c["id"] == "foreman":
+		var room := ForemanRoom.make(c)
+		w.room = room
+		w.add_child(room)
+		App.refresh_hints()
+		var i: int = await room.answered
+		if not is_instance_valid(w) or not w.is_inside_tree():
+			return
+		w.room = null
+		room.queue_free()
+		w.belt.cam.make_current()
+		Music.play("map")
+		w.busy = false
+		w.command({"c": "choose", "choice": c["id"], "option": i})
+		WarGame.save_auto()
+		App.refresh_hints()
+		w.board.grab_focus()
+		return
 	var tint := Emblem.accent(c["who"])
 	var p := Emblem.person(c["who"])
 	var s := UI.sheet(p["name"], p["role"], tint, 980)

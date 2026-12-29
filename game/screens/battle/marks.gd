@@ -1,7 +1,7 @@
 class_name BattleMarks
 extends Control
 ## Drawn over the picture: a slim name and hull bar at each ship, and arrows at the edge for ships out of view.
-## Side is told by shape as well as colour: side 0 has a square end, side 1 a pointed one.
+## With "Side marks" on, a shape before each name says whose ship it is without colour (ui/side_mark.gd).
 
 var world: BattleWorld
 var director: Director
@@ -47,6 +47,8 @@ func _draw() -> void:
 	var fs := int(18 * UI.text_scale())
 	var open := Rect2(margins.x, margins.y, view.x - margins.x - margins.z, view.y - margins.y - margins.w)
 	var tag_at := []
+	var shapes := SideMark.on()
+	var badge := fs * 0.86
 	for i in world.ships.size():
 		_hit.append(Rect2())
 		var s := world.ships[i]
@@ -67,7 +69,7 @@ func _draw() -> void:
 			continue
 		var name := s.ship_name
 		var w := clampf(px * 0.8, 46.0, 130.0)
-		var tall := font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var tall := font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + (badge + 7.0 if shapes else 0.0)
 		# Just over the plating, as the ship lies now, not over the box its masts would need.
 		var p := Vector2(mid.x - w * 0.5, _top(s, cam, mid.y) - 8.0)
 		p = p.clamp(Vector2(8, 30), view - Vector2(w + 8, 12))
@@ -79,15 +81,14 @@ func _draw() -> void:
 		if panels.any(func(r: Rect2) -> bool: return r.intersects(box)):
 			continue
 		tag_at.append(box)
-		draw_string_outline(font, p + Vector2(0, -5), name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 5, Color(0.02, 0.025, 0.04, 0.8 * a))
-		draw_string(font, p + Vector2(0, -5), name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(UI.TEXT, a))
+		var words := p + Vector2(badge + 7.0 if shapes else 0.0, -5)
+		if shapes:
+			SideMark.paint(self, p + Vector2(badge * 0.5, -5 - fs * 0.36), badge, s.ember, Color(c, a))
+		draw_string_outline(font, words, name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 5, Color(0.02, 0.025, 0.04, 0.8 * a))
+		draw_string(font, words, name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(UI.TEXT, a))
 		var hull: float = s.frame["hull"]
 		draw_rect(Rect2(p, Vector2(w, 4)), Color(0.02, 0.025, 0.04, 0.75 * a))
 		draw_rect(Rect2(p, Vector2(w * hull, 4)), Color(c, a))
-		if s.ember:
-			draw_colored_polygon([p + Vector2(w, -1), p + Vector2(w + 6, 2), p + Vector2(w, 5)], Color(c, a))
-		else:
-			draw_rect(Rect2(p + Vector2(w, -1), Vector2(4, 6)), Color(c, a))
 
 
 ## The highest point of the hull on the screen.
@@ -131,7 +132,8 @@ func _arrow(i: int, at: Vector2, behind: bool, open: Rect2, c: Color, font: Font
 	draw_colored_polygon([p, p - dir * 15 + n * 8, p - dir * 15 - n * 8], c)
 	draw_polyline([p, p - dir * 15 + n * 8, p - dir * 15 - n * 8, p], Color(0.02, 0.025, 0.04, 0.8), 1.5, true)
 	var name := world.ships[i].ship_name
-	var w := font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var badge := fs * 0.86 if SideMark.on() else 0.0
+	var w := font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + (badge + 6.0 if badge > 0.0 else 0.0)
 	var q := p - dir * (20 + absf(dir.x) * w * 0.5 + absf(dir.y) * fs * 0.5) + Vector2(-w * 0.5, fs * 0.35)
 	q.x = clampf(q.x, open.position.x, open.end.x - w)
 	# Two names on top of one another help nobody: the arrow alone will do.
@@ -141,6 +143,9 @@ func _arrow(i: int, at: Vector2, behind: bool, open: Rect2, c: Color, font: Font
 		return
 	if not _names.any(func(r: Rect2) -> bool: return r.intersects(room)):
 		_names.append(room)
+		if badge > 0.0:
+			SideMark.paint(self, q + Vector2(badge * 0.5, -fs * 0.36), badge, world.ships[i].ember, c)
+			q.x += badge + 6.0
 		draw_string_outline(font, q, name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 5, Color(0.02, 0.025, 0.04, 0.8))
 		draw_string(font, q, name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(UI.TEXT, 0.9))
 	_hit[i] = Rect2(p - dir * 14 - Vector2(16, 16), Vector2(32, 32))

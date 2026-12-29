@@ -19,7 +19,7 @@ static func look(w: Node) -> void:
 	var free: Array = v["squads"].filter(func(q: Dictionary) -> bool: return not q["locked"])
 	if free.is_empty():
 		return
-	if Hints.once("map_move", "Sending a squad", ("The stick moves the cursor. Press X for the list of orders at that spot." if pad else "Right-click where the squad should go. Right-click a ship, a wreck or a base to deal with it. Press O for every order there is."), h._squads, clear):
+	if Hints.once("map_move", "Sending a squad", ("The stick moves the cursor. Press {map_order} for the list of orders at that spot." if pad else "Right-click where the squad should go. Right-click a ship, a wreck or a base to deal with it. Press {map_order} for every order there is."), h._squads, clear):
 		return
 	if v["enemies"].any(func(e: Dictionary) -> bool: return e["now"]):
 		if Hints.once("map_enemy", "They are in sight", "When two squads meet they fight, and the ships do it by themselves. What you drew is what you get. Pause whenever you like and think.", null, clear):

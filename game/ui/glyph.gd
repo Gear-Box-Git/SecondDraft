@@ -45,6 +45,12 @@ static func words(code: String) -> String:
 	return "+".join(out)
 
 
+## The name of the key or button an action is on now, for a sentence that cannot hold a picture.
+static func named(for_action: String) -> String:
+	var b: Array = Settings.binds.get(for_action, {}).get("pad" if Settings.pad else "keys", [])
+	return words(b[0]) if not b.is_empty() else "nothing yet"
+
+
 static func style() -> String:
 	var s: String = Settings.get_v("control/pad_glyphs")
 	if s != "auto":

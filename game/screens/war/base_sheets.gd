@@ -151,7 +151,7 @@ static func ships(w: Node, id: int) -> void:
 						s.close()
 						w.close_base()
 						w.choose(q["id"])
-						UI.toast("Right-click where %s should go." % q["name"] if not Settings.pad else "Point where %s should go and press X." % q["name"]), _k(w, "Chip")))
+						UI.toast("Right-click where %s should go." % q["name"] if not Settings.pad else "Point where %s should go and press %s." % [q["name"], Glyph.named("map_order")]), _k(w, "Chip")))
 					head.add_child(UI.button("Rename", func() -> void:
 						var n := await UI.ask_text("Name of the squad", q["name"], "Rename", 24)
 						if n != "":

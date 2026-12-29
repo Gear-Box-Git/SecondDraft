@@ -271,6 +271,34 @@ func wrapped(text: String, kind := "Body", color := TEXT, width := 0.0) -> Label
 	return l
 
 
+## Wrapped words in which `{action}` is drawn as the key or button that action is on.
+func keyed(text: String, kind := "Body", width := 0.0) -> Control:
+	if not "{" in text:
+		return wrapped(text, kind, TEXT, width)
+	var f := HFlowContainer.new()
+	var font: Font = theme.get_font("font", kind) if theme.has_font("font", kind) else theme.default_font
+	var px: int = theme.get_font_size("font_size", kind) if theme.has_font_size("font_size", kind) else theme.default_font_size
+	f.add_theme_constant_override("h_separation", ceili(font.get_string_size(" ", 0, -1, px).x))
+	f.add_theme_constant_override("v_separation", 0)
+	f.custom_minimum_size.x = width
+	f.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	f.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for w in text.split(" ", false):
+		var a := w.find("{")
+		var b := w.find("}")
+		if a < 0 or b < a:
+			f.add_child(label(w, kind))
+			continue
+		var h := hbox(1)
+		if a > 0:
+			h.add_child(label(w.substr(0, a), kind))
+		h.add_child(Glyph.make(w.substr(a + 1, b - a - 1)))
+		if b + 1 < w.length():
+			h.add_child(label(w.substr(b + 1), kind))
+		f.add_child(h)
+	return f
+
+
 func vbox(sep := 6) -> VBoxContainer:
 	var b := VBoxContainer.new()
 	b.add_theme_constant_override("separation", sep)
@@ -614,7 +642,7 @@ func note(title: String, text: String, at: Control = null, clear := Callable()) 
 	head.add_child(icon("hint", 24, COMPUTER))
 	head.add_child(label(title, "Title"))
 	v.add_child(head)
-	v.add_child(wrapped(text, "Body", TEXT, 400 * text_scale() * (1.35 if big_text() else 1.0)))
+	v.add_child(keyed(text, "Body", 400 * text_scale() * (1.35 if big_text() else 1.0)))
 	var ok := button("Got it", p.queue_free, "Chip")
 	ok.size_flags_horizontal = Control.SIZE_SHRINK_END
 	v.add_child(ok)

@@ -28,6 +28,11 @@ func _draw() -> void:
 		draw_line(Vector2(0, i * 50 * k), Vector2(box.end.x, i * 50 * k), Color(0.5, 0.65, 0.9, 0.13), 1)
 	var words := UI.medium
 	var fs := int(15 * UI.text_scale())
+	# Each kind of place is named once, on the largest of its kind.
+	var named := {}
+	for z in spec["zones"]:
+		if not named.has(z["env"]) or z["r"] > named[z["env"]]["r"]:
+			named[z["env"]] = z
 	for z in spec["zones"]:
 		var c: Color = {"dust": Color("d8601c"), "rocks": Color("a39a8e"), "ice": Color("8fd0ff"), "wreckfield": Color("8c8494"), "giant": Color("b59268")}.get(z["env"], Color.GRAY)
 		var at := Vector2(z["at"][0], z["at"][2]) * k
@@ -38,7 +43,8 @@ func _draw() -> void:
 			draw_polyline(p, Color(c, 0.6), 1.5, true)
 		var word: String = {"dust": "Dust", "rocks": "Rocks", "ice": "Ice", "wreckfield": "Wrecks", "giant": "Planet"}.get(z["env"], "")
 		var wp := (at - Vector2(words.get_string_size(word, 0, -1, fs).x / 2, -5)).clamp(Vector2(6, 18), box.end - Vector2(60, 8))
-		draw_string(words, wp, word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(c.lightened(0.35), 0.9))
+		if is_same(named[z["env"]], z):
+			draw_string(words, wp, word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(c.lightened(0.35), 0.9))
 	for q in spec["squads"]:
 		if q["side"] == 0 and q["present"] and q["dock"] == null:
 			_mark(Vector2(q["at"][0], q["at"][2]) * k, UI.EMBER if has_meta("ember") else UI.HALYARD, 5)

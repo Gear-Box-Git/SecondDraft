@@ -145,7 +145,9 @@ func setup(s: Screen, w: BattleWorld, d: Director) -> void:
 	_ship_bars["name"] = UI.label("", "Title")
 	_ship_bars["body"] = UI.label("", "Body")
 	_ship_order = UI.label("", "Small", UI.DIM)
-	for l in [_ship_bars["name"], _ship_bars["body"], _ship_order]: sv.add_child(l)
+	var named := SideMark.beside(_ship_bars["name"], false, 20)
+	_ship_bars["mark"] = named.get_child(0)
+	for l in [named, _ship_bars["body"], _ship_order]: sv.add_child(l)
 	_arcs = ShieldPicture.new()
 	_arcs.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	sh.add_child(_arcs)
@@ -184,7 +186,7 @@ func _fleet(side: int) -> Dictionary:
 	var v := UI.vbox(4)
 	p.add_child(v)
 	var title: String = set_up["base"]["name"] if raid else BattleWords.side_name(world.info, side)
-	v.add_child(UI.label(title, "Title"))
+	v.add_child(SideMark.beside(UI.label(title, "Title"), ember, 20))
 	var order := UI.label("%s %s" % ["Ember" if ember else "Halyard", BattleWords.TIERS[clampi(set_up["base"]["tier"], 1, 3) - 1]] if raid else "")
 	v.add_child(order)
 	var a := UI.bar_row("Walls" if raid else "Hull", c)
@@ -229,7 +231,7 @@ func _controls() -> void:
 	var row := UI.hbox(8)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(row)
-	row.add_child(picture_button("left", func() -> void: screen.step_moment(-1), "Last key moment"))
+	row.add_child(picture_button("left", func() -> void: screen.step_moment(-1), "Key moment before"))
 	_play = picture_button("pause", func() -> void: screen.toggle_play(), "Pause or play")
 	row.add_child(_play)
 	row.add_child(picture_button("right", func() -> void: screen.step_moment(1), "Next key moment"))
@@ -324,6 +326,7 @@ func _show_ship(t: float, i: int) -> void:
 	var c := BattleMarks.side_colour(s.ember)
 	_ship_panel.theme_type_variation = "SlabEmber" if s.ember else "Slab"
 	_ship_bars["name"].text = s.ship_name
+	_ship_bars["mark"].ember = s.ember
 	if _bombs_full > 0 and s.side == 0 and Core.hull(s.hull_id)["class"] == "bomber" and not s.is_lost(t):
 		var gone := 0
 		for b in _bombs:
@@ -348,7 +351,7 @@ static func fit_note(c: Callout, title: String, detail: String, wide: float) -> 
 	var l: Label = c.panel.get_meta("body")
 	l.autowrap_mode = TextServer.AUTOWRAP_OFF
 	l.custom_minimum_size.x = 0.0
-	c.words(title, detail)
+	c.words(title, BattleWords.stop(detail))
 	var most := minf(wide * 0.3, 460.0 * UI.text_scale())
 	if l.get_minimum_size().x > most:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

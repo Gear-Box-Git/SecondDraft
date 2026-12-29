@@ -17,11 +17,19 @@ static var auto_save_took := 0
 static var next_seed := 0
 
 const LEVELS := [
-	["apprentice", "Apprentice", "Ember plans a step at a time, and starts with less. Hints say what to do."],
-	["journeyman", "Journeyman", "A fair fight. Ember plans ahead and learns from what it sees."],
-	["master", "Master", "Ember thinks often, draws ships to beat yours, and starts richer."],
-	["foreman", "Foreman", "Ember wastes nothing. It never cheats: same rules, same sight, same dice."],
+	["apprentice", "Apprentice", "Ember plans a step at a time, and starts with less. A line on the map always says what to do next."],
+	["journeyman", "Journeyman", "A fair fight. Ember plans ahead and learns from what it sees. Short notes explain new things once."],
+	["master", "Master", "Ember thinks often, draws ships to beat yours, and starts richer. Very few notes."],
+	["foreman", "Foreman", "Ember wastes nothing. It never cheats: same rules, same sight, same dice. Very few notes."],
 ]
+
+
+## What a level means, said of whoever is on the other side.
+static func level_words(id: String, enemy := "Ember") -> String:
+	for l in LEVELS:
+		if l[0] == id:
+			return l[2].replace("Ember", enemy)
+	return ""
 
 
 static func level_name(id: String) -> String:
@@ -113,6 +121,7 @@ static func rehearse(a: Dictionary) -> bool:
 		ok = Core.war_new(Core.conquest_map({"size": a.get("size", "small"), "faction": a.get("faction", "halyard"), "seed": int(a.get("seed", 5))}), int(a.get("seed", 5)), "journeyman")
 	if ok:
 		_fresh("conquest")
+		difficulty = a.get("level", "journeyman")
 		for i in int(float(a.get("minutes", 0)) * 60.0):
 			Core.war_step(1.0)
 	return ok

@@ -88,7 +88,7 @@ func _begin_new() -> void:
 	for l in WarGame.LEVELS:
 		var b := UI.vbox(-2)
 		b.add_child(UI.label(l[1], "Title"))
-		b.add_child(UI.wrapped(l[2] if l[0] != "apprentice" else l[2], "Small", UI.DIM, 520 * UI.text_scale()))
+		b.add_child(UI.wrapped(l[2], "Small", UI.DIM, 520 * UI.text_scale()))
 		var c := UI.card(b, func() -> void:
 			if WarGame.campaign_new(l[0]):
 				view = Core.campaign_view()
@@ -281,7 +281,7 @@ func _brief() -> void:
 			h.add_child(UI.icon("dot", 16, UI.YELLOW if o["main"] else UI.DIM))
 			h.add_child(UI.wrapped(o["text"], "Body"))
 			side.add_child(h)
-	side.add_child(UI.label("About %d minutes. %s." % [m["minutes"], WarGame.level_name(view["difficulty"])], "Small", UI.DIM))
+	side.add_child(UI.label("Roughly %d to %d minutes. %s." % [m["minutes"], m["minutes_to"], WarGame.level_name(view["difficulty"])], "Small", UI.DIM))
 	var row := UI.hbox(12)
 	row.alignment = BoxContainer.ALIGNMENT_END
 	row.add_child(UI.button("Not now", _show_front))
@@ -389,36 +389,7 @@ static func _unlock_cards(key: String) -> Array:
 
 
 func _ending(e: Dictionary) -> void:
-	_wipe()
-	Music.play("ending_mend" if e["id"] == "open_yard" else "ending_forge", "menu")
-	var v := UI.vbox(16)
-	_panel = v
-	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	v.offset_left = 180; v.offset_right = -180; v.offset_top = 70; v.offset_bottom = -60
-	add_child(v)
-	v.add_child(UI.label(e["title"], "Huge"))
-	var p := UI.slab()
-	p.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_speech = Speech.make(e["lines"], 96)
-	p.add_child(_speech)
-	v.add_child(p)
-	var row := UI.hbox(12)
-	row.alignment = BoxContainer.ALIGNMENT_END
-	var go: Button
-	go = UI.button("Next line", func() -> void:
-		if _speech.finished():
-			App.go("credits")
-		else:
-			_speech.next(), "Go")
-	_speech.done.connect(func() -> void: go.text = "Credits")
-	row.add_child(go)
-	v.add_child(row)
-	_first = go
-	go.grab_focus()
-	if not Saves.profile["campaign"].has("endings"):
-		Saves.profile["campaign"]["endings"] = {}
-	Saves.profile["campaign"]["endings"][e["id"]] = true
-	Saves.touch()
+	App.go("ending", {"ending": e}, true)
 
 
 func on_back() -> bool:
@@ -436,10 +407,3 @@ func dev_debrief(won := true) -> void:
 	var spec := Core.mission_map("kiln")
 	_debrief({"won": won, "mission": "kiln", "why": "" if won else "Slip Four is lost, and there is nowhere left to go.", "lines": spec["debrief"], "objectives": spec["objectives"].map(func(o: Dictionary) -> Dictionary: return {"text": o["text"], "state": "done" if o["main"] and won else "failed"}),
 		"tally": {"won": 3, "fought": 4, "kills": 6, "ships_lost": 2, "salvaged": 3}, "veterans": ["Stubborn", "Second Watch"], "unlocked": spec["rewards"] if won else [], "ending": null})
-
-
-func dev_ending(i := 0) -> void:
-	WarGame.campaign_new("journeyman")
-	_ending(Core.book()["endings"][i])
-	for k in 3:
-		_speech.next()

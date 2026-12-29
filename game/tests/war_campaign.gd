@@ -213,7 +213,7 @@ func campaign() -> void:
 			var e: String = Core.campaign_view()["ending"]
 			await press("How it ends")
 			var n := 0
-			while App.screen_name == "campaign" and n < 40:
+			while App.screen_name in ["campaign", "ending"] and n < 40:
 				dev.find_button("Next line" if dev.find_button("Next line") != null else "Credits").pressed.emit()
 				await dev.frames(2)
 				n += 1

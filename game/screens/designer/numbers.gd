@@ -91,7 +91,7 @@ func _build() -> void:
 
 static func values(c: Dictionary) -> Dictionary:
 	var s: Dictionary = c["stats"]
-	return {"speed": s["top_speed"], "turn": s["turn_rate"], "fire": s["firepower"], "shots": s["ammo_lasts"], "shield": s["shield"],
+	return {"speed": s["top_speed"], "turn": s["turn_rate"], "fire": s["firepower"], "shots": s["ammo_lasts"] if _sum(s["firepower"]) > 0.0 else -1.0, "shield": s["shield"],
 		"hull": s["hull_strength"] + s["armour"], "repair": s["repair"], "wing": s["fighters"], "bombs": s["bombs"], "cargo": s["cargo"],
 		"range": s["fuel_range"], "mass": s["mass"], "cost": s["scrap"]}
 
@@ -101,7 +101,7 @@ static func words(v: Variant, how: String) -> String:
 		"0": return UI.num(v)
 		"1": return UI.num(v, 1)
 		"2": return UI.num(v, 2)
-		"secs": return "no limit" if v >= 999 else "%d s" % roundi(v)
+		"secs": return "–" if v < 0 else "no limit" if v >= 999 else "%d s" % roundi(v)
 		"bands": return "%d / %d / %d" % [roundi(v[0]), roundi(v[1]), roundi(v[2])]
 	return str(v)
 
@@ -113,6 +113,8 @@ static func _sum(v: Variant) -> float:
 ## +1 better, -1 worse, 0 the same or neutral.
 static func judge(a: Variant, b: Variant, sense: int) -> int:
 	var d := _sum(b) - _sum(a)
+	if not a is Array and minf(a, b) < 0.0 and sense == 1:
+		return 0 # a ship with nothing to fire has no such number
 	if not a is Array and is_equal_approx(maxf(a, b), 999.0) and sense == 1 and minf(a, b) < 999.0:
 		return 0 # "no limit" only means it has nothing that uses ammo
 	return 0 if absf(d) < 0.005 else int(signf(d)) * sense

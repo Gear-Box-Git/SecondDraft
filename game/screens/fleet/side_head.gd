@@ -25,6 +25,7 @@ static func make(f: Fleet, r: DraftRules, ember: bool) -> FleetHead:
 	h._title = UI.label("", "Title")
 	h._title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	h._title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(SideMark.make(ember, 20))
 	top.add_child(h._title)
 	h._line = UI.label("", "Num")
 	h._line.size_flags_vertical = Control.SIZE_SHRINK_CENTER

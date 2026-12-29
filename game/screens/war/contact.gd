@@ -7,7 +7,7 @@ const ENV := {
 	"dust": ["Burning dust", "Aim and sensors fail past middle range, beams are weaker, fires burn longer."],
 	"rocks": ["Dense rocks", "Rocks stop shots, and hurt whoever hits them."],
 	"ice": ["Ice ring", "Missiles lose their mark easily."],
-	"giant": ["The giant's edge", "The planet pulls. Being above is worth a good deal."],
+	"giant": ["Gas giant's edge", "The planet pulls. Being above is worth a good deal."],
 	"wreckfield": ["Wreckfield", "Dead hulls for cover. Some still hold live shells."],
 }
 const TRAITS := {"giant_killer": "Giant killer", "slippery": "Slippery", "cold_start": "Cold start", "thrifty": "Thrifty", "tinkerer": "Tinkerer", "long_eye": "Long eye", "brawler": "Brawler", "dust_born": "Dust-born"}
@@ -43,7 +43,7 @@ static func brief(w: Node, p: Dictionary) -> bool:
 	var cols := UI.hbox(18)
 	s.body.add_child(cols)
 	# Ours, in full.
-	var a := _side(us["name"], w.ours)
+	var a := _side(us["name"], w.ours, w.we_ember)
 	cols.add_child(a)
 	var box: VBoxContainer = a.get_meta("box")
 	for x in us["ships"]:
@@ -57,7 +57,7 @@ static func brief(w: Node, p: Dictionary) -> bool:
 	if us["ships"].is_empty():
 		box.add_child(UI.label("Only the base's own guns.", "Body", UI.DIM))
 	# Theirs, only as far as anyone has seen.
-	var b := _side(them["name"], w.theirs)
+	var b := _side(them["name"], w.theirs, not w.we_ember)
 	cols.add_child(b)
 	box = b.get_meta("box")
 	var seen := {}
@@ -119,12 +119,12 @@ static func _no_cross(s: Sheet) -> void:
 			x.visible = false
 
 
-static func _side(title: String, tint: Color) -> PanelContainer:
+static func _side(title: String, tint: Color, ember: bool) -> PanelContainer:
 	var p := UI.slab(tint)
 	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	p.custom_minimum_size.x = 380
 	var v := UI.vbox(8)
-	v.add_child(UI.label(title, "Title", tint))
+	v.add_child(SideMark.beside(UI.label(title, "Title", tint), ember, 20))
 	p.add_child(v)
 	p.set_meta("box", v)
 	return p
@@ -172,7 +172,7 @@ static func report(w: Node, r: Dictionary) -> bool:
 	for k in 2:
 		var side: Dictionary = us if k == 0 else them
 		var tint: Color = w.ours if k == 0 else w.theirs
-		var box := _side(side["name"], tint)
+		var box := _side(side["name"], tint, w.we_ember == (k == 0))
 		cols.add_child(box)
 		var v: VBoxContainer = box.get_meta("box")
 		for x in side["ships"]:

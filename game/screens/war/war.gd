@@ -26,6 +26,8 @@ var tags: WarTags
 var hud: WarHud
 var menu: WarOrders
 var base_view: WarBase
+## The Foreman's room, while the choice there is being made.
+var room: ForemanRoom
 var _since := 0.0
 var _auto := 0.0
 var _press := Vector2.INF
@@ -149,7 +151,7 @@ func close() -> void:
 	WarGame.memo["chosen"] = chosen
 	Sfx.stop_world()
 	if not belt.is_inside_tree():
-		belt.queue_free() # put aside while a base is open, so nobody else would let it go
+		belt.free() # put aside while a base is open, so nobody else would let it go
 	if WarGame.live:
 		WarGame.save_auto()
 
@@ -163,12 +165,16 @@ func place() -> String:
 
 
 func first_focus() -> Control:
+	if room:
+		return room._first
 	if base_view:
 		return base_view.first_focus()
 	return board
 
 
 func hints() -> Array:
+	if room:
+		return [["ui_accept", "Choose"]]
 	if UI.noted() and UI.top_sheet() == null:
 		return [["ui_accept" if Settings.pad else "map_pause", "Got it"]]
 	if base_view:
@@ -557,6 +563,8 @@ func _unhandled_input(e: InputEvent) -> void:
 func on_back() -> bool:
 	if not _opened:
 		return false
+	if room:
+		return true # it waits for an answer
 	if menu.visible:
 		menu.shut()
 	elif base_view:
@@ -913,6 +921,13 @@ func dev_orders(n: int, x: float, z: float, key := "") -> void:
 ## For scripts: squad `n` raids the first base in sight that is not ours.
 func dev_raid(n: int) -> void:
 	dev_give(n, {"k": "raid", "base": view["sites"][0]["id"]})
+
+
+## For scripts: the choice at Timekeeping, or how the room looks `secs` after answering.
+func dev_room(option := -1, secs := 2.5) -> void:
+	WarTalk.choose(self, Core.mission_map("night_shift")["choices"][0])
+	if option >= 0:
+		room.dev_after(option, secs)
 
 
 func dev_look(x: float, z: float, d: float) -> void:

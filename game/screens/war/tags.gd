@@ -21,6 +21,7 @@ func _process(_dt: float) -> void:
 		var w := _words(belt.things[k])
 		if not w.is_empty():
 			w["key"] = k
+			w["mark"] = _mark(belt.things[k])
 			want.append(w)
 	want.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["rank"] > b["rank"] or a["rank"] == b["rank"] and a["key"] < b["key"])
 	_thin_out(want)
@@ -126,7 +127,7 @@ func _draw() -> void:
 
 
 func _tag(w: Dictionary) -> Dictionary:
-	var look := "%s|%s|%s" % [w["filled"], w["accent"], w["small"]]
+	var look := "%s|%s|%s|%s" % [w["filled"], w["accent"], w["small"], w["mark"]]
 	var t: Dictionary = tags.get(w["key"], {})
 	if t.is_empty() or t["look"] != look:
 		var spot := -1
@@ -134,6 +135,13 @@ func _tag(w: Dictionary) -> Dictionary:
 			t["panel"].queue_free()
 			spot = t["spot"]
 		var p: PanelContainer = UI.info(w["title"], w["body"], w["accent"], w["filled"])
+		if w["mark"] >= 0:
+			var name: Label = p.get_meta("title")
+			var column := name.get_parent()
+			column.remove_child(name)
+			var named := SideMark.beside(name, w["mark"] == 1, 13.0 if w["small"] else 16.0, UI.PANEL if w["filled"] else w["accent"])
+			column.add_child(named)
+			column.move_child(named, 0)
 		if w["small"]:
 			p.get_meta("title").theme_type_variation = "Body"
 		else:
@@ -151,6 +159,21 @@ func _tag(w: Dictionary) -> Dictionary:
 		t["panel"].get_meta("body").visible = w["body"] != ""
 		t["panel"].reset_size()
 	return t
+
+
+## Whose it is, for the shape by its name: 0 Halyard, 1 Ember, -1 nobody's, or nobody knows.
+func _mark(t: Dictionary) -> int:
+	var mine := true
+	match t["kind"]:
+		"squad", "base": mine = true
+		"enemy": mine = false
+		"site":
+			if t["data"]["owner"] != 1:
+				return -1
+			mine = false
+		"mine", "drone": mine = t["data"]["side"] == 0
+		_: return -1
+	return int(war.we_ember == mine)
 
 
 ## The thing whose call-out is under this point, or "".
