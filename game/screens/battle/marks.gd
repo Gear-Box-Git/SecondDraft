@@ -44,7 +44,7 @@ func _draw() -> void:
 	var cam := director.cam
 	var view := size
 	var font := get_theme_font("font", "Label")
-	var fs := int(15 * UI.text_scale())
+	var fs := int(18 * UI.text_scale())
 	var open := Rect2(margins.x, margins.y, view.x - margins.x - margins.z, view.y - margins.y - margins.w)
 	var tag_at := []
 	for i in world.ships.size():
