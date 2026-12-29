@@ -994,7 +994,7 @@ impl Look {
     fn ring(&self, o: &mut Puffs, at: V3, size: f32, seed: u32, age: f32, life: f32, power: f32) {
         if age > 0.0 && age < life {
             let k = age / life;
-            o.put(at, size * (0.15 + 0.85 * k.sqrt()), RING, seed, k, Tint(1.0, 0.72, 0.42).by(1.3), power * (1.0 - k) * (1.0 - k));
+            o.put(at, size * (0.15 + 0.85 * k.sqrt()), RING, seed, k, Tint(1.0, 0.62, 0.32).by(0.55), power * (1.0 - k) * (1.0 - k));
         }
     }
     /// Flames while rooms burn, and the smoke a badly hurt ship trails.
@@ -1202,6 +1202,10 @@ impl Look {
                 let at = from + vel * age + d * far;
                 let small = if b.kind == BoomKind::Fighter { 0.5 } else { 1.0 };
                 let size = small * self.k * (0.35 + 1.1 * hash(q, 4) * hash(q, 5)) * (1.0 - smooth(0.8, 1.0, age / life)) * smooth(0.0, 0.05, age);
+                if size < 0.05 * self.k {
+                    // Too small to see.
+                    continue;
+                }
                 let ax = any_dir(q, 6);
                 let w = (0.6 + 3.2 * hash(q, 7)) * (age + 3.0 * hash(q, 8));
                 let e1 = ax.cross(v3(0.31, 0.9, 0.22)).norm();

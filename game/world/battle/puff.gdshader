@@ -39,7 +39,7 @@ void fragment() {
 		float g = exp(-r * r * 3.2) * smoothstep(1.9, 1.1, r);
 		c = tint.rgb * (g + 1.4 * exp(-r * r * 30.0)) * tint.a;
 	} else if (kind < 1.5) { // a flash with ragged rays
-		float an = atan(UV.y, UV.x) / TAU + 0.5;
+		float an = atan(UV.y, UV.x + 1e-5) / TAU + 0.5;
 		float n1 = texture(noise_tex, vec2(an * 2.0 + seed * 3.0, seed)).g;
 		float n2 = texture(noise_tex, vec2(an * 5.0 + seed * 5.0, seed + 0.37)).r;
 		float ray = pow(clamp(n1 * 0.6 + n2 * 0.75, 0.0, 1.3), 4.0) * 1.5;
@@ -66,7 +66,7 @@ void fragment() {
 		cover = d * tint.a;
 		c = (tint.rgb * (0.55 + 0.9 * n) + air * (0.4 + 0.6 * UV.y * 0.5)) * cover;
 	} else { // a ring of pressure
-		float n = texture(noise_tex, vec2(atan(UV.y, UV.x) / TAU * 2.0 + seed, 0.3 + seed)).g;
+		float n = texture(noise_tex, vec2(atan(UV.y, UV.x + 1e-5) / TAU * 2.0 + seed, 0.3 + seed)).g;
 		float w = 0.025 + 0.06 * age;
 		float g = exp(-pow((r - 0.86) / w, 2.0)) * (0.5 + 0.9 * n);
 		c = tint.rgb * g * tint.a;

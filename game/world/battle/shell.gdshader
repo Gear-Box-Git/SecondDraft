@@ -39,7 +39,7 @@ void fragment() {
 	float line = smoothstep(0.075, 0.02, h);
 	float wave = exp(-pow((r - a * 1.1) / 0.16, 2.0));
 	float spot = exp(-r * r * 9.0) * pow(1.0 - a, 3.0);
-	float face = 1.0 - abs(dot(normalize(NORMAL), normalize(VIEW)));
+	float face = 1.0 - abs(dot(normalize(NORMAL + vec3(1e-5)), normalize(VIEW)));
 	float k = (line * (0.35 + 1.3 * wave) + wave * 0.35 + spot * 1.7 + 0.10) * edge * pow(1.0 - a, 1.6) * (0.65 + 0.9 * face);
 	ALBEDO = tint.rgb * k * 1.7 * mix(0.35, 1.0, flash);
 }

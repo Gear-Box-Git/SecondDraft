@@ -330,11 +330,13 @@ func _ship_card(i: int) -> Button:
 func _fill_advice() -> void:
 	var mine := screen.my_side() as int
 	var n := 0
+	var told := []
 	for a: Dictionary in info["advice"]:
 		var i := _index_of(int(a["ship"]))
 		if i < 0 or (mine >= 0 and world.ships[i].side != mine):
 			continue
 		n += 1
+		told.append(i)
 		var p := UI.slab(UI.COMPUTER)
 		var v := UI.vbox(6)
 		p.add_child(v)
@@ -346,12 +348,14 @@ func _fill_advice() -> void:
 		_box.add_child(UI.wrapped("Nothing stands out to change. Any ship can still be tried with a different fit."))
 	else:
 		_box.add_child(UI.wrapped("Practice is free. The same battle is fought again with your change, and shown beside this one.", "Small", UI.DIM))
-	_box.add_child(UI.label("Any other ship", "Small", UI.DIM))
 	var row := UI.flow(8)
 	for i in world.ships.size():
-		if mine < 0 or world.ships[i].side == mine:
+		if (mine < 0 or world.ships[i].side == mine) and i not in told:
 			row.add_child(UI.button(world.ships[i].ship_name, func() -> void: _practise(i, ""), "Chip"))
-	_box.add_child(row)
+	if row.get_child_count() > 0:
+		_box.add_child(UI.label("Change another ship" if n > 0 else "Change a ship", "Small", UI.DIM))
+		_box.add_child(row)
+	else: row.free()
 
 
 func _index_of(id: int) -> int:

@@ -182,7 +182,7 @@ func _find_clear(p: Dictionary, i: int) -> void:
 			p["tilt"] = t
 			p["swing"] = swing
 			# The first choice is the best looking; a poorer angle has to earn its place.
-			var bad := absf(swing) * 0.12 + 0.05 * tilts.find(t)
+			var bad := absf(swing) * 0.12 + 0.05 * tilts.find(t) + (0.45 if t < 0.0 and p["kind"] == "pair" else 0.0)
 			for k in 5:
 				var at: float = lerpf(p["t0"], p["t1"], 0.04 + 0.23 * k)
 				var v := view(p, at)
@@ -225,7 +225,7 @@ func _blocked(from: Vector3, to: Vector3, t: float, p: Dictionary) -> float:
 			var wide := asin(minf(r / d, 1.0))
 			var aside := (c - from).normalized().angle_to(dir)
 			if aside - wide < 0.42:
-				sum += maxf(0.0, wide - 0.16) * 2.2
+				sum += maxf(0.0, wide - 0.15) * 3.0
 		return sum
 	for o: Dictionary in world.info["obstacles"]:
 		var c := Vector3(o["pos"]["x"], o["pos"]["y"], o["pos"]["z"])
@@ -287,7 +287,9 @@ func _pair(p: Dictionary, t: float, u: float) -> Array:
 	var ra := _reach(p["a"])
 	var away: float = ra * lerpf(4.7, 4.1, u) * (1.0 + 0.45 * p.get("swing", 0.0))
 	# The two sit a fixed angle apart in the picture; the triangle follows from that.
-	var wide := deg_to_rad(27.0)
+	# Panels at the sides leave a narrower window: closer together then.
+	var open := 1.0 - (margins.x + margins.z) / maxf(cam.get_viewport().get_visible_rect().size.x, 1.0)
+	var wide := deg_to_rad(27.0) * clampf(open * 1.15, 0.5, 1.0)
 	var s := away * sin(wide) / d
 	var at: Vector3
 	if s < 0.95:
@@ -381,6 +383,14 @@ func _wide(p: Dictionary, t: float, u: float) -> Array:
 	var right := (-w).cross(Vector3.UP).normalized()
 	var up := right.cross(-w).normalized()
 	var th := tan(deg_to_rad(FOV * 0.5))
+	# Centred on the space they take up, not on where most of them are: nobody ends up under a panel.
+	var lo := Vector2.INF
+	var hi := -Vector2.INF
+	for q: Vector3 in who:
+		var at2 := Vector2((q - c).dot(right), (q - c).dot(up))
+		lo = lo.min(at2)
+		hi = hi.max(at2)
+	c += right * (lo.x + hi.x) * 0.5 + up * (lo.y + hi.y) * 0.5
 	var need := 60.0
 	for q: Vector3 in who:
 		var r := q - c

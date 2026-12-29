@@ -554,6 +554,13 @@ func watch_again() -> void:
 
 
 ## Rests the big picture while something else covers it.
+## For pictures: nothing over the battle.
+func no_panels(off := true) -> void:
+	hud.visible = not off
+	marks.visible = not off
+	App.refresh_hints()
+
+
 func bare(on: bool) -> void:
 	world.visible = not on
 	marks.visible = not on
