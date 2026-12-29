@@ -145,6 +145,14 @@ impl War {
         }
         d - step <= stop.max(0.05)
     }
+    /// Nearly dry, or in a dock with fuel in it and not yet full.
+    fn thirsty(&self, i: usize) -> bool {
+        let q = &self.squads[i];
+        match q.docked.and_then(|b| self.base(b)) {
+            Some(b) => q.fuel < 0.9 && b.stock.fuel > 5.0,
+            None => q.fuel < 0.25 && self.nearest_base(q.side, q.pos).is_some(),
+        }
+    }
     fn idle(&mut self, i: usize) {
         self.squads[i].task = Task::Idle;
         self.squads[i].work = 0.0;
@@ -260,6 +268,17 @@ impl War {
                         }
                     } else {
                         self.idle(i);
+                    }
+                }
+                // Nobody can send a mission's own escort home to refuel, so it sees to that itself and then catches up.
+                Task::Escort { .. } if self.squads[i].locked && self.thirsty(i) => {
+                    if let Some((b, p)) = self.nearest_base(side, self.squads[i].pos).map(|b| (b.id, b.pos)) {
+                        if self.squads[i].docked != Some(b) {
+                            self.squads[i].docked = None;
+                            if self.go(i, p, 5.0) {
+                                self.dock(i, b);
+                            }
+                        }
                     }
                 }
                 Task::Escort { squad } => match self.squad(squad).map(|o| (o.pos, o.heading, o.docked)) {

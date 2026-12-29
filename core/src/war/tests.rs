@@ -295,6 +295,19 @@ fn an_escort_takes_the_fight_for_its_hauler() {
     assert_eq!(w.pending().unwrap().squads[0], vec![g]);
 }
 #[test]
+fn a_missions_own_escort_goes_to_refuel_and_comes_back() {
+    let mut w = board(serde_json::json!({"bases": [base("home", "slip", 0, 60.0, 200.0)], "squads": [sq("mule", 0, 200.0, 200.0, &["mule_pack"]),
+        {"key": "guard", "side": 0, "name": "Guard", "at": [190.0, 0.0, 200.0], "ships": [{"stock": "wren_picket"}], "fuel": 0.2, "locked": true, "task": {"k": "escort", "squad": "mule"}}]}));
+    let mut been = false;
+    for _ in 0..200 {
+        run(&mut w, 1.0);
+        been |= squad(&w, "guard").docked.is_some();
+    }
+    assert!(been, "gone for fuel");
+    let g = squad(&w, "guard");
+    assert!(g.docked.is_none() && g.fuel > 0.5 && g.pos.dist(squad(&w, "mule").pos) < 12.0, "and back: {:?} fuel {}", g.pos, g.fuel);
+}
+#[test]
 fn mines_hurt_but_never_kill() {
     let mut w = board(serde_json::json!({"squads": [sq("them", 1, 100.0, 200.0, &["wren_picket"])]}));
     for i in 0..12 {
