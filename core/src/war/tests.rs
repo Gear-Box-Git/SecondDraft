@@ -800,3 +800,58 @@ fn a_whole_small_war_ends() {
     play(&mut w, 9000.0);
     assert_ne!(w.status, Status::Running, "after {}", clock_text(w.t()));
 }
+
+// ---- found in review ---
+#[test]
+fn a_refit_that_finds_its_ship_gone_makes_no_parts_out_of_nothing() {
+    let mut w = yard();
+    let (b, s) = (id(&w, "home"), squad(&w, "us").ships[0].clone());
+    let mut d = s.design.clone();
+    let gone = d.outside.pop().unwrap();
+    w.command(0, Command::Refit { base: b, ship: s.id, design: d }).unwrap();
+    // The ship is lost before the crane is done with it.
+    w.squads.clear();
+    run(&mut w, 60.0);
+    assert_eq!((w.bases[0].queue.len(), w.bases[0].stock.count(&gone.part)), (0, 0));
+}
+#[test]
+fn a_refit_is_not_a_free_repair() {
+    let mut w = yard();
+    let (b, us) = (id(&w, "home"), id(&w, "us"));
+    let i = w.squad_ix(us).unwrap();
+    let mut s = w.squads[i].ships[0].clone();
+    // A gun is shot away. Taking it off gives scrap, not a new gun.
+    let gun = s.design.outside[0].part.clone();
+    let same = s.design.outside.iter().filter(|o| o.part == gun).count() as i32;
+    for (m, o) in s.design.outside.iter().enumerate() {
+        if o.part == gun {
+            s.condition.mounts[m] = 0.0;
+        }
+    }
+    w.squads[i].ships[0].condition = s.condition.clone();
+    let mut d = s.design.clone();
+    d.outside.retain(|o| o.part != gun);
+    let q = w.quote(0, b, &d, Some(s.id)).unwrap();
+    assert!(same > 0 && !q.back.contains_key(&gun), "{:?}", q.back);
+    // Moving a wrecked part one square along does not mend it.
+    let k = (0..s.design.inside.len()).find_map(|k| {
+        [(1, 0), (-1, 0), (0, 1), (0, -1)].iter().find_map(|(x, z)| {
+            let mut p = s.design.inside[k].clone();
+            p.x += x;
+            p.z += z;
+            s.design.cannot_place(&p, Some(k)).is_none().then_some((k, p))
+        })
+    });
+    let (k, p) = k.expect("some part has room to move");
+    let mut d = s.design.clone();
+    d.inside[k] = p;
+    let part = d.inside[k].part.clone();
+    for (r, x) in s.design.inside.iter().enumerate() {
+        if x.part == part {
+            s.condition.rooms[r] = 0.0;
+        }
+    }
+    let mut t = s.clone();
+    bases::refit(&mut t, d);
+    assert_eq!(t.condition.rooms[k], 0.0);
+}

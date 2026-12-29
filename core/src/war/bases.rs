@@ -50,11 +50,10 @@ impl War {
             }
             for (k, n) in count_parts(&s.design) {
                 let e = need.entry(k.clone()).or_insert(0);
-                let kept = n.min(*e);
-                *e -= kept;
-                if n > kept {
-                    q.back.insert(k, n - kept);
-                }
+                *e -= n.min(*e);
+            }
+            for (k, _) in carried(s, design).2.into_iter().filter(|(_, left)| *left > 0.35) {
+                *q.back.entry(k).or_insert(0) += 1;
             }
             let moved = design.inside.iter().filter(|p| !s.design.inside.contains(p)).count() + design.outside.iter().filter(|p| !s.design.outside.contains(p)).count();
             q.seconds = 3.0 + moved as f32 * 0.6;
@@ -142,7 +141,9 @@ impl War {
         let q = self.quote(side, id, &design, Some(ship))?;
         let spent = self.pay(i, &q)?;
         let name = self.docked_ship(i, ship).map(|s| s.name.clone()).unwrap_or_default();
-        let back = Stock { parts: q.back.clone(), ..Default::default() };
+        // What was wrecked comes off as scrap, as it would from a dead ship.
+        let scrap = self.docked_ship(i, ship).map_or(0.0, |s| carried(s, &design).2.iter().filter(|(_, left)| *left <= 0.35).map(|(k, _)| part_scrap(k) * 0.25).sum());
+        let back = Stock { scrap, parts: q.back.clone(), ..Default::default() };
         self.bases[i].queue.push(Build { design, name, left: q.seconds, total: q.seconds, refit: Some(ship), spent, back });
         Ok(())
     }
@@ -266,7 +267,6 @@ impl War {
             return;
         }
         if let Some(id) = q.refit {
-            self.bases[i].stock.add(&q.back);
             let Some(s) = self.docked_ship_mut(i, id) else {
                 // It was lost while the parts were being cut. They go back on the shelf.
                 self.bases[i].stock.add(&q.spent);
@@ -274,6 +274,7 @@ impl War {
             };
             refit(s, q.design);
             let name = s.name.clone();
+            self.bases[i].stock.add(&q.back);
             self.squads.iter_mut().for_each(|q| if q.docked.is_some() { q.refresh() });
             self.tell(side, NoticeKind::Base, format!("{name} is out of the dock at {place}, refitted."), Some(at));
             return;
@@ -509,13 +510,31 @@ fn mend(s: &mut Ship, st: &mut Stock, dt: f32) {
         st.ammo -= 10.0;
     }
 }
-/// The same ship to a new drawing. Parts that stay where they were keep their damage; everything else is new.
-fn refit(s: &mut Ship, d: Design) {
-    let old = std::mem::replace(&mut s.design, d);
+/// Which of its old parts a ship keeps in a new drawing: the state of each room and mount, and the parts left over.
+/// Parts that stay put are matched first, then parts that only moved, soundest first. Whatever is not matched is new.
+fn carried(s: &Ship, d: &Design) -> (Vec<f32>, Vec<f32>, Vec<(String, f32)>) {
+    fn pair<T: PartialEq>(old: &[T], was: &[f32], new: &[T], id: fn(&T) -> &String, over: &mut Vec<(String, f32)>) -> Vec<f32> {
+        let mut free: Vec<Option<f32>> = (0..old.len()).map(|i| Some(was.get(i).copied().unwrap_or(1.0))).collect();
+        let mut out: Vec<Option<f32>> = new.iter().map(|n| (0..old.len()).find(|i| free[*i].is_some() && old[*i] == *n).and_then(|i| free[i].take())).collect();
+        for (n, v) in new.iter().zip(&mut out).filter(|(_, v)| v.is_none()) {
+            let best = (0..old.len()).filter(|i| free[*i].is_some() && id(&old[*i]) == id(n)).max_by(|a, b| free[*a].unwrap_or(0.0).total_cmp(&free[*b].unwrap_or(0.0)));
+            *v = best.and_then(|i| free[i].take());
+        }
+        over.extend(old.iter().zip(free).filter_map(|(o, f)| f.map(|f| (id(o).clone(), f))));
+        out.into_iter().map(|v| v.unwrap_or(1.0)).collect()
+    }
+    let mut over = vec![];
+    let rooms = pair(&s.design.inside, &s.condition.rooms, &d.inside, |p| &p.part, &mut over);
+    let mounts = pair(&s.design.outside, &s.condition.mounts, &d.outside, |p| &p.part, &mut over);
+    (rooms, mounts, over)
+}
+/// The same ship to a new drawing. Parts keep their damage wherever they go: that is what repairs are for.
+pub(crate) fn refit(s: &mut Ship, d: Design) {
     let was = s.condition.clone();
+    let (rooms, mounts, _) = carried(s, &d);
+    s.design = d;
     let c = &mut s.condition;
-    c.rooms = s.design.inside.iter().map(|p| old.inside.iter().position(|o| o == p).and_then(|i| was.rooms.get(i).copied()).unwrap_or(1.0)).collect();
-    c.mounts = s.design.outside.iter().map(|p| old.outside.iter().position(|o| o == p).and_then(|i| was.mounts.get(i).copied()).unwrap_or(1.0)).collect();
+    (c.rooms, c.mounts) = (rooms, mounts);
     let (f, a) = (s.sum.fuel, s.sum.ammo);
     s.sum = sum_up(&s.design);
     // Fuel and shots are moved over, as far as the new tanks and stores hold them.
