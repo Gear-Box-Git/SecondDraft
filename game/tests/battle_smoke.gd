@@ -8,7 +8,7 @@ var s: Node
 func run(smoke: Node, only: String) -> void:
 	s = smoke
 	for t in ["battle_screen", "battle_after", "battle_withdraw", "battle_practice", "test_range"]:
-		if only != "" and only != t:
+		if only != "" and not t in only.split(","):
 			continue
 		var before: int = s._failed
 		var start := Time.get_ticks_msec()
