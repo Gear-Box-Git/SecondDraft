@@ -52,6 +52,8 @@ func _draw() -> void:
 			var s: Variant = belt.screen(at)
 			if s != null and r > 0.0:
 				_diamond(s, 9.0, UI.YELLOW, true)
+			if s != null and o["main"]:
+				_edge(s, UI.YELLOW, 15.0)
 	if war.hover != "" and belt.things.has(war.hover) and war.hover != "squad%d" % war.chosen:
 		var t: Dictionary = belt.things[war.hover]
 		if t["kind"] != "mine":
@@ -77,7 +79,7 @@ func _squad(t: Dictionary, p: Vector2) -> void:
 	var mine: bool = war.chosen == t["id"]
 	if d["docked"] != null:
 		if mine:
-			_ellipse(t["at"], 25.0, UI.TEXT, 3.0)
+			_ellipse(t["at"] - Vector3(cos(t["face"]), 0, sin(t["face"])) * (0.0 if d["ships"].size() < 2 else 3.7 * belt.toy), _round(t) * belt.toy * 0.82, UI.TEXT, 3.0)
 		return
 	_height(t["at"], p, ours)
 	var r := _round(t) * belt.toy
@@ -103,12 +105,18 @@ func _enemy(t: Dictionary, p: Vector2) -> void:
 		# Only as far as its heading can honestly be drawn: about half a minute ahead.
 		var far: float = minf(d["speed"] * 26.0, (d["eta"] if d["eta"] else 99.0) * d["speed"] + 8.0)
 		_course([t["at"], t["at"] + t["vel"].normalized() * far], Color(theirs, 0.95), 3.0, _round(t) * belt.toy * 0.6, false)
-	# Out of the picture, but known to be coming: a pointer at the edge.
+	if d["now"]:
+		_edge(p, theirs, 20.0)
+
+
+## Out of the picture, but known about: a pointer at the edge.
+func _edge(p: Vector2, c: Color, l: float) -> void:
 	var v := get_viewport_rect().size
-	if d["now"] and not Rect2(Vector2.ZERO, v).has_point(p):
-		var e := p.clamp(Vector2(26, 26), v - Vector2(26, 60))
-		var dir := (p - e).normalized()
-		_arrow(e + dir * 12, dir, theirs, 20.0)
+	if Rect2(Vector2.ZERO, v).has_point(p):
+		return
+	var e := p.clamp(Vector2(26, 26), v - Vector2(26, 60))
+	var dir := (p - e).normalized()
+	_arrow(e + dir * 12, dir, c, l)
 
 
 func _height(at: Vector3, p: Vector2, c: Color) -> void:

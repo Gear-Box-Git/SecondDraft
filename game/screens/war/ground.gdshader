@@ -23,9 +23,11 @@ void fragment() {
 	float a = n(p * 0.42 + w * 0.30, 0, 4.0);
 	float b = n(p * 0.85 + w * 0.40 + 0.21, 1, 3.5);
 	float c = n(p * 3.6 + w * 0.8, 0, 2.5);
+	// Dark lanes run through the brightest of it.
+	float lane = smoothstep(0.40, 0.62, n(p * 1.25 + w * 0.9 + 0.6, 0, 3.0) * 0.8 + c * 0.2);
 	float cloud = a * 0.68 + b * 0.28 + c * 0.05;
 	float x = (at.x / size.x - 0.5) * ember_side;
-	float front = smoothstep(-0.02, 0.62, x + (a - 0.5) * 0.75 + (b - 0.5) * 0.28);
+	float front = smoothstep(-0.46, 0.26, x + (a - 0.5) * 0.80 + (b - 0.5) * 0.30);
 	float ice = 0.0, air = 0.0;
 	for (int i = 0; i < count; i++) {
 		float d = length(at + vec2(0.0, lean) - zones[i].xy) / zones[i].z;
@@ -34,14 +36,15 @@ void fragment() {
 		else if (zones[i].w < 2.5) { ice = max(ice, m); }
 		else { air = max(air, m); }
 	}
-	float d = clamp(front * smoothstep(0.30, 0.66, cloud + front * 0.13), 0.0, 1.0);
-	float heat = smoothstep(0.40, 0.86, cloud + (b - 0.5) * 0.35) * d;
-	vec3 col = mix(vec3(0.030, 0.006, 0.002), vec3(0.30, 0.055, 0.008), smoothstep(0.1, 0.8, d));
-	col = mix(col, vec3(0.42, 0.055, 0.004), heat * heat);
-	col += vec3(0.10, 0.018, 0.001) * pow(heat, 4.0);
+	float d = clamp(front * smoothstep(0.20, 0.72, cloud + front * 0.16), 0.0, 1.0);
+	float heat = smoothstep(0.40, 0.86, cloud + (b - 0.5) * 0.35) * d * mix(0.25, 1.0, lane);
+	vec3 col = mix(vec3(0.030, 0.006, 0.002), vec3(0.33, 0.046, 0.005), smoothstep(0.1, 0.8, d));
+	col = mix(col, vec3(0.62, 0.092, 0.006), heat * heat);
+	col += vec3(0.22, 0.045, 0.003) * pow(heat, 4.0);
 	float cold = smoothstep(0.35, 0.8, a * 0.6 + b * 0.4) * (1.0 - front);
-	vec3 blue = vec3(0.012, 0.022, 0.050) * (0.4 + cold);
+	vec3 blue = vec3(0.014, 0.032, 0.078) * (0.4 + cold);
 	blue += vec3(0.05, 0.13, 0.20) * ice * (0.35 + cloud) + vec3(0.16, 0.12, 0.08) * air * cloud * 0.7;
+	col *= mix(0.35, 1.0, lane);
 	ALBEDO = mix(blue, col, d);
 	ALPHA = clamp(d * 0.96 + (0.30 * cold + 0.55 * ice + 0.4 * air) * (1.0 - d), 0.0, 1.0);
 }

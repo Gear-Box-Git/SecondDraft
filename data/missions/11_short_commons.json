@@ -146,6 +146,7 @@
    "name": "Caretakers",
    "ships": [{"stock": "lark_brawler", "hurt": 0.2}, {"stock": "wren_cutter"}],
    "dock": "dark",
+   "locked": true,
    "if": "!shared"
   },
   {"key": "keep", "side": 1, "name": "Larder watch", "ships": [{"stock": "wren_racks"}, {"stock": "lark_brawler", "hurt": 0.2}], "dock": "larder"},

@@ -6,6 +6,8 @@ extends Node3D
 const FOV := 34.0
 const PITCH := 0.76 # radians below the horizon
 const NEAREST := 85.0
+## Where squads in dock lie, from the middle of their base.
+const MOORINGS := [Vector3(37, 0, 9), Vector3(6, 0, 34), Vector3(35, 0, -21), Vector3(-30, 0, 28), Vector3(4, 0, -36)]
 
 var cam := Camera3D.new()
 var space: Space
@@ -64,6 +66,7 @@ func setup(v: Dictionary) -> void:
 	for z in v["zones"]:
 		_zone(z, r)
 	_strays(r)
+	_band(v, r)
 
 
 func _plane(path: String, y: float, k: float, v: Dictionary) -> void:
@@ -178,6 +181,32 @@ func _strays(r: RandomNumberGenerator) -> void:
 		add_child(i)
 
 
+## The belt itself: a broken river of stone just under the plotting plane, from one side of the chart to the other.
+## It is scenery, so it stays below the ships and out from under the bases.
+func _band(v: Dictionary, r: RandomNumberGenerator) -> void:
+	var keep: Array = (v["bases"] + v["sites"]).map(func(b: Dictionary) -> Vector2: return Vector2(b["pos"]["x"], b["pos"]["z"]))
+	var bend := r.randf() * TAU
+	var lots := int(size.x * 0.42)
+	for k in 8:
+		var spots: Array[Transform3D] = []
+		for i in lots / 8:
+			# Stones keep company: most sit round one of a few middles.
+			var knot := r.randi_range(0, 13)
+			var x := (knot + 0.5) / 14.0 * 1.3 - 0.15 + r.randfn(0.0, 0.028)
+			var z := 0.5 + 0.10 * sin(x * 4.2 + bend) + 0.05 * sin(knot * 2.4) + r.randfn(0.0, 0.055)
+			var p := Vector2(x * size.x, z * size.y)
+			if keep.any(func(b: Vector2) -> bool: return b.distance_to(p) < 36.0):
+				continue
+			var s := lerpf(1.3, 6.4, pow(r.randf(), 2.2))
+			spots.append(Transform3D(Basis.from_euler(Vector3(r.randf(), r.randf(), r.randf()) * TAU).scaled(Vector3.ONE * s), Vector3(p.x, r.randf_range(-27, -13), p.y)))
+		if spots.is_empty():
+			continue
+		var m := Models.many(Models.mesh_of("rocks/asteroid_%d_low.glb" % (k + 1)), spots)
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		m.set_instance_shader_parameter("shade", 0.75)
+		add_child(m)
+
+
 # ---- what is on the map ----
 
 static func v3(p: Dictionary) -> Vector3:
@@ -187,8 +216,15 @@ static func v3(p: Dictionary) -> Vector3:
 func sync(v: Dictionary) -> void:
 	_designs.merge(v.get("designs", {}), true)
 	var here := {}
+	var moored := {}
 	for q in v["squads"]:
-		here[_put("squad", q["id"], v3(q["pos"]), q, _vel(q))] = true
+		var at := v3(q["pos"])
+		if q["docked"] != null:
+			# In dock they lie alongside, where they can be seen and picked.
+			var n: int = moored.get(q["docked"], 0)
+			moored[q["docked"]] = n + 1
+			at += MOORINGS[mini(n, MOORINGS.size() - 1)] * lerpf(1.0, toy, 0.55)
+		here[_put("squad", q["id"], at, q, _vel(q) if q["docked"] == null else Vector3.ZERO)] = true
 	for e in v["enemies"]:
 		here[_put("enemy", e["id"], v3(e["pos"]), e, _vel(e) if e["now"] else Vector3.ZERO)] = true
 	for b in v["bases"]:
@@ -386,9 +422,10 @@ func glide(dt: float, pace: float) -> void:
 				var docked: bool = d.get("docked") != null
 				var h: float = d["heading"]
 				t["face"] = lerp_angle(t["face"], h, 1.0 - exp(-dt * 3.0 * maxf(pace, 0.6)))
+				if docked:
+					t["face"] = lerp_angle(t["face"], 0.25, 1.0 - exp(-dt * 3.0))
 				n.rotation.y = -t["face"]
-				n.scale = Vector3.ONE * toy
-				n.visible = not docked
+				n.scale = Vector3.ONE * toy * (0.82 if docked else 1.0)
 				var go: float = clampf(d["speed"] / 4.0, 0.0, 1.0) * 0.75
 				if absf(go - t.get("thrust", -1.0)) > 0.01:
 					t["thrust"] = go
