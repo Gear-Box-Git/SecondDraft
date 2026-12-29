@@ -323,8 +323,14 @@ impl Catalog {
         self.outside.iter().find(|p| p.id == id)
     }
 }
+static C: OnceLock<Catalog> = OnceLock::new();
+/// For the balance tool only: uses other numbers than the built-in ones. Works once, before the first `catalog()`.
+/// The game never calls this; saves and replays are only true under the built-in catalogue.
+pub fn try_numbers(json: &str) -> Result<(), String> {
+    let c = serde_json::from_str(json).map_err(|e| e.to_string())?;
+    C.set(c).map_err(|_| "The catalogue is already in use.".to_string())
+}
 pub fn catalog() -> &'static Catalog {
-    static C: OnceLock<Catalog> = OnceLock::new();
     C.get_or_init(|| serde_json::from_str(CATALOG_JSON).expect("data/catalog.json is valid"))
 }
 
