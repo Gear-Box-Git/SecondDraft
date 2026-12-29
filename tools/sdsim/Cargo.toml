@@ -1,0 +1,8 @@
+[package]
+name = "sdsim"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+[dependencies]
+sd_core = { path = "../../core" }
+serde_json = "1"

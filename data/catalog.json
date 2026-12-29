@@ -1,0 +1,3018 @@
+{
+ "version": 1,
+ "deck_height": 2.0,
+ "hulls": [
+  {
+   "id": "corvette_wren",
+   "class": "corvette",
+   "name": "Wren",
+   "blurb": "Quick picket with room for one good idea.",
+   "squares": 48,
+   "length": 7,
+   "width": 4,
+   "mass": 60,
+   "strength": 120,
+   "evade": 1.35,
+   "lift": {
+    "x": 4,
+    "z": 1
+   },
+   "decks": [
+    {
+     "name": "Lower",
+     "offset": 0,
+     "widths": [
+      4,
+      4,
+      4,
+      4,
+      4,
+      2,
+      2
+     ]
+    },
+    {
+     "name": "Upper",
+     "offset": 0,
+     "widths": [
+      4,
+      4,
+      4,
+      4,
+      4,
+      2,
+      2
+     ]
+    }
+   ],
+   "mounts": [
+    {
+     "id": "top1",
+     "face": "top",
+     "size": "S",
+     "pos": [
+      0.5,
+      2.9,
+      0
+     ]
+    },
+    {
+     "id": "bottom1",
+     "face": "bottom",
+     "size": "S",
+     "pos": [
+      -0.5,
+      -2.9,
+      0
+     ]
+    },
+    {
+     "id": "port1",
+     "face": "port",
+     "size": "S",
+     "pos": [
+      -2.0,
+      0.0,
+      -2.9
+     ]
+    },
+    {
+     "id": "port2",
+     "face": "port",
+     "size": "S",
+     "pos": [
+      1.0,
+      0.0,
+      -2.9
+     ]
+    },
+    {
+     "id": "starboard1",
+     "face": "starboard",
+     "size": "S",
+     "pos": [
+      -2.0,
+      0.0,
+      2.9
+     ]
+    },
+    {
+     "id": "starboard2",
+     "face": "starboard",
+     "size": "S",
+     "pos": [
+      1.0,
+      0.0,
+      2.9
+     ]
+    }
+   ],
+   "cost": {
+    "scrap": 60
+   },
+   "unlock": null
+  },
+  {
+   "id": "corvette_dart",
+   "class": "corvette",
+   "name": "Dart",
+   "blurb": "Longer, thinner, and carries one medium mount on its back.",
+   "squares": 48,
+   "length": 9,
+   "width": 4,
+   "mass": 56,
+   "strength": 105,
+   "evade": 1.45,
+   "lift": {
+    "x": 4,
+    "z": 1
+   },
+   "decks": [
+    {
+     "name": "Lower",
+     "offset": 1,
+     "widths": [
+      4,
+      4,
+      4,
+      4,
+      2,
+      2,
+      2,
+      2
+     ]
+    },
+    {
+     "name": "Upper",
+     "offset": 0,
+     "widths": [
+      4,
+      4,
+      4,
+      4,
+      4,
+      2,
+      2
+     ]
+    }
+   ],
+   "mounts": [
+    {
+     "id": "top1",
+     "face": "top",
+     "size": "M",
+     "pos": [
+      -1.5,
+      2.9,
+      0
+     ]
+    },
+    {
+     "id": "port1",
+     "face": "port",
+     "size": "S",
+     "pos": [
+      -2.5,
+      0.0,
+      -2.9
+     ]
+    },
+    {
+     "id": "port2",
+     "face": "port",
+     "size": "S",
+     "pos": [
+      0.5,
+      0.0,
+      -1.9
+     ]
+    },
+    {
+     "id": "starboard1",
+     "face": "starboard",
+     "size": "S",
+     "pos": [
+      -2.5,
+      0.0,
+      2.9
+     ]
+    },
+    {
+     "id": "starboard2",
+     "face": "starboard",
+     "size": "S",
+     "pos": [
+      0.5,
+      0.0,
+      1.9
+     ]
+    }
+   ],
+   "cost": {
+    "scrap": 66
+   },
+   "unlock": "dart"
+  },
+  {
+   "id": "bomber_anvil",
+   "class": "bomber",
+   "name": "Anvil",
+   "blurb": "Slow and thick, with a belly for bombs.",
+   "squares": 70,
+   "length": 9,
+   "width": 5,
+   "mass": 105,
+   "strength": 190,
+   "evade": 0.9,
+   "lift": {
+    "x": 5,
+    "z": 2
+   },
+   "decks": [
+    {
+     "name": "Lower",
+     "offset": 0,
+     "widths": [
+      3,
+      5,
+      5,
+      5,
+      5,
+      5,
+      3,
+      3,
+      1
+     ]
+    },
+    {
+     "name": "Upper",
+     "offset": 0,
+     "widths": [
+      3,
+      5,
+      5,
+      5,
+      5,
+      5,
+      3,
+      3,
+      1
+     ]
+    }
+   ],
+   "mounts": [
+    {
+     "id": "top1",
+     "face": "top",
+     "size": "M",
+     "pos": [
+      0.5,
+      2.9,
+      0
+     ]
+    },
+    {
+     "id": "bottom1",
+     "face": "bottom",
+     "size": "S",
+     "pos": [
+      1.5,
+      -2.9,
+      0
+     ]
+    },
+    {
+     "id": "port1",
+     "face": "port",
+     "size": "M",
+     "pos": [
+      -2.5,
+      0.0,
+      -3.4
+     ]
+    },
+    {
+     "id": "port2",
+     "face": "port",
+     "size": "S",
+     "pos": [
+      1.0,
+      0.0,
+      -3.4
+     ]
+    },
+    {
+     "id": "starboard1",
+     "face": "starboard",
+     "size": "M",
+     "pos": [
+      -2.5,
+      0.0,
+      3.4
+     ]
+    },
+    {
+     "id": "starboard2",
+     "face": "starboard",
+     "size": "S",
+     "pos": [
+      1.0,
+      0.0,
+      3.4
+     ]
+    }
+   ],
+   "cost": {
+    "scrap": 110
+   },
+   "unlock": null
+  },
+  {
+   "id": "bomber_kestrel",
+   "class": "bomber",
+   "name": "Kestrel",
+   "blurb": "Gives up a gun for speed on the run in.",
+   "squares": 70,
+   "length": 10,
+   "width": 5,
+   "mass": 92,
+   "strength": 160,
+   "evade": 1.05,
+   "lift": {
+    "x": 5,
+    "z": 2
+   },
+   "decks": [
+    {
+     "name": "Lower",
+     "offset": 0,
+     "widths": [
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      3,
+      1,
+      1
+     ]
+    },
+    {
+     "name": "Upper",
+     "offset": 1,
+     "widths": [
+      3,
+      5,
+      5,
+      5,
+      5,
+      5,
+      3,
+      3,
+      1
+     ]
+    }
+   ],
+   "mounts": [
+    {
+     "id": "top1",
+     "face": "top",
+     "size": "S",
+     "pos": [
+      -1.0,
+      2.9,
+      0
+     ]
+    },
+    {
+     "id": "port1",
+     "face": "port",
+     "size": "M",
+     "pos": [
+      -3.5,
+      0.0,
+      -3.4
+     ]
+    },
+    {
+     "id": "port2",
+     "face": "port",
+     "size": "M",
+     "pos": [
+      0.0,
+      0.0,
+      -3.4
+     ]
+    },
+    {
+     "id": "starboard1",
+     "face": "starboard",
+     "size": "M",
+     "pos": [
+      -3.5,
+      0.0,
+      3.4
+     ]
+    },
+    {
+     "id": "starboard2",
+     "face": "starboard",
+     "size": "M",
+     "pos": [
+      0.0,
+      0.0,
+      3.4
+     ]
+    }
+   ],
+   "cost": {
+    "scrap": 116
+   },
+   "unlock": "kestrel"
+  },
+  {
+   "id": "destroyer_lark",
+   "class": "destroyer",
+   "name": "Lark",
+   "blurb": "The yard's workhorse. Two gun lines and a deep middle deck.",
+   "squares": 160,
+   "length": 13,
+   "width": 6,
+   "mass": 240,
+   "strength": 420,
+   "evade": 0.72,
+   "lift": {
+    "x": 8,
+    "z": 2
+   },
+   "decks": [
+    {
+     "name": "Lower",
+     "offset": 1,
+     "widths": [
+      4,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      4,
+      4,
+      2,
+      2
+     ]
+    },
+    {
+     "name": "Middle",
+     "offset": 0,
+     "widths": [
+      4,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      4,
+      4,
+      2,
+      2
+     ]
+    },
+    {
+     "name": "Upper",
+     "offset": 1,
+     "widths": [
+      6,
+      6,
+      6,
+      6,
+      6,
+      4,
+      4,
+      4,
+      2
+     ]
+    }
+   ],
+   "mounts": [
+    {
+     "id": "top1",
+     "face": "top",
+     "size": "L",
+     "pos": [
+      -3.5,
+      3.9,
+      0
+     ]
+    },
+    {
+     "id": "top2",
+     "face": "top",
+     "size": "M",
+     "pos": [
+      1.0,
+      3.9,
+      0
+     ]
+    },
+    {
+     "id": "bottom1",
+     "face": "bottom",
+     "size": "M",
+     "pos": [
+      -2.5,
+      -3.9,
+      0
+     ]
+    },
+    {
+     "id": "bottom2",
+     "face": "bottom",
+     "size": "M",
+     "pos": [
+      1.0,
+      -3.9,
+      0
+     ]
+    },
+    {
+     "id": "port1",
+     "face": "port",
+     "size": "M",
+     "pos": [
+      -5.0,
+      0.0,
+      -3.9
+     ]
+    },
+    {
+     "id": "port2",
+     "face": "port",
+     "size": "M",
+     "pos": [
+      -2.0,
+      0.0,
+      -3.9
+     ]
+    },
+    {
+     "id": "port3",
+     "face": "port",
+     "size": "M",
+     "pos": [
+      1.0,
+      0.0,
+      -3.9
+     ]
+    },
+    {
+     "id": "starboard1",
+     "face": "starboard",
+     "size": "M",
+     "pos": [
+      -5.0,
+      0.0,
+      3.9
+     ]
+    },
+    {
+     "id": "starboard2",
+     "face": "starboard",
+     "size": "M",
+     "pos": [
+      -2.0,
+      0.0,
+      3.9
+     ]
+    },
+    {
+     "id": "starboard3",
+     "face": "starboard",
+     "size": "M",
+     "pos": [
+      1.0,
+      0.0,
+      3.9
+     ]
+    }
+   ],
+   "cost": {
+    "scrap": 240
+   },
+   "unlock": null
+  },
+  {
+   "id": "destroyer_shrike",
+   "class": "destroyer",
+   "name": "Shrike",
+   "blurb": "A hunter: one long gun line forward, thin flanks.",
+   "squares": 160,
+   "length": 14,
+   "width": 6,
+   "mass": 225,
+   "strength": 370,
+   "evade": 0.8,
+   "lift": {
+    "x": 8,
+    "z": 2
+   },
+   "decks": [
+    {
+     "name": "Lower",
+     "offset": 0,
+     "widths": [
+      4,
+      4,
+      6,
+      6,
+      6,
+      6,
+      6,
+      4,
+      4,
+      2,
+      2
+     ]
+    },
+    {
+     "name": "Middle",
+     "offset": 0,
+     "widths": [
+      4,
+      4,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      4,
+      4,
+      4,
+      4,
+      2,
+      2
+     ]
+    },
+    {
+     "name": "Upper",
+     "offset": 1,
+     "widths": [
+      4,
+      6,
+      6,
+      6,
+      6,
+      6,
+      4,
+      4,
+      2,
+      2
+     ]
+    }
+   ],
+   "mounts": [
+    {
+     "id": "top1",
+     "face": "top",
+     "size": "L",
+     "pos": [
+      0.5,
+      3.9,
+      0
+     ]
+    },
+    {
+     "id": "top2",
+     "face": "top",
+     "size": "S",
+     "pos": [
+      -4.5,
+      3.9,
+      0
+     ]
+    },
+    {
+     "id": "bottom1",
+     "face": "bottom",
+     "size": "L",
+     "pos": [
+      -0.5,
+      -3.9,
+      0
+     ]
+    },
+    {
+     "id": "port1",
+     "face": "port",
+     "size": "M",
+     "pos": [
+      -5.5,
+      0.0,
+      -2.9
+     ]
+    },
+    {
+     "id": "port2",
+     "face": "port",
+     "size": "S",
+     "pos": [
+      -2.5,
+      0.0,
+      -3.9
+     ]
+    },
+    {
+     "id": "port3",
+     "face": "port",
+     "size": "S",
+     "pos": [
+      1.5,
+      0.0,
+      -2.9
+     ]
+    },
+    {
+     "id": "starboard1",
+     "face": "starboard",
+     "size": "M",
+     "pos": [
+      -5.5,
+      0.0,
+      2.9
+     ]
+    },
+    {
+     "id": "starboard2",
+     "face": "starboard",
+     "size": "S",
+     "pos": [
+      -2.5,
+      0.0,
+      3.9
+     ]
+    },
+    {
+     "id": "starboard3",
+     "face": "starboard",
+     "size": "S",
+     "pos": [
+      1.5,
+      0.0,
+      2.9
+     ]
+    }
+   ],
+   "cost": {
+    "scrap": 250
+   },
+   "unlock": "shrike"
+  },
+  {
+   "id": "cruiser_bastion",
+   "class": "cruiser",
+   "name": "Bastion",
+   "blurb": "Four decks of whatever you can afford.",
+   "squares": 300,
+   "length": 13,
+   "width": 8,
+   "mass": 520,
+   "strength": 860,
+   "evade": 0.5,
+   "lift": {
+    "x": 8,
+    "z": 3
+   },
+   "decks": [
+    {
+     "name": "Keel",
+     "offset": 1,
+     "widths": [
+      6,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      6,
+      4,
+      2
+     ]
+    },
+    {
+     "name": "Lower",
+     "offset": 0,
+     "widths": [
+      6,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      6,
+      4,
+      4
+     ]
+    },
+    {
+     "name": "Upper",
+     "offset": 0,
+     "widths": [
+      6,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      6,
+      4,
+      4,
+      4
+     ]
+    },
+    {
+     "name": "Crown",
+     "offset": 1,
+     "widths": [
+      6,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      6,
+      4,
+      2,
+      2,
+      2
+     ]
+    }
+   ],
+   "mounts": [
+    {
+     "id": "top1",
+     "face": "top",
+     "size": "L",
+     "pos": [
+      -3.0,
+      4.9,
+      0
+     ]
+    },
+    {
+     "id": "top2",
+     "face": "top",
+     "size": "L",
+     "pos": [
+      0.5,
+      4.9,
+      0
+     ]
+    },
+    {
+     "id": "top3",
+     "face": "top",
+     "size": "S",
+     "pos": [
+      3.0,
+      4.9,
+      0
+     ]
+    },
+    {
+     "id": "bottom1",
+     "face": "bottom",
+     "size": "L",
+     "pos": [
+      -2.5,
+      -4.9,
+      0
+     ]
+    },
+    {
+     "id": "bottom2",
+     "face": "bottom",
+     "size": "M",
+     "pos": [
+      1.5,
+      -4.9,
+      0
+     ]
+    },
+    {
+     "id": "port1",
+     "face": "port",
+     "size": "M",
+     "pos": [
+      -5.0,
+      0.0,
+      -4.9
+     ]
+    },
+    {
+     "id": "port2",
+     "face": "port",
+     "size": "L",
+     "pos": [
+      -2.0,
+      0.0,
+      -4.9
+     ]
+    },
+    {
+     "id": "port3",
+     "face": "port",
+     "size": "M",
+     "pos": [
+      1.0,
+      0.0,
+      -4.9
+     ]
+    },
+    {
+     "id": "port4",
+     "face": "port",
+     "size": "S",
+     "pos": [
+      3.5,
+      0.0,
+      -2.9
+     ]
+    },
+    {
+     "id": "starboard1",
+     "face": "starboard",
+     "size": "M",
+     "pos": [
+      -5.0,
+      0.0,
+      4.9
+     ]
+    },
+    {
+     "id": "starboard2",
+     "face": "starboard",
+     "size": "L",
+     "pos": [
+      -2.0,
+      0.0,
+      4.9
+     ]
+    },
+    {
+     "id": "starboard3",
+     "face": "starboard",
+     "size": "M",
+     "pos": [
+      1.0,
+      0.0,
+      4.9
+     ]
+    },
+    {
+     "id": "starboard4",
+     "face": "starboard",
+     "size": "S",
+     "pos": [
+      3.5,
+      0.0,
+      2.9
+     ]
+    }
+   ],
+   "cost": {
+    "scrap": 520
+   },
+   "unlock": null
+  },
+  {
+   "id": "cruiser_halberd",
+   "class": "cruiser",
+   "name": "Halberd",
+   "blurb": "Broadside cruiser. Big side mounts, one great gun.",
+   "squares": 300,
+   "length": 13,
+   "width": 8,
+   "mass": 500,
+   "strength": 790,
+   "evade": 0.54,
+   "lift": {
+    "x": 7,
+    "z": 3
+   },
+   "decks": [
+    {
+     "name": "Keel",
+     "offset": 0,
+     "widths": [
+      4,
+      6,
+      8,
+      8,
+      8,
+      8,
+      8,
+      6,
+      6,
+      4,
+      2
+     ]
+    },
+    {
+     "name": "Lower",
+     "offset": 0,
+     "widths": [
+      6,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      6,
+      6,
+      4,
+      4
+     ]
+    },
+    {
+     "name": "Upper",
+     "offset": 0,
+     "widths": [
+      6,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      6,
+      6,
+      4,
+      2
+     ]
+    },
+    {
+     "name": "Crown",
+     "offset": 1,
+     "widths": [
+      4,
+      6,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      4,
+      4,
+      2,
+      2
+     ]
+    }
+   ],
+   "mounts": [
+    {
+     "id": "top1",
+     "face": "top",
+     "size": "L",
+     "pos": [
+      -1.5,
+      4.9,
+      0
+     ]
+    },
+    {
+     "id": "top2",
+     "face": "top",
+     "size": "M",
+     "pos": [
+      2.0,
+      4.9,
+      0
+     ]
+    },
+    {
+     "id": "bottom1",
+     "face": "bottom",
+     "size": "M",
+     "pos": [
+      -1.5,
+      -4.9,
+      0
+     ]
+    },
+    {
+     "id": "port1",
+     "face": "port",
+     "size": "L",
+     "pos": [
+      -4.5,
+      0.0,
+      -4.9
+     ]
+    },
+    {
+     "id": "port2",
+     "face": "port",
+     "size": "L",
+     "pos": [
+      -1.5,
+      0.0,
+      -4.9
+     ]
+    },
+    {
+     "id": "port3",
+     "face": "port",
+     "size": "L",
+     "pos": [
+      1.5,
+      0.0,
+      -4.9
+     ]
+    },
+    {
+     "id": "starboard1",
+     "face": "starboard",
+     "size": "L",
+     "pos": [
+      -4.5,
+      0.0,
+      4.9
+     ]
+    },
+    {
+     "id": "starboard2",
+     "face": "starboard",
+     "size": "L",
+     "pos": [
+      -1.5,
+      0.0,
+      4.9
+     ]
+    },
+    {
+     "id": "starboard3",
+     "face": "starboard",
+     "size": "L",
+     "pos": [
+      1.5,
+      0.0,
+      4.9
+     ]
+    }
+   ],
+   "cost": {
+    "scrap": 540
+   },
+   "unlock": "halberd"
+  },
+  {
+   "id": "carrier_rookery",
+   "class": "carrier",
+   "name": "Rookery",
+   "blurb": "A flying hangar with a long nose for its ammo.",
+   "squares": 340,
+   "length": 11,
+   "width": 10,
+   "mass": 560,
+   "strength": 780,
+   "evade": 0.42,
+   "lift": {
+    "x": 7,
+    "z": 4
+   },
+   "decks": [
+    {
+     "name": "Keel",
+     "offset": 1,
+     "widths": [
+      8,
+      10,
+      10,
+      10,
+      10,
+      10,
+      8,
+      6,
+      4
+     ]
+    },
+    {
+     "name": "Lower",
+     "offset": 0,
+     "widths": [
+      8,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      8,
+      6,
+      4
+     ]
+    },
+    {
+     "name": "Upper",
+     "offset": 0,
+     "widths": [
+      8,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      8,
+      6,
+      2
+     ]
+    },
+    {
+     "name": "Crown",
+     "offset": 2,
+     "widths": [
+      8,
+      10,
+      10,
+      10,
+      10,
+      8,
+      8,
+      6,
+      4
+     ]
+    }
+   ],
+   "mounts": [
+    {
+     "id": "top1",
+     "face": "top",
+     "size": "M",
+     "pos": [
+      -2.5,
+      4.9,
+      0
+     ]
+    },
+    {
+     "id": "top2",
+     "face": "top",
+     "size": "M",
+     "pos": [
+      1.5,
+      4.9,
+      0
+     ]
+    },
+    {
+     "id": "bottom1",
+     "face": "bottom",
+     "size": "M",
+     "pos": [
+      -0.5,
+      -4.9,
+      0
+     ]
+    },
+    {
+     "id": "port1",
+     "face": "port",
+     "size": "M",
+     "pos": [
+      -4.0,
+      0.0,
+      -5.9
+     ]
+    },
+    {
+     "id": "port2",
+     "face": "port",
+     "size": "L",
+     "pos": [
+      -1.0,
+      0.0,
+      -5.9
+     ]
+    },
+    {
+     "id": "port3",
+     "face": "port",
+     "size": "M",
+     "pos": [
+      2.5,
+      0.0,
+      -4.9
+     ]
+    },
+    {
+     "id": "starboard1",
+     "face": "starboard",
+     "size": "M",
+     "pos": [
+      -4.0,
+      0.0,
+      5.9
+     ]
+    },
+    {
+     "id": "starboard2",
+     "face": "starboard",
+     "size": "L",
+     "pos": [
+      -1.0,
+      0.0,
+      5.9
+     ]
+    },
+    {
+     "id": "starboard3",
+     "face": "starboard",
+     "size": "M",
+     "pos": [
+      2.5,
+      0.0,
+      4.9
+     ]
+    }
+   ],
+   "cost": {
+    "scrap": 580
+   },
+   "unlock": null
+  },
+  {
+   "id": "carrier_gantry",
+   "class": "carrier",
+   "name": "Gantry",
+   "blurb": "Half carrier, half dock: better guns, fewer wings.",
+   "squares": 340,
+   "length": 12,
+   "width": 10,
+   "mass": 590,
+   "strength": 860,
+   "evade": 0.4,
+   "lift": {
+    "x": 7,
+    "z": 4
+   },
+   "decks": [
+    {
+     "name": "Keel",
+     "offset": 0,
+     "widths": [
+      8,
+      10,
+      10,
+      10,
+      10,
+      10,
+      8,
+      6,
+      6,
+      2
+     ]
+    },
+    {
+     "name": "Lower",
+     "offset": 0,
+     "widths": [
+      8,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      6,
+      4,
+      4
+     ]
+    },
+    {
+     "name": "Upper",
+     "offset": 0,
+     "widths": [
+      8,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      6,
+      4,
+      4
+     ]
+    },
+    {
+     "name": "Crown",
+     "offset": 1,
+     "widths": [
+      8,
+      8,
+      10,
+      10,
+      10,
+      8,
+      8,
+      6,
+      4,
+      2,
+      2
+     ]
+    }
+   ],
+   "mounts": [
+    {
+     "id": "top1",
+     "face": "top",
+     "size": "L",
+     "pos": [
+      -3.0,
+      4.9,
+      0
+     ]
+    },
+    {
+     "id": "top2",
+     "face": "top",
+     "size": "M",
+     "pos": [
+      1.0,
+      4.9,
+      0
+     ]
+    },
+    {
+     "id": "bottom1",
+     "face": "bottom",
+     "size": "L",
+     "pos": [
+      -1.0,
+      -4.9,
+      0
+     ]
+    },
+    {
+     "id": "port1",
+     "face": "port",
+     "size": "M",
+     "pos": [
+      -4.0,
+      0.0,
+      -5.9
+     ]
+    },
+    {
+     "id": "port2",
+     "face": "port",
+     "size": "M",
+     "pos": [
+      -1.0,
+      0.0,
+      -5.9
+     ]
+    },
+    {
+     "id": "port3",
+     "face": "port",
+     "size": "M",
+     "pos": [
+      2.0,
+      0.0,
+      -3.9
+     ]
+    },
+    {
+     "id": "starboard1",
+     "face": "starboard",
+     "size": "M",
+     "pos": [
+      -4.0,
+      0.0,
+      5.9
+     ]
+    },
+    {
+     "id": "starboard2",
+     "face": "starboard",
+     "size": "M",
+     "pos": [
+      -1.0,
+      0.0,
+      5.9
+     ]
+    },
+    {
+     "id": "starboard3",
+     "face": "starboard",
+     "size": "M",
+     "pos": [
+      2.0,
+      0.0,
+      3.9
+     ]
+    }
+   ],
+   "cost": {
+    "scrap": 600
+   },
+   "unlock": "gantry"
+  },
+  {
+   "id": "hauler_mule",
+   "class": "hauler",
+   "name": "Mule",
+   "blurb": "Carries things home. Sometimes gets shot at.",
+   "squares": 90,
+   "length": 11,
+   "width": 5,
+   "mass": 130,
+   "strength": 200,
+   "evade": 0.75,
+   "lift": {
+    "x": 8,
+    "z": 2
+   },
+   "decks": [
+    {
+     "name": "Lower",
+     "offset": 0,
+     "widths": [
+      3,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      3,
+      3,
+      1
+     ]
+    },
+    {
+     "name": "Upper",
+     "offset": 0,
+     "widths": [
+      3,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      3,
+      3,
+      1
+     ]
+    }
+   ],
+   "mounts": [
+    {
+     "id": "top1",
+     "face": "top",
+     "size": "S",
+     "pos": [
+      2.5,
+      2.9,
+      0
+     ]
+    },
+    {
+     "id": "port1",
+     "face": "port",
+     "size": "M",
+     "pos": [
+      -4.0,
+      0.0,
+      -3.4
+     ]
+    },
+    {
+     "id": "port2",
+     "face": "port",
+     "size": "S",
+     "pos": [
+      0.5,
+      0.0,
+      -3.4
+     ]
+    },
+    {
+     "id": "starboard1",
+     "face": "starboard",
+     "size": "M",
+     "pos": [
+      -4.0,
+      0.0,
+      3.4
+     ]
+    },
+    {
+     "id": "starboard2",
+     "face": "starboard",
+     "size": "S",
+     "pos": [
+      0.5,
+      0.0,
+      3.4
+     ]
+    }
+   ],
+   "cost": {
+    "scrap": 90
+   },
+   "unlock": null
+  },
+  {
+   "id": "hauler_drover",
+   "class": "hauler",
+   "name": "Drover",
+   "blurb": "An armed hauler for ground nobody agreed on.",
+   "squares": 90,
+   "length": 11,
+   "width": 5,
+   "mass": 150,
+   "strength": 250,
+   "evade": 0.68,
+   "lift": {
+    "x": 8,
+    "z": 2
+   },
+   "decks": [
+    {
+     "name": "Lower",
+     "offset": 0,
+     "widths": [
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      3,
+      1,
+      1
+     ]
+    },
+    {
+     "name": "Upper",
+     "offset": 0,
+     "widths": [
+      3,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      3,
+      3,
+      1
+     ]
+    }
+   ],
+   "mounts": [
+    {
+     "id": "top1",
+     "face": "top",
+     "size": "M",
+     "pos": [
+      0.5,
+      2.9,
+      0
+     ]
+    },
+    {
+     "id": "bottom1",
+     "face": "bottom",
+     "size": "S",
+     "pos": [
+      0.5,
+      -2.9,
+      0
+     ]
+    },
+    {
+     "id": "port1",
+     "face": "port",
+     "size": "M",
+     "pos": [
+      -3.5,
+      0.0,
+      -3.4
+     ]
+    },
+    {
+     "id": "port2",
+     "face": "port",
+     "size": "M",
+     "pos": [
+      0.5,
+      0.0,
+      -3.4
+     ]
+    },
+    {
+     "id": "starboard1",
+     "face": "starboard",
+     "size": "M",
+     "pos": [
+      -3.5,
+      0.0,
+      3.4
+     ]
+    },
+    {
+     "id": "starboard2",
+     "face": "starboard",
+     "size": "M",
+     "pos": [
+      0.5,
+      0.0,
+      3.4
+     ]
+    }
+   ],
+   "cost": {
+    "scrap": 120
+   },
+   "unlock": "drover"
+  }
+ ],
+ "inside": [
+  {
+   "id": "generator_s",
+   "kind": "generator",
+   "size": "S",
+   "name": "Small generator",
+   "blurb": "Makes power.",
+   "w": 1,
+   "d": 1,
+   "output": 8,
+   "mass": 5,
+   "hp": 18,
+   "draw": 0,
+   "scrap": 8,
+   "unlock": null
+  },
+  {
+   "id": "generator_m",
+   "kind": "generator",
+   "size": "M",
+   "name": "Medium generator",
+   "blurb": "Makes power.",
+   "w": 2,
+   "d": 2,
+   "output": 36,
+   "mass": 20,
+   "hp": 60,
+   "draw": 0,
+   "scrap": 30,
+   "unlock": null
+  },
+  {
+   "id": "generator_l",
+   "kind": "generator",
+   "size": "L",
+   "name": "Large generator",
+   "blurb": "Makes power.",
+   "w": 3,
+   "d": 3,
+   "output": 96,
+   "mass": 46,
+   "hp": 120,
+   "draw": 0,
+   "scrap": 70,
+   "unlock": null
+  },
+  {
+   "id": "battery_s",
+   "kind": "battery",
+   "size": "S",
+   "name": "Small battery",
+   "blurb": "Stores power for peaks and outages.",
+   "w": 1,
+   "d": 1,
+   "output": 10,
+   "mass": 4,
+   "hp": 16,
+   "draw": 0,
+   "scrap": 5,
+   "unlock": null
+  },
+  {
+   "id": "battery_m",
+   "kind": "battery",
+   "size": "M",
+   "name": "Medium battery",
+   "blurb": "Stores power for peaks and outages.",
+   "w": 2,
+   "d": 2,
+   "output": 44,
+   "mass": 15,
+   "hp": 52,
+   "draw": 0,
+   "scrap": 18,
+   "unlock": null
+  },
+  {
+   "id": "battery_l",
+   "kind": "battery",
+   "size": "L",
+   "name": "Large battery",
+   "blurb": "Stores power for peaks and outages.",
+   "w": 3,
+   "d": 3,
+   "output": 105,
+   "mass": 34,
+   "hp": 105,
+   "draw": 0,
+   "scrap": 40,
+   "unlock": null
+  },
+  {
+   "id": "battery_long",
+   "kind": "battery",
+   "size": "long",
+   "name": "Long battery",
+   "blurb": "Stores power for peaks and outages.",
+   "w": 3,
+   "d": 2,
+   "output": 66,
+   "mass": 22,
+   "hp": 72,
+   "draw": 0,
+   "scrap": 27,
+   "unlock": null
+  },
+  {
+   "id": "engine_s",
+   "kind": "engine",
+   "size": "S",
+   "name": "Small engine",
+   "blurb": "Pushes the ship and turns it.",
+   "w": 1,
+   "d": 1,
+   "output": 6,
+   "mass": 6,
+   "hp": 20,
+   "draw": 1,
+   "scrap": 9,
+   "unlock": null
+  },
+  {
+   "id": "engine_m",
+   "kind": "engine",
+   "size": "M",
+   "name": "Medium engine",
+   "blurb": "Pushes the ship and turns it.",
+   "w": 2,
+   "d": 2,
+   "output": 27,
+   "mass": 24,
+   "hp": 70,
+   "draw": 3,
+   "scrap": 34,
+   "unlock": null
+  },
+  {
+   "id": "engine_l",
+   "kind": "engine",
+   "size": "L",
+   "name": "Large engine",
+   "blurb": "Pushes the ship and turns it.",
+   "w": 3,
+   "d": 3,
+   "output": 70,
+   "mass": 54,
+   "hp": 140,
+   "draw": 7,
+   "scrap": 78,
+   "unlock": null
+  },
+  {
+   "id": "fuel_s",
+   "kind": "fuel",
+   "size": "S",
+   "name": "Small fuel tank",
+   "blurb": "Range on the map. Burns if hit.",
+   "w": 1,
+   "d": 1,
+   "output": 12,
+   "mass": 3,
+   "hp": 14,
+   "draw": 0,
+   "scrap": 3,
+   "unlock": null
+  },
+  {
+   "id": "fuel_m",
+   "kind": "fuel",
+   "size": "M",
+   "name": "Medium fuel tank",
+   "blurb": "Range on the map. Burns if hit.",
+   "w": 2,
+   "d": 2,
+   "output": 50,
+   "mass": 11,
+   "hp": 44,
+   "draw": 0,
+   "scrap": 10,
+   "unlock": null
+  },
+  {
+   "id": "fuel_l",
+   "kind": "fuel",
+   "size": "L",
+   "name": "Large fuel tank",
+   "blurb": "Range on the map. Burns if hit.",
+   "w": 3,
+   "d": 3,
+   "output": 120,
+   "mass": 25,
+   "hp": 85,
+   "draw": 0,
+   "scrap": 22,
+   "unlock": null
+  },
+  {
+   "id": "fuel_long",
+   "kind": "fuel",
+   "size": "long",
+   "name": "Long fuel tank",
+   "blurb": "Range on the map. Burns if hit.",
+   "w": 3,
+   "d": 2,
+   "output": 75,
+   "mass": 17,
+   "hp": 62,
+   "draw": 0,
+   "scrap": 15,
+   "unlock": null
+  },
+  {
+   "id": "shield_core_s",
+   "kind": "shield_core",
+   "size": "S",
+   "name": "Small shield core",
+   "blurb": "Shield strength. Needs an emitter outside.",
+   "w": 1,
+   "d": 1,
+   "output": 9,
+   "mass": 5,
+   "hp": 16,
+   "draw": 3,
+   "scrap": 12,
+   "unlock": null
+  },
+  {
+   "id": "shield_core_m",
+   "kind": "shield_core",
+   "size": "M",
+   "name": "Medium shield core",
+   "blurb": "Shield strength. Needs an emitter outside.",
+   "w": 2,
+   "d": 2,
+   "output": 40,
+   "mass": 20,
+   "hp": 54,
+   "draw": 9,
+   "scrap": 46,
+   "unlock": null
+  },
+  {
+   "id": "shield_core_l",
+   "kind": "shield_core",
+   "size": "L",
+   "name": "Large shield core",
+   "blurb": "Shield strength. Needs an emitter outside.",
+   "w": 3,
+   "d": 3,
+   "output": 100,
+   "mass": 44,
+   "hp": 108,
+   "draw": 20,
+   "scrap": 104,
+   "unlock": null
+  },
+  {
+   "id": "ammo_s",
+   "kind": "ammo",
+   "size": "S",
+   "name": "Small ammo store",
+   "blurb": "Shots. Must reach the lift. Explodes.",
+   "w": 1,
+   "d": 1,
+   "output": 40,
+   "mass": 5,
+   "hp": 14,
+   "draw": 0,
+   "scrap": 5,
+   "unlock": null
+  },
+  {
+   "id": "ammo_m",
+   "kind": "ammo",
+   "size": "M",
+   "name": "Medium ammo store",
+   "blurb": "Shots. Must reach the lift. Explodes.",
+   "w": 2,
+   "d": 2,
+   "output": 170,
+   "mass": 19,
+   "hp": 42,
+   "draw": 0,
+   "scrap": 18,
+   "unlock": null
+  },
+  {
+   "id": "ammo_l",
+   "kind": "ammo",
+   "size": "L",
+   "name": "Large ammo store",
+   "blurb": "Shots. Must reach the lift. Explodes.",
+   "w": 3,
+   "d": 3,
+   "output": 400,
+   "mass": 42,
+   "hp": 80,
+   "draw": 0,
+   "scrap": 40,
+   "unlock": null
+  },
+  {
+   "id": "ammo_long",
+   "kind": "ammo",
+   "size": "long",
+   "name": "Long ammo store",
+   "blurb": "Shots. Must reach the lift. Explodes.",
+   "w": 3,
+   "d": 2,
+   "output": 255,
+   "mass": 28,
+   "hp": 58,
+   "draw": 0,
+   "scrap": 27,
+   "unlock": null
+  },
+  {
+   "id": "computer_s",
+   "kind": "computer",
+   "size": "S",
+   "name": "Small computer",
+   "blurb": "Flies the ship.",
+   "w": 1,
+   "d": 1,
+   "output": 0,
+   "mass": 2,
+   "hp": 16,
+   "draw": 4,
+   "scrap": 20,
+   "unlock": null,
+   "aim": 40,
+   "dodge": 15,
+   "manoeuvre": 20,
+   "orders": 1
+  },
+  {
+   "id": "computer_m",
+   "kind": "computer",
+   "size": "M",
+   "name": "Medium computer",
+   "blurb": "Flies the ship.",
+   "w": 2,
+   "d": 2,
+   "output": 0,
+   "mass": 9,
+   "hp": 50,
+   "draw": 14,
+   "scrap": 70,
+   "unlock": null,
+   "aim": 65,
+   "dodge": 40,
+   "manoeuvre": 50,
+   "orders": 2
+  },
+  {
+   "id": "computer_l",
+   "kind": "computer",
+   "size": "L",
+   "name": "Large computer",
+   "blurb": "Flies the ship.",
+   "w": 3,
+   "d": 3,
+   "output": 0,
+   "mass": 22,
+   "hp": 100,
+   "draw": 34,
+   "scrap": 160,
+   "unlock": null,
+   "aim": 85,
+   "dodge": 70,
+   "manoeuvre": 80,
+   "orders": 3
+  },
+  {
+   "id": "repair_s",
+   "kind": "repair",
+   "size": "S",
+   "name": "Small repair bay",
+   "blurb": "Drones patch rooms and put out fires.",
+   "w": 1,
+   "d": 1,
+   "output": 1.0,
+   "mass": 4,
+   "hp": 16,
+   "draw": 2,
+   "scrap": 14,
+   "unlock": null
+  },
+  {
+   "id": "repair_m",
+   "kind": "repair",
+   "size": "M",
+   "name": "Medium repair bay",
+   "blurb": "Drones patch rooms and put out fires.",
+   "w": 2,
+   "d": 2,
+   "output": 4.6,
+   "mass": 15,
+   "hp": 52,
+   "draw": 6,
+   "scrap": 50,
+   "unlock": null
+  },
+  {
+   "id": "hangar_m",
+   "kind": "hangar",
+   "size": "M",
+   "name": "Medium hangar",
+   "blurb": "Launches fighters. Carriers only.",
+   "w": 2,
+   "d": 2,
+   "output": 3,
+   "mass": 18,
+   "hp": 50,
+   "draw": 3,
+   "scrap": 55,
+   "unlock": null,
+   "only": [
+    "carrier"
+   ]
+  },
+  {
+   "id": "hangar_l",
+   "kind": "hangar",
+   "size": "L",
+   "name": "Large hangar",
+   "blurb": "Launches fighters. Carriers only.",
+   "w": 3,
+   "d": 3,
+   "output": 8,
+   "mass": 40,
+   "hp": 95,
+   "draw": 6,
+   "scrap": 120,
+   "unlock": null,
+   "only": [
+    "carrier"
+   ]
+  },
+  {
+   "id": "hangar_long",
+   "kind": "hangar",
+   "size": "long",
+   "name": "Long hangar",
+   "blurb": "Launches fighters. Carriers only.",
+   "w": 3,
+   "d": 2,
+   "output": 5,
+   "mass": 27,
+   "hp": 70,
+   "draw": 4,
+   "scrap": 80,
+   "unlock": null,
+   "only": [
+    "carrier"
+   ]
+  },
+  {
+   "id": "bomb_bay_m",
+   "kind": "bomb_bay",
+   "size": "M",
+   "name": "Medium bomb bay",
+   "blurb": "Drops bombs on things that cannot dodge.",
+   "w": 2,
+   "d": 2,
+   "output": 3,
+   "mass": 16,
+   "hp": 46,
+   "draw": 1,
+   "scrap": 34,
+   "unlock": null,
+   "only": [
+    "bomber"
+   ]
+  },
+  {
+   "id": "bomb_bay_long",
+   "kind": "bomb_bay",
+   "size": "long",
+   "name": "Long bomb bay",
+   "blurb": "Drops bombs on things that cannot dodge.",
+   "w": 3,
+   "d": 2,
+   "output": 5,
+   "mass": 24,
+   "hp": 66,
+   "draw": 1,
+   "scrap": 50,
+   "unlock": null,
+   "only": [
+    "bomber"
+   ]
+  },
+  {
+   "id": "cargo_m",
+   "kind": "cargo",
+   "size": "M",
+   "name": "Medium cargo bay",
+   "blurb": "Room for salvage. Haulers only.",
+   "w": 2,
+   "d": 2,
+   "output": 40,
+   "mass": 6,
+   "hp": 40,
+   "draw": 0,
+   "scrap": 8,
+   "unlock": null,
+   "only": [
+    "hauler"
+   ]
+  },
+  {
+   "id": "cargo_l",
+   "kind": "cargo",
+   "size": "L",
+   "name": "Large cargo bay",
+   "blurb": "Room for salvage. Haulers only.",
+   "w": 3,
+   "d": 3,
+   "output": 100,
+   "mass": 13,
+   "hp": 80,
+   "draw": 0,
+   "scrap": 16,
+   "unlock": null,
+   "only": [
+    "hauler"
+   ]
+  },
+  {
+   "id": "cargo_long",
+   "kind": "cargo",
+   "size": "long",
+   "name": "Long cargo bay",
+   "blurb": "Room for salvage. Haulers only.",
+   "w": 3,
+   "d": 2,
+   "output": 62,
+   "mass": 9,
+   "hp": 56,
+   "draw": 0,
+   "scrap": 11,
+   "unlock": null,
+   "only": [
+    "hauler"
+   ]
+  },
+  {
+   "id": "ammo_vault_m",
+   "kind": "ammo",
+   "size": "M",
+   "name": "Vaulted ammo store",
+   "blurb": "Holds less, but vents outward instead of into its neighbours.",
+   "w": 2,
+   "d": 2,
+   "unlock": "vaulted_ammo",
+   "output": 120,
+   "mass": 30,
+   "hp": 70,
+   "draw": 0,
+   "scrap": 30,
+   "vents": true
+  },
+  {
+   "id": "ammo_vault_l",
+   "kind": "ammo",
+   "size": "L",
+   "name": "Large vaulted store",
+   "blurb": "Holds less, but vents outward instead of into its neighbours.",
+   "w": 3,
+   "d": 3,
+   "unlock": "vaulted_ammo",
+   "output": 285,
+   "mass": 66,
+   "hp": 135,
+   "draw": 0,
+   "scrap": 66,
+   "vents": true
+  },
+  {
+   "id": "fuel_foam_m",
+   "kind": "fuel",
+   "size": "M",
+   "name": "Foamed fuel tank",
+   "blurb": "Holds less and does not burn.",
+   "w": 2,
+   "d": 2,
+   "unlock": "foamed_fuel",
+   "output": 36,
+   "mass": 14,
+   "hp": 58,
+   "draw": 0,
+   "scrap": 18,
+   "inert": true
+  },
+  {
+   "id": "generator_field_m",
+   "kind": "generator",
+   "size": "M",
+   "name": "Field generator",
+   "blurb": "Less power, but takes a beating.",
+   "w": 2,
+   "d": 2,
+   "unlock": "field_generator",
+   "output": 28,
+   "mass": 28,
+   "hp": 120,
+   "draw": 0,
+   "scrap": 34
+  },
+  {
+   "id": "engine_sprint_m",
+   "kind": "engine",
+   "size": "M",
+   "name": "Sprint engine",
+   "blurb": "Hard acceleration, thirsty and fragile.",
+   "w": 2,
+   "d": 2,
+   "unlock": "sprint_engine",
+   "output": 36,
+   "mass": 22,
+   "hp": 44,
+   "draw": 6,
+   "scrap": 44,
+   "burn": 1.8
+  },
+  {
+   "id": "computer_gunner_m",
+   "kind": "computer",
+   "size": "M",
+   "name": "Gunner computer",
+   "blurb": "Aims like a large one. Flies like a small one.",
+   "w": 2,
+   "d": 2,
+   "unlock": "gunner",
+   "output": 0,
+   "mass": 9,
+   "hp": 50,
+   "draw": 16,
+   "scrap": 95,
+   "aim": 82,
+   "dodge": 18,
+   "manoeuvre": 30,
+   "orders": 2
+  },
+  {
+   "id": "computer_pilot_m",
+   "kind": "computer",
+   "size": "M",
+   "name": "Pilot computer",
+   "blurb": "Flies like a large one. Aims like a small one.",
+   "w": 2,
+   "d": 2,
+   "unlock": "pilot",
+   "output": 0,
+   "mass": 9,
+   "hp": 50,
+   "draw": 16,
+   "scrap": 95,
+   "aim": 45,
+   "dodge": 66,
+   "manoeuvre": 76,
+   "orders": 2
+  }
+ ],
+ "outside": [
+  {
+   "id": "gun_s",
+   "kind": "gun",
+   "size": "S",
+   "name": "Light gun",
+   "blurb": "Balanced. Uses ammo.",
+   "mass": 4,
+   "hp": 20,
+   "draw": 2,
+   "scrap": 14,
+   "unlock": null,
+   "faces": [
+    "top",
+    "bottom"
+   ],
+   "barrels": 1,
+   "damage": 7,
+   "pierce": 1.0,
+   "reload": 1.0,
+   "range": 170,
+   "speed": 190,
+   "ammo": 1,
+   "spread": 1.0,
+   "turn": 80
+  },
+  {
+   "id": "gun_m",
+   "kind": "gun",
+   "size": "M",
+   "name": "Twin gun",
+   "blurb": "Balanced. Uses ammo.",
+   "mass": 14,
+   "hp": 55,
+   "draw": 5,
+   "scrap": 45,
+   "unlock": null,
+   "faces": [
+    "top",
+    "bottom"
+   ],
+   "barrels": 2,
+   "damage": 13,
+   "pierce": 1.2,
+   "reload": 1.7,
+   "range": 220,
+   "speed": 200,
+   "ammo": 2,
+   "spread": 1.0,
+   "turn": 45
+  },
+  {
+   "id": "gun_l",
+   "kind": "gun",
+   "size": "L",
+   "name": "Quad gun",
+   "blurb": "Balanced. Uses ammo.",
+   "mass": 36,
+   "hp": 110,
+   "draw": 11,
+   "scrap": 110,
+   "unlock": null,
+   "faces": [
+    "top",
+    "bottom"
+   ],
+   "barrels": 4,
+   "damage": 20,
+   "pierce": 1.4,
+   "reload": 3.0,
+   "range": 270,
+   "speed": 210,
+   "ammo": 4,
+   "spread": 1.05,
+   "turn": 24
+  },
+  {
+   "id": "rail_m",
+   "kind": "gun",
+   "size": "M",
+   "name": "Rail gun",
+   "blurb": "One heavy, fast shot that goes right through.",
+   "mass": 18,
+   "hp": 45,
+   "draw": 12,
+   "scrap": 80,
+   "unlock": "rail",
+   "faces": [
+    "top",
+    "bottom"
+   ],
+   "barrels": 1,
+   "damage": 44,
+   "pierce": 2.6,
+   "reload": 4.2,
+   "range": 300,
+   "speed": 520,
+   "ammo": 3,
+   "spread": 0.8,
+   "turn": 26
+  },
+  {
+   "id": "rail_l",
+   "kind": "gun",
+   "size": "L",
+   "name": "Great rail gun",
+   "blurb": "Fires rarely. Finds out what is on the far side.",
+   "mass": 42,
+   "hp": 90,
+   "draw": 24,
+   "scrap": 180,
+   "unlock": "rail",
+   "faces": [
+    "top",
+    "bottom"
+   ],
+   "barrels": 1,
+   "damage": 105,
+   "pierce": 3.2,
+   "reload": 6.5,
+   "range": 350,
+   "speed": 560,
+   "ammo": 7,
+   "spread": 0.75,
+   "turn": 14
+  },
+  {
+   "id": "beam_s",
+   "kind": "beam",
+   "size": "S",
+   "name": "Beam cutter",
+   "blurb": "Instant and deep. No ammo, all power.",
+   "mass": 5,
+   "hp": 16,
+   "draw": 9,
+   "scrap": 22,
+   "unlock": null,
+   "faces": [
+    "top",
+    "bottom"
+   ],
+   "damage": 9,
+   "pierce": 1.8,
+   "reload": 2.2,
+   "range": 120,
+   "hold": 0.5,
+   "turn": 90
+  },
+  {
+   "id": "beam_m",
+   "kind": "beam",
+   "size": "M",
+   "name": "Beam lance",
+   "blurb": "Instant and deep. No ammo, all power.",
+   "mass": 16,
+   "hp": 44,
+   "draw": 22,
+   "scrap": 70,
+   "unlock": null,
+   "faces": [
+    "top",
+    "bottom"
+   ],
+   "damage": 32,
+   "pierce": 2.2,
+   "reload": 3.4,
+   "range": 170,
+   "hold": 0.7,
+   "turn": 50
+  },
+  {
+   "id": "beam_l",
+   "kind": "beam",
+   "size": "L",
+   "name": "Heavy lance",
+   "blurb": "Instant and deep. No ammo, all power.",
+   "mass": 38,
+   "hp": 88,
+   "draw": 48,
+   "scrap": 160,
+   "unlock": null,
+   "faces": [
+    "top",
+    "bottom"
+   ],
+   "damage": 88,
+   "pierce": 2.6,
+   "reload": 5.2,
+   "range": 215,
+   "hold": 1.0,
+   "turn": 22
+  },
+  {
+   "id": "pd_s",
+   "kind": "pd",
+   "size": "S",
+   "name": "Point defence",
+   "blurb": "Shoots down missiles and fighters.",
+   "mass": 3,
+   "hp": 16,
+   "draw": 2,
+   "scrap": 16,
+   "unlock": null,
+   "faces": [
+    "top",
+    "bottom"
+   ],
+   "damage": 3,
+   "pierce": 0.4,
+   "reload": 0.25,
+   "range": 60,
+   "ammo": 0.25,
+   "turn": 260,
+   "intercept": 0.42
+  },
+  {
+   "id": "pd_m",
+   "kind": "pd",
+   "size": "M",
+   "name": "Flak turret",
+   "blurb": "Shoots down missiles and fighters.",
+   "mass": 11,
+   "hp": 44,
+   "draw": 5,
+   "scrap": 48,
+   "unlock": null,
+   "faces": [
+    "top",
+    "bottom"
+   ],
+   "damage": 5,
+   "pierce": 0.4,
+   "reload": 0.35,
+   "range": 85,
+   "ammo": 0.6,
+   "turn": 180,
+   "intercept": 0.62,
+   "burst": 8
+  },
+  {
+   "id": "missile_s",
+   "kind": "missile",
+   "size": "S",
+   "name": "Twin rack",
+   "blurb": "Seeks its target. Point defence can stop it.",
+   "mass": 4,
+   "hp": 14,
+   "draw": 1,
+   "scrap": 18,
+   "unlock": null,
+   "faces": [
+    "port",
+    "starboard"
+   ],
+   "tubes": 2,
+   "damage": 22,
+   "pierce": 0.8,
+   "reload": 11,
+   "range": 260,
+   "speed": 62,
+   "ammo": 4,
+   "burst": 1,
+   "turn": 1.5
+  },
+  {
+   "id": "missile_m",
+   "kind": "missile",
+   "size": "M",
+   "name": "Six rack",
+   "blurb": "Seeks its target. Point defence can stop it.",
+   "mass": 13,
+   "hp": 38,
+   "draw": 3,
+   "scrap": 55,
+   "unlock": null,
+   "faces": [
+    "port",
+    "starboard"
+   ],
+   "tubes": 6,
+   "damage": 22,
+   "pierce": 0.8,
+   "reload": 14,
+   "range": 280,
+   "speed": 62,
+   "ammo": 4,
+   "burst": 1,
+   "turn": 1.5
+  },
+  {
+   "id": "missile_l",
+   "kind": "missile",
+   "size": "L",
+   "name": "Fifteen rack",
+   "blurb": "Seeks its target. Point defence can stop it.",
+   "mass": 32,
+   "hp": 76,
+   "draw": 6,
+   "scrap": 130,
+   "unlock": null,
+   "faces": [
+    "port",
+    "starboard"
+   ],
+   "tubes": 15,
+   "damage": 22,
+   "pierce": 0.8,
+   "reload": 18,
+   "range": 300,
+   "speed": 62,
+   "ammo": 4,
+   "burst": 1,
+   "turn": 1.5
+  },
+  {
+   "id": "torpedo_m",
+   "kind": "missile",
+   "size": "M",
+   "name": "Torpedo rack",
+   "blurb": "Two slow, terrible things.",
+   "mass": 20,
+   "hp": 42,
+   "draw": 3,
+   "scrap": 90,
+   "unlock": "torpedo",
+   "faces": [
+    "port",
+    "starboard"
+   ],
+   "tubes": 2,
+   "damage": 110,
+   "pierce": 1.3,
+   "reload": 20,
+   "range": 230,
+   "speed": 38,
+   "ammo": 18,
+   "burst": 2,
+   "turn": 0.7
+  },
+  {
+   "id": "booster_s",
+   "kind": "booster",
+   "size": "S",
+   "name": "Booster",
+   "blurb": "More speed, more fuel burned.",
+   "mass": 5,
+   "hp": 18,
+   "draw": 1,
+   "scrap": 14,
+   "unlock": null,
+   "faces": [
+    "port",
+    "starboard"
+   ],
+   "thrust": 10,
+   "burn": 1.0
+  },
+  {
+   "id": "booster_m",
+   "kind": "booster",
+   "size": "M",
+   "name": "Heavy booster",
+   "blurb": "More speed, more fuel burned.",
+   "mass": 17,
+   "hp": 50,
+   "draw": 2,
+   "scrap": 44,
+   "unlock": null,
+   "faces": [
+    "port",
+    "starboard"
+   ],
+   "thrust": 44,
+   "burn": 4.0
+  },
+  {
+   "id": "booster_l",
+   "kind": "booster",
+   "size": "L",
+   "name": "Twin booster",
+   "blurb": "More speed, more fuel burned.",
+   "mass": 40,
+   "hp": 100,
+   "draw": 4,
+   "scrap": 100,
+   "unlock": null,
+   "faces": [
+    "port",
+    "starboard"
+   ],
+   "thrust": 112,
+   "burn": 9.5
+  },
+  {
+   "id": "emitter_s",
+   "kind": "emitter",
+   "size": "S",
+   "name": "Shield emitter",
+   "blurb": "Holds a shield over this side. Needs a shield core inside.",
+   "mass": 3,
+   "hp": 14,
+   "draw": 3,
+   "scrap": 18,
+   "unlock": null,
+   "faces": [
+    "port",
+    "starboard"
+   ],
+   "cover": 0.55
+  },
+  {
+   "id": "emitter_m",
+   "kind": "emitter",
+   "size": "M",
+   "name": "Wide emitter",
+   "blurb": "Holds a shield over this side. Needs a shield core inside.",
+   "mass": 10,
+   "hp": 38,
+   "draw": 7,
+   "scrap": 52,
+   "unlock": null,
+   "faces": [
+    "port",
+    "starboard"
+   ],
+   "cover": 0.85
+  },
+  {
+   "id": "emitter_l",
+   "kind": "emitter",
+   "size": "L",
+   "name": "Great emitter",
+   "blurb": "Holds a shield over this side. Needs a shield core inside.",
+   "mass": 24,
+   "hp": 76,
+   "draw": 14,
+   "scrap": 120,
+   "unlock": null,
+   "faces": [
+    "port",
+    "starboard"
+   ],
+   "cover": 1.2
+  },
+  {
+   "id": "sensor_s",
+   "kind": "sensor",
+   "size": "S",
+   "name": "Sensor mast",
+   "blurb": "Sees further and steadies aim.",
+   "mass": 2,
+   "hp": 10,
+   "draw": 2,
+   "scrap": 16,
+   "unlock": null,
+   "faces": [
+    "top",
+    "bottom",
+    "port",
+    "starboard"
+   ],
+   "sight": 0.15,
+   "aim": 3
+  },
+  {
+   "id": "sensor_m",
+   "kind": "sensor",
+   "size": "M",
+   "name": "Sensor array",
+   "blurb": "Sees further and steadies aim.",
+   "mass": 8,
+   "hp": 26,
+   "draw": 6,
+   "scrap": 48,
+   "unlock": null,
+   "faces": [
+    "top",
+    "bottom",
+    "port",
+    "starboard"
+   ],
+   "sight": 0.35,
+   "aim": 6
+  },
+  {
+   "id": "sensor_l",
+   "kind": "sensor",
+   "size": "L",
+   "name": "Deep array",
+   "blurb": "Sees further and steadies aim.",
+   "mass": 18,
+   "hp": 50,
+   "draw": 12,
+   "scrap": 100,
+   "unlock": null,
+   "faces": [
+    "top",
+    "bottom",
+    "port",
+    "starboard"
+   ],
+   "sight": 0.6,
+   "aim": 9
+  },
+  {
+   "id": "armour_s",
+   "kind": "armour",
+   "size": "S",
+   "name": "Side plate",
+   "blurb": "Plate over this face. Heavy.",
+   "mass": 12,
+   "hp": 0,
+   "draw": 0,
+   "scrap": 10,
+   "unlock": null,
+   "faces": [
+    "top",
+    "bottom",
+    "port",
+    "starboard"
+   ],
+   "armour": 6,
+   "plate": 60
+  },
+  {
+   "id": "armour_m",
+   "kind": "armour",
+   "size": "M",
+   "name": "Heavy plate",
+   "blurb": "Plate over this face. Heavy.",
+   "mass": 38,
+   "hp": 0,
+   "draw": 0,
+   "scrap": 30,
+   "unlock": null,
+   "faces": [
+    "top",
+    "bottom",
+    "port",
+    "starboard"
+   ],
+   "armour": 9,
+   "plate": 190
+  },
+  {
+   "id": "armour_l",
+   "kind": "armour",
+   "size": "L",
+   "name": "Citadel plate",
+   "blurb": "Plate over this face. Heavy.",
+   "mass": 90,
+   "hp": 0,
+   "draw": 0,
+   "scrap": 70,
+   "unlock": null,
+   "faces": [
+    "top",
+    "bottom",
+    "port",
+    "starboard"
+   ],
+   "armour": 13,
+   "plate": 460
+  }
+ ],
+ "fighter": {
+  "hp": 14,
+  "speed": 46,
+  "damage": 3,
+  "reload": 0.6,
+  "range": 38,
+  "scrap": 6,
+  "pierce": 0.7
+ },
+ "bomb": {
+  "damage": 90,
+  "pierce": 1.5,
+  "burst": 2,
+  "speed": 26,
+  "range": 70,
+  "reload": 4.0
+ }
+}

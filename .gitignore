@@ -1,0 +1,10 @@
+target/
+.godot/
+build/
+dist/
+*.blend1
+__pycache__/
+*.tmp
+game/bin/*.so
+game/bin/*.dll
+/scratch/

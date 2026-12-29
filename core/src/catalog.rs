@@ -1,0 +1,304 @@
+//! Hulls and parts, read from `data/catalog.json` (the only place numbers live).
+use crate::math::{v3, V3};
+use serde::{Deserialize, Serialize};
+use std::sync::OnceLock;
+
+pub const CATALOG_JSON: &str = include_str!("../../data/catalog.json");
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub enum Size {
+    S,
+    M,
+    L,
+    #[serde(rename = "long")]
+    Long,
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum HullClass {
+    Corvette,
+    Bomber,
+    Destroyer,
+    Cruiser,
+    Carrier,
+    Hauler,
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Face {
+    Top,
+    Bottom,
+    Port,
+    Starboard,
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Deck {
+    pub name: String,
+    /// First column, counted from the stern of the longest deck.
+    pub offset: i32,
+    pub widths: Vec<i32>,
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Mount {
+    pub id: String,
+    pub face: Face,
+    pub size: Size,
+    pub pos: V3Arr,
+}
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub struct V3Arr(pub f32, pub f32, pub f32);
+impl V3Arr {
+    pub fn v(self) -> V3 {
+        v3(self.0, self.1, self.2)
+    }
+}
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub struct Lift {
+    pub x: i32,
+    pub z: i32,
+}
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub struct Cost {
+    pub scrap: i32,
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Hull {
+    pub id: String,
+    pub class: HullClass,
+    pub name: String,
+    pub blurb: String,
+    pub squares: i32,
+    pub length: i32,
+    pub width: i32,
+    pub mass: f32,
+    pub strength: f32,
+    pub evade: f32,
+    pub lift: Lift,
+    pub decks: Vec<Deck>,
+    pub mounts: Vec<Mount>,
+    pub cost: Cost,
+    #[serde(default)]
+    pub unlock: Option<String>,
+}
+impl Hull {
+    /// Is (x,z) a square of this deck? x counts from the stern, z from port, both on the hull-wide grid.
+    pub fn has(&self, deck: usize, x: i32, z: i32) -> bool {
+        let Some(d) = self.decks.get(deck) else { return false };
+        let c = x - d.offset;
+        if c < 0 || c as usize >= d.widths.len() {
+            return false;
+        }
+        let w = d.widths[c as usize];
+        let z0 = (self.width - w) / 2;
+        z >= z0 && z < z0 + w
+    }
+    pub fn is_lift(&self, x: i32, z: i32) -> bool {
+        x == self.lift.x && z == self.lift.z
+    }
+    /// Ship-local centre of a square, at floor height.
+    pub fn cell_pos(&self, deck: usize, x: i32, z: i32) -> V3 {
+        let h = catalog().deck_height;
+        v3(
+            x as f32 + 0.5 - self.length as f32 / 2.0,
+            deck as f32 * h - self.decks.len() as f32 * h / 2.0,
+            z as f32 + 0.5 - self.width as f32 / 2.0,
+        )
+    }
+    pub fn mount(&self, id: &str) -> Option<&Mount> {
+        self.mounts.iter().find(|m| m.id == id)
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum InsideKind {
+    Generator,
+    Battery,
+    Engine,
+    Fuel,
+    ShieldCore,
+    Ammo,
+    Computer,
+    Repair,
+    Hangar,
+    BombBay,
+    Cargo,
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct InsidePart {
+    pub id: String,
+    pub kind: InsideKind,
+    pub size: Size,
+    pub name: String,
+    pub blurb: String,
+    /// Squares along x and along z before rotation.
+    pub w: i32,
+    pub d: i32,
+    /// Power, storage, thrust, fuel, shield strength, shots, repair/s, fighters, bombs or cargo, by kind.
+    pub output: f32,
+    pub mass: f32,
+    pub hp: f32,
+    pub draw: f32,
+    pub scrap: i32,
+    #[serde(default)]
+    pub unlock: Option<String>,
+    #[serde(default)]
+    pub only: Vec<HullClass>,
+    #[serde(default)]
+    pub aim: f32,
+    #[serde(default)]
+    pub dodge: f32,
+    #[serde(default)]
+    pub manoeuvre: f32,
+    #[serde(default)]
+    pub orders: u8,
+    /// Ammo that explodes outward instead of into its neighbours.
+    #[serde(default)]
+    pub vents: bool,
+    /// Fuel that does not burn.
+    #[serde(default)]
+    pub inert: bool,
+    /// Fuel use multiplier for engines.
+    #[serde(default = "one")]
+    pub burn: f32,
+}
+fn one() -> f32 {
+    1.0
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum OutsideKind {
+    Gun,
+    Beam,
+    Pd,
+    Missile,
+    Booster,
+    Emitter,
+    Sensor,
+    Armour,
+}
+impl OutsideKind {
+    pub fn is_weapon(self) -> bool {
+        matches!(self, Self::Gun | Self::Beam | Self::Pd | Self::Missile)
+    }
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(default)]
+pub struct OutsidePart {
+    pub id: String,
+    pub kind: OutsideKind,
+    pub size: Size,
+    pub name: String,
+    pub blurb: String,
+    pub mass: f32,
+    pub hp: f32,
+    pub draw: f32,
+    pub scrap: i32,
+    pub unlock: Option<String>,
+    pub faces: Vec<Face>,
+    pub barrels: i32,
+    pub tubes: i32,
+    /// Per barrel, tube, or beam firing.
+    pub damage: f32,
+    /// How far damage carries on into the ship: each square on the path soaks room hp / pierce.
+    pub pierce: f32,
+    pub reload: f32,
+    pub range: f32,
+    pub speed: f32,
+    /// Shots taken from the fed pool per firing (per tube for missiles).
+    pub ammo: f32,
+    pub spread: f32,
+    /// Degrees/s for turrets, radians/s for missiles.
+    pub turn: f32,
+    pub hold: f32,
+    pub burst: f32,
+    pub intercept: f32,
+    pub thrust: f32,
+    pub burn: f32,
+    pub cover: f32,
+    pub sight: f32,
+    pub aim: f32,
+    pub armour: f32,
+    pub plate: f32,
+}
+impl Default for OutsidePart {
+    fn default() -> Self {
+        OutsidePart {
+            id: String::new(), kind: OutsideKind::Armour, size: Size::S, name: String::new(), blurb: String::new(), mass: 0.0, hp: 0.0,
+            draw: 0.0, scrap: 0, unlock: None, faces: vec![], barrels: 0, tubes: 0, damage: 0.0, pierce: 1.0, reload: 1.0, range: 0.0,
+            speed: 0.0, ammo: 0.0, spread: 1.0, turn: 0.0, hold: 0.0, burst: 0.0, intercept: 0.0, thrust: 0.0, burn: 0.0, cover: 0.0,
+            sight: 0.0, aim: 0.0, armour: 0.0, plate: 0.0,
+        }
+    }
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Fighter {
+    pub hp: f32,
+    pub speed: f32,
+    pub damage: f32,
+    pub reload: f32,
+    pub range: f32,
+    pub scrap: i32,
+    pub pierce: f32,
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Bomb {
+    pub damage: f32,
+    pub pierce: f32,
+    pub burst: f32,
+    pub speed: f32,
+    pub range: f32,
+    pub reload: f32,
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Catalog {
+    pub version: u32,
+    pub deck_height: f32,
+    pub hulls: Vec<Hull>,
+    pub inside: Vec<InsidePart>,
+    pub outside: Vec<OutsidePart>,
+    pub fighter: Fighter,
+    pub bomb: Bomb,
+}
+impl Catalog {
+    pub fn hull(&self, id: &str) -> Option<&Hull> {
+        self.hulls.iter().find(|h| h.id == id)
+    }
+    pub fn inside(&self, id: &str) -> Option<&InsidePart> {
+        self.inside.iter().find(|p| p.id == id)
+    }
+    pub fn outside(&self, id: &str) -> Option<&OutsidePart> {
+        self.outside.iter().find(|p| p.id == id)
+    }
+}
+pub fn catalog() -> &'static Catalog {
+    static C: OnceLock<Catalog> = OnceLock::new();
+    C.get_or_init(|| serde_json::from_str(CATALOG_JSON).expect("data/catalog.json is valid"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn hull_square_counts_match_the_brief() {
+        for h in &catalog().hulls {
+            let (decks, squares) = match h.class {
+                HullClass::Corvette => (2, 48),
+                HullClass::Bomber => (2, 70),
+                HullClass::Destroyer => (3, 160),
+                HullClass::Cruiser => (4, 300),
+                HullClass::Carrier => (4, 340),
+                HullClass::Hauler => (2, 90),
+            };
+            let mut n = 0;
+            for d in 0..h.decks.len() {
+                assert!(h.has(d, h.lift.x, h.lift.z), "{} lift missing on deck {d}", h.id);
+                for x in 0..h.length {
+                    n += (0..h.width).filter(|z| h.has(d, x, *z)).count();
+                }
+            }
+            assert_eq!((h.decks.len(), n as i32, h.squares), (decks, squares, squares), "{}", h.id);
+        }
+        assert_eq!(catalog().hulls.len(), 12);
+    }
+}
