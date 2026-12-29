@@ -290,6 +290,8 @@ pub struct BattleNumbers {
     pub repair_tired: f32,
     /// Reload of the racks of a ship told to use missiles only: every hand passes missiles.
     pub one_missiles: f32,
+    /// How much each point of sensor aim tightens a ship's fire.
+    pub mast: f32,
     /// How much truer shots fall from above, at most.
     pub high_ground: f32,
     /// How steeply a ship told to get above or below goes, as a share of its distance.

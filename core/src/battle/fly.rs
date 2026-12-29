@@ -47,7 +47,8 @@ impl World<'_> {
                     yaw = wrap(yaw + PI);
                 }
                 let wait = if hunted {
-                    self.n.surprise * match self.ships[i].orders() {
+                    // A clever computer wakes sooner, and a good mast saw something coming.
+                    self.n.surprise / self.ships[i].sight.max(1.0) * match self.ships[i].orders() {
                         0 | 1 => 1.0,
                         2 => 0.8,
                         _ => 0.6,

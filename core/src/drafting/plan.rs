@@ -33,6 +33,8 @@ pub(super) struct Plan {
     /// Prefer long-reaching, hard-hitting guns when they are unlocked.
     pub rails: bool,
     pub torpedoes: bool,
+    /// A sensor mast on the smallest top mount of a big ship.
+    pub mast: bool,
     pub power: [PowerGroup; 6],
 }
 
@@ -85,15 +87,16 @@ impl Plan {
             fill: 0.93,
             rails: false,
             torpedoes: false,
+            mast: matches!(style, Style::Gunline | Style::Lancer | Style::Skirmisher),
             power: [P::Computer, P::Weapons, P::Shields, P::Engines, P::Repair, P::Sensors],
         };
         let mut plan = match style {
             Style::Balanced => base,
-            Style::Gunline => Plan { top: vec![Gun, Gun, Gun, Gun, Pd], side: vec![Emitter, Armour, Booster], speed: speed * 0.85, ammo: 72.0, shield: 0.85, rails: true, ..base },
+            Style::Gunline => Plan { top: vec![Gun, Gun, Gun, Gun, Pd], side: vec![Emitter, Armour, Booster], speed: speed * 0.95, ammo: 70.0, shield: 0.8, rails: true, ..base },
             Style::Lancer => Plan { top: vec![Beam, Beam, Beam, Gun], side: vec![Emitter, Booster, Armour], speed: speed * 1.1, shield: 0.85, battery: 0.1, ..base },
             Style::Missileer => Plan { top: vec![Gun, Gun, Pd, Gun], side: vec![Missile, Emitter, Missile, Missile], speed: speed * 0.9, ammo: 66.0, shield: 0.8, torpedoes: true, ..base },
             Style::Brawler => Plan { top: vec![Gun, Beam, Gun], side: vec![Booster, Emitter, Armour], speed: speed * 1.1, ammo: 66.0, shield: 0.7, power: [P::Computer, P::Weapons, P::Engines, P::Shields, P::Repair, P::Sensors], ..base },
-            Style::Bulwark => Plan { top: vec![Gun, Gun, Pd, Gun], side: vec![Emitter, Armour, Missile], speed: speed * 0.75, shield: 0.86, repair: 2.3, power: [P::Computer, P::Shields, P::Weapons, P::Repair, P::Engines, P::Sensors], ..base },
+            Style::Bulwark => Plan { top: vec![Gun, Gun, Pd, Gun], side: vec![Emitter, Armour, Armour], speed: speed * 0.75, shield: 0.95, repair: 2.2, power: [P::Computer, P::Shields, P::Weapons, P::Repair, P::Engines, P::Sensors], ..base },
             Style::Skirmisher => Plan { top: vec![Gun, Beam, Beam], side: vec![Emitter, Booster, Missile], speed: speed * 1.15, ammo: 66.0, shield: 0.88, rails: true, power: [P::Computer, P::Engines, P::Weapons, P::Shields, P::Sensors, P::Repair], ..base },
             Style::Carrier => Plan { top: vec![Gun, Pd, Gun], side: vec![Emitter, Armour, Missile], shield: 0.9, ..base },
             Style::Bomber => Plan { top: vec![Gun, Pd], side: vec![Emitter, Missile, Booster], speed: speed * 1.1, ..base },
@@ -102,6 +105,10 @@ impl Plan {
         // Whatever else a carrier is told to be, other carriers' fighters will come for it.
         if class == HullClass::Carrier && !plan.top.iter().take(3).any(|r| *r == Pd) {
             plan.top.insert(2, Pd);
+        }
+        // Few of a carrier's mounts are on top, so its flanks have to shoot too.
+        if class == HullClass::Carrier && !plan.side.contains(&Missile) {
+            plan.side.insert(2, Missile);
         }
         plan
     }
@@ -143,7 +150,7 @@ pub(super) fn orders(style: Style, variant: usize, d: &Design) -> Orders {
         }
         Style::Gunline => {
             let t = pick([MostDangerous, Nearest, Biggest]);
-            let m = way([HoldRange, height, Flank]);
+            let m = way([HoldRange, height, CloseIn]);
             (o(m, t, FireAll), o(m, t, FireAll), o(way([KeepAway, height, Flank]), Nearest, FireAll), (When::ShieldsDown, o(KeepAway, Nearest, FireAll)))
         }
         Style::Lancer => {

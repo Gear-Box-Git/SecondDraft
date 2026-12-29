@@ -160,6 +160,9 @@ impl Fitter {
                     }
                 }
                 let m = free.remove(pick);
+                // A light gun is little help to a big ship. Eyes are.
+                let eyes = plan.mast && !side && m.size == Size::S && self.hull.squares >= 160 && !self.has_outside(Role::Sensor);
+                let role = if eyes { Role::Sensor } else { role };
                 let Some(p) = self.part_for(role, m, Some(plan)) else { continue };
                 self.mount(m, p);
                 if let Some(o) = self.mate(m) {

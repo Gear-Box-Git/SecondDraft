@@ -68,6 +68,10 @@ impl World<'_> {
         if dist > self.sight(i) {
             w *= 1.3;
         }
+        // A mast tells the gunners how far off they were.
+        if s.on[5] {
+            w /= 1.0 + self.n.mast * s.sensor_aim;
+        }
         // A heavy turret cannot follow a nimble hull; a light one can.
         let track = pow(45.0 / part.turn.max(5.0), self.n.track);
         // Waiting for the good shot is worth something.
