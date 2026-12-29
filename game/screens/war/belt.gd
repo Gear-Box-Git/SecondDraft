@@ -39,7 +39,7 @@ func setup(v: Dictionary) -> void:
 	size = Vector2(v["size"][0], v["size"][1])
 	we_ember = v["names"][0][1] == "ember"
 	ember_side = -1.0 if we_ember else 1.0
-	space = Space.make({"sky": "clear", "dust_energy": 0.0, "dust_cover": 0.0, "star_amount": 0.55, "ambient": 0.55, "key": 2.3, "rim": 1.0, "glow": 0.7,
+	space = Space.make({"sky": "clear", "dust_energy": 0.0, "dust_cover": 0.0, "star_amount": 0.12, "ambient": 0.55, "key": 2.3, "rim": 1.0, "glow": 0.7,
 		"sun_dir": Vector3(0.35 * ember_side, -0.8, -0.45), "rim_dir": Vector3(-0.85 * ember_side, -0.12, -0.25), "shadow_far": 700.0})
 	space.sun.shadow_enabled = false
 	add_child(space)
@@ -100,7 +100,7 @@ func _zone(z: Dictionary, r: RandomNumberGenerator) -> void:
 	var area := rad * rad
 	match z["env"]:
 		"rocks":
-			_scatter("rocks/asteroid_%d_low.glb", 8, at, rad, int(area * 0.034), Vector2(1.0, 5.4), r)
+			_scatter("rocks/asteroid_%d_low.glb", 8, at, rad, int(area * 0.024), Vector2(1.5, 8.0), r)
 		"ice":
 			_scatter("rocks/ice_%d.glb", 4, at, rad, int(area * 0.030), Vector2(0.8, 4.2), r)
 		"wreckfield":
@@ -285,7 +285,7 @@ func _build(kind: String, d: Dictionary) -> Node3D:
 					Models.livery(h, ember)
 					m.add_child(h)
 				# Small ships are not drawn quite as small as they are.
-				m.scale = Vector3.ONE * 0.62 * pow(20.0 / _length(s["hull"]), 0.35)
+				m.scale = Vector3.ONE * 0.80 * pow(20.0 / _length(s["hull"]), 0.35)
 				m.position = _spot(i)
 				m.rotation.x = 0.0
 				if s.has("unknown"):
@@ -307,7 +307,7 @@ func _build(kind: String, d: Dictionary) -> Node3D:
 				var b := Models.make("bases/%s_low.glb" % k)
 				base_livery(b, ember)
 				b.rotation.y = -0.42 if (kind == "base") != we_ember else PI + 0.35
-				b.scale = Vector3.ONE * 0.74
+				b.scale = Vector3.ONE * 1.0
 				n.add_child(b)
 				if kind == "site" and d["owner"] == 2:
 					Models.tell(b, "power", 0.0)
@@ -318,7 +318,7 @@ func _build(kind: String, d: Dictionary) -> Node3D:
 			var b := Models.make("bases/depot_low.glb")
 			base_livery(b, true)
 			Models.tell(b, "power", 0.0)
-			b.scale = Vector3.ONE * 0.74
+			b.scale = Vector3.ONE * 1.0
 			b.rotation.y = 2.4
 			n.add_child(b)
 		"wreck":
@@ -345,7 +345,7 @@ static func _length(hull: String) -> float:
 
 ## Places in a squad: the leader in front, the rest to either side and behind.
 static func _spot(i: int) -> Vector3:
-	return [Vector3.ZERO, Vector3(-8.5, -0.6, 8.0), Vector3(-10.5, 0.6, -7.5), Vector3(-19, 0.8, 3.0), Vector3(-20, -0.8, 13.5), Vector3(-22, 0.2, -11.5)][mini(i, 5)]
+	return [Vector3.ZERO, Vector3(-10.5, -0.6, 10.0), Vector3(-13, 0.6, -9.5), Vector3(-24, 0.8, 3.5), Vector3(-25, -0.8, 16.5), Vector3(-28, 0.2, -14.5)][mini(i, 5)]
 
 
 ## Swaps paint on a base without touching its rock.
@@ -481,8 +481,8 @@ func reach(t: Dictionary) -> float:
 	var k := per_unit(t["at"])
 	match t["kind"]:
 		"squad", "enemy": return maxf(20.0, (7.0 + 3.0 * mini(t["data"].get("count", t["data"].get("ships", []).size()), 5)) * toy * k)
-		"base", "site": return maxf(26.0, 17.0 * lerpf(1.0, toy, 0.55) * k)
-		"signal": return 40.0 if not t["data"]["base"] else maxf(26.0, 11.0 * k * toy)
+		"base", "site": return maxf(26.0, 22.0 * lerpf(1.0, toy, 0.55) * k)
+		"signal": return 40.0 if not t["data"]["base"] else maxf(26.0, 16.0 * k * toy)
 		"wreck": return maxf(16.0, 5.0 * toy * k)
 	return 14.0
 

@@ -20,7 +20,7 @@ void fragment() {
 	float inside = smoothstep(-0.5, 0.5, min(q.x, q.y));
 	vec2 over = max(-min(q, vec2(0.0)), vec2(0.0));
 	float far = exp(-length(over) / 90.0);
-	float g = lines(at / cell, 0.55) * mix(0.10 * far, 0.24, inside);
+	float g = lines(at / cell, 0.55) * mix(0.07 * far, 0.17, inside);
 	float e = abs(min(q.x, q.y)) / max(fwidth(min(q.x, q.y)), 1e-5);
 	float along = step(-1.0, max(q.x, q.y) - max(-min(q.x, q.y), 0.0));
 	g += smoothstep(1.8, 0.6, e) * 0.35 * along * step(-2.0, min(q.x, q.y));

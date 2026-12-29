@@ -65,10 +65,11 @@ func battle(watch := false) -> bool:
 	else:
 		await push("Just tell me how it ends")
 	ok(await until(func() -> bool: return UI.top_sheet() != null and has_button("Carry on"), 3000), "the report opens")
-	print("     %s: %s, t %d" % [WarGame.report["pending"]["setup"]["sides"].map(func(x: Dictionary) -> String: return x["name"]), WarGame.report["outcome"]["verdict"], Core.war_view_light()["t"]])
+	if OS.get_environment("LOUD") != "":
+		print("     %s: %s, t %d" % [WarGame.report["pending"]["setup"]["sides"].map(func(x: Dictionary) -> String: return x["name"]), WarGame.report["outcome"]["verdict"], Core.war_view_light()["t"]])
 	var won: bool = WarGame.report["outcome"]["verdict"] == "side%d" % WarGame.report["we"]
 	await push("Carry on")
-	await until(func() -> bool: return not App.screen.get("busy") or App.screen_name != "war")
+	await until(func() -> bool: return App.screen != null and (App.screen_name != "war" or not App.screen.busy))
 	return won
 
 
@@ -303,18 +304,19 @@ func first_mission() -> void:
 ## One look at the map and the orders that follow from it.
 func _play(w: Node, first := false) -> void:
 	var v: Dictionary = w.view
-	var goal: Variant = null
-	for o in v["objectives"]:
-		if o["state"] == "open" and o["main"] and o["at"] != null and goal == null:
-			goal = o
 	for q in v["squads"]:
 		if q["locked"]:
 			continue
 		var at := WarBelt.v3(q["pos"])
 		var armed: bool = q["ships"].any(func(s: Dictionary) -> bool: return s["armed"] and s["class"] != "hauler")
 		if not armed:
-			if q["task"]["k"] == "idle" and not v["wrecks"].is_empty():
-				w.give({"k": "salvage", "wreck": v["wrecks"][0]["id"]}, null, q["id"])
+			# Only haulers can take a base, and only once its walls are down and nobody guards it.
+			var open: Array = v["sites"].filter(func(x: Dictionary) -> bool: return x["owner"] != 0 and x["walls"] <= 0.05 and x["guards"] == 0)
+			if not open.is_empty() and q["cargo_room"] > 0.0:
+				if q["task"]["k"] != "capture":
+					w.command({"c": "task", "squad": q["id"], "task": {"k": "capture", "base": _nearest(at, open)["id"]}}, true)
+			elif q["task"]["k"] == "idle" and not v["wrecks"].is_empty():
+				w.command({"c": "task", "squad": q["id"], "task": {"k": "salvage", "wreck": _nearest(at, v["wrecks"])["id"]}}, true)
 			continue
 		var foe: Variant = null
 		for e in v["enemies"]:
@@ -328,36 +330,86 @@ func _play(w: Node, first := false) -> void:
 			elif q["task"]["k"] != "go":
 				w.command({"c": "task", "squad": q["id"], "task": {"k": "go", "path": [{"x": 185, "y": 0, "z": 165}, {"x": 255, "y": 0, "z": 175}, {"x": 385, "y": 0, "z": 130}]}}, true)
 			continue
+		var may := func(task: Dictionary) -> bool: return Core.war_may(0, q["id"], [task])[0] == ""
+		var tell := func(task: Dictionary) -> void:
+			if q["task"]["k"] != task["k"] or task["k"] in ["attack", "go"]:
+				w.command({"c": "task", "squad": q["id"], "task": task}, true)
 		if weak and not v["bases"].is_empty():
-			if q["docked"] == null and q["task"]["k"] != "dock":
-				w.command({"c": "task", "squad": q["id"], "task": {"k": "dock", "base": v["bases"][0]["id"]}}, true)
-		elif foe != null and at.distance_to(WarBelt.v3(foe["pos"])) < 140:
-			w.command({"c": "task", "squad": q["id"], "task": {"k": "attack", "squad": foe["id"]}}, true)
-		elif q["task"]["k"] in ["idle", "dock"] and (q["docked"] == null or q["fuel"] > 0.8 and q["ammo"] > 0.8):
-			var site: Variant = null
-			for s in v["sites"]:
-				if site == null or at.distance_to(WarBelt.v3(s["pos"])) < at.distance_to(WarBelt.v3(site["pos"])):
-					site = s
-			if goal != null:
-				w.command({"c": "task", "squad": q["id"], "task": {"k": "go", "path": [_xyz(goal["at"])]}}, true)
-			if site != null and w.squad(q["id"])["task"]["k"] in ["idle", "dock", "go"]:
-				w.command({"c": "task", "squad": q["id"], "task": {"k": "capture" if site["walls"] <= 0.05 else "raid", "base": site["id"]}}, true)
-			elif goal == null and not v["signals"].is_empty():
-				w.command({"c": "task", "squad": q["id"], "task": {"k": "go", "path": [_xyz(v["signals"][0]["pos"])]}}, true)
+			tell.call({"k": "dock", "base": _nearest(at, v["bases"])["id"]})
+			continue
+		if q["docked"] != null and (q["fuel"] < 0.8 or q["ammo"] < 0.8):
+			continue
+		if foe != null and at.distance_to(WarBelt.v3(foe["pos"])) < 110 and foe["ships"].size() <= q["ships"].size() + 1:
+			tell.call({"k": "attack", "squad": foe["id"]})
+			continue
+		var want := {}
+		for o in v["objectives"]:
+			if o["state"] != "open" or not want.is_empty() or o["at"] == null:
+				continue
+			var g: Dictionary = o["goal"]
+			match g["k"]:
+				"capture":
+					want = {"k": "raid", "base": g["base"]}
+					if v["sites"].any(func(x: Dictionary) -> bool: return x["id"] == g["base"] and x["walls"] <= 0.05 and x["guards"] == 0):
+						want = {"k": "go", "path": [_xyz(o["at"])]} if at.distance_to(WarBelt.v3(o["at"])) > 20.0 else {"k": "idle"}
+				"destroy": want = {"k": "attack", "squad": g["squad"]} if may.call({"k": "attack", "squad": g["squad"]}) else {"k": "go", "path": [_xyz(o["at"])]}
+				"escort": want = {"k": "escort", "squad": g["squad"]}
+				"ambush": want = {"k": "go", "path": [_xyz(o["at"])]} if at.distance_to(WarBelt.v3(o["at"])) > 12.0 else {"k": "ambush"}
+				"hold", "reach": want = {"k": "go", "path": [_xyz(o["at"])]} if at.distance_to(WarBelt.v3(o["at"])) > 12.0 else {"k": "idle"}
+		if want.is_empty() and not v["sites"].is_empty() and v["sites"].any(func(x: Dictionary) -> bool: return x["owner"] != 0) and WarGame.report.is_empty() and v["objectives"].is_empty():
+			var x: Dictionary = _nearest(at, v["sites"])
+			want = {"k": "raid", "base": x["id"]}
+		if want.is_empty() and v["objectives"].is_empty() and not v["signals"].is_empty():
+			want = {"k": "go", "path": [_xyz(_nearest(at, v["signals"])["pos"])]}
+		if want.is_empty() and q["task"]["k"] == "idle" and v["objectives"].any(func(o: Dictionary) -> bool: return o["state"] == "open" and o["goal"]["k"] == "destroy"):
+			want = {"k": "go", "path": [{"x": w.belt.size.x * 0.58, "y": 0.0, "z": w.belt.size.y * 0.5}]} # nobody has seen them: go and look
+		if not want.is_empty():
+			if may.call(want):
+				tell.call(want)
+			else:
+				last_why = Core.war_may(0, q["id"], [want])[0]
 	for b in v["bases"]:
+		var supply: Array = v["objectives"].filter(func(o: Dictionary) -> bool: return o["state"] == "open" and o["goal"]["k"] == "supply" and o["goal"]["base"] != b["id"])
+		if not supply.is_empty():
+			var item: String = supply[0]["goal"]["item"]
+			var haulers: Array = v["squads"].filter(func(q: Dictionary) -> bool: return q["docked"] == b["id"] and q["cargo_room"] > 0.0 and q["task"]["k"] == "idle" and q["fuel"] > 0.5)
+			for q in haulers:
+				if b["stock"][item] > 600:
+					var load := {"scrap": 0.0, "fuel": 0.0, "ammo": 0.0, "parts": {}}
+					load[item] = minf(b["stock"][item] - 300.0, floorf(q["cargo_room"] / {"fuel": 0.3, "ammo": 0.1}[item]) - 10.0)
+					w.command({"c": "load", "squad": q["id"], "stock": load}, true)
+					w.command({"c": "task", "squad": q["id"], "task": {"k": "dock", "base": supply[0]["goal"]["base"]}}, true)
+		# New ships join whoever is in the dock, or go out together.
 		if not b["berth"].is_empty():
-			w.command({"c": "form_squad", "base": b["id"], "ships": b["berth"].map(func(s: Dictionary) -> int: return s["id"]), "name": "", "into": null}, true)
-		elif b["queue"].is_empty() and v["t"] > 30:
-			for x in Core.stock_designs():
-				if x["unlock"] == null and x["design"]["hull"].begins_with("destroyer"):
-					var quote := Core.war_quote(0, b["id"], x["design"])
-					if not quote.is_empty() and quote["problem"] == "":
-						w.command({"c": "build", "base": b["id"], "design": x["design"], "name": ""}, true)
-						break
+			var ids: Array = b["berth"].map(func(s: Dictionary) -> int: return s["id"])
+			var into: Array = v["squads"].filter(func(q: Dictionary) -> bool: return q["docked"] == b["id"] and not q["locked"] and q["cargo_room"] == 0.0 and q["ships"].size() + ids.size() <= 6)
+			w.command({"c": "form_squad", "base": b["id"], "ships": ids, "name": "", "into": into[0]["id"] if not into.is_empty() else null}, true)
+		elif b["queue"].is_empty() and v["t"] > 20:
+			for hull in ["cruiser", "destroyer", "corvette"]:
+				var done := false
+				for x in Core.stock_designs():
+					if (x["unlock"] == null or x["unlock"] in v["unlocked"]) and x["design"]["hull"].begins_with(hull):
+						var quote := Core.war_quote(0, b["id"], x["design"])
+						if not quote.is_empty() and quote["problem"] == "" and quote["scrap"] < quote["have"] * 0.8:
+							done = w.command({"c": "build", "base": b["id"], "design": x["design"], "name": ""}, true)
+							break
+				if done:
+					break
 
 
-func _xyz(p: Array) -> Dictionary:
-	return {"x": p[0], "y": p[1], "z": p[2]}
+var last_why := ""
+
+
+static func _nearest(at: Vector3, list: Array) -> Dictionary:
+	var best: Dictionary = list[0]
+	for x in list:
+		if at.distance_to(WarBelt.v3(x["pos"])) < at.distance_to(WarBelt.v3(best["pos"])):
+			best = x
+	return best
+
+
+func _xyz(p: Dictionary) -> Dictionary:
+	return {"x": p["x"], "y": 0.0, "z": p["z"]}
 
 
 ## Plays on for some map minutes, whatever comes. Gives [battles, seconds played].
@@ -365,7 +417,7 @@ func _play_on(minutes: float) -> Array:
 	var fights := 0
 	var t := 0.0
 	var choices := 0
-	while t < minutes * 60.0 and App.screen_name == "war" and App.screen.view["status"] == "running":
+	while t < minutes * 60.0 and App.screen != null and App.screen_name == "war" and App.screen.view["status"] == "running":
 		var w := App.screen
 		if w.view["battle"] != null:
 			fights += 1
@@ -381,6 +433,8 @@ func _play_on(minutes: float) -> Array:
 		_play(w)
 		var was: float = w.view["t"]
 		await run(10)
+		if OS.get_environment("LOUD") == "2" and int(t / 60.0) != int((t + 10.0) / 60.0):
+			print("     t %d %s" % [t, w.view["squads"].map(func(q: Dictionary) -> String: return "%s x%d %s @%d,%d dock %s fuel %.1f ammo %.1f" % [q["name"], q["ships"].size(), q["task"], q["pos"]["x"], q["pos"]["z"], q["docked"], q["fuel"], q["ammo"]])])
 		t = w.view["t"] if w.view["t"] > was else t + 1.0
 	return [fights, t]
 
@@ -400,6 +454,9 @@ func every_mission() -> void:
 		var v := Core.war_view_light() if App.screen_name == "war" else {}
 		print("     %-18s %d battles in %s of map time, %s, jobs %s (%d ms)" % [m["name"], r[0], UI.clock(r[1]), v.get("status", "over"),
 			" ".join(v.get("objectives", []).map(func(o: Dictionary) -> String: return "%s:%s" % [o["id"], o["state"]])), Time.get_ticks_msec() - clock])
+		if last_why != "":
+			print("       refused: ", last_why)
+			last_why = ""
 		await until(func() -> bool: return App.screen_name != "war" or not App.screen._finished, 200)
 		UI.close_sheets()
 		WarGame.report = {}

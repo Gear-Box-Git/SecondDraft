@@ -224,6 +224,8 @@ func _process(dt: float) -> void:
 			_auto = 0.0
 			WarGame.save_auto()
 			hud.saved()
+	elif not busy and not _finished and UI.top_sheet() == null and (view["battle"] != null or view["choice"] != null or view["status"] != "running"):
+		refresh() # something waits for an answer, and whatever was in its way has closed
 	if base_view:
 		base_view.glide(dt)
 	else:
@@ -308,7 +310,7 @@ func _first_look() -> void:
 		mid += WarBelt.v3(x["pos"])
 		n += 1
 	mid = mid / maxi(n, 1)
-	belt.look_at_place(mid + Vector3(45.0 * belt.ember_side, 0, 0), 245.0, true)
+	belt.look_at_place(mid + Vector3(38.0 * belt.ember_side, 0, 0), 215.0, true)
 	for q in view["squads"]:
 		if not q["locked"] and q["ships"].any(func(s: Dictionary) -> bool: return s["armed"]):
 			chosen = q["id"]

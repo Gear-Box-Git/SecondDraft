@@ -18,9 +18,9 @@ void fragment() {
 	vec2 p = at / 400.0;
 	vec2 w = vec2(n(p * 0.55 + TIME * 0.0004, 1), n(p * 0.55 + 0.37, 1)) - 0.5;
 	float a = n(p * 0.42 + w * 0.22, 0);
-	float b = n(p * 1.15 + w * 0.40 + 0.21, 1);
+	float b = n(p * 0.85 + w * 0.40 + 0.21, 1);
 	float c = n(p * 3.6 + w * 0.8, 0);
-	float cloud = a * 0.58 + b * 0.30 + c * 0.14;
+	float cloud = a * 0.68 + b * 0.28 + c * 0.05;
 	float x = (at.x / size.x - 0.5) * ember_side;
 	float front = smoothstep(-0.02, 0.62, x + (a - 0.5) * 0.75 + (b - 0.5) * 0.28);
 	float ice = 0.0, air = 0.0;
@@ -34,8 +34,8 @@ void fragment() {
 	float d = clamp(front * smoothstep(0.30, 0.66, cloud + front * 0.13), 0.0, 1.0);
 	float heat = smoothstep(0.44, 0.80, cloud + (b - 0.5) * 0.5) * d;
 	vec3 col = mix(vec3(0.030, 0.006, 0.002), vec3(0.30, 0.055, 0.008), smoothstep(0.1, 0.8, d));
-	col = mix(col, vec3(0.95, 0.26, 0.035), heat * heat);
-	col += vec3(1.0, 0.50, 0.14) * pow(heat, 5.0) * 0.55;
+	col = mix(col, vec3(0.90, 0.22, 0.03), heat * heat);
+	col += vec3(1.0, 0.50, 0.14) * pow(heat, 6.0) * 0.18;
 	float cold = smoothstep(0.35, 0.8, a * 0.6 + b * 0.4) * (1.0 - front);
 	vec3 blue = vec3(0.012, 0.022, 0.050) * (0.4 + cold);
 	blue += vec3(0.05, 0.13, 0.20) * ice * (0.35 + cloud) + vec3(0.16, 0.12, 0.08) * air * cloud * 0.7;

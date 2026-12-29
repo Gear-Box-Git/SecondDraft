@@ -32,15 +32,15 @@ void fragment() {
 	vec2 uv = p / size;
 	float inside = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);
 	float known = texture(seen, clamp(uv, 0.0, 1.0)).r * inside;
-	float s = fract((FRAGCOORD.x - FRAGCOORD.y) / 9.0);
+	float s = fract((FRAGCOORD.x - FRAGCOORD.y) / 8.0);
 	float stripe = smoothstep(0.0, 0.14, s) * smoothstep(0.62, 0.48, s);
-	float dark = mix(0.66, 0.42, known);
-	float light = mix(0.36, 0.20, known);
+	float dark = mix(0.50, 0.34, known);
+	float light = mix(0.24, 0.13, known);
 	vec3 col = vec3(0.0);
 	float a = mix(dark, light, stripe) * out_ * strength;
 	col = mix(vec3(0.004, 0.005, 0.010), vec3(0.20, 0.23, 0.29), stripe * 0.55);
 	// The line itself, with light spilling to both sides.
-	float line = smoothstep(2.6, 1.1, abs(px));
+	float line = smoothstep(2.2, 0.8, abs(px));
 	float glow = 0.42 * exp(-abs(px) / 6.0) + 0.10 * exp(-abs(px) / 26.0);
 	float g = clamp(line + glow, 0.0, 1.0) * step(0.5, float(count));
 	vec3 lc = mix(edge * 0.85, vec3(0.93, 0.97, 1.0), line * 0.6);
