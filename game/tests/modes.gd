@@ -24,6 +24,7 @@ func run(smoke: Node) -> void:
 	await _sizes()
 	Fights.stand_in = Callable()
 	last = {}
+	await _for_real()
 	Settings.pad_only = Settings.ANY_PAD
 
 
@@ -535,3 +536,55 @@ func _buttons_inside(what: String) -> void:
 			ok(view.encloses(b.get_global_rect()), "%s: \"%s\" stays in the picture: %s" % [what, b.text if b is Button else "", b.get_global_rect()])
 	for l: ScrollContainer in App.screen.find_children("*", "ScrollContainer", true, false):
 		ok(view.encloses(l.get_global_rect()) and l.size.y > 100, "%s: the list keeps its room: %s" % [what, l.get_global_rect()])
+
+
+# ---- with the real battle screen ----
+
+func _see_it_through(what: String) -> void:
+	var n := 0
+	while (App.screen_name != "battle" or App.screen.world == null) and n < 600:
+		await dev.frames(1)
+		n += 1
+	ok(App.screen_name == "battle" and App.screen.world != null, "%s: the battle opens" % what)
+	if App.screen_name != "battle":
+		return
+	App.screen.finish()
+	await dev.frames(4)
+	await _push("Continue")
+	await dev.frames(8)
+
+
+func _for_real() -> void:
+	await App.home()
+	Saves.profile["medals"] = {}
+	Saves.profile["answers"] = {}
+	Saves.profile.erase("skirmish")
+	await App.go("skirmish")
+	App.screen._draw_theirs()
+	await _push("Fight")
+	await _see_it_through("skirmish")
+	ok(App.screen_name == "skirmish" and not App.screen._go_button.disabled, "and back to the same two fleets")
+	await App.go("challenges", {"id": "first_coat", "answer": true})
+	await dev.frames(3)
+	App.screen.mine.add(FleetDraw.one("corvette_dart", "balanced", 5, App.screen.desk.rules[0]))
+	await _push("Send them")
+	await _see_it_through("challenge")
+	ok(App.screen_name == "challenges" and UI.top_sheet() != null and Saves.profile["medals"]["first_coat"]["tries"] == 1, "the challenge is judged")
+	UI.close_sheets()
+	await App.home()
+	await App.go("duel")
+	var b: Dictionary = App.screen.bout
+	for i in 2:
+		b["fleets"][i] = FleetDraw.fleet(3000, DraftRules.new(), 40 + i, i == 1).data()
+	App.screen._show("reveal")
+	await dev.frames(3)
+	await _push("Fight")
+	await _see_it_through("duel")
+	ok(App.screen_name == "duel" and b["log"].size() == 1, "the duel's round is counted")
+	await App.home()
+	await App.go("workshop")
+	ok(App.screen.look_inside(Core.to_code("setup", Fleet.battle(Fleet.make(b["fleets"][0]), Fleet.make(b["fleets"][1])))) == "", "a battle's code opens")
+	await dev.frames(3)
+	await _push("Watch")
+	await _see_it_through("replay")
+	ok(App.screen_name == "workshop", "and back to the workshop")
