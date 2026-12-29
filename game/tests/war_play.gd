@@ -401,6 +401,7 @@ func _play(w: Node, first := false) -> void:
 
 
 var last_why := ""
+var elsewhere := 0
 
 
 static func _nearest(at: Vector3, list: Array) -> Dictionary:
@@ -422,6 +423,10 @@ func _play_on(minutes: float) -> Array:
 	var choices := 0
 	while t < minutes * 60.0 and App.screen != null and App.screen_name == "war" and App.screen.view["status"] == "running":
 		var w := App.screen
+		if w.view["battle"] != null and not w.view["battle"]["ours"]:
+			elsewhere += 1
+			ok(await until(func() -> bool: return not w.busy and w.view["battle"] == null, 3000) and UI.top_sheet() == null, "a fight between others passes without a word")
+			continue
 		if w.view["battle"] != null:
 			fights += 1
 			await battle()
@@ -467,6 +472,7 @@ func every_mission() -> void:
 
 
 func conquests() -> void:
+	await _others_fight()
 	for side in ["halyard", "ember"]:
 		await App.go("conquest")
 		await dev.frames(3)
@@ -476,7 +482,7 @@ func conquests() -> void:
 		ok(App.screen.we_ember == (side == "ember"), "the colours are %s's" % side)
 		var r := await _play_on(12.0)
 		var v: Dictionary = Core.war_view_light() if App.screen_name == "war" else {}
-		print("     as %s: %d battles in %s, %s, %d squads, %d bases, tally %s" % [side, r[0], UI.clock(r[1]), v.get("status", "over"), v.get("squads", []).size(), v.get("bases", []).size(), v.get("tally")])
+		print("     as %s: %d battles (%d of others) in %s, %s, %d squads, %d bases, tally %s" % [side, r[0], elsewhere, UI.clock(r[1]), v.get("status", "over"), v.get("squads", []).size(), v.get("bases", []).size(), v.get("tally")])
 		UI.close_sheets()
 		WarGame.live = false
 
@@ -524,3 +530,23 @@ func second_thoughts() -> void:
 	Saves.remove("war_conquest")
 	WarGame.live = false
 	App.allow_saves = false
+
+
+## The other side raids a base that is nobody's: the war goes on without stopping for it.
+func _others_fight() -> void:
+	await App.go("war", {"rehearse": {"size": "medium", "faction": "ember", "seed": 4, "minutes": 4}})
+	await dev.frames(2)
+	var w := App.screen
+	var met := false
+	for i in 300:
+		var p: Variant = Core.war_pending()
+		if p != null and not 0 in p["sides"]:
+			met = true
+		if met and w.view["battle"] == null:
+			break
+		await dev.frames(1)
+		if not met and p == null:
+			await run(10)
+	ok(met, "the others met")
+	ok(w.view["battle"] == null and UI.top_sheet() == null and not w.busy, "a fight between others passes without a word")
+	WarGame.live = false

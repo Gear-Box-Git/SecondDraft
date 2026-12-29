@@ -90,6 +90,13 @@ static func brief(w: Node, p: Dictionary) -> bool:
 		which.add_child(UI.label("%s still firing" % UI.count(guns, "gun"), "Small", UI.DIM))
 	var env: Array = ENV.get(p["setup"]["env"], ENV["clear"])
 	s.body.add_child(UI.wrapped("%s. %s" % env, "Body", UI.DIM))
+	if not Saves.profile["seen"].has("first_battle"):
+		Saves.profile["seen"]["first_battle"] = true
+		Saves.touch()
+		var l := UI.hbox(10)
+		l.add_child(UI.icon("hint", 20, UI.COMPUTER))
+		l.add_child(UI.wrapped("The ships fight by themselves. The computers follow the orders in each drawing. Watch what works and what breaks, then change the drawing.", "Body"))
+		s.body.add_child(l)
 	s.body.add_child(UI.spacer(2))
 	var row := UI.hbox(12)
 	row.alignment = BoxContainer.ALIGNMENT_END
@@ -101,7 +108,6 @@ static func brief(w: Node, p: Dictionary) -> bool:
 	row.add_child(go)
 	s.body.add_child(row)
 	s.show_up(go)
-	Hints.once("first_battle", "The ships fight by themselves", "Nobody steers. The computers follow the orders in each drawing. Watch what works and what breaks, then change the drawing.", null)
 	await s.closed
 	UI.sound("battle_start")
 	return watch[0]
@@ -184,8 +190,8 @@ static func report(w: Node, r: Dictionary) -> bool:
 				bits.append("hull %d%%" % roundi(y["condition"]["hull"] * 100))
 			if y["kills"] > 0:
 				bits.append(UI.count(y["kills"], "kill"))
-			if y["shots"] > 0:
-				bits.append("%d%% of shots hit" % roundi(100.0 * y["hits"] / y["shots"]))
+			if y["damage_dealt"] >= 1.0:
+				bits.append("dealt %s damage" % UI.num(roundf(y["damage_dealt"])))
 			v.add_child(_ship(x["name"], "%s, %s" % [Core.hull(x["design"]["hull"])["name"], ", ".join(bits)], x["design"]["hull"], 0.0 if lost else y["condition"]["hull"], tint, "close" if lost else "", UI.BAD))
 		if side["ships"].is_empty():
 			v.add_child(UI.label("Only the base's own guns.", "Body", UI.DIM))

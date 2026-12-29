@@ -104,7 +104,7 @@ func _form() -> void:
 		setup["faction"] = id
 		_show_ship()
 		_form.call_deferred(), "Tab" + k)
-	line.call("Your side", "Both have the same hulls, parts and starting stock.", side)
+	line.call("Your side", "Both have the same hulls, parts and starting stock.", WarSheets.in_row(side))
 	line.call("Map", "A small belt holds three to five bases, a large one a dozen or so.", UI.stepper([["small", "Small, about 40 minutes"], ["medium", "Medium, over an hour"], ["large", "Large, two hours"]], setup["size"], _put.bind("size"), 330))
 	line.call("Belt", "How much of it is rocks, dust, ice and old wrecks.", UI.stepper([[0.2, "Mostly open"], [0.5, "Mixed"], [0.85, "Thick with rocks and dust"]], setup["density"], _put.bind("density"), 330))
 	line.call("Stock at the start", "The same for both sides.", UI.stepper([[0.5, "Lean"], [1.0, "Normal"], [2.0, "Rich"]], setup["wealth"], _put.bind("wealth"), 330))

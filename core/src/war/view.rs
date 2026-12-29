@@ -211,6 +211,8 @@ pub struct BattleCard {
     pub env: Env,
     /// Which side of the setup is ours.
     pub we: u8,
+    /// False when others fight it (the other side raiding a base that is nobody's): settle it without a word.
+    pub ours: bool,
     pub base: Option<Id>,
     pub title: String,
     /// "ours", "theirs" or none.
@@ -399,7 +401,7 @@ impl War {
         let battle = self.pending.as_ref().map(|p| {
             let we = p.sides.iter().position(|s| *s == side).unwrap_or(0);
             BattleCard {
-                id: p.id, at: p.at, env: p.setup.env, we: we as u8, base: p.base, redone: p.redone,
+                id: p.id, at: p.at, env: p.setup.env, we: we as u8, ours: p.sides.contains(&side), base: p.base, redone: p.redone,
                 title: format!("{} against {}", p.setup.sides[we].name, p.setup.sides[1 - we].name),
                 ambush: p.setup.ambush.map(|a| if a as usize == we { "ours".into() } else { "theirs".into() }),
             }

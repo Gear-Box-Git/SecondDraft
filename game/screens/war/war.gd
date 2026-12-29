@@ -265,7 +265,10 @@ func refresh() -> void:
 	if busy or _finished:
 		return
 	if view["battle"] != null:
-		_contact.call_deferred()
+		if view["battle"]["ours"]:
+			_contact.call_deferred()
+		else:
+			_elsewhere.call_deferred()
 	elif view["choice"] != null and UI.top_sheet() == null:
 		WarTalk.choose.call_deferred(self, view["choice"])
 	elif view["status"] != "running":
@@ -713,6 +716,18 @@ func _from_drawing_board(a: Dictionary) -> void:
 
 
 # ---- battle ----
+
+## Others are fighting: the other side at a base that is nobody's. It is settled and nothing is said of it.
+func _elsewhere() -> void:
+	if busy:
+		return
+	busy = true
+	if not await WarGame.settle():
+		push_error("A battle elsewhere could not be settled: " + Core.error)
+	busy = false
+	if is_inside_tree():
+		refresh()
+
 
 func _contact() -> void:
 	if busy or UI.top_sheet() != null:

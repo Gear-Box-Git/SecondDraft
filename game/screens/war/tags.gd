@@ -161,7 +161,7 @@ func _words(t: Dictionary) -> Dictionary:
 				body = "Lying in wait"
 			return {"title": d["name"] + high(t["at"].y), "body": body, "accent": ours, "filled": sel, "small": false, "rank": 95 if sel else 70}
 		"enemy":
-			return {"title": d["name"] + high(t["at"].y), "body": d["text"], "accent": theirs, "filled": d["now"], "small": false, "rank": 85 if d["now"] else 45}
+			return {"title": d["name"] + high(t["at"].y), "body": d["text"].replace("0:00 away", "close by"), "accent": theirs, "filled": d["now"], "small": false, "rank": 85 if d["now"] else 45}
 		"base":
 			var body := "Your base"
 			if d["besieged"]:

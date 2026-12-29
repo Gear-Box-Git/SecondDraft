@@ -10,6 +10,11 @@ static func make(m: Dictionary, w := 460.0) -> MissionChart:
 	c.spec = m
 	c.custom_minimum_size = Vector2(w, w * m["size"][1] / m["size"][0]) * lerpf(1.0, UI.text_scale(), 0.4)
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Stretched wider than asked, it needs the height to go with it.
+	c.resized.connect(func() -> void:
+		var h: float = c.size.x * m["size"][1] / m["size"][0]
+		if absf(h - c.custom_minimum_size.y) > 1.0:
+			c.custom_minimum_size.y = h)
 	return c
 
 

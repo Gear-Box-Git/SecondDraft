@@ -178,6 +178,15 @@ static func fight() -> SdBattle:
 	return b
 
 
+## Settles a battle the player has no part in.
+static func settle() -> bool:
+	var p: Variant = Core.war_pending()
+	if p == null:
+		return true
+	var b: SdBattle = await Core.run_battle(p["setup"])
+	return b != null and Core.war_resolve(p["id"], b)
+
+
 ## The player pulled out while watching: the same battle comes back with a withdrawal in it, once.
 static func fought_again(b: SdBattle) -> void:
 	if b == null or report.is_empty() or report["withdrew"] or not live:
