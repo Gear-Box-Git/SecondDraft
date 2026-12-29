@@ -17,6 +17,7 @@ var refused := {}
 var _docked := {}
 var _drone := -99.0
 var _looked := {}
+var _minute := -1
 var _busy := {}
 var _seen_ambush := -999.0
 
@@ -107,6 +108,9 @@ func think(war: Node) -> void:
 	v = w.view
 	if v["squads"].is_empty() and v["bases"].is_empty():
 		return
+	if log_on and int(v["t"] / 60.0) != _minute:
+		_minute = int(v["t"] / 60.0)
+		say("== " + ", ".join(v["bases"].map(func(b: Dictionary) -> String: return "%s f%d a%d s%d b%d q%d" % [b["name"], b["stock"]["fuel"], b["stock"]["ammo"], b["stock"]["scrap"], b["berth"].size(), b["queue"].size()]) + v["squads"].map(func(q: Dictionary) -> String: return "%s(%d) %s f%.1f a%.1f w%.1f %s" % [q["name"], q["ships"].size(), q["task"]["k"], q["fuel"], q["ammo"], wear(q), q["docked"]])))
 	if _feed_guns():
 		return
 	_yards()
@@ -240,11 +244,13 @@ func _muster() -> void:
 			var most := 6 if war_ships else 2
 			var into: Array = here.filter(func(q: Dictionary) -> bool: return is_war(q) == war_ships and q["ships"].size() < most)
 			into.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return x["ships"].size() > y["ships"].size())
-			var free: int = v["squads"].filter(func(q: Dictionary) -> bool: return not q["locked"]).size()
+			var free: int = v["squads"].filter(func(q: Dictionary) -> bool: return not q["locked"] and is_war(q) == war_ships).size()
 			if not into.is_empty():
 				w.command({"c": "form_squad", "base": b["id"], "ships": ids.slice(0, most - into[0]["ships"].size()), "name": "", "into": into[0]["id"]}, true)
-			elif free < (4 if war_ships else 5):
+			elif free < 4 - int(not war_ships) and (not war_ships or v["squads"].filter(func(q: Dictionary) -> bool: return not q["locked"]).size() < 4): # five in all; one is kept for a hauler
 				w.command({"c": "form_squad", "base": b["id"], "ships": ids.slice(0, most), "name": "", "into": null}, true)
+			else:
+				continue
 			return
 		# One whole squad is worth more than two halves.
 		var war: Array = here.filter(is_war)
@@ -353,8 +359,9 @@ func _warships() -> void:
 		var tired: bool = wear(q) > 0.35 or q["ammo"] < 0.35
 		if not home.is_empty():
 			var far := p.distance_to(at(home[0]["pos"]))
-			tired = tired or q["range"] < far * 1.15 + 25.0
+			tired = tired or q["range"] < far * 1.15 + 25.0 or _busy.get(q["id"], "") == "home"
 		if q["docked"] != null:
+			_busy.erase(q["id"])
 			if not _docked.has(q["id"]):
 				_docked[q["id"]] = v["t"]
 			var fit: bool = q["fuel"] > 0.9 and q["ammo"] > 0.85 and wear(q) < 0.08

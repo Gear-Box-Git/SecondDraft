@@ -134,7 +134,11 @@ func _battle(row: Dictionary) -> bool:
 		await press("Spend a token")
 	else:
 		await press("Carry on")
-	return await until(func() -> bool: return App.screen != null and (App.screen_name != "war" or not App.screen.busy or App.screen.view["battle"] != null and UI.top_sheet() != null), 20.0)
+	if await until(func() -> bool: return App.screen != null and (App.screen_name != "war" or not App.screen.busy or (App.screen.view["battle"] != null or App.screen.view["choice"] != null) and UI.top_sheet() != null), 20.0):
+		return true
+	var w := App.screen
+	print("     after the report: screen %s, busy %s, battle %s, choice %s, status %s, sheet %s, core %s" % [App.screen_name, w.busy, w.view["battle"], w.view["choice"], w.view["status"], UI.top_sheet(), Core.war_view(0)["battle"]])
+	return false
 
 
 # ---- the campaign ----
