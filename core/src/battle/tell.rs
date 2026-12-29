@@ -505,11 +505,16 @@ pub(super) fn moments(r: &Record) -> Vec<Moment> {
                 Some(w) => format!("{who}: {shots:.0} shots went up. {w}"),
                 None => format!("{who}: {shots:.0} shots went up"),
             }),
-            What::AmmoCut { rooms } => add(0.44 + 0.2 * v + 0.2 * hold, "Ammo cut off".into(), format!("{who}: {} behind the lost one cannot reach the lift", plural(rooms.len(), "store", "stores"))),
+            What::AmmoCut { rooms } => {
+                // When that leaves the guns empty, the guns going quiet is what is seen, and their own moment tells of this.
+                let quiet = r.events[e.id as usize + 1..].iter().take_while(|x| x.tick < e.tick + 10).any(|x| x.cause == Some(e.id) && matches!(x.what, What::WeaponSilent { .. }));
+                add(if quiet { 0.2 } else { 0.44 } + 0.2 * v + 0.2 * hold, "Ammo cut off".into(), format!("{who}: {} behind the lost one cannot reach the lift", plural(rooms.len(), "store", "stores")));
+            }
             What::WeaponSilent { mount, why: how } if how == "ammo" && !dry[i] => {
                 dry[i] = true;
                 let gun = cap(&mount_name(d, *mount));
-                add(if e.cause.is_some() { 0.36 + 0.2 * hold } else { 0.32 } + 0.2 * v, format!("{gun} stopped"), match why {
+                let cut = matches!(e.cause.and_then(|k| event(r, k)).map(|k| &k.what), Some(What::AmmoCut { .. }));
+                add(if cut { 0.46 + 0.2 * hold } else if e.cause.is_some() { 0.36 + 0.2 * hold } else { 0.32 } + 0.2 * v, format!("{gun} stopped"), match why {
                     Some(w) => format!("{who}: {}", w.to_lowercase()),
                     None => format!("{who} is out of ammo"),
                 });

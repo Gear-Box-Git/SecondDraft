@@ -325,7 +325,7 @@ impl Fitter {
                 let me = centre(p, part);
                 let far = computers.iter().map(|o| v3(me.0 - o.0, me.1 - o.1, me.2 - o.2).len()).fold(f32::MAX, f32::min);
                 // Far enough that one hit cannot take both, but not out in the bow, where it would be the first thing to go.
-                let apart = if computers.is_empty() { 0.0 } else { 0.5 * far.min(5.5) };
+                let apart = if computers.is_empty() { 0.0 } else { 0.5 * far.min(6.0) - 2.0 * (5.5 - far).max(0.0) };
                 let deep = if computers.is_empty() { 0.55 * depth + 0.25 * ends + 0.5 * between } else { 0.45 * depth + 0.45 * ends + 0.4 * between };
                 // Ammo gathers round the lift on every deck, so leave it room.
                 let (lx, lz) = (self.hull.lift.x as f32 + 0.5 - me.0, self.hull.lift.z as f32 + 0.5 - me.2);

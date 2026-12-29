@@ -34,7 +34,7 @@ impl World<'_> {
                 // Leader in the middle, others alternately to either hand, a little behind and at different heights.
                 let hand = if k % 2 == 1 { 1.0 } else { -1.0 };
                 let rank = ((k + 1) / 2) as f32;
-                let gap = if n > 6 { 30.0 } else { 38.0 };
+                let gap = if hunted { 44.0 } else if n > 6 { 30.0 } else { 38.0 };
                 let mut p = v3(-dir * (apart * 0.5 + rank * 5.0), hand * rank * 7.0 + self.rng.range(-3.0, 3.0), hand * rank * gap + self.rng.range(-4.0, 4.0));
                 let mut yaw = if side == 0 { 0.0 } else { PI };
                 if hunter {
@@ -665,14 +665,14 @@ impl World<'_> {
                 let k = (1.0 - gap / room).clamp(0.0, 1.0);
                 // Enough to stop in the room that is left, and a shove along the way they are already passing.
                 let brake = if closing > 0.0 { closing * closing / (2.0 * gap.max(2.0)) } else { 0.0 };
-                let push = (k * k * 24.0 + k * brake).min(75.0) * DT;
+                let push = (k * k * 24.0 + k * brake + (-gap).max(0.0) * 6.0).min(85.0) * DT;
                 let past = rv - away * closing;
                 let past = if past.len() > 0.5 { past.norm() } else { v3(-away.z, 0.6, away.x).norm() } * (push * 0.45 * (closing / 12.0).clamp(0.0, 1.0));
                 let shove = away * push - past;
                 self.ships[i].vel -= shove * wi;
                 self.ships[j].vel += shove * wj;
                 if gap < 0.0 {
-                    let fix = (-gap * 0.2).min(0.35);
+                    let fix = (-gap * 0.2).min(0.45);
                     self.ships[i].pos -= away * (fix * wi);
                     self.ships[j].pos += away * (fix * wj);
                     if closing > 6.0 && gap < -0.05 * touch && self.ships[i].state != ShipState::Gone && self.ships[j].state != ShipState::Gone {

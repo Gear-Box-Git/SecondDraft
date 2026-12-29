@@ -109,7 +109,7 @@
     }
    ],
    "cost": {
-    "scrap": 125
+    "scrap": 113
    },
    "unlock": null
   },
@@ -122,7 +122,7 @@
    "length": 9,
    "width": 4,
    "mass": 56,
-   "strength": 140,
+   "strength": 146,
    "evade": 2.2,
    "body": {"low": [-9.7, -2.9, -6.5], "high": [15.2, 4.4, 6.5]},
    "lift": {
@@ -221,7 +221,7 @@
     }
    ],
    "cost": {
-    "scrap": 106
+    "scrap": 114
    },
    "unlock": "dart"
   },
@@ -234,7 +234,7 @@
    "length": 9,
    "width": 5,
    "mass": 105,
-   "strength": 440,
+   "strength": 545,
    "evade": 1.2,
    "body": {"low": [-9.1, -3.7, -5.3], "high": [9.6, 5.1, 5.3]},
    "lift": {
@@ -336,7 +336,7 @@
     }
    ],
    "cost": {
-    "scrap": 295
+    "scrap": 248
    },
    "unlock": null
   },
@@ -349,8 +349,8 @@
    "length": 10,
    "width": 5,
    "mass": 92,
-   "strength": 305,
-   "evade": 1.5,
+   "strength": 385,
+   "evade": 1.1,
    "body": {"low": [-9.9, -3.5, -9.2], "high": [11.7, 4.3, 9.2]},
    "lift": {
     "x": 5,
@@ -441,7 +441,7 @@
     }
    ],
    "cost": {
-    "scrap": 98
+    "scrap": 30
    },
    "unlock": "kestrel"
   },
@@ -454,7 +454,7 @@
    "length": 13,
    "width": 6,
    "mass": 240,
-   "strength": 370,
+   "strength": 380,
    "evade": 0.72,
    "body": {"low": [-11.7, -4.3, -4.0], "high": [14.9, 7.3, 4.0]},
    "lift": {
@@ -617,7 +617,7 @@
     }
    ],
    "cost": {
-    "scrap": 350
+    "scrap": 362
    },
    "unlock": null
   },
@@ -631,7 +631,7 @@
    "width": 6,
    "mass": 225,
    "strength": 600.0,
-   "evade": 0.95,
+   "evade": 0.86,
    "body": {"low": [-12.1, -3.9, -6.7], "high": [16.1, 7.2, 6.7]},
    "lift": {
     "x": 8,
@@ -785,7 +785,7 @@
     }
    ],
    "cost": {
-    "scrap": 240
+    "scrap": 266
    },
    "unlock": "shrike"
   },
@@ -798,7 +798,7 @@
    "length": 13,
    "width": 8,
    "mass": 520,
-   "strength": 655,
+   "strength": 630,
    "evade": 0.5,
    "body": {"low": [-12.5, -5.4, -5.2], "high": [15.2, 10.4, 5.2]},
    "lift": {
@@ -1010,7 +1010,7 @@
     }
    ],
    "cost": {
-    "scrap": 620
+    "scrap": 692
    },
    "unlock": null
   },
@@ -1023,7 +1023,7 @@
    "length": 13,
    "width": 8,
    "mass": 500,
-   "strength": 585,
+   "strength": 560,
    "evade": 0.54,
    "body": {"low": [-13.0, -6.7, -6.5], "high": [14.0, 9.5, 6.5]},
    "lift": {
@@ -1206,7 +1206,7 @@
     }
    ],
    "cost": {
-    "scrap": 410
+    "scrap": 432
    },
    "unlock": "halberd"
   },
@@ -1219,7 +1219,7 @@
    "length": 11,
    "width": 10,
    "mass": 560,
-   "strength": 980,
+   "strength": 1010,
    "evade": 0.42,
    "body": {"low": [-13.2, -5.4, -7.4], "high": [15.6, 10.6, 7.4]},
    "lift": {
@@ -1385,7 +1385,7 @@
     }
    ],
    "cost": {
-    "scrap": 460
+    "scrap": 395
    },
    "unlock": null,
    "wing": 40
@@ -1399,7 +1399,7 @@
    "length": 12,
    "width": 10,
    "mass": 590,
-   "strength": 1080,
+   "strength": 1030,
    "evade": 0.4,
    "body": {"low": [-12.0, -5.5, -6.9], "high": [16.6, 9.8, 6.9]},
    "lift": {
@@ -1568,7 +1568,7 @@
     }
    ],
    "cost": {
-    "scrap": 390
+    "scrap": 405
    },
    "unlock": "gantry",
    "wing": 24
@@ -2543,8 +2543,8 @@
    "range": 270,
    "speed": 225,
    "ammo": 4,
-   "spread": 1.15,
-   "turn": 30
+   "spread": 1.1,
+   "turn": 36
   },
   {
    "id": "rail_m",
@@ -2562,14 +2562,14 @@
     "bottom"
    ],
    "barrels": 1,
-   "damage": 77.0,
+   "damage": 81.0,
    "pierce": 2.6,
    "reload": 4.2,
    "range": 300,
    "speed": 520,
    "ammo": 3,
    "spread": 0.8,
-   "turn": 30
+   "turn": 33
   },
   {
    "id": "rail_l",
@@ -2594,7 +2594,7 @@
    "speed": 560,
    "ammo": 7,
    "spread": 0.75,
-   "turn": 20
+   "turn": 24
   },
   {
    "id": "beam_s",
@@ -3045,7 +3045,7 @@
   "pierce": 0.7
  },
  "bomb": {
-  "damage": 110.5,
+  "damage": 120.0,
   "pierce": 1.5,
   "burst": 2,
   "speed": 34,
@@ -3078,7 +3078,7 @@
   "booster_burn": 0.05,
   "wall_hp": 600,
   "wall_shells": 0.24,
-  "wall_bombs": 1.65,
+  "wall_bombs": 1.52,
   "turret_hp": 210,
   "turret_damage": 30,
   "turret_reload": 2.0,
@@ -3100,8 +3100,8 @@
   "mast": 0.06,
   "swat": 2.6,
   "drawn": 1.5,
-  "strain": 2.2,
-  "bomb_dodge": 14.0,
+  "strain": 3.0,
+  "bomb_dodge": 16.0,
   "plate_tired": 0.5
  }
 }

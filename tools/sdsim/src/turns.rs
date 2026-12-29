@@ -67,6 +67,7 @@ impl Tally {
         for m in &r.moments {
             for (t, k) in TITLES {
                 told[k] |= m.title.contains(t);
+                told[4] |= m.detail.contains("ammo cut off");
             }
         }
         for k in 0..9 {
