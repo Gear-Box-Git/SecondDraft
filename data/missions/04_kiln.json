@@ -2,9 +2,9 @@
  "id": "kiln",
  "name": "Kiln",
  "act": 1,
- "minutes": 60,
+ "minutes": 75,
  "blurb": "Ember keeps its fuel in a cloud of burning dust. Go and get it.",
- "teaches": "Breaking a base: bombers for the walls, warships for the guards, a hauler for the tower.",
+ "teaches": "Breaking a base: bombers for the walls, warships for the guards, a hauler for the tower. Then keep it.",
  "brief": [
   {"who": "tarrow", "text": "We've nine days of fuel. I have been saying nine days for a week."},
   {"who": "sefa", "text": "Kiln. Fuel depot. Inside the burn, so you can't see it until you're nearly on it. It can't see you either."},
@@ -68,7 +68,38 @@
    "present": false,
    "locked": true,
    "task": {"k": "go", "path": [[440, 0, 330], [300, 0, 350], [140, 0, 370], [10, 0, 372]]}
-  }
+  },
+  {
+   "key": "visit",
+   "side": 1,
+   "name": "Home visit",
+   "ships": [{"stock": "lark_brawler", "hurt": 0.2}, {"stock": "wren_picket", "n": 2}],
+   "at": [592, 0, 20],
+   "present": false,
+   "locked": true,
+   "task": {"k": "raid", "base": "slip4"}
+  },
+  {
+   "key": "rel1",
+   "side": 1,
+   "name": "Kiln relief",
+   "ships": [{"stock": "lark_escort"}, {"stock": "lark_gunline", "hurt": 0.2}, {"stock": "wren_racks"}],
+   "at": [592, 0, 300],
+   "present": false,
+   "locked": true,
+   "task": {"k": "raid", "base": "kiln"}
+  },
+  {
+   "key": "rel2",
+   "side": 1,
+   "name": "Stoker's hammers",
+   "ships": [{"stock": "anvil_drop", "n": 2}, {"stock": "lark_escort"}, {"stock": "wren_picket", "n": 2}],
+   "at": [592, 0, 60],
+   "present": false,
+   "locked": true,
+   "task": {"k": "raid", "base": "kiln"}
+  },
+  {"key": "van", "side": 1, "name": "Kiln relief stores", "ships": [{"stock": "mule_pack"}], "at": [596, 0, 70], "present": false}
  ],
  "wrecks": [],
  "objectives": [
@@ -81,6 +112,14 @@
    "goal": {"k": "capture", "base": "kiln"}
   },
   {"id": "take", "text": "Take Kiln", "hint": "Twenty seconds at the tower with a hauler.", "main": true, "shown": false, "goal": {"k": "capture", "base": "kiln"}},
+  {
+   "id": "keep",
+   "text": "Hold Kiln until morning",
+   "hint": "Two squads are coming to take it back. Its walls are still broken, so your ships have to be the walls.",
+   "main": true,
+   "shown": false,
+   "goal": {"k": "hold", "base": "kiln"}
+  },
   {
    "id": "tanker",
    "text": "Stop Tanker Six before it leaves the map",
@@ -179,7 +218,45 @@
     {"a": "say", "who": "tarrow", "text": "It's nine days. It was always going to be somebody's nine days."}
    ]
   },
-  {"id": "win", "when": [{"k": "any", "of": [{"k": "after", "trigger": "warm", "s": 6}, {"k": "after", "trigger": "cold", "s": 6}]}], "then": [{"a": "win"}]},
+  {
+   "id": "visit",
+   "when": [{"k": "time", "s": 420}],
+   "then": [
+    {"a": "arrive", "squad": "visit"},
+    {"a": "say", "who": "sefa", "text": "Three ships, going round the north side. Not to Kiln. To us. To Slip Four."},
+    {"a": "say", "who": "tarrow", "text": "Course they are. We left the door open. Somebody go home and shut it."}
+   ]
+  },
+  {
+   "id": "rel1",
+   "when": [{"k": "any", "of": [{"k": "after", "trigger": "warm", "s": 45}, {"k": "after", "trigger": "cold", "s": 45}]}],
+   "then": [
+    {"a": "arrive", "squad": "rel1"},
+    {"a": "goal", "id": "keep", "state": "open"},
+    {"a": "say", "who": "sorrel", "text": "Halyard, I am instructed to ask for Kiln back. I am asking. The first squad is three ships, from the south-east."},
+    {"a": "say", "who": "tarrow", "text": "Is she allowed to tell us that?"},
+    {"a": "say", "who": "pask", "text": "I do not think she checked."}
+   ]
+  },
+  {
+   "id": "rel2",
+   "when": [{"k": "after", "trigger": "rel1", "s": 170}],
+   "then": [
+    {"a": "arrive", "squad": "rel2"},
+    {"a": "arrive", "squad": "van"},
+    {"a": "say", "who": "sefa", "text": "Second lot. North-east. Bombers, with friends."},
+    {"a": "say", "who": "kettle", "text": "They're bombing their own depot? It's got their curtains in it!"}
+   ]
+  },
+  {
+   "id": "kept",
+   "when": [{"k": "after", "trigger": "rel2", "s": 0}, {"k": "lost", "squad": "rel1"}, {"k": "lost", "squad": "rel2"}, {"k": "held", "base": "kiln", "side": 0}],
+   "then": [
+    {"a": "goal", "id": "keep", "state": "done"},
+    {"a": "say", "who": "sefa", "text": "That's all of them. It's getting light. Well, it's always light in here. It's getting quiet."}
+   ]
+  },
+  {"id": "win", "when": [{"k": "after", "trigger": "kept", "s": 5}], "then": [{"a": "win"}]},
   {
    "id": "lost",
    "when": [{"k": "not", "of": {"k": "held", "base": "slip4", "side": 0}}, {"k": "any", "of": [{"k": "held", "base": "slip4", "side": 1}]}],

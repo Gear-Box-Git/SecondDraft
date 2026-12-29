@@ -77,6 +77,9 @@ pub struct Hull {
     pub decks: Vec<Deck>,
     pub mounts: Vec<Mount>,
     pub cost: Cost,
+    /// Most fighters its deck crews can keep flying; hangars beyond that stay shut.
+    #[serde(default)]
+    pub wing: i32,
     #[serde(default)]
     pub unlock: Option<String>,
 }
@@ -270,6 +273,34 @@ pub struct BattleNumbers {
     pub shield_regen: f32,
     /// Seconds before a failed arc can form again.
     pub shield_wait: f32,
+    /// Seconds into a battle after which a failed arc stays down.
+    pub shield_tires: f32,
+    /// How much a slow turret loses against a nimble target: spread from dodging grows with (45 / turn) to this power.
+    pub track: f32,
+    /// Aim a ship loses while it is being hit hard, and the share of its hull that must land in a few seconds to cost it half of that.
+    pub rattle: f32,
+    pub rattle_at: f32,
+    /// How much more a ship weaves for each enemy beyond the first that has it as a target.
+    pub hunted: f32,
+    /// Reload when only one kind of weapon is allowed to fire: the other crews help.
+    pub one_kind: f32,
+    /// A beam has no flight time; a dodging hull spoils it as if it took this many seconds.
+    pub beam_lag: f32,
+    /// Share of their speed that repair bays keep once shields have tired.
+    pub repair_tired: f32,
+    /// Reload of the racks of a ship told to use missiles only: every hand passes missiles.
+    pub one_missiles: f32,
+    /// How much each point of sensor aim tightens a ship's fire.
+    pub mast: f32,
+    /// How much truer shots fall from above, at most.
+    pub high_ground: f32,
+    /// How steeply a ship told to get above or below goes, as a share of its distance.
+    pub climb: f32,
+    /// Seconds an ambushed ship with a small computer takes to answer, and the shield it is caught with.
+    pub surprise: f32,
+    pub surprise_shield: f32,
+    /// Most fighters one side can have in a battle.
+    pub wing_side: i32,
     /// Plate stops armour*this / (armour*this + weapon damage) of each hit.
     pub armour: f32,
     /// Room squares soak hp per square * this / pierce.
@@ -323,8 +354,14 @@ impl Catalog {
         self.outside.iter().find(|p| p.id == id)
     }
 }
+static C: OnceLock<Catalog> = OnceLock::new();
+/// For the balance tool only: uses other numbers than the built-in ones. Works once, before the first `catalog()`.
+/// The game never calls this; saves and replays are only true under the built-in catalogue.
+pub fn try_numbers(json: &str) -> Result<(), String> {
+    let c = serde_json::from_str(json).map_err(|e| e.to_string())?;
+    C.set(c).map_err(|_| "The catalogue is already in use.".to_string())
+}
 pub fn catalog() -> &'static Catalog {
-    static C: OnceLock<Catalog> = OnceLock::new();
     C.get_or_init(|| serde_json::from_str(CATALOG_JSON).expect("data/catalog.json is valid"))
 }
 

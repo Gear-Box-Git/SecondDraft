@@ -121,13 +121,6 @@
         "rot": false
       },
       {
-        "part": "engine_m",
-        "deck": 0,
-        "x": 5,
-        "z": 1,
-        "rot": false
-      },
-      {
         "part": "engine_s",
         "deck": 1,
         "x": 1,
@@ -135,7 +128,7 @@
         "rot": false
       },
       {
-        "part": "generator_s",
+        "part": "engine_s",
         "deck": 0,
         "x": 4,
         "z": 3,
@@ -143,9 +136,37 @@
       },
       {
         "part": "fuel_s",
+        "deck": 0,
+        "x": 6,
+        "z": 2,
+        "rot": false
+      },
+      {
+        "part": "repair_s",
+        "deck": 0,
+        "x": 6,
+        "z": 1,
+        "rot": false
+      },
+      {
+        "part": "generator_s",
         "deck": 1,
         "x": 4,
         "z": 0,
+        "rot": false
+      },
+      {
+        "part": "engine_s",
+        "deck": 1,
+        "x": 5,
+        "z": 2,
+        "rot": false
+      },
+      {
+        "part": "engine_s",
+        "deck": 1,
+        "x": 5,
+        "z": 1,
         "rot": false
       }
     ],

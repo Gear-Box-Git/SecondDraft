@@ -2,7 +2,7 @@
  "id": "short_commons",
  "name": "Short Commons",
  "act": 3,
- "minutes": 60,
+ "minutes": 70,
  "blurb": "The last battle will be won by whoever has fuel left to go to it.",
  "teaches": "Supply routes: standing hauls, guards on the road, and the other side's larder.",
  "brief": [
@@ -118,12 +118,13 @@
    "key": "fleet",
    "side": 1,
    "name": "Spring fleet",
-   "ships": [{"stock": "bastion_town"}, {"stock": "anvil_drop", "n": 2}, {"stock": "lark_gunline", "n": 2}],
+   "ships": [{"stock": "bastion_town", "hurt": 0.2}, {"stock": "anvil_drop", "n": 2, "hurt": 0.2}, {"stock": "lark_gunline", "n": 2, "hurt": 0.2}],
    "at": [755, 0, 300],
    "present": false,
    "locked": true,
    "task": {"k": "raid", "base": "bell"}
-  }
+  },
+  {"key": "van", "side": 1, "name": "Removal van", "ships": [{"stock": "mule_pack"}], "at": [756, 0, 310], "present": false}
  ],
  "objectives": [
   {
@@ -141,6 +142,14 @@
    "main": true,
    "shown": true,
    "goal": {"k": "supply", "base": "bell", "item": "ammo", "amount": 12000}
+  },
+  {
+   "id": "spring",
+   "text": "Beat the spring fleet at Bell Yard",
+   "hint": "It comes when you are full, or when the clock runs out. A cruiser, two bombers and two gunships: keep the bombers off the walls.",
+   "main": true,
+   "shown": false,
+   "goal": {"k": "destroy", "squad": "fleet"}
   },
   {
    "id": "tallow",
@@ -166,7 +175,7 @@
    "then": [
     {"a": "clock", "text": "Spring fleet", "s": 2100},
     {"a": "say", "who": "kettle", "text": "Kiln has fuel. Slip Four has shells. Bell Yard has a hole in it shaped like both. Off we go."},
-    {"a": "say", "who": "sefa", "text": "Ember's bringing a fleet up for the spring. Twenty-five minutes. I'd like us to be full by then."}
+    {"a": "say", "who": "sefa", "text": "Ember's bringing a fleet up for the spring. Thirty-five minutes. I'd like us to be full by then."}
    ]
   },
   {"id": "r1", "when": [{"k": "time", "s": 110}], "then": [{"a": "arrive", "squad": "r1"}, {"a": "say", "who": "sefa", "text": "Raiders. North road. Three."}]},
@@ -227,18 +236,32 @@
    "then": [{"a": "goal", "id": "ammo", "state": "done"}, {"a": "say", "who": "pask", "text": "Twelve thousand. Kindly nobody smoke."}]
   },
   {
+   "id": "full",
+   "when": [{"k": "objective", "id": "fuel"}, {"k": "objective", "id": "ammo"}],
+   "then": [
+    {"a": "say", "who": "tarrow", "text": "That's it. That's enough. Everybody rest."},
+    {"a": "say", "who": "sefa", "text": "Don't. Ember's seen the lights on at Bell. The fleet's stopped waiting for spring."}
+   ]
+  },
+  {
    "id": "fleet",
-   "when": [{"k": "time", "s": 2100}],
+   "when": [{"k": "any", "of": [{"k": "time", "s": 2100}, {"k": "after", "trigger": "full", "s": 100}]}],
    "then": [
     {"a": "arrive", "squad": "fleet"},
+    {"a": "goal", "id": "spring", "state": "open"},
     {"a": "say", "who": "sefa", "text": "That's the spring fleet. Heading for Bell Yard."},
     {"a": "say", "who": "tarrow", "text": "Then we're having the last battle early."}
    ]
   },
   {
+   "id": "van",
+   "when": [{"k": "after", "trigger": "fleet", "s": 100}],
+   "then": [{"a": "arrive", "squad": "van"}, {"a": "say", "who": "kettle", "text": "There's a hauler behind them. Empty. They've brought a van. For OUR yard."}]
+  },
+  {
    "id": "win",
-   "when": [{"k": "objective", "id": "fuel"}, {"k": "objective", "id": "ammo"}],
-   "then": [{"a": "say", "who": "tarrow", "text": "That's it. That's enough. Everybody rest. Tomorrow's long."}, {"a": "win"}]
+   "when": [{"k": "after", "trigger": "full", "s": 0}, {"k": "after", "trigger": "fleet", "s": 0}, {"k": "lost", "squad": "fleet"}],
+   "then": [{"a": "goal", "id": "spring", "state": "done"}, {"a": "say", "who": "tarrow", "text": "NOW everybody rest. Tomorrow's long."}, {"a": "win"}]
   },
   {"id": "lost", "when": [{"k": "held", "base": "bell", "side": 1}], "then": [{"a": "lose", "text": "Bell Yard is gone, and the siege with it."}]}
  ],

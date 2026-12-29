@@ -149,7 +149,43 @@ impl War {
         self.squads[i].task = Task::Idle;
         self.squads[i].work = 0.0;
     }
+    /// Squads sent by a mission to raid or attack do not stand about when they are done: they go again if there is
+    /// still something to fight, and otherwise go home. Gone home counts as beaten.
+    fn errands(&mut self) {
+        let jobs: Vec<(Id, V3, Task)> = self
+            .spec
+            .squads
+            .iter()
+            .filter(|q| q.locked && self.sides[q.side.min(1) as usize].ai.is_some())
+            .filter_map(|q| Some((*self.keys.get(&q.key)?, p3(q.at), self.task_of(&q.task))))
+            .filter(|j| matches!(j.2, Task::Raid { .. } | Task::Attack { .. }))
+            .collect();
+        for (id, from, job) in jobs {
+            let Some(i) = self.squad_ix(id) else { continue };
+            let q = &self.squads[i];
+            let (side, still) = (q.side, q.still);
+            let stuck = matches!(&job, Task::Attack { squad } if q.task == job && still > 150.0 && self.squad(*squad).is_some_and(|t| t.docked.is_some()));
+            if !q.locked || !(q.task == Task::Idle && still > 40.0 || stuck) || q.docked.is_some() {
+                continue;
+            }
+            let worth = match job {
+                Task::Raid { base } => self.base(base).is_some_and(|b| b.side != side && (!b.open() || self.squads.iter().any(|g| g.docked == Some(base) && g.side != side))),
+                Task::Attack { squad } => !stuck && self.squad(squad).is_some(),
+                _ => false,
+            };
+            if worth && q.fuel > 0.05 && q.ammo > 0.15 {
+                self.set_task(i, job);
+            } else if q.pos.dist(from) > 6.0 {
+                self.set_task(i, Task::Go { path: vec![from] });
+            } else {
+                let (name, at) = (q.name.clone(), q.pos);
+                self.squads.remove(i);
+                self.tell(1 - side, NoticeKind::Info, format!("{name} has given up and gone home."), Some(at));
+            }
+        }
+    }
     pub(crate) fn squads_tick(&mut self) {
+        self.errands();
         for i in 0..self.squads.len() {
             self.squads[i].still += TICK;
             if self.squads[i].still > 9999.0 {

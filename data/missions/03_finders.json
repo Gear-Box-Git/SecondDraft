@@ -2,7 +2,7 @@
  "id": "finders",
  "name": "Finders",
  "act": 1,
- "minutes": 35,
+ "minutes": 45,
  "blurb": "Nine old wrecks, two sides, and no polite way to share.",
  "teaches": "Haulers win wars. A wreck belongs to whoever cuts it up first.",
  "brief": [
@@ -65,7 +65,27 @@
    "locked": true,
    "task": {"k": "escort", "squad": "eh1"}
   },
-  {"key": "print", "side": 1, "name": "Small Print", "ships": [{"stock": "mule_quick", "name": "Small Print"}], "at": [300, 0, 30], "locked": true}
+  {"key": "print", "side": 1, "name": "Small Print", "ships": [{"stock": "mule_quick", "name": "Small Print"}], "at": [300, 0, 30], "locked": true},
+  {
+   "key": "tally2",
+   "side": 1,
+   "name": "Second tally",
+   "ships": [{"stock": "wren_cutter"}, {"stock": "wren_picket"}],
+   "at": [400, 0, 20],
+   "present": false,
+   "locked": true,
+   "task": {"k": "attack", "squad": "mules"}
+  },
+  {
+   "key": "weigh",
+   "side": 1,
+   "name": "Weights and Measures",
+   "ships": [{"stock": "lark_brawler", "hurt": 0.2}, {"stock": "anvil_drop"}, {"stock": "wren_racks", "n": 2}],
+   "at": [545, 0, 250],
+   "present": false,
+   "locked": true,
+   "task": {"k": "raid", "base": "slip4"}
+  }
  ],
  "wrecks": [
   {
@@ -126,6 +146,14 @@
    "main": false,
    "shown": false,
    "goal": {"k": "none"}
+  },
+  {
+   "id": "keep",
+   "text": "Keep what you carried home",
+   "hint": "Ember means to take it back from Slip Four. Meet them on the way in, or let the slip's own guns help.",
+   "main": true,
+   "shown": false,
+   "goal": {"k": "hold", "base": "slip4"}
   }
  ],
  "triggers": [
@@ -204,7 +232,16 @@
     {"a": "say", "who": "tarrow", "text": "It once gave me Christmas off. I never found out why."}
    ]
   },
-  {"id": "h3", "when": [{"k": "salvaged", "n": 4}], "then": [{"a": "say", "who": "pask", "text": "Four. I have cleared the good bench."}]},
+  {
+   "id": "h3",
+   "when": [{"k": "salvaged", "n": 4}],
+   "then": [
+    {"a": "say", "who": "pask", "text": "Four. I have cleared the good bench."},
+    {"a": "arrive", "squad": "tally2"},
+    {"a": "say", "who": "sefa", "text": "Two light ships, up by the dust. They're not looking at the wrecks. They're looking at Long Division."},
+    {"a": "say", "who": "kettle", "text": "Tell them she's spoken for."}
+   ]
+  },
   {
    "id": "guards",
    "when": [{"k": "lost", "squad": "guard"}],
@@ -237,7 +274,23 @@
    "when": [{"k": "after", "trigger": "win", "s": 0}, {"k": "not", "of": {"k": "lost", "squad": "print"}}],
    "then": [{"a": "goal", "id": "print", "state": "done"}, {"a": "flag", "flag": "small_print", "n": 1}, {"a": "flag", "flag": "conduct", "n": 1}]
   },
-  {"id": "winnow", "when": [{"k": "after", "trigger": "win", "s": 3}], "then": [{"a": "win"}]},
+  {
+   "id": "weigh",
+   "when": [{"k": "after", "trigger": "win", "s": 8}],
+   "then": [
+    {"a": "arrive", "squad": "weigh"},
+    {"a": "goal", "id": "keep", "state": "open"},
+    {"a": "say", "who": "sefa", "text": "Ember's sending someone round to weigh it. Four ships, for Slip Four."},
+    {"a": "say", "who": "pask", "text": "They would like their five wrecks back. I have already unpacked."}
+   ]
+  },
+  {
+   "id": "weighed",
+   "when": [{"k": "after", "trigger": "weigh", "s": 0}, {"k": "lost", "squad": "weigh"}],
+   "then": [{"a": "goal", "id": "keep", "state": "done"}, {"a": "say", "who": "tarrow", "text": "That's ours, then. Properly ours."}]
+  },
+  {"id": "lost2", "when": [{"k": "held", "base": "slip4", "side": 1}], "then": [{"a": "lose", "text": "Slip Four is gone, with everything you carried home in it."}]},
+  {"id": "winnow", "when": [{"k": "after", "trigger": "weighed", "s": 3}], "then": [{"a": "win"}]},
   {
    "id": "lost",
    "when": [{"k": "salvaged", "side": 1, "n": 5}, {"k": "not", "of": {"k": "salvaged", "n": 5}}],

@@ -1,7 +1,7 @@
 {
   "id": "bastion_town",
   "about": "The flagship most yards start with.",
-  "good_at": "Big guns, big racks, good shield, room to spare.",
+  "good_at": "Big guns, a heavy lance, big racks and a good shield.",
   "weak_at": "Costs nearly as much as two destroyers.",
   "unlock": null,
   "design": {
@@ -30,10 +30,17 @@
         "rot": false
       },
       {
+        "part": "generator_m",
+        "deck": 3,
+        "x": 1,
+        "z": 1,
+        "rot": false
+      },
+      {
         "part": "computer_s",
         "deck": 3,
         "x": 12,
-        "z": 3,
+        "z": 4,
         "rot": false
       },
       {
@@ -59,58 +66,65 @@
       },
       {
         "part": "engine_l",
-        "deck": 3,
-        "x": 2,
+        "deck": 1,
+        "x": 1,
         "z": 5,
         "rot": false
       },
       {
         "part": "shield_core_l",
         "deck": 3,
-        "x": 5,
+        "x": 2,
         "z": 5,
         "rot": false
       },
       {
         "part": "fuel_l",
-        "deck": 2,
-        "x": 1,
+        "deck": 0,
+        "x": 4,
         "z": 5,
         "rot": false
       },
       {
         "part": "repair_m",
-        "deck": 1,
-        "x": 10,
-        "z": 4,
-        "rot": false
-      },
-      {
-        "part": "battery_long",
         "deck": 0,
         "x": 1,
         "z": 1,
         "rot": false
       },
       {
-        "part": "shield_core_l",
-        "deck": 3,
-        "x": 2,
-        "z": 0,
-        "rot": false
+        "part": "battery_long",
+        "deck": 1,
+        "x": 4,
+        "z": 5,
+        "rot": true
       },
       {
         "part": "engine_l",
-        "deck": 1,
-        "x": 1,
-        "z": 5,
+        "deck": 2,
+        "x": 0,
+        "z": 4,
+        "rot": false
+      },
+      {
+        "part": "shield_core_l",
+        "deck": 2,
+        "x": 0,
+        "z": 1,
         "rot": false
       },
       {
         "part": "repair_m",
-        "deck": 1,
-        "x": 10,
-        "z": 2,
+        "deck": 0,
+        "x": 2,
+        "z": 6,
+        "rot": false
+      },
+      {
+        "part": "engine_l",
+        "deck": 3,
+        "x": 3,
+        "z": 0,
         "rot": false
       },
       {
@@ -122,36 +136,43 @@
       },
       {
         "part": "shield_core_l",
-        "deck": 3,
-        "x": 5,
-        "z": 0,
+        "deck": 2,
+        "x": 3,
+        "z": 2,
         "rot": false
       },
       {
         "part": "fuel_l",
-        "deck": 0,
-        "x": 4,
+        "deck": 3,
+        "x": 5,
         "z": 5,
         "rot": false
       },
       {
         "part": "engine_l",
         "deck": 2,
-        "x": 0,
-        "z": 2,
+        "x": 3,
+        "z": 5,
         "rot": false
       },
       {
         "part": "repair_m",
-        "deck": 3,
-        "x": 5,
-        "z": 3,
+        "deck": 1,
+        "x": 10,
+        "z": 4,
+        "rot": false
+      },
+      {
+        "part": "engine_l",
+        "deck": 0,
+        "x": 3,
+        "z": 0,
         "rot": false
       },
       {
         "part": "shield_core_l",
-        "deck": 0,
-        "x": 4,
+        "deck": 1,
+        "x": 6,
         "z": 0,
         "rot": false
       },
@@ -163,245 +184,217 @@
         "rot": false
       },
       {
-        "part": "engine_l",
-        "deck": 1,
-        "x": 4,
-        "z": 5,
+        "part": "engine_m",
+        "deck": 2,
+        "x": 3,
+        "z": 0,
         "rot": false
       },
       {
-        "part": "shield_core_l",
-        "deck": 2,
-        "x": 5,
+        "part": "engine_m",
+        "deck": 1,
+        "x": 1,
+        "z": 0,
+        "rot": false
+      },
+      {
+        "part": "shield_core_m",
+        "deck": 1,
+        "x": 3,
         "z": 0,
         "rot": false
       },
       {
         "part": "repair_m",
         "deck": 0,
-        "x": 2,
+        "x": 4,
+        "z": 3,
+        "rot": false
+      },
+      {
+        "part": "generator_s",
+        "deck": 0,
+        "x": 1,
         "z": 6,
         "rot": false
       },
       {
+        "part": "engine_m",
+        "deck": 3,
+        "x": 6,
+        "z": 0,
+        "rot": false
+      },
+      {
         "part": "fuel_m",
+        "deck": 0,
+        "x": 6,
+        "z": 0,
+        "rot": false
+      },
+      {
+        "part": "shield_core_m",
         "deck": 2,
-        "x": 1,
+        "x": 5,
+        "z": 0,
+        "rot": false
+      },
+      {
+        "part": "generator_s",
+        "deck": 3,
+        "x": 5,
+        "z": 3,
+        "rot": false
+      },
+      {
+        "part": "generator_s",
+        "deck": 3,
+        "x": 5,
+        "z": 4,
+        "rot": false
+      },
+      {
+        "part": "engine_m",
+        "deck": 2,
+        "x": 6,
+        "z": 2,
+        "rot": false
+      },
+      {
+        "part": "engine_m",
+        "deck": 0,
+        "x": 7,
+        "z": 5,
+        "rot": false
+      },
+      {
+        "part": "shield_core_m",
+        "deck": 3,
+        "x": 6,
+        "z": 2,
+        "rot": false
+      },
+      {
+        "part": "generator_s",
+        "deck": 3,
+        "x": 2,
+        "z": 0,
+        "rot": false
+      },
+      {
+        "part": "repair_s",
+        "deck": 1,
+        "x": 0,
+        "z": 1,
+        "rot": false
+      },
+      {
+        "part": "generator_s",
+        "deck": 0,
+        "x": 2,
+        "z": 0,
+        "rot": false
+      },
+      {
+        "part": "engine_m",
+        "deck": 1,
+        "x": 10,
+        "z": 2,
+        "rot": false
+      },
+      {
+        "part": "engine_m",
+        "deck": 0,
+        "x": 6,
+        "z": 2,
+        "rot": false
+      },
+      {
+        "part": "shield_core_m",
+        "deck": 0,
+        "x": 9,
+        "z": 3,
+        "rot": false
+      },
+      {
+        "part": "generator_s",
+        "deck": 0,
+        "x": 6,
+        "z": 4,
+        "rot": false
+      },
+      {
+        "part": "generator_s",
+        "deck": 1,
+        "x": 6,
+        "z": 3,
+        "rot": false
+      },
+      {
+        "part": "repair_s",
+        "deck": 0,
+        "x": 9,
+        "z": 5,
+        "rot": false
+      },
+      {
+        "part": "engine_m",
+        "deck": 3,
+        "x": 10,
+        "z": 3,
+        "rot": false
+      },
+      {
+        "part": "engine_m",
+        "deck": 3,
+        "x": 8,
+        "z": 4,
+        "rot": false
+      },
+      {
+        "part": "generator_s",
+        "deck": 0,
+        "x": 7,
+        "z": 4,
+        "rot": false
+      },
+      {
+        "part": "shield_core_s",
+        "deck": 3,
+        "x": 12,
+        "z": 3,
+        "rot": false
+      },
+      {
+        "part": "shield_core_s",
+        "deck": 2,
+        "x": 7,
         "z": 0,
         "rot": false
       },
       {
         "part": "engine_s",
-        "deck": 0,
-        "x": 1,
-        "z": 6,
-        "rot": false
-      },
-      {
-        "part": "engine_m",
-        "deck": 0,
-        "x": 4,
-        "z": 3,
-        "rot": false
-      },
-      {
-        "part": "generator_s",
-        "deck": 0,
-        "x": 6,
-        "z": 3,
-        "rot": false
-      },
-      {
-        "part": "repair_s",
         "deck": 2,
-        "x": 0,
-        "z": 1,
-        "rot": false
-      },
-      {
-        "part": "shield_core_m",
-        "deck": 2,
-        "x": 3,
-        "z": 2,
-        "rot": false
-      },
-      {
-        "part": "generator_s",
-        "deck": 2,
-        "x": 5,
-        "z": 3,
-        "rot": false
-      },
-      {
-        "part": "engine_m",
-        "deck": 2,
-        "x": 3,
-        "z": 0,
-        "rot": false
-      },
-      {
-        "part": "repair_s",
-        "deck": 1,
-        "x": 0,
-        "z": 1,
-        "rot": false
-      },
-      {
-        "part": "generator_s",
-        "deck": 2,
-        "x": 3,
-        "z": 4,
-        "rot": false
-      },
-      {
-        "part": "engine_m",
-        "deck": 1,
         "x": 1,
         "z": 0,
-        "rot": false
-      },
-      {
-        "part": "shield_core_m",
-        "deck": 1,
-        "x": 3,
-        "z": 0,
-        "rot": false
-      },
-      {
-        "part": "generator_s",
-        "deck": 3,
-        "x": 7,
-        "z": 3,
-        "rot": false
-      },
-      {
-        "part": "engine_m",
-        "deck": 2,
-        "x": 4,
-        "z": 6,
-        "rot": false
-      },
-      {
-        "part": "generator_s",
-        "deck": 3,
-        "x": 7,
-        "z": 4,
         "rot": false
       },
       {
         "part": "repair_s",
         "deck": 3,
         "x": 8,
-        "z": 1,
+        "z": 6,
         "rot": false
       },
       {
-        "part": "fuel_m",
-        "deck": 1,
-        "x": 7,
+        "part": "generator_s",
+        "deck": 2,
+        "x": 2,
         "z": 0,
         "rot": false
       },
       {
-        "part": "shield_core_m",
-        "deck": 2,
-        "x": 4,
-        "z": 4,
-        "rot": false
-      },
-      {
-        "part": "generator_s",
-        "deck": 0,
-        "x": 6,
-        "z": 4,
-        "rot": false
-      },
-      {
-        "part": "repair_s",
-        "deck": 2,
-        "x": 9,
-        "z": 5,
-        "rot": false
-      },
-      {
-        "part": "engine_m",
-        "deck": 1,
-        "x": 5,
-        "z": 0,
-        "rot": false
-      },
-      {
-        "part": "generator_s",
-        "deck": 1,
-        "x": 6,
-        "z": 2,
-        "rot": false
-      },
-      {
-        "part": "shield_core_m",
-        "deck": 0,
-        "x": 9,
-        "z": 3,
-        "rot": false
-      },
-      {
-        "part": "generator_s",
-        "deck": 1,
-        "x": 6,
-        "z": 3,
-        "rot": false
-      },
-      {
-        "part": "engine_m",
-        "deck": 3,
-        "x": 10,
-        "z": 3,
-        "rot": false
-      },
-      {
-        "part": "repair_s",
-        "deck": 3,
-        "x": 12,
-        "z": 4,
-        "rot": false
-      },
-      {
-        "part": "engine_m",
-        "deck": 3,
-        "x": 8,
-        "z": 4,
-        "rot": false
-      },
-      {
-        "part": "generator_s",
-        "deck": 1,
-        "x": 6,
-        "z": 4,
-        "rot": false
-      },
-      {
-        "part": "shield_core_m",
-        "deck": 0,
-        "x": 7,
-        "z": 1,
-        "rot": false
-      },
-      {
-        "part": "generator_s",
-        "deck": 0,
-        "x": 9,
-        "z": 2,
-        "rot": false
-      },
-      {
-        "part": "engine_m",
-        "deck": 0,
-        "x": 7,
-        "z": 5,
-        "rot": false
-      },
-      {
-        "part": "repair_s",
+        "part": "fuel_s",
         "deck": 0,
         "x": 7,
         "z": 7,
@@ -409,107 +402,114 @@
       },
       {
         "part": "shield_core_s",
-        "deck": 0,
+        "deck": 1,
         "x": 9,
+        "z": 1,
+        "rot": false
+      },
+      {
+        "part": "engine_s",
+        "deck": 3,
+        "x": 1,
         "z": 5,
         "rot": false
       },
       {
-        "part": "generator_s",
-        "deck": 0,
-        "x": 7,
-        "z": 3,
+        "part": "engine_s",
+        "deck": 3,
+        "x": 1,
+        "z": 6,
         "rot": false
       },
       {
         "part": "shield_core_s",
-        "deck": 3,
-        "x": 8,
+        "deck": 2,
+        "x": 7,
+        "z": 1,
+        "rot": false
+      },
+      {
+        "part": "generator_s",
+        "deck": 1,
+        "x": 5,
+        "z": 1,
+        "rot": false
+      },
+      {
+        "part": "engine_s",
+        "deck": 1,
+        "x": 0,
+        "z": 5,
+        "rot": false
+      },
+      {
+        "part": "engine_s",
+        "deck": 1,
+        "x": 0,
         "z": 6,
+        "rot": false
+      },
+      {
+        "part": "shield_core_s",
+        "deck": 1,
+        "x": 5,
+        "z": 0,
         "rot": false
       },
       {
         "part": "fuel_s",
         "deck": 2,
-        "x": 0,
-        "z": 5,
+        "x": 1,
+        "z": 7,
         "rot": false
       },
       {
         "part": "engine_s",
         "deck": 2,
-        "x": 0,
-        "z": 6,
+        "x": 2,
+        "z": 7,
         "rot": false
       },
       {
-        "part": "engine_s",
+        "part": "repair_s",
         "deck": 1,
-        "x": 0,
-        "z": 6,
-        "rot": false
-      },
-      {
-        "part": "shield_core_s",
-        "deck": 1,
-        "x": 0,
-        "z": 5,
-        "rot": false
-      },
-      {
-        "part": "generator_s",
-        "deck": 3,
-        "x": 1,
-        "z": 2,
-        "rot": false
-      },
-      {
-        "part": "engine_s",
-        "deck": 3,
-        "x": 1,
-        "z": 1,
-        "rot": false
-      },
-      {
-        "part": "shield_core_s",
-        "deck": 0,
-        "x": 7,
+        "x": 6,
         "z": 4,
         "rot": false
       },
       {
-        "part": "engine_s",
-        "deck": 0,
-        "x": 2,
-        "z": 0,
-        "rot": false
-      },
-      {
-        "part": "shield_core_s",
-        "deck": 0,
-        "x": 3,
-        "z": 0,
-        "rot": false
-      },
-      {
         "part": "generator_s",
-        "deck": 2,
-        "x": 6,
+        "deck": 1,
+        "x": 7,
         "z": 3,
         "rot": false
       },
       {
         "part": "engine_s",
-        "deck": 3,
-        "x": 1,
+        "deck": 1,
+        "x": 8,
+        "z": 7,
+        "rot": false
+      },
+      {
+        "part": "engine_s",
+        "deck": 1,
+        "x": 6,
+        "z": 5,
+        "rot": false
+      },
+      {
+        "part": "engine_s",
+        "deck": 1,
+        "x": 6,
         "z": 6,
         "rot": false
       },
       {
         "part": "shield_core_s",
-        "deck": 3,
-        "x": 1,
-        "z": 5,
+        "deck": 0,
+        "x": 9,
+        "z": 2,
         "rot": false
       }
     ],
@@ -520,7 +520,7 @@
       },
       {
         "mount": "bottom1",
-        "part": "gun_l"
+        "part": "beam_l"
       },
       {
         "mount": "top1",
@@ -543,14 +543,6 @@
         "part": "missile_l"
       },
       {
-        "mount": "port1",
-        "part": "booster_m"
-      },
-      {
-        "mount": "starboard1",
-        "part": "booster_m"
-      },
-      {
         "mount": "port3",
         "part": "emitter_m"
       },
@@ -559,12 +551,20 @@
         "part": "emitter_m"
       },
       {
+        "mount": "port1",
+        "part": "emitter_m"
+      },
+      {
+        "mount": "starboard1",
+        "part": "emitter_m"
+      },
+      {
         "mount": "port4",
-        "part": "emitter_s"
+        "part": "armour_s"
       },
       {
         "mount": "starboard4",
-        "part": "emitter_s"
+        "part": "armour_s"
       }
     ],
     "power_order": [

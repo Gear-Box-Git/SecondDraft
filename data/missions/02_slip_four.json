@@ -2,9 +2,9 @@
  "id": "slip_four",
  "name": "Slip Four",
  "act": 1,
- "minutes": 35,
+ "minutes": 45,
  "blurb": "An empty slip on a rock nobody wanted. It will do.",
- "teaches": "Bases: take one with a hauler, build from its stock, and hold it.",
+ "teaches": "Bases: take one with a hauler, build from its stock, hold it, and hit back.",
  "brief": [
   {"who": "sefa", "text": "Found one. Slip Four. No lights, no walls, tower's still ticking over. Ember wrote it off when I was six."},
   {"who": "kettle", "text": "I know Slip Four! I was sick there once. Lovely crane."},
@@ -37,6 +37,17 @@
    "walls": 0.0,
    "known": true,
    "stock": {"scrap": 2300, "fuel": 700, "ammo": 2600, "parts": {"gun_m": 2, "engine_m": 2, "generator_m": 1}}
+  },
+  {
+   "key": "shed",
+   "name": "The Tin Shed",
+   "kind": "depot",
+   "side": 1,
+   "at": [455, 0, 235],
+   "walls": 0.15,
+   "known": false,
+   "stock": {"scrap": 500, "fuel": 700, "ammo": 2200, "parts": {"gun_m": 2, "emitter_m": 2}},
+   "guns": 1
   }
  ],
  "squads": [
@@ -56,6 +67,17 @@
    "name": "Rent collectors",
    "ships": [{"stock": "wren_picket", "n": 2}, {"stock": "anvil_drop"}, {"stock": "wren_racks"}],
    "at": [505, 0, 150],
+   "present": false,
+   "locked": true,
+   "task": {"k": "raid", "base": "slip4"}
+  },
+  {"key": "shedders", "side": 1, "name": "Shed crew", "ships": [{"stock": "wren_picket"}, {"stock": "wren_racks", "hurt": 0.2}], "dock": "shed", "locked": true},
+  {
+   "key": "raid2",
+   "side": 1,
+   "name": "Final notice",
+   "ships": [{"stock": "lark_brawler", "hurt": 0.3}, {"stock": "wren_picket"}],
+   "at": [505, 0, 225],
    "present": false,
    "locked": true,
    "task": {"k": "raid", "base": "slip4"}
@@ -102,6 +124,14 @@
    "main": true,
    "shown": false,
    "goal": {"k": "hold", "base": "slip4"}
+  },
+  {
+   "id": "shed",
+   "text": "Take the Tin Shed",
+   "hint": "Its walls are thin enough for guns. Beat the crew, wear the walls down, then send the hauler in.",
+   "main": true,
+   "shown": false,
+   "goal": {"k": "capture", "base": "shed"}
   },
   {"id": "barge", "text": "Cut up the old crane barge", "hint": "Only haulers can bring a wreck home.", "main": false, "shown": false, "goal": {"k": "salvage", "n": 1}}
  ],
@@ -183,12 +213,38 @@
      "text": "Slip Four, this is Marshal Sorrel, Ember Guard. That was tidier than I was told to expect. I will not make that mistake again."
     },
     {"a": "say", "who": "tarrow", "text": "She sounds all right."},
-    {"a": "say", "who": "sefa", "text": "She sounded like she was writing it down."}
+    {"a": "say", "who": "sefa", "text": "She sounded like she was writing it down."},
+    {"a": "reveal", "at": [455, 0, 235], "r": 50},
+    {"a": "goal", "id": "shed", "state": "open"},
+    {"a": "say", "who": "sefa", "text": "They came from somewhere close. There's a shed behind the ice with its lights on. Two ships home, one gun."},
+    {"a": "say", "who": "tarrow", "text": "So they'll be back tomorrow, and the night after. Unless we go round there first."}
+   ]
+  },
+  {
+   "id": "notice",
+   "when": [{"k": "after", "trigger": "beaten", "s": 260}, {"k": "not", "of": {"k": "held", "base": "shed", "side": 0}}],
+   "then": [
+    {"a": "arrive", "squad": "raid2"},
+    {"a": "say", "who": "sefa", "text": "Two more, out of the shed. They've painted FINAL NOTICE on the front one."},
+    {"a": "say", "who": "pask", "text": "Somebody has to stay home and somebody has to go. That is what a second ship is for."}
+   ]
+  },
+  {
+   "id": "shed",
+   "when": [{"k": "held", "base": "shed", "side": 0}],
+   "then": [
+    {"a": "goal", "id": "shed", "state": "done"},
+    {"a": "say", "who": "kettle", "text": "Ooh, it IS tin. Guns on the shelf, and somebody's left a really good kettle."},
+    {"a": "say", "who": "tarrow", "text": "Leave them a note about the kettle."}
    ]
   },
   {
    "id": "win",
-   "when": [{"k": "after", "trigger": "beaten", "s": 4}, {"k": "any", "of": [{"k": "built", "class": "any", "n": 1}, {"k": "after", "trigger": "beaten", "s": 170}]}],
+   "when": [
+    {"k": "after", "trigger": "beaten", "s": 4},
+    {"k": "after", "trigger": "shed", "s": 4},
+    {"k": "any", "of": [{"k": "built", "class": "any", "n": 1}, {"k": "after", "trigger": "beaten", "s": 170}]}
+   ],
    "then": [{"a": "goal", "id": "build", "state": "done"}, {"a": "win"}]
   },
   {

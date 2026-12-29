@@ -2,7 +2,7 @@
   "id": "kestrel_dash",
   "about": "In fast, drop the lot, out before the kettle boils.",
   "good_at": "Fast for a bomber, with a wide shield for the run in.",
-  "weak_at": "One light gun. Everything else is bombs and hurry.",
+  "weak_at": "One twin gun. Everything else is bombs and hurry.",
   "unlock": "kestrel",
   "design": {
     "name": "Window Cleaner",
@@ -23,16 +23,16 @@
         "rot": false
       },
       {
-        "part": "computer_s",
-        "deck": 1,
-        "x": 9,
+        "part": "generator_s",
+        "deck": 0,
+        "x": 0,
         "z": 2,
         "rot": false
       },
       {
-        "part": "generator_s",
-        "deck": 0,
-        "x": 0,
+        "part": "computer_s",
+        "deck": 1,
+        "x": 9,
         "z": 2,
         "rot": false
       },
@@ -79,45 +79,38 @@
         "rot": false
       },
       {
-        "part": "fuel_m",
-        "deck": 0,
-        "x": 4,
-        "z": 0,
-        "rot": false
-      },
-      {
-        "part": "repair_s",
+        "part": "generator_s",
         "deck": 0,
         "x": 0,
         "z": 4,
         "rot": false
       },
       {
-        "part": "battery_s",
-        "deck": 0,
-        "x": 0,
-        "z": 0,
-        "rot": false
-      },
-      {
-        "part": "bomb_bay_long",
+        "part": "fuel_long",
         "deck": 1,
         "x": 2,
         "z": 3,
         "rot": false
       },
       {
-        "part": "generator_s",
-        "deck": 1,
-        "x": 6,
-        "z": 0,
+        "part": "repair_m",
+        "deck": 0,
+        "x": 3,
+        "z": 1,
         "rot": false
       },
       {
-        "part": "repair_s",
+        "part": "battery_s",
         "deck": 1,
         "x": 1,
         "z": 3,
+        "rot": false
+      },
+      {
+        "part": "bomb_bay_long",
+        "deck": 1,
+        "x": 3,
+        "z": 0,
         "rot": false
       },
       {
@@ -128,16 +121,30 @@
         "rot": false
       },
       {
-        "part": "bomb_bay_long",
-        "deck": 1,
-        "x": 3,
-        "z": 0,
+        "part": "ammo_s",
+        "deck": 0,
+        "x": 5,
+        "z": 1,
         "rot": false
       },
       {
         "part": "engine_s",
         "deck": 1,
         "x": 2,
+        "z": 0,
+        "rot": false
+      },
+      {
+        "part": "generator_s",
+        "deck": 0,
+        "x": 0,
+        "z": 0,
+        "rot": false
+      },
+      {
+        "part": "battery_s",
+        "deck": 1,
+        "x": 6,
         "z": 0,
         "rot": false
       },
@@ -149,13 +156,6 @@
         "rot": false
       },
       {
-        "part": "repair_s",
-        "deck": 0,
-        "x": 6,
-        "z": 1,
-        "rot": false
-      },
-      {
         "part": "engine_s",
         "deck": 0,
         "x": 2,
@@ -163,17 +163,17 @@
         "rot": false
       },
       {
-        "part": "generator_s",
+        "part": "shield_core_s",
         "deck": 0,
         "x": 8,
         "z": 2,
         "rot": false
       },
       {
-        "part": "ammo_s",
-        "deck": 0,
-        "x": 4,
-        "z": 2,
+        "part": "repair_s",
+        "deck": 1,
+        "x": 6,
+        "z": 4,
         "rot": false
       },
       {
@@ -184,38 +184,38 @@
         "rot": false
       },
       {
-        "part": "repair_s",
+        "part": "generator_s",
         "deck": 0,
         "x": 7,
         "z": 2,
         "rot": false
       },
       {
-        "part": "engine_s",
+        "part": "shield_core_s",
         "deck": 0,
-        "x": 3,
-        "z": 2,
-        "rot": false
-      },
-      {
-        "part": "fuel_s",
-        "deck": 1,
         "x": 6,
-        "z": 4,
+        "z": 1,
         "rot": false
       },
       {
         "part": "engine_s",
         "deck": 0,
-        "x": 3,
-        "z": 1,
+        "x": 5,
+        "z": 0,
+        "rot": false
+      },
+      {
+        "part": "shield_core_s",
+        "deck": 0,
+        "x": 4,
+        "z": 0,
         "rot": false
       }
     ],
     "outside": [
       {
         "mount": "top1",
-        "part": "gun_s"
+        "part": "gun_m"
       },
       {
         "mount": "port1",

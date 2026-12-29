@@ -38,19 +38,20 @@ impl World<'_> {
                 let mut p = v3(-dir * (apart * 0.5 + rank * 5.0), hand * rank * 7.0 + self.rng.range(-3.0, 3.0), hand * rank * gap + self.rng.range(-4.0, 4.0));
                 let mut yaw = if side == 0 { 0.0 } else { PI };
                 if hunter {
-                    // Close in, behind the other fleet, looking at its engines.
-                    p.x = -dir * (62.0 + rank * 8.0);
-                    p.y += 16.0;
+                    // Close in, behind the other fleet, looking at its quarter.
+                    p.x = -dir * (95.0 + rank * 8.0);
+                    p.y += 4.0;
                 }
                 if hunted {
                     p.x = -dir * (32.0 + rank * 8.0);
-                    yaw = wrap(yaw + PI);
+                    yaw = wrap(yaw + PI * 0.6);
                 }
                 let wait = if hunted {
-                    match self.ships[i].orders() {
-                        0 | 1 => 5.5,
-                        2 => 4.2,
-                        _ => 3.0,
+                    // A clever computer wakes sooner, and a good mast saw something coming.
+                    self.n.surprise / self.ships[i].sight.max(1.0) * match self.ships[i].orders() {
+                        0 | 1 => 1.0,
+                        2 => 0.8,
+                        _ => 0.6,
                     }
                 } else {
                     0.0
@@ -65,7 +66,7 @@ impl World<'_> {
                 s.wait = wait;
                 if hunted {
                     // Caught with shields at cruising strength.
-                    s.shield = s.shield.map(|x| x * 0.75);
+                    s.shield = s.shield.map(|x| x * self.n.surprise_shield);
                 }
                 s.want_y = p.y;
                 s.sense = 1.0;
@@ -135,6 +136,10 @@ impl World<'_> {
     }
     /// A fleet shares what its ships see.
     pub fn look(&mut self) {
+        for i in 0..self.ships.len() {
+            let me = Aim::Ship(i);
+            self.ships[i].hunters = self.ships.iter().filter(|o| o.side != self.ships[i].side && o.able() && o.target == me).count() as i32;
+        }
         for i in 0..self.ships.len() {
             let s = &self.ships[i];
             let was = s.seen;
@@ -211,11 +216,30 @@ impl World<'_> {
             + s.bombs as f32 * 4.0
             + self.craft.iter().filter(|c| c.owner == j && c.alive).count() as f32 * 2.0
     }
-    fn choose(&mut self, i: usize) {
+    pub fn choose(&mut self, i: usize) {
         let s = &self.ships[i];
         let order = s.order;
         let bomber = s.hull.class == HullClass::Bomber && s.bombs > 0;
-        if order.target == Target::SameAsLeader || order.movement == Move::Escort {
+        if order.movement == Move::Escort && order.target != Target::SameAsLeader {
+            // An escort shoots whatever is closest to the ship it looks after.
+            let lead = self.ships.iter().position(|o| o.side == s.side && o.able()).filter(|l| *l != i);
+            if let Some(l) = lead {
+                let mut near: Option<(f32, usize)> = None;
+                for (j, o) in self.ships.iter().enumerate() {
+                    if o.side != s.side && o.able() && o.armed && o.seen {
+                        let d = o.pos.dist(self.ships[l].pos) - if s.target == Aim::Ship(j) { 25.0 } else { 0.0 };
+                        if near.map_or(true, |n| d < n.0) {
+                            near = Some((d, j));
+                        }
+                    }
+                }
+                if let Some((_, j)) = near {
+                    self.ships[i].target = Aim::Ship(j);
+                    return;
+                }
+            }
+        }
+        if order.target == Target::SameAsLeader {
             let lead = self.ships.iter().position(|o| o.side == s.side && o.able());
             if let Some(l) = lead {
                 if l != i && self.aim_ok(self.ships[l].target) {
@@ -367,7 +391,10 @@ impl World<'_> {
             let slot = ((s.slot as f32 * 1.7) % 3.0 - 1.0) * 8.0;
             let (top, bottom) = self.gun_lines(i);
             // A decent computer will not climb so far that its own guns cannot follow.
-            let climb = |bad: bool| if bad && agile > 0.2 { (lean * 0.21).clamp(8.0, 20.0) } else { (lean * 0.55).clamp(18.0, 46.0) };
+            let climb = |bad: bool| if bad && agile > 0.2 { (lean * 0.21).clamp(8.0, 20.0) } else { (lean * self.n.climb).clamp(12.0, 34.0) };
+            // Which way the enemy has got out of reach of the heavier guns, if it has.
+            let steep = (gp.y - me.y) / d.max(25.0);
+            let masked = d < 170.0 && (top > bottom * 1.3 && steep < -0.2 || bottom > top * 1.3 && steep > 0.2);
             y = match s.order.movement {
                 // A base sits on its rock: come at it from above, but not so high that top guns cannot reach down.
                 _ if s.target == Aim::Base && !bombing => gp.y + (d * 0.2).clamp(12.0, 24.0),
@@ -377,7 +404,7 @@ impl World<'_> {
                 _ if agile > 0.2 => {
                     // Keep the heavier gun line clear of the 15 degree stop.
                     let tilt = if top > bottom * 1.3 { -0.06 } else if bottom > top * 1.3 { 0.06 } else { 0.0 };
-                    let want = gp.y * 0.6 + d.min(140.0) * tilt * agile + slot * 0.8;
+                    let want = gp.y * if masked { 1.0 } else { 0.6 } + d.min(140.0) * tilt * agile + if masked { 0.0 } else { slot * 0.8 };
                     // Above everyone else at the planet's edge, height is worth having for its own sake.
                     if self.setup.env == Env::Giant { want.max(4.0) } else { want }
                 }

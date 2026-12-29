@@ -127,24 +127,37 @@ pub fn counter(seen: &[Design], hull: &str, unlocked: &[String], seed: u64) -> D
     ideas(seen, hull, unlocked, seed, 1).remove(0)
 }
 /// As `counter`, but draws several answers and tries each in practice battles against what was seen, as a player could
-/// on the test range, then keeps the best. Takes about `tries` x 6 battles, so call it off the main thread.
+/// on the test range, then keeps the best for its cost. Takes about `tries` x 13 battles, so call it off the main thread.
 pub fn counter_tried(seen: &[Design], hull: &str, unlocked: &[String], seed: u64, tries: usize) -> Drafted {
     let mut ideas = ideas(seen, hull, unlocked, seed, 6);
     let armed: Vec<&Design> = seen.iter().filter(|d| d.hull().is_some_and(|h| h.class != HullClass::Hauler) && d.check().buildable()).collect();
-    if armed.is_empty() || ideas.len() == 1 {
+    if armed.is_empty() {
         return ideas.remove(0);
     }
     let mut rng = Rng::new(seed).fork(32);
-    let rounds: Vec<(&Design, u64)> = (0..tries.max(1)).map(|_| (*rng.pick(&armed), rng.next_u64())).collect();
-    let mut best = (f32::MIN, 0);
-    for (i, d) in ideas.iter().enumerate() {
-        // Every idea meets the same ships under the same seeds.
-        let score = rounds.iter().map(|(foe, s)| practice(&d.design, foe, *s)).sum::<f32>();
-        if score > best.0 {
-            best = (score, i);
+    // Habits are only half of it. A few ordinary ships are tried as well, and sometimes one of them is the answer.
+    if let Some(h) = ideas[0].design.hull() {
+        let own = Style::natural(h.class);
+        let first = rng.below(Style::FIGHTING.len());
+        for k in 0..4 {
+            let style = if k == 0 && own != Style::Balanced { own } else { Style::FIGHTING[(first + k * 2) % Style::FIGHTING.len()] };
+            let mut design = super::draft_for(Faction::Ember, &h.id, style, unlocked, rng.next_u64());
+            design.name = ideas[0].design.name.clone();
+            ideas.push(Drafted { design, why: "Ember flew practice battles against your drawings, and this one did best.".into() });
         }
     }
-    ideas.swap_remove(best.1)
+    let costs: Vec<f32> = ideas.iter().map(|d| d.design.check().stats.scrap as f32).collect();
+    let mut scores: Vec<(f32, usize)> = costs.iter().enumerate().map(|(i, c)| (-0.8 * (c / costs[0].max(1.0) - 1.0) * tries.max(1) as f32, i)).collect();
+    // Every idea meets the same ships under the same seeds; then the best few meet more.
+    for more in [1, 1] {
+        let rounds: Vec<(&Design, u64)> = (0..tries.max(1) * more).map(|_| (*rng.pick(&armed), rng.next_u64())).collect();
+        for s in &mut scores {
+            s.0 += rounds.iter().map(|(foe, seed)| practice(&ideas[s.1].design, foe, *seed)).sum::<f32>();
+        }
+        scores.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
+        scores.truncate(3);
+    }
+    ideas.swap_remove(scores[0].1)
 }
 /// -1..1: how a practice battle went for `a`.
 fn practice(a: &Design, b: &Design, seed: u64) -> f32 {
@@ -167,7 +180,7 @@ fn ideas(seen: &[Design], hull: &str, unlocked: &[String], seed: u64, most: usiz
     let mut angles: Vec<(f32, Angle)> = vec![];
     if t.ships > 0 {
         angles = vec![
-            (if t.missiles > 0.3 { t.missiles * 2.0 } else { 0.0 }, Angle::Missiles),
+            (if t.missiles > 0.3 { t.missiles * 2.6 } else { 0.0 }, Angle::Missiles),
             (t.fighters * 1.6, Angle::Fighters),
             (t.beams * 1.4, Angle::Beams),
             (if t.reach > 235.0 { (t.reach - 200.0) / 90.0 } else { 0.0 }, Angle::Reach),
@@ -339,7 +352,8 @@ pub fn foreman(best_seen: &[Design], unlocked: &[String], seed: u64) -> Drafted 
     let mut done: Vec<String> = vec![];
     let steps: [fn(&mut Shop) -> Option<String>; 9] = [ammo_to_lift, spare_computer, shield_whole, computer_clear, fill_mounts, bigger_parts, bigger_computer, special_parts, spare_squares];
     for step in steps {
-        if done.len() == 3 {
+        // The Foreman mends two things. The rest is left for you to find.
+        if done.len() == 2 {
             break;
         }
         let mut shop = Shop { d: d.clone(), hull, unlocked, rng: rng.fork(done.len() as u64) };
@@ -373,8 +387,7 @@ pub fn foreman(best_seen: &[Design], unlocked: &[String], seed: u64) -> Drafted 
         [] if beaten.is_some() => format!("The Foreman found nothing to mend in your {title} and drew a ship to beat it. {}", beaten.unwrap_or_default()),
         [] => format!("This is your {title} with nothing changed but the name. It was already right."),
         [a] => format!("This is your {title}. The Foreman {a}."),
-        [a, b] => format!("This is your {title}. The Foreman {a} and {b}."),
-        [a, b, c, ..] => format!("This is your {title}. The Foreman {a}, {b} and {c}."),
+        [a, b, ..] => format!("This is your {title}. The Foreman {a} and {b}."),
     };
     Drafted { design: d, why }
 }

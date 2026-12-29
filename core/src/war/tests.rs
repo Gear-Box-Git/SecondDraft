@@ -243,6 +243,47 @@ fn a_raid_brings_the_base_and_the_ships_in_its_dock() {
     assert_eq!((p.base, p.sides, p.setup.sides[1].ships.len()), (Some(b), [0, 1], 1));
     assert_eq!((p.setup.base.as_ref().unwrap().tier, p.setup.base.as_ref().unwrap().guns.len()), (2, 4));
 }
+/// A mission's raiders go again when there is something to fight, and go home when they are spent. They never just stand there.
+#[test]
+fn raiders_go_again_and_then_go_home() {
+    let start = |ammo: f32| {
+        let mut r = sq("raid", 1, 300.0, 200.0, &["wren_picket"]);
+        r["locked"] = true.into();
+        r["task"] = serde_json::json!({"k": "raid", "base": "home"});
+        let mut w = board(serde_json::json!({"bases": [base("home", "slip", 0, 60.0, 200.0)], "squads": [r]}));
+        w.set_ai(1, Some(AiSpec { stance: Stance::Hold, ..Default::default() }), Difficulty::Journeyman);
+        let i = w.squad_ix(id(&w, "raid")).unwrap();
+        w.squads[i].task = Task::Idle;
+        w.squads[i].ships[0].condition.ammo = ammo;
+        w.squads[i].refresh();
+        w
+    };
+    let mut w = start(1.0);
+    run(&mut w, 30.0);
+    assert_eq!(squad(&w, "raid").task, Task::Idle, "it waits a little first");
+    run(&mut w, 15.0);
+    assert!(matches!(squad(&w, "raid").task, Task::Raid { .. }));
+    let mut w = start(0.0);
+    run(&mut w, 60.0);
+    assert!(w.squad(id(&w, "raid")).is_none(), "nothing left to shoot, and it is where it came in");
+}
+/// Whoever thinks second sees what the first has just done, so the sides take turns at being first.
+#[test]
+fn neither_side_always_moves_first() {
+    // The same map with the two places exchanged: over many wars the first place must not be worth much.
+    let mut won = [0, 0];
+    for seed in 1..=24 {
+        let mut w = small(seed);
+        w.set_ai(0, Some(AiSpec::default()), Difficulty::Journeyman);
+        play(&mut w, 5400.0);
+        match w.status {
+            Status::Won => won[0] += 1,
+            Status::Lost => won[1] += 1,
+            _ => {}
+        }
+    }
+    assert!(won[0] >= 5 && won[1] >= 5, "{won:?}");
+}
 #[test]
 fn an_escort_takes_the_fight_for_its_hauler() {
     let mut w = board(serde_json::json!({"squads": [sq("mule", 0, 200.0, 200.0, &["mule_pack"]), sq("guard", 0, 200.0, 212.0, &["lark_standard"]), sq("wolf", 1, 230.0, 200.0, &["wren_cutter"])]}));

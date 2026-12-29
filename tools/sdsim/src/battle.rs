@@ -103,13 +103,13 @@ struct Row {
     moments: usize,
     frac: f32,
 }
-/// Fights every setup, on three threads. Only this tool uses threads; the rules never do.
+/// Fights every setup, on two threads. Only this tool uses threads; the rules never do.
 fn fight(all: Vec<Setup>) -> Vec<Row> {
     let n = all.len();
     let next = std::sync::atomic::AtomicUsize::new(0);
     let out = std::sync::Mutex::new((0..n).map(|_| None).collect::<Vec<Option<Row>>>());
     std::thread::scope(|sc| {
-        for _ in 0..3 {
+        for _ in 0..2 {
             sc.spawn(|| loop {
                 let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                 if i >= n {

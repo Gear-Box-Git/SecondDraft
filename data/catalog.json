@@ -11,7 +11,7 @@
    "length": 7,
    "width": 4,
    "mass": 60,
-   "strength": 165,
+   "strength": 185,
    "evade": 2.1,
    "lift": {
     "x": 4,
@@ -108,7 +108,7 @@
     }
    ],
    "cost": {
-    "scrap": 60
+    "scrap": 110
    },
    "unlock": null
   },
@@ -121,7 +121,7 @@
    "length": 9,
    "width": 4,
    "mass": 56,
-   "strength": 150,
+   "strength": 155,
    "evade": 2.2,
    "lift": {
     "x": 4,
@@ -168,6 +168,16 @@
      ]
     },
     {
+     "id": "bottom1",
+     "face": "bottom",
+     "size": "S",
+     "pos": [
+      -1.5,
+      -2.9,
+      0
+     ]
+    },
+    {
      "id": "port1",
      "face": "port",
      "size": "S",
@@ -182,7 +192,7 @@
      "face": "port",
      "size": "S",
      "pos": [
-      0.5,
+      1.1,
       0.0,
       -1.9
      ]
@@ -202,14 +212,14 @@
      "face": "starboard",
      "size": "S",
      "pos": [
-      0.5,
+      1.1,
       0.0,
       1.9
      ]
     }
    ],
    "cost": {
-    "scrap": 66
+    "scrap": 106
    },
    "unlock": "dart"
   },
@@ -222,7 +232,7 @@
    "length": 9,
    "width": 5,
    "mass": 105,
-   "strength": 250,
+   "strength": 320,
    "evade": 1.2,
    "lift": {
     "x": 5,
@@ -323,7 +333,7 @@
     }
    ],
    "cost": {
-    "scrap": 110
+    "scrap": 170
    },
    "unlock": null
   },
@@ -336,7 +346,7 @@
    "length": 10,
    "width": 5,
    "mass": 92,
-   "strength": 210,
+   "strength": 300,
    "evade": 1.5,
    "lift": {
     "x": 5,
@@ -378,7 +388,7 @@
     {
      "id": "top1",
      "face": "top",
-     "size": "S",
+     "size": "M",
      "pos": [
       -1.0,
       2.9,
@@ -427,7 +437,7 @@
     }
    ],
    "cost": {
-    "scrap": 116
+    "scrap": 104
    },
    "unlock": "kestrel"
   },
@@ -440,7 +450,7 @@
    "length": 13,
    "width": 6,
    "mass": 240,
-   "strength": 420,
+   "strength": 310,
    "evade": 0.72,
    "lift": {
     "x": 8,
@@ -602,7 +612,7 @@
     }
    ],
    "cost": {
-    "scrap": 240
+    "scrap": 350
    },
    "unlock": null
   },
@@ -615,8 +625,8 @@
    "length": 14,
    "width": 6,
    "mass": 225,
-   "strength": 370,
-   "evade": 0.8,
+   "strength": 510,
+   "evade": 0.95,
    "lift": {
     "x": 8,
     "z": 2
@@ -712,7 +722,7 @@
      "face": "port",
      "size": "M",
      "pos": [
-      -5.5,
+      -6.0,
       0.0,
       -2.9
      ]
@@ -742,7 +752,7 @@
      "face": "starboard",
      "size": "M",
      "pos": [
-      -5.5,
+      -6.0,
       0.0,
       2.9
      ]
@@ -769,7 +779,7 @@
     }
    ],
    "cost": {
-    "scrap": 250
+    "scrap": 240
    },
    "unlock": "shrike"
   },
@@ -782,7 +792,7 @@
    "length": 13,
    "width": 8,
    "mass": 520,
-   "strength": 860,
+   "strength": 600,
    "evade": 0.5,
    "lift": {
     "x": 8,
@@ -946,7 +956,7 @@
      "face": "port",
      "size": "S",
      "pos": [
-      3.5,
+      4.1,
       0.0,
       -2.9
      ]
@@ -986,14 +996,14 @@
      "face": "starboard",
      "size": "S",
      "pos": [
-      3.5,
+      4.1,
       0.0,
       2.9
      ]
     }
    ],
    "cost": {
-    "scrap": 520
+    "scrap": 620
    },
    "unlock": null
   },
@@ -1006,7 +1016,7 @@
    "length": 13,
    "width": 8,
    "mass": 500,
-   "strength": 790,
+   "strength": 580,
    "evade": 0.54,
    "lift": {
     "x": 7,
@@ -1117,6 +1127,16 @@
      ]
     },
     {
+     "id": "bottom2",
+     "face": "bottom",
+     "size": "M",
+     "pos": [
+      2.0,
+      -4.9,
+      0
+     ]
+    },
+    {
      "id": "port1",
      "face": "port",
      "size": "L",
@@ -1178,7 +1198,7 @@
     }
    ],
    "cost": {
-    "scrap": 540
+    "scrap": 410
    },
    "unlock": "halberd"
   },
@@ -1191,7 +1211,7 @@
    "length": 11,
    "width": 10,
    "mass": 560,
-   "strength": 780,
+   "strength": 740,
    "evade": 0.42,
    "lift": {
     "x": 7,
@@ -1319,7 +1339,7 @@
      "face": "port",
      "size": "M",
      "pos": [
-      2.5,
+      3.5,
       0.0,
       -4.9
      ]
@@ -1349,16 +1369,17 @@
      "face": "starboard",
      "size": "M",
      "pos": [
-      2.5,
+      3.5,
       0.0,
       4.9
      ]
     }
    ],
    "cost": {
-    "scrap": 580
+    "scrap": 460
    },
-   "unlock": null
+   "unlock": null,
+   "wing": 40
   },
   {
    "id": "carrier_gantry",
@@ -1369,7 +1390,7 @@
    "length": 12,
    "width": 10,
    "mass": 590,
-   "strength": 860,
+   "strength": 1000,
    "evade": 0.4,
    "lift": {
     "x": 7,
@@ -1500,7 +1521,7 @@
      "face": "port",
      "size": "M",
      "pos": [
-      2.0,
+      3.0,
       0.0,
       -3.9
      ]
@@ -1530,16 +1551,17 @@
      "face": "starboard",
      "size": "M",
      "pos": [
-      2.0,
+      3.0,
       0.0,
       3.9
      ]
     }
    ],
    "cost": {
-    "scrap": 600
+    "scrap": 530
    },
-   "unlock": "gantry"
+   "unlock": "gantry",
+   "wing": 24
   },
   {
    "id": "hauler_mule",
@@ -2451,7 +2473,7 @@
     "bottom"
    ],
    "barrels": 1,
-   "damage": 13,
+   "damage": 14,
    "pierce": 1.0,
    "reload": 1.0,
    "range": 170,
@@ -2477,7 +2499,7 @@
     "bottom"
    ],
    "barrels": 2,
-   "damage": 16,
+   "damage": 17,
    "pierce": 1.2,
    "reload": 1.7,
    "range": 220,
@@ -2503,14 +2525,14 @@
     "bottom"
    ],
    "barrels": 4,
-   "damage": 25,
+   "damage": 26.5,
    "pierce": 1.4,
    "reload": 3.0,
    "range": 270,
-   "speed": 210,
+   "speed": 225,
    "ammo": 4,
    "spread": 1.15,
-   "turn": 24
+   "turn": 30
   },
   {
    "id": "rail_m",
@@ -2528,14 +2550,14 @@
     "bottom"
    ],
    "barrels": 1,
-   "damage": 82,
+   "damage": 74,
    "pierce": 2.6,
    "reload": 4.2,
    "range": 300,
    "speed": 520,
    "ammo": 3,
    "spread": 0.8,
-   "turn": 26
+   "turn": 30
   },
   {
    "id": "rail_l",
@@ -2553,14 +2575,14 @@
     "bottom"
    ],
    "barrels": 1,
-   "damage": 204,
+   "damage": 218,
    "pierce": 3.2,
    "reload": 6.5,
    "range": 350,
    "speed": 560,
    "ammo": 7,
    "spread": 0.75,
-   "turn": 14
+   "turn": 20
   },
   {
    "id": "beam_s",
@@ -2577,10 +2599,10 @@
     "top",
     "bottom"
    ],
-   "damage": 16,
+   "damage": 20,
    "pierce": 1.8,
    "reload": 2.2,
-   "range": 120,
+   "range": 140,
    "hold": 0.5,
    "turn": 90
   },
@@ -2599,12 +2621,12 @@
     "top",
     "bottom"
    ],
-   "damage": 56,
+   "damage": 53,
    "pierce": 2.2,
    "reload": 3.4,
-   "range": 170,
+   "range": 190,
    "hold": 0.7,
-   "turn": 50
+   "turn": 38
   },
   {
    "id": "beam_l",
@@ -2621,12 +2643,12 @@
     "top",
     "bottom"
    ],
-   "damage": 146,
+   "damage": 162.0,
    "pierce": 2.6,
    "reload": 5.2,
-   "range": 215,
+   "range": 240,
    "hold": 1.0,
-   "turn": 22
+   "turn": 24
   },
   {
    "id": "pd_s",
@@ -2672,7 +2694,7 @@
    "range": 85,
    "ammo": 0.6,
    "turn": 180,
-   "intercept": 0.62,
+   "intercept": 0.52,
    "burst": 8
   },
   {
@@ -2691,7 +2713,7 @@
     "starboard"
    ],
    "tubes": 2,
-   "damage": 22,
+   "damage": 19,
    "pierce": 0.8,
    "reload": 11,
    "range": 260,
@@ -2716,7 +2738,7 @@
     "starboard"
    ],
    "tubes": 6,
-   "damage": 22,
+   "damage": 24,
    "pierce": 0.8,
    "reload": 14,
    "range": 280,
@@ -2741,7 +2763,7 @@
     "starboard"
    ],
    "tubes": 15,
-   "damage": 22,
+   "damage": 18,
    "pierce": 0.8,
    "reload": 18,
    "range": 300,
@@ -2766,7 +2788,7 @@
     "starboard"
    ],
    "tubes": 2,
-   "damage": 135,
+   "damage": 118,
    "pierce": 1.3,
    "reload": 20,
    "range": 230,
@@ -2790,7 +2812,7 @@
     "port",
     "starboard"
    ],
-   "thrust": 10,
+   "thrust": 12.5,
    "burn": 1.0
   },
   {
@@ -2808,7 +2830,7 @@
     "port",
     "starboard"
    ],
-   "thrust": 44,
+   "thrust": 55.0,
    "burn": 4.0
   },
   {
@@ -2826,7 +2848,7 @@
     "port",
     "starboard"
    ],
-   "thrust": 112,
+   "thrust": 140.0,
    "burn": 9.5
   },
   {
@@ -2861,7 +2883,7 @@
     "port",
     "starboard"
    ],
-   "cover": 0.85
+   "cover": 0.78
   },
   {
    "id": "emitter_l",
@@ -2878,7 +2900,7 @@
     "port",
     "starboard"
    ],
-   "cover": 1.2
+   "cover": 1.08
   },
   {
    "id": "sensor_s",
@@ -2957,8 +2979,8 @@
     "port",
     "starboard"
    ],
-   "armour": 6,
-   "plate": 60
+   "armour": 7,
+   "plate": 95.0
   },
   {
    "id": "armour_m",
@@ -2977,8 +2999,8 @@
     "port",
     "starboard"
    ],
-   "armour": 9,
-   "plate": 190
+   "armour": 10.5,
+   "plate": 266.0
   },
   {
    "id": "armour_l",
@@ -2997,14 +3019,14 @@
     "port",
     "starboard"
    ],
-   "armour": 13,
-   "plate": 460
+   "armour": 14,
+   "plate": 644.0
   }
  ],
  "fighter": {
   "hp": 17,
   "speed": 46,
-  "damage": 4.5,
+  "damage": 4.2,
   "reload": 0.6,
   "range": 38,
   "scrap": 6,
@@ -3020,18 +3042,18 @@
  },
  "battle": {
   "start_apart": 300,
-  "aim_base": 0.0185,
-  "aim_miss": 0.0095,
-  "evade": 5.5,
+  "aim_base": 0.0205,
+  "aim_miss": 0.0058,
+  "evade": 3.4,
   "sight": 270,
-  "shield": 1.0,
-  "shield_regen": 0.010,
+  "shield": 0.7,
+  "shield_regen": 0.01,
   "shield_wait": 14,
-  "armour": 1.5,
+  "armour": 3.0,
   "soak": 1.0,
   "empty_soak": 2.4,
-  "hull_room": 0.25,
-  "hull_empty": 0.51,
+  "hull_room": 0.32,
+  "hull_empty": 0.6,
   "hull_through": 0.3,
   "fire_chance": 0.006,
   "fire_damage": 1.6,
@@ -3039,15 +3061,30 @@
   "blast_rooms": 1.0,
   "blast_hull": 1.4,
   "blast_cap": 0.34,
-  "repair": 1.0,
+  "repair": 0.6,
   "engine_burn": 0.0025,
   "booster_burn": 0.05,
   "wall_hp": 600,
-  "wall_shells": 0.36,
-  "wall_bombs": 1.5,
-  "turret_hp": 170,
-  "turret_damage": 24,
+  "wall_shells": 0.24,
+  "wall_bombs": 1.65,
+  "turret_hp": 210,
+  "turret_damage": 30,
   "turret_reload": 2.0,
-  "turret_range": 230
+  "turret_range": 230,
+  "shield_tires": 75,
+  "track": 0.8,
+  "rattle": 12,
+  "rattle_at": 0.06,
+  "climb": 0.26,
+  "surprise": 0.5,
+  "surprise_shield": 1.0,
+  "wing_side": 120,
+  "hunted": 0.22,
+  "one_kind": 0.84,
+  "beam_lag": 0.34,
+  "repair_tired": 0.3,
+  "one_missiles": 0.45,
+  "high_ground": 0.2,
+  "mast": 0.06
  }
 }

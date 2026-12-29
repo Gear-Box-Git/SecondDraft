@@ -490,6 +490,12 @@ impl Design {
         if weapons == 0 && s.bombs == 0 && s.fighters == 0 && hull.class != HullClass::Hauler {
             add(Warning, "unarmed", "This ship has no weapons.".into(), "Fit a gun, a beam lance or a missile rack.", None, None);
         }
+        if s.fighters > hull.wing {
+            let (n, over) = (hull.wing, s.fighters - hull.wing);
+            let t = if n > 0 { format!("The deck crews can fly {n} fighters. The other {over} would never leave the hangar.") } else { "Nobody aboard can launch fighters.".into() };
+            add(Warning, "wing", t, "Take out a hangar and use the room for something else.", None, None);
+            s.fighters = n;
+        }
         let mut order = self.power_order.clone();
         order.sort();
         order.dedup();
@@ -512,6 +518,18 @@ mod tests {
         d.inside = vec![put("ammo_s", 0, 3, 1), put("ammo_s", 0, 2, 1), put("ammo_s", 0, 0, 0), put("ammo_s", 1, 2, 1)];
         assert_eq!(d.fed_ammo(|_| true), vec![0, 1]);
         assert_eq!(d.fed_ammo(|i| i != 0), Vec::<usize>::new());
+    }
+    #[test]
+    fn a_deck_has_room_for_only_so_many_wings() {
+        let mut d = Design::new("t", "carrier_gantry");
+        let wing = d.hull().unwrap().wing;
+        d.inside = (0..4).map(|k| put("hangar_l", k, 0, 0)).collect();
+        let c = d.check();
+        assert_eq!(c.stats.fighters, wing);
+        let p = c.problems.iter().find(|p| p.code == "wing").unwrap();
+        assert!(p.severity == Severity::Warning && p.text.contains(&format!("{wing} fighters")) && p.text.contains(&format!("other {}", 32 - wing)));
+        d.inside.pop();
+        assert!(!d.check().problems.iter().any(|p| p.code == "wing"));
     }
     #[test]
     fn placement_reasons_are_plain() {

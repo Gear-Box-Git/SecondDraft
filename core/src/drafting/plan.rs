@@ -25,7 +25,7 @@ pub(super) struct Plan {
     pub fuel: f32,
     /// Repair per 100 squares.
     pub repair: f32,
-    /// Share of the squares given to hangars, bomb bays or cargo. Hangars are dense: a tenth of a carrier is 30 fighters.
+    /// Share of the squares given to hangars, bomb bays or cargo. Hangars are dense: an eighth of a carrier is 40 fighters.
     pub bay: f32,
     pub battery: f32,
     /// How full to pack the hull, 0..1.
@@ -33,6 +33,8 @@ pub(super) struct Plan {
     /// Prefer long-reaching, hard-hitting guns when they are unlocked.
     pub rails: bool,
     pub torpedoes: bool,
+    /// A sensor mast on the smallest top mount of a big ship.
+    pub mast: bool,
     pub power: [PowerGroup; 6],
 }
 
@@ -63,17 +65,17 @@ impl Plan {
             HullClass::Hauler => 15.0,
         };
         let bay = match (class, at_home) {
-            (HullClass::Carrier, true) => 0.11,
-            (HullClass::Carrier, false) => 0.07,
-            (HullClass::Bomber, true) => 0.34,
+            (HullClass::Carrier, true) => (hull.wing as f32 / (0.87 * hull.squares as f32)).min(0.13),
+            (HullClass::Carrier, false) => 0.05,
+            (HullClass::Bomber, true) => 0.3,
             (HullClass::Bomber, false) => 0.12,
             (HullClass::Hauler, true) => 0.45,
             (HullClass::Hauler, false) => 0.15,
             _ => 0.0,
         };
         let base = Plan {
-            top: vec![Gun, Gun, Pd],
-            side: vec![Emitter, Missile, Booster],
+            top: vec![Gun, Beam, Gun, Pd],
+            side: vec![Emitter, Missile, Armour],
             computer,
             speed,
             ammo: 68.0,
@@ -85,20 +87,30 @@ impl Plan {
             fill: 0.93,
             rails: false,
             torpedoes: false,
+            mast: matches!(style, Style::Gunline | Style::Lancer | Style::Skirmisher),
             power: [P::Computer, P::Weapons, P::Shields, P::Engines, P::Repair, P::Sensors],
         };
-        match style {
+        let mut plan = match style {
             Style::Balanced => base,
-            Style::Gunline => Plan { top: vec![Gun, Gun, Gun, Gun, Pd], side: vec![Emitter, Armour, Booster], speed: speed * 0.85, ammo: 75.0, shield: 0.75, rails: true, ..base },
-            Style::Lancer => Plan { top: vec![Beam, Beam, Beam, Gun], side: vec![Emitter, Booster, Armour], speed: speed * 1.1, shield: 0.7, battery: 0.25, ..base },
+            Style::Gunline => Plan { top: vec![Gun, Gun, Gun, Gun, Pd], side: vec![Emitter, Armour, Booster], speed: speed * 0.95, ammo: 70.0, shield: 0.8, rails: true, ..base },
+            Style::Lancer => Plan { top: vec![Beam, Beam, Beam, Gun], side: vec![Emitter, Booster, Armour], speed: speed * 1.1, shield: 0.85, battery: 0.1, ..base },
             Style::Missileer => Plan { top: vec![Gun, Gun, Pd, Gun], side: vec![Missile, Emitter, Missile, Missile], speed: speed * 0.9, ammo: 66.0, shield: 0.8, torpedoes: true, ..base },
             Style::Brawler => Plan { top: vec![Gun, Beam, Gun], side: vec![Booster, Emitter, Armour], speed: speed * 1.1, ammo: 66.0, shield: 0.7, power: [P::Computer, P::Weapons, P::Engines, P::Shields, P::Repair, P::Sensors], ..base },
-            Style::Bulwark => Plan { top: vec![Gun, Gun, Pd, Gun], side: vec![Emitter, Armour, Missile], speed: speed * 0.75, shield: 1.2, repair: 2.8, power: [P::Computer, P::Shields, P::Weapons, P::Repair, P::Engines, P::Sensors], ..base },
-            Style::Skirmisher => Plan { top: vec![Gun, Beam, Beam], side: vec![Emitter, Booster, Missile], speed: speed * 1.15, ammo: 66.0, shield: 0.75, rails: true, power: [P::Computer, P::Engines, P::Weapons, P::Shields, P::Sensors, P::Repair], ..base },
-            Style::Carrier => Plan { top: vec![Pd, Gun, Gun], side: vec![Emitter, Armour, Booster], ..base },
-            Style::Bomber => Plan { top: vec![Gun, Pd], side: vec![Booster, Emitter, Armour], ..base },
+            Style::Bulwark => Plan { top: vec![Gun, Gun, Pd, Gun], side: vec![Emitter, Armour, Armour], speed: speed * 0.75, shield: 0.95, repair: 2.2, power: [P::Computer, P::Shields, P::Weapons, P::Repair, P::Engines, P::Sensors], ..base },
+            Style::Skirmisher => Plan { top: vec![Gun, Beam, Beam], side: vec![Emitter, Booster, Missile], speed: speed * 1.15, ammo: 66.0, shield: 0.88, rails: true, power: [P::Computer, P::Engines, P::Weapons, P::Shields, P::Sensors, P::Repair], ..base },
+            Style::Carrier => Plan { top: vec![Gun, Pd, Gun], side: vec![Emitter, Armour, Missile], shield: 0.9, ..base },
+            Style::Bomber => Plan { top: vec![Gun, Pd], side: vec![Emitter, Missile, Booster], speed: speed * 1.1, ..base },
             Style::Hauler => Plan { top: vec![Gun, Pd], side: vec![Booster, Emitter], shield: 0.3, fuel: 14.0, repair: 1.2, ammo: 60.0, fill: 0.85, ..base },
+        };
+        // Whatever else a carrier is told to be, other carriers' fighters will come for it.
+        if class == HullClass::Carrier && !plan.top.iter().take(3).any(|r| *r == Pd) {
+            plan.top.insert(2, Pd);
         }
+        // Few of a carrier's mounts are on top, so its flanks have to shoot too.
+        if class == HullClass::Carrier && !plan.side.contains(&Missile) {
+            plan.side.insert(2, Missile);
+        }
+        plan
     }
     /// Two yards never read the same brief the same way.
     pub fn vary(&mut self, r: &mut Rng) {
@@ -138,7 +150,7 @@ pub(super) fn orders(style: Style, variant: usize, d: &Design) -> Orders {
         }
         Style::Gunline => {
             let t = pick([MostDangerous, Nearest, Biggest]);
-            let m = way([HoldRange, height, Flank]);
+            let m = way([HoldRange, height, CloseIn]);
             (o(m, t, FireAll), o(m, t, FireAll), o(way([KeepAway, height, Flank]), Nearest, FireAll), (When::ShieldsDown, o(KeepAway, Nearest, FireAll)))
         }
         Style::Lancer => {
@@ -161,12 +173,12 @@ pub(super) fn orders(style: Style, variant: usize, d: &Design) -> Orders {
             let t = pick([Weakest, Weakest, SameAsLeader]);
             (o(Flank, t, FireAll), o(way([Flank, height, height]), t, FireAll), o(way([Flank, height, height]), t, FireAll), (When::ShieldsDown, o(KeepAway, Nearest, FireAll)))
         }
-        Style::Carrier => (
-            o(KeepAway, pick([Biggest, MostDangerous, Weakest]), FireAll),
-            o(KeepAway, Nearest, FireAll),
-            o(KeepAway, Nearest, FireAll),
-            (When::ShieldsDown, o(KeepAway, Nearest, SaveAmmo)),
-        ),
+        Style::Carrier => {
+            // A deck full of wings stays out of it. Half a carrier has guns to use.
+            let shy = d.hull().map_or(true, |h| h.wing >= 32);
+            let m = if shy { KeepAway } else { HoldRange };
+            (o(m, pick([Biggest, MostDangerous, Weakest]), FireAll), o(m, Nearest, FireAll), o(if shy { KeepAway } else { height }, Nearest, FireAll), (When::ShieldsDown, o(KeepAway, Nearest, FireAll)))
+        }
         Style::Bomber => (o(CloseIn, Biggest, FireAll), o(CloseIn, Biggest, FireAll), o(pick_move(variant), Biggest, FireAll), (When::HullBelowHalf, o(KeepAway, Nearest, FireAll))),
         Style::Hauler => (o(KeepAway, Nearest, FireAll), o(KeepAway, Nearest, FireAll), o(KeepAway, Nearest, FireAll), (When::AmmoLow, o(KeepAway, Nearest, SaveAmmo))),
     };

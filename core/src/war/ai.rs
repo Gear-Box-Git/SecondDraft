@@ -369,7 +369,8 @@ impl Ai {
             }
             let working = match &q.task {
                 Task::Salvage { .. } | Task::Haul { .. } => true,
-                Task::Capture { base } => v.sites.iter().any(|s| s.id == *base && s.owner != v.side && s.walls <= 0.05 && s.guards == 0),
+                // A lone ship fresh from the slip is no reason to turn back, if the warships are still there to see to it.
+                Task::Capture { base } => v.sites.iter().any(|s| s.id == *base && s.owner != v.side && s.walls <= 0.05 && (s.guards == 0 || cover(s.pos) > keepers(s))),
                 Task::Dock { .. } => q.docked.is_none(),
                 _ => false,
             };
@@ -575,7 +576,7 @@ impl Ai {
             // 4. Prey in sight.
             // Ships in a dock can only be reached by raiding the base.
             let berthed = |e: &EnemySquad| v.sites.iter().any(|s| s.owner != v.side && flat(s.pos, e.pos) < 7.0);
-            let prey = v.enemies.iter().filter(|e| e.age < 15.0 && !berthed(e) && flat(e.pos, q.pos) < 120.0 && q.worth > danger(e) * nerve && !(target.is_some() && siege(q) > 800.0 && danger(e) < q.worth * 0.35 && flat(e.pos, q.pos) > 30.0)).min_by(|a, b| flat(a.pos, q.pos).total_cmp(&flat(b.pos, q.pos)));
+            let prey = v.enemies.iter().filter(|e| e.age < 15.0 && !berthed(e) && (flat(e.pos, q.pos) < 120.0 || nearest(v, e.pos).is_some_and(|b| flat(b.pos, e.pos) < 40.0)) && q.worth > danger(e) * nerve && !(target.is_some() && siege(q) > 800.0 && danger(e) < q.worth * 0.35 && flat(e.pos, q.pos) > 30.0)).min_by(|a, b| flat(a.pos, q.pos).total_cmp(&flat(b.pos, q.pos)));
             if let Some(e) = prey {
                 if self.spec.stance == Stance::Full || nearest(v, e.pos).is_some_and(|b| flat(b.pos, e.pos) < 150.0) {
                     go(out, q, Task::Attack { squad: e.id });
@@ -628,7 +629,7 @@ impl Ai {
             // 8. Go with the haulers to a base that has fallen open, or go and look at a signal.
             if let Some(s) = v.sites.iter().find(|s| s.owner != v.side && s.kind != BaseKind::Lifeboat && s.walls <= 0.05) {
                 if flat(s.pos, q.pos) > 14.0 {
-                    go(out, q, Task::Go { path: vec![s.pos + v3(10.0, 0.0, 0.0)] });
+                    go(out, q, Task::Go { path: vec![beside(v, s.pos, 10.0)] });
                 }
                 continue;
             }
@@ -732,7 +733,7 @@ impl Ai {
                     let i = close(free, s.pos);
                     let q = free.remove(i);
                     if flat(q.pos, s.pos) > 16.0 {
-                        send(q, Task::Go { path: vec![s.pos + v3(9.0, 0.0, 6.0)] });
+                        send(q, Task::Go { path: vec![beside(v, s.pos, 10.0)] });
                     }
                 }
             }
@@ -805,6 +806,11 @@ impl Ai {
 }
 fn nearest(v: &View, p: V3) -> Option<&OwnBase> {
     v.bases.iter().min_by(|a, b| flat(a.pos, p).total_cmp(&flat(b.pos, p)))
+}
+/// A place to wait beside `p`, on the side nearer home.
+fn beside(v: &View, p: V3, r: f32) -> V3 {
+    let to = nearest(v, p).map_or(V3::ZERO, |b| b.pos - p);
+    p + if to.len() > 1.0 { to.norm() } else { v3(1.0, 0.0, 0.0) } * r
 }
 /// The nearest base with something in its tanks, counting how far it is against how empty the others are.
 fn haven<'a>(v: &'a View, q: &OwnSquad) -> Option<&'a OwnBase> {

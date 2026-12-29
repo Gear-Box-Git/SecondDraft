@@ -719,7 +719,9 @@ impl War {
     }
     /// The strategic computers think. They get a `View` and give back `Command`s, like any player.
     fn commanders(&mut self) {
-        for side in 0..2u8 {
+        // Whoever thinks second sees what the first has just done, so they take turns.
+        for k in 0..2u8 {
+            let side = (k + (self.ticks / 7 % 2) as u8) % 2;
             let t = self.t();
             let Some(mut ai) = self.sides[side as usize].ai.take() else { continue };
             if ai.due(t) {

@@ -44,7 +44,7 @@ impl World<'_> {
         best
     }
     /// One-sigma miss distance, in units, for a shot of flight time `tof` over `dist`.
-    fn scatter_of(&self, i: usize, aim: Aim, dist: f32, tof: f32, spread: f32) -> f32 {
+    pub fn scatter_of(&self, i: usize, aim: Aim, dist: f32, tof: f32, part: &OutsidePart) -> f32 {
         let s = &self.ships[i];
         let far = if dist > 180.0 && s.has(Trait::LongEye) { 6.0 } else { 0.0 };
         let (giant, dodge, hull) = match aim {
@@ -53,8 +53,8 @@ impl World<'_> {
                 let big = if s.has(Trait::GiantKiller) && o.hull.squares >= s.hull.squares { 5.0 } else { 0.0 };
                 // A hull fighting the planet's pull cannot jump about.
                 let low = if self.setup.env == Env::Giant { 1.0 - (-o.pos.y / 80.0).clamp(0.0, 0.6) } else { 1.0 };
-                let pace = (o.vel.len() / 12.0).clamp(0.25, 1.3);
-                (big, o.dodge_stat() / 100.0 * low * pace, o.hull.evade)
+                let pace = (o.vel.len() / 12.0).clamp(0.25, 1.3) * o.hunted();
+                (big, o.nimble() * low * pace, o.hull.evade)
             }
             _ => (0.0, 0.0, 0.0),
         };
@@ -68,7 +68,20 @@ impl World<'_> {
         if dist > self.sight(i) {
             w *= 1.3;
         }
-        let (own, wild) = (dist * w * spread, self.n.evade * dodge * hull * tof);
+        // A mast tells the gunners how far off they were.
+        if s.on[5] {
+            w /= 1.0 + self.n.mast * s.sensor_aim;
+        }
+        // A heavy turret cannot follow a nimble hull; a light one can.
+        let track = pow(45.0 / part.turn.max(5.0), self.n.track);
+        // Waiting for the good shot is worth something.
+        let calm = if s.order.fire == Fire::SaveAmmo { 0.8 } else { 1.0 };
+        // Looking down on a ship shows all of it, and shells fall truer.
+        let down = match aim {
+            Aim::Ship(j) => 1.0 - self.n.high_ground * ((s.pos.y - self.ships[j].pos.y) / dist.max(20.0) * 2.5).clamp(0.0, 1.0),
+            _ => 1.0,
+        };
+        let (own, wild) = (dist * w * part.spread * calm * down, self.n.evade * dodge * hull * (tof + if part.kind == OutsideKind::Beam { self.n.beam_lag } else { 0.0 }) * track * down);
         (own * own + wild * wild).sqrt()
     }
     /// Rough chance to hit, used by captains who save their shots.
@@ -118,7 +131,7 @@ impl World<'_> {
     }
     /// The best thing for one mount to shoot at. Better computers let guns that cannot bear on the
     /// main target pick another.
-    fn mount_aim(&self, i: usize, m: usize, main: Aim, sweep: f32) -> Aim {
+    pub fn mount_aim(&self, i: usize, m: usize, main: Aim, sweep: f32) -> Aim {
         let s = &self.ships[i];
         let mt = &s.mounts[m];
         let from = s.world(mt.pos);
@@ -136,12 +149,16 @@ impl World<'_> {
             let l = d.len();
             (l < mt.part.range * sweep && Self::bears(mt.face, s.local_dir(d))).then_some(l)
         };
-        if s.order.target == Target::Fighters && mt.part.size <= Size::M && mt.part.kind == OutsideKind::Gun {
+        // Light guns and cutters swat at fighters by themselves; bigger guns only when told to.
+        let light = mt.part.size == Size::S && matches!(mt.part.kind, OutsideKind::Gun | OutsideKind::Beam);
+        let told = s.order.target == Target::Fighters && mt.part.size <= Size::M && mt.part.kind == OutsideKind::Gun;
+        if told || light && s.pestered > 2.0 {
+            let far = if told { 110.0 } else { 55.0 };
             let mut best: Option<(f32, Aim)> = None;
             for (k, c) in self.craft.iter().enumerate() {
                 if c.side != s.side && c.alive && c.out {
                     if let Some(l) = ok(Aim::Craft(k)) {
-                        if l < 110.0 && best.map_or(true, |b| l < b.0) {
+                        if l < far && best.map_or(true, |b| l < b.0) {
                             best = Some((l, Aim::Craft(k)));
                         }
                     }
@@ -220,7 +237,7 @@ impl World<'_> {
         if mt.cool > 0.0 || !laid || !bears || dist > part.range {
             return;
         }
-        let sigma = self.scatter_of(i, aim, dist, tof, part.spread);
+        let sigma = self.scatter_of(i, aim, dist, tof, part);
         let lag = tv.len() * tof * (1.0 - lead);
         if order.fire == Fire::SaveAmmo && part.ammo > 0.0 && self.chance(aim, sigma, lag) < 0.42 {
             return;
@@ -234,7 +251,7 @@ impl World<'_> {
         }
         let jitter = self.rng.range(0.94, 1.06);
         let mt = &mut self.ships[i].mounts[m];
-        mt.cool = part.reload * jitter;
+        mt.cool = part.reload * jitter * if order.fire == Fire::GunsOnly { self.n.one_kind } else { 1.0 };
         if beam {
             self.light_beam(i, m, aim, from, tp, dist, sigma);
         } else {
@@ -249,7 +266,7 @@ impl World<'_> {
     fn volley(&mut self, i: usize, m: usize, aim: Aim, at: f32, dist: f32, spot: V3, tof: f32) {
         let s = &self.ships[i];
         let part = s.mounts[m].part;
-        let sigma = self.scatter_of(i, aim, dist, tof, part.spread);
+        let sigma = self.scatter_of(i, aim, dist, tof, part);
         let half = match aim {
             Aim::Ship(j) => self.ships[j].half,
             Aim::Base => v3(8.0, 2.0, 8.0),
@@ -575,13 +592,13 @@ impl World<'_> {
             return;
         }
         let jitter = self.rng.range(0.94, 1.06);
-        let t = self.t;
+        let (t, one) = (self.t, self.n.one_missiles);
         let s = &mut self.ships[i];
         let mt = &mut s.mounts[m];
         mt.aim = a;
         mt.left = part.tubes.max(1);
         mt.next = t;
-        mt.cool = part.reload * jitter;
+        mt.cool = part.reload * jitter * if order.fire == Fire::MissilesOnly { one } else { 1.0 };
     }
     fn launch(&mut self, i: usize, m: usize, at: f32) {
         let s = &self.ships[i];
@@ -646,7 +663,7 @@ impl World<'_> {
         let slack = match main {
             Aim::Ship(j) => {
                 let o = &self.ships[j];
-                let wild = o.dodge_stat() / 100.0 * o.hull.evade * 14.0 + tv.len() * (1.0 - lead);
+                let wild = o.nimble() * o.hull.evade * 14.0 + tv.len() * (1.0 - lead);
                 if self.ships[i].orders() >= 2 && wild * tof > o.half.x + 10.0 {
                     return; // No use throwing bombs at something that will not be there.
                 }
@@ -728,7 +745,7 @@ impl World<'_> {
                     let o = &self.ships[j];
                     if guided && !self.seekers[k].rolled && d < o.radius + 9.0 {
                         // Last moment: a nimble ship may slip it.
-                        let p = (o.dodge_stat() / 100.0 * o.hull.evade * 0.5).clamp(0.0, 0.6);
+                        let p = (o.nimble() * o.hull.evade * 0.42 * o.hunted()).clamp(0.0, 0.7);
                         let gone = self.rng.chance(p);
                         let q = &mut self.seekers[k];
                         q.rolled = true;
@@ -907,7 +924,7 @@ impl World<'_> {
             let o = &self.ships[j];
             let dist = o.pos.dist(pos);
             let tof = dist / 200.0;
-            let sigma = dist * (self.n.aim_base + self.n.aim_miss * 0.42) + self.n.evade * o.dodge_stat() / 100.0 * o.hull.evade * tof;
+            let sigma = dist * (self.n.aim_base + self.n.aim_miss * 0.42) + self.n.evade * o.nimble() * o.hull.evade * tof;
             let miss = v3(self.gauss(), self.gauss(), self.gauss()) * sigma;
             let o = &self.ships[j];
             let spot = o.pos + o.vel * (tof * 0.7) + miss;

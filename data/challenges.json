@@ -124,7 +124,7 @@
   "seed": 19,
   "limits": {"ships": 2, "classes": ["destroyer"]},
   "silver": [{"k": "time", "most": 75}],
-  "gold": [{"k": "hull", "least": 0.8}, {"k": "time", "most": 60}]
+  "gold": [{"k": "hull", "least": 0.45}, {"k": "time", "most": 60}]
  },
  {
   "id": "somebody_behind_you",
@@ -182,7 +182,7 @@
   "seed": 27,
   "limits": {"ships": 2, "scrap": 4400},
   "silver": [{"k": "hull", "least": 0.65}],
-  "gold": [{"k": "scrap", "most": 3550}, {"k": "hull", "least": 0.8}]
+  "gold": [{"k": "scrap", "most": 3900}, {"k": "hull", "least": 0.8}]
  },
  {
   "id": "paper_planes",
@@ -353,6 +353,6 @@
   "seed": 49,
   "limits": {"ships": 6, "scrap": 17000},
   "silver": [{"k": "lost", "most": 1}],
-  "gold": [{"k": "hull", "least": 0.7}, {"k": "lost", "most": 0}]
+  "gold": [{"k": "hull", "least": 0.5}, {"k": "lost", "most": 0}]
  }
 ]
