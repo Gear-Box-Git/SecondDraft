@@ -386,7 +386,7 @@ func _sync_bases(v: Dictionary) -> void:
 			line = "Under attack"
 			col = UI.BAD
 		elif b["threat"] != null:
-			line = "Trouble %s away" % UI.clock(b["threat"])
+			line = ("Trouble %s away" % UI.clock(b["threat"]) if b["threat"] >= 1.0 else "Trouble at the door")
 			col = UI.BAD
 		elif not b["queue"].is_empty():
 			line = "%s ready in %s" % [b["queue"][0]["name"], UI.clock(b["queue"][0]["left"])]

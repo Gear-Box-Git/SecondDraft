@@ -109,6 +109,10 @@ func screens() -> void:
 	ok(not w.paused, "and go on")
 	await dev.step("press map_faster")
 	ok(w.speed == 2, "faster: %d" % w.speed)
+	Input.action_press("map_hold")
+	ok(w.pace() == 8.0, "holding hurries: %s" % w.pace())
+	Input.action_release("map_hold")
+	ok(w.pace() == 2.0, "and letting go does not: %s" % w.pace())
 	# Gamepad: cursor to a base, orders with X.
 	Settings.pad = true
 	Settings.device_changed.emit(true)

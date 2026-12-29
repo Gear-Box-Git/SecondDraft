@@ -75,3 +75,16 @@ Newest last. One or two lines each: what, why.
 - **Part cards give up pictures, then small print, before they wrap**, so the ship keeps its room at 160% text and on small screens.
 - **Pictures for testing draw only the frames around each shot.** Software drawing takes a second or more a frame.
 - **Default window is borderless**; under scripts nothing is saved to disk.
+
+## The belt on the screen (map, bases, campaign, Conquest)
+- **Fog is worked out per pixel** from the circles of sight (`overlay.gdshader`), not from the fog grid. The edge stays sharp at any zoom; the grid only says what was seen before (lighter hatching).
+- **Ships and bases are drawn far larger than they are**, and larger still when the camera is far off. A contact is 12 map units; models overlap before that.
+- **Time stops** in any sheet, in the orders list, for a choice and for a battle. In the base view it runs, because building takes time. Holding the button is 8 times.
+- **The rules say what is possible** (`War::may`), so the orders list can grey a line out and give the reason in the same words the command would.
+- **Orders that follow orders** (lie in wait on arrival, cut up every wreck) are kept by the screen in `WarGame.memo` and saved with the war. The rules know nothing of them.
+- **A battle is settled and saved before it is shown.** Withdrawing while watching settles it a second time, once. Redraft is offered in the report on the map, not in the battle screen, so both results are seen in one place.
+- **Fights the player has no part in** (the other side at a base that is nobody's) are settled without a word: `BattleCard::ours`.
+- **Saves**: `campaign` is progress between missions; `war_campaign` and `war_conquest` are kept by themselves; `war_slot_1` to `war_slot_6` are the player's.
+- **In Conquest both sides start with the drawings the player has earned**, so playing the campaign first is no advantage.
+- **Finders starts slower**: Ember's haulers set out at 45 and 170 seconds instead of 25 and 85. Played by script with one hauler, it was lost at 5:23 every time.
+- **Emblems, not faces**, for the people who talk: drawn in code (`emblem.gd`).

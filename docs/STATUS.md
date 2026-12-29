@@ -1,6 +1,7 @@
 # Status
 Updated by whoever finishes a piece of work. Newest first.
 
+- Strategic screens: `war` (belt, bases, orders, contact, report, saves), `campaign` (front line, briefings, debriefs, endings), `conquest` (form, both sides, results). Played by script in `game/tests/war_play.gd`: `SMOKE=war_screens,war_mission,war_thoughts,war_resume,war_missions,war_conquest tools/smoke.sh`; `MISSION=kiln MINUTES=20 LOUD=1` narrows and explains. The scripted player is weak: it does not win Marked Drawings, Two Kettles, The Foreman, Short Commons or The Crucible in 20 minutes, so nobody has yet shown those can be finished through the screens. Pictures: `tools/shot.sh war out.png --args '{"rehearse":{"mission":"kiln","minutes":1}}'`, with `call dev_look [x,z,distance]`, `dev_run [seconds]`, `dev_give`, `dev_raid`.
 - Game shell, UI kit, designer, design library, menu, settings, credits, bridge and export scripts done. `tools/smoke.sh`, `tools/shot.sh`, `tools/export.sh`. Not yet run on a real Windows machine: Wine 9 here crashes on Godot's own export template.
 - War: map, fog, squads, bases, strategic computer, 12 missions, conquest, skirmish, range and 24 challenges work headless. `View` is in `docs/VIEW.md`. Run `sdsim war` for the checks.
 - Battle: full simulation, explanations, key moments, advice, 14 sample designs, `sdsim duel` and `sdsim mass`. Known soft spots: shrike and rookery duels often run to time, anselm duels are short, target-weakest, target-leader and escort orders are too strong, and small weapons lose nearly every fight to larger ones.

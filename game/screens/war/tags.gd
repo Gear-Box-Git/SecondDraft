@@ -169,7 +169,7 @@ func _words(t: Dictionary) -> Dictionary:
 			elif d["capture"] > 0.0:
 				body = "Being taken"
 			elif d["threat"] != null:
-				body = "Trouble %s away" % UI.clock(d["threat"])
+				body = ("Trouble %s away" % UI.clock(d["threat"]) if d["threat"] >= 1.0 else "Trouble at the door")
 			elif not d["queue"].is_empty():
 				var q: Dictionary = d["queue"][0]
 				body = ("Refitting %s, %s" % [q["name"], UI.clock(q["left"])]) if q["refit"] != null else "Building: %s, %s" % [q["class"], UI.clock(q["left"])]
