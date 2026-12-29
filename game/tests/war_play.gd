@@ -1,0 +1,421 @@
+extends Node
+## Plays the belt the way a person would: through the buttons where there are buttons, and with the same orders the map gives.
+## Run with SMOKE=war_mission (or war_screens, war_missions, war_conquest) tools/smoke.sh.
+
+var smoke: Node
+var dev: Node
+var said := 0 # seconds a person would have spent reading before the first battle
+
+
+func ok(good: bool, what: String) -> void:
+	smoke.ok(good, what)
+
+
+func push(words: String) -> bool:
+	var b: BaseButton = dev.find_button(words)
+	ok(b != null and not b.disabled, "\"%s\" can be pressed on %s" % [words, App.screen_name])
+	if b == null or b.disabled:
+		return false
+	b.pressed.emit()
+	await dev.frames(4)
+	return true
+
+
+func until(what: Callable, frames := 400) -> bool:
+	for i in frames:
+		if what.call():
+			return true
+		await dev.frames(1)
+	return false
+
+
+func on_screen(name: String) -> bool:
+	return await until(func() -> bool: return App.screen_name == name and App.screen != null and App.screen.is_inside_tree() and not App.screen.is_queued_for_deletion())
+
+
+func has_button(words: String) -> bool:
+	return dev.find_button(words) != null
+
+
+## Lets the map run at a hurry until `stop` says so, a battle or a choice comes, or the time is up.
+func run(secs: float, stop := Callable()) -> void:
+	var w := App.screen
+	for i in int(secs / 0.5):
+		if App.screen != w or w.view["battle"] != null or w.view["choice"] != null or w.view["status"] != "running" or stop.is_valid() and stop.call():
+			return
+		Core.war_step(0.5)
+		if i % 4 == 3:
+			w.refresh()
+			if i % 40 == 39:
+				await dev.frames(1)
+	if App.screen == w:
+		w.refresh()
+
+
+## Goes through contact, the battle and the report. True when we won it.
+func battle(watch := false) -> bool:
+	ok(await until(func() -> bool: return UI.top_sheet() != null and has_button("To battle")), "the contact sheet opens")
+	if watch and App.has_screen("battle"):
+		await push("To battle")
+		ok(await on_screen("battle"), "the battle is shown")
+		ok(Saves.exists(WarGame.auto_name()), "and was saved before it was shown")
+		App.screen.call("leave") if App.screen.has_method("leave") else App.go_back()
+		await dev.frames(5)
+		ok(await on_screen("war"), "and the map comes back after it")
+	else:
+		await push("Just tell me how it ends")
+	ok(await until(func() -> bool: return UI.top_sheet() != null and has_button("Carry on"), 3000), "the report opens")
+	print("     %s: %s, t %d" % [WarGame.report["pending"]["setup"]["sides"].map(func(x: Dictionary) -> String: return x["name"]), WarGame.report["outcome"]["verdict"], Core.war_view_light()["t"]])
+	var won: bool = WarGame.report["outcome"]["verdict"] == "side%d" % WarGame.report["we"]
+	await push("Carry on")
+	await until(func() -> bool: return not App.screen.get("busy") or App.screen_name != "war")
+	return won
+
+
+# ---- screens ----
+
+func screens() -> void:
+	App.allow_saves = true
+	await App.go("war", {"rehearse": {"mission": "kiln", "minutes": 1}})
+	await dev.frames(4)
+	var w := App.screen
+	ok(App.screen_name == "war" and not w.view.is_empty(), "the map opens")
+	ok(w.first_focus() != null, "a gamepad lands on it")
+	# Orders by mouse.
+	var q: Dictionary = w.view["squads"][0]
+	w.choose(q["id"])
+	var at := WarBelt.v3(q["pos"]) + Vector3(30, 0, 20)
+	w.belt.look_at_place(at, 200, true)
+	await dev.frames(3)
+	var p: Vector2 = w.belt.screen(at)
+	await dev.step("click %f %f right" % [p.x, p.y])
+	q = w.squad(q["id"])
+	ok(q["task"]["k"] == "go", "a right click sends the squad: %s" % q["task"]["k"])
+	if q["task"]["k"] == "go":
+		var to: Variant = q["task"]["path"][0]
+		ok(WarBelt.v3(to).distance_to(at) < 8.0, "to where it was clicked")
+	await dev.step("press map_order")
+	await dev.frames(2)
+	ok(w.menu.visible, "the list of orders opens")
+	await dev.step("back")
+	ok(not w.menu.visible, "and closes with back")
+	await dev.step("press map_pause")
+	ok(w.paused and w.pace() == 0.0, "pause")
+	await dev.step("press map_pause")
+	ok(not w.paused, "and go on")
+	await dev.step("press map_faster")
+	ok(w.speed == 2, "faster: %d" % w.speed)
+	# Gamepad: cursor to a base, orders with X.
+	Settings.pad = true
+	Settings.device_changed.emit(true)
+	w.choose(q["id"])
+	w.cursor = w.belt.screen(at + Vector3(20, 0, 0))
+	w.board.grab_focus()
+	await dev.frames(3)
+	await dev.step("pad x")
+	ok(w.menu.visible, "X opens the orders on a gamepad")
+	var f := get_viewport().gui_get_focus_owner()
+	ok(f != null and w.menu.is_ancestor_of(f), "and lands on the first one")
+	await dev.step("pad a")
+	ok(not w.menu.visible, "A gives it")
+	await dev.step("pad select")
+	f = get_viewport().gui_get_focus_owner()
+	ok(f != null and w.hud.is_ancestor_of(f), "View goes to the panels")
+	await dev.step("pad b")
+	ok(w.board.has_focus(), "B goes back to the map")
+	Settings.pad = false
+	Settings.device_changed.emit(false)
+	# A base.
+	w.open_base(w.view["bases"][0]["id"])
+	await dev.frames(5)
+	ok(w.base_view != null and w.base_view.first_focus() != null, "the base opens")
+	for b in ["Build a ship", "Ships and squads"]:
+		await push(b)
+		ok(UI.top_sheet() != null, b + " opens")
+		await dev.step("back")
+		ok(UI.top_sheet() == null, b + " closes")
+	await push("Build a ship")
+	await push("The yard's drawings")
+	var made := false
+	for b: Button in UI.top_sheet().find_children("*", "Button", true, false):
+		if b.text == "Build" and not b.disabled:
+			b.pressed.emit()
+			made = true
+			break
+	await dev.frames(3)
+	ok(made and not w.own_base(w.base_view.base_id)["queue"].is_empty(), "a ship goes into the dock")
+	UI.close_sheets()
+	await push("To the map")
+	ok(w.base_view == null, "back on the map")
+	# To the drawing board and back with an order to build.
+	w.open_base(w.view["bases"][0]["id"])
+	await dev.frames(3)
+	w.to_drawing_board(w.own_base(w.base_view.base_id), Core.stock_designs()[0]["design"].duplicate(true))
+	ok(await on_screen("designer"), "the drawing board opens")
+	await dev.frames(3)
+	if await push("Build it"):
+		ok(await on_screen("war") and await until(func() -> bool: return UI.top_sheet() != null), "and comes back with a price")
+	UI.close_sheets()
+	await dev.frames(2)
+	w = App.screen
+	# Menus.
+	for b in ["Save", "Load", "Jobs and talk so far", "Settings"]:
+		w.pause_menu()
+		await dev.frames(2)
+		await push(b)
+		if b == "Settings":
+			ok(await on_screen("settings"), "settings open from the map")
+			App.go_back()
+			ok(await on_screen("war"), "and lead back to it")
+			w = App.screen
+		else:
+			ok(UI.top_sheet() != null, b + " opens")
+		UI.close_sheets()
+		await dev.frames(2)
+	# Saves.
+	var t: float = w.view["t"]
+	ok(WarGame.save_as("war_slot_6"), "saved by hand: " + Core.error)
+	print("     a save takes %d ms, a look %d ms" % [WarGame.auto_save_took, _look_ms()])
+	await run(20)
+	await App.go("war", {"load": "war_slot_6"})
+	await dev.frames(3)
+	ok(absf(App.screen.view["t"] - t) < 3.0, "and loaded: %.1f, was %.1f" % [App.screen.view["t"], t])
+	Saves.remove("war_slot_6")
+	# Big words, and a small window's worth of room.
+	for k: float in [1.4, 1.6, 1.0]:
+		Settings.set_v("access/text_scale", k)
+		await App.go("war", {"resume": true})
+		await dev.frames(6)
+		var room := App.screen.get_viewport_rect().grow(2)
+		for c in App.screen.hud.solid():
+			if c.is_visible_in_tree():
+				ok(room.encloses(c.get_global_rect()), "at %d%% %s stays on the screen: %s" % [k * 100, c.name, c.get_global_rect()])
+	Saves.remove("war_conquest")
+	WarGame.live = false
+	# Every ending and the story's choice.
+	for e in Core.book()["endings"]:
+		await App.go("campaign")
+		await dev.frames(2)
+		App.screen._ending(e)
+		await dev.frames(2)
+		var n := 0
+		while App.screen_name == "campaign" and n < 40:
+			dev.find_button("Next line" if has_button("Next line") else "Credits").pressed.emit()
+			await dev.frames(2)
+			n += 1
+		ok(await on_screen("credits"), "%s ends in the credits" % e["title"])
+	App.allow_saves = false
+
+
+func _look_ms() -> int:
+	var t := Time.get_ticks_msec()
+	for i in 10:
+		App.screen.refresh()
+	return (Time.get_ticks_msec() - t) / 10
+
+
+# ---- the first mission, from New Game ----
+
+func first_mission() -> void:
+	App.allow_saves = true
+	for n in ["campaign", "war_campaign"]:
+		Saves.remove(n)
+	Core.campaign_load("")
+	WarGame.live = false
+	await App.go("main_menu")
+	await dev.frames(3)
+	await App.go("campaign", {"new": true})
+	await dev.frames(3)
+	var clock := 6.0 + 12.0 # the menu, and choosing how hard
+	await push("Journeyman")
+	for l in Core.campaign_view()["briefing"]["brief"]:
+		clock += WarTalk.reading(l["text"])
+	await push("Begin")
+	ok(await on_screen("war"), "the mission opens")
+	await dev.frames(3)
+	var w := App.screen
+	await run(8)
+	# The gun that says it is empty.
+	WarTeach.fix_guns(w)
+	ok(await on_screen("designer"), "the job leads to the drawing board")
+	await dev.frames(5)
+	var d := App.screen
+	var i: int = d.model.design["inside"].find_custom(func(p: Dictionary) -> bool: return p["part"] == "ammo_l")
+	var p: Dictionary = d.model.design["inside"][i]
+	ok(str(d.view.mode) == str(p["deck"]), "on the deck with the store: %s" % d.view.mode)
+	d.view.reset_camera(true)
+	var a: Vector2 = d.view.screen(d.view.deck_point(p["deck"], Vector2(p["x"] + 1, p["z"] + 1)))
+	var b: Vector2 = d.view.screen(d.view.deck_point(p["deck"], Vector2(p["x"] + 3, p["z"] + 1)))
+	await dev.step("drag %f %f %f %f" % [a.x, a.y - 8, b.x, b.y - 8])
+	p = d.model.design["inside"][i]
+	ok(i in d.model.check["fed"], "dragging it two squares feeds the guns: %s" % p)
+	clock += 30.0 # finding it and dragging it
+	await push("Refit her")
+	ok(await on_screen("war") and await until(func() -> bool: return UI.top_sheet() != null), "and back with a price")
+	await push("Refit")
+	w = App.screen
+	if w.base_view:
+		w.close_base()
+	await dev.frames(2)
+	await run(60, func() -> bool: return w.view["enemies"].any(func(e: Dictionary) -> bool: return e["now"]))
+	ok(not w.view["enemies"].is_empty(), "the patrol comes into sight")
+	# A right click on it, as the hint says.
+	w.choose(w.view["squads"][0]["id"])
+	w.go_to(WarBelt.v3(w.view["enemies"][0]["pos"]))
+	await dev.frames(3)
+	w.belt.focus = w.belt._want_focus
+	await dev.frames(2)
+	var at: Vector2 = w.belt.screen(w.belt.things["enemy%d" % w.view["enemies"][0]["id"]]["at"]) if w.belt.things.has("enemy%d" % w.view["enemies"][0]["id"]) else Vector2.ZERO
+	await dev.step("click %f %f right" % [at.x, at.y])
+	ok(w.view["squads"][0]["task"]["k"] == "attack", "a right click on it is an attack: %s, %s" % [w.view["squads"][0]["task"]["k"], w.belt.things.keys()])
+	w.give({"k": "attack", "squad": w.view["enemies"][0]["id"]})
+	await run(120)
+	var secs: float = w.view["t"]
+	print("     the first battle comes after %d s: %d s of reading and drawing, %d s on the map" % [clock + secs, clock, secs])
+	ok(w.view["battle"] != null and clock + secs < 180.0, "the first battle comes within three minutes")
+	ok(await battle(true), "and it is won")
+	var fights := 1
+	for k in 120:
+		await until(func() -> bool: return App.screen != null and not App.screen.get("_finished"))
+		if App.screen_name != "war":
+			break
+		w = App.screen
+		if w.view["battle"] != null:
+			fights += 1
+			await battle()
+			continue
+		_play(w, true)
+		await run(10)
+		await dev.frames(2)
+	ok(await on_screen("campaign"), "the mission ends )")
+	await dev.frames(3)
+	ok(has_button("Next mission"), "and it was won after %d battles" % fights)
+	ok(Core.campaign_view()["next"] == 1, "the second mission is next")
+	await push("Next mission")
+	ok(has_button("Begin"), "with its briefing")
+	for n in ["campaign", "war_campaign"]:
+		Saves.remove(n)
+	App.allow_saves = false
+
+
+# ---- a player of middling skill ----
+
+## One look at the map and the orders that follow from it.
+func _play(w: Node, first := false) -> void:
+	var v: Dictionary = w.view
+	var goal: Variant = null
+	for o in v["objectives"]:
+		if o["state"] == "open" and o["main"] and o["at"] != null and goal == null:
+			goal = o
+	for q in v["squads"]:
+		if q["locked"]:
+			continue
+		var at := WarBelt.v3(q["pos"])
+		var armed: bool = q["ships"].any(func(s: Dictionary) -> bool: return s["armed"] and s["class"] != "hauler")
+		if not armed:
+			if q["task"]["k"] == "idle" and not v["wrecks"].is_empty():
+				w.give({"k": "salvage", "wreck": v["wrecks"][0]["id"]}, null, q["id"])
+			continue
+		var foe: Variant = null
+		for e in v["enemies"]:
+			if e["now"] and (foe == null or at.distance_to(WarBelt.v3(e["pos"])) < at.distance_to(WarBelt.v3(foe["pos"]))):
+				foe = e
+		var weak: bool = q["fuel"] < 0.2 or q["ammo"] < 0.3 or q["ships"].any(func(x: Dictionary) -> bool: return x["condition"]["hull"] < 0.4)
+		if first:
+			var mule: Array = v["squads"].filter(func(x: Dictionary) -> bool: return x["locked"])
+			if foe != null and at.distance_to(WarBelt.v3(foe["pos"])) < 70 and foe["ships"].size() < 3 and not foe["name"].contains("Landlord"):
+				w.command({"c": "task", "squad": q["id"], "task": {"k": "attack", "squad": foe["id"]}}, true)
+			elif q["task"]["k"] != "go":
+				w.command({"c": "task", "squad": q["id"], "task": {"k": "go", "path": [{"x": 185, "y": 0, "z": 165}, {"x": 255, "y": 0, "z": 175}, {"x": 385, "y": 0, "z": 130}]}}, true)
+			continue
+		if weak and not v["bases"].is_empty():
+			if q["docked"] == null and q["task"]["k"] != "dock":
+				w.command({"c": "task", "squad": q["id"], "task": {"k": "dock", "base": v["bases"][0]["id"]}}, true)
+		elif foe != null and at.distance_to(WarBelt.v3(foe["pos"])) < 140:
+			w.command({"c": "task", "squad": q["id"], "task": {"k": "attack", "squad": foe["id"]}}, true)
+		elif q["task"]["k"] in ["idle", "dock"] and (q["docked"] == null or q["fuel"] > 0.8 and q["ammo"] > 0.8):
+			var site: Variant = null
+			for s in v["sites"]:
+				if site == null or at.distance_to(WarBelt.v3(s["pos"])) < at.distance_to(WarBelt.v3(site["pos"])):
+					site = s
+			if goal != null:
+				w.command({"c": "task", "squad": q["id"], "task": {"k": "go", "path": [_xyz(goal["at"])]}}, true)
+			if site != null and w.squad(q["id"])["task"]["k"] in ["idle", "dock", "go"]:
+				w.command({"c": "task", "squad": q["id"], "task": {"k": "capture" if site["walls"] <= 0.05 else "raid", "base": site["id"]}}, true)
+			elif goal == null and not v["signals"].is_empty():
+				w.command({"c": "task", "squad": q["id"], "task": {"k": "go", "path": [_xyz(v["signals"][0]["pos"])]}}, true)
+	for b in v["bases"]:
+		if not b["berth"].is_empty():
+			w.command({"c": "form_squad", "base": b["id"], "ships": b["berth"].map(func(s: Dictionary) -> int: return s["id"]), "name": "", "into": null}, true)
+		elif b["queue"].is_empty() and v["t"] > 30:
+			for x in Core.stock_designs():
+				if x["unlock"] == null and x["design"]["hull"].begins_with("destroyer"):
+					var quote := Core.war_quote(0, b["id"], x["design"])
+					if not quote.is_empty() and quote["problem"] == "":
+						w.command({"c": "build", "base": b["id"], "design": x["design"], "name": ""}, true)
+						break
+
+
+func _xyz(p: Array) -> Dictionary:
+	return {"x": p[0], "y": p[1], "z": p[2]}
+
+
+## Plays on for some map minutes, whatever comes. Gives [battles, seconds played].
+func _play_on(minutes: float) -> Array:
+	var fights := 0
+	var t := 0.0
+	var choices := 0
+	while t < minutes * 60.0 and App.screen_name == "war" and App.screen.view["status"] == "running":
+		var w := App.screen
+		if w.view["battle"] != null:
+			fights += 1
+			await battle()
+			continue
+		if w.view["choice"] != null:
+			choices += 1
+			var words: String = w.view["choice"]["options"][0][0]
+			ok(await until(func() -> bool: return has_button(words)), "the choice is put")
+			await push(words)
+			await until(func() -> bool: return not w.busy)
+			continue
+		_play(w)
+		var was: float = w.view["t"]
+		await run(10)
+		t = w.view["t"] if w.view["t"] > was else t + 1.0
+	return [fights, t]
+
+
+func every_mission() -> void:
+	App.allow_saves = false
+	var only := OS.get_environment("MISSION")
+	ok(Core.campaign_new(5, "journeyman"), "a campaign")
+	for m in Core.campaign_view()["missions"]:
+		if only != "" and m["id"] != only:
+			continue
+		var clock := Time.get_ticks_msec()
+		await App.go("war", {"rehearse": {"mission": m["id"], "minutes": 0}})
+		await dev.frames(3)
+		ok(App.screen_name == "war" and not App.screen.view.is_empty(), "%s opens" % m["name"])
+		var r := await _play_on(float(OS.get_environment("MINUTES")) if OS.get_environment("MINUTES") != "" else 6.0)
+		var v := Core.war_view_light() if App.screen_name == "war" else {}
+		print("     %-18s %d battles in %s of map time, %s, jobs %s (%d ms)" % [m["name"], r[0], UI.clock(r[1]), v.get("status", "over"),
+			" ".join(v.get("objectives", []).map(func(o: Dictionary) -> String: return "%s:%s" % [o["id"], o["state"]])), Time.get_ticks_msec() - clock])
+		await until(func() -> bool: return App.screen_name != "war" or not App.screen._finished, 200)
+		UI.close_sheets()
+		WarGame.report = {}
+		WarGame.live = false
+
+
+func conquests() -> void:
+	for side in ["halyard", "ember"]:
+		await App.go("conquest")
+		await dev.frames(3)
+		ok(WarGame.start_conquest({"size": "small", "faction": side, "seed": 11}, "journeyman") or not App.allow_saves, "a war as %s: %s" % [side, Core.error])
+		await App.go("war", {"resume": true})
+		await dev.frames(3)
+		ok(App.screen.we_ember == (side == "ember"), "the colours are %s's" % side)
+		var r := await _play_on(12.0)
+		var v: Dictionary = Core.war_view_light() if App.screen_name == "war" else {}
+		print("     as %s: %d battles in %s, %s, %d squads, %d bases, tally %s" % [side, r[0], UI.clock(r[1]), v.get("status", "over"), v.get("squads", []).size(), v.get("bases", []).size(), v.get("tally")])
+		UI.close_sheets()
+		WarGame.live = false

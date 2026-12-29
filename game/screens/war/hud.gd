@@ -57,6 +57,8 @@ func build() -> void:
 	_time_tabs = UI.tabs([[1, "1x"], [2, "2x"], [4, "4x"]], war.speed, func(n: int) -> void:
 		war.set_speed(n)
 		_to_map(), "Chip" + _suffix)
+	# Never wraps: three short words in a row.
+	_time_tabs.custom_minimum_size.x = 176 * UI.text_scale()
 	_time.add_child(_time_tabs)
 	_time.add_child(_button("Menu", war.pause_menu, "Chip"))
 	_deadline = UI.info("", "", UI.YELLOW)

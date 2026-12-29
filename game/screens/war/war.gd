@@ -763,3 +763,19 @@ func _finish() -> void:
 
 func pause_menu() -> void:
 	WarSheets.pause(self)
+
+
+# ---- for scripted pictures ----
+
+func dev_look(x: float, z: float, d: float) -> void:
+	belt.look_at_place(Vector3(x, 0, z), d, true)
+
+
+## Goes on for some map seconds at once.
+func dev_run(secs: float) -> void:
+	for i in int(secs):
+		if view.get("battle") == null and view.get("choice") == null:
+			Core.war_step(1.0)
+			refresh()
+	for i in 30:
+		belt.glide(0.1, 0.0)

@@ -4,7 +4,7 @@ extends Node3D
 ## `setup(view)` once, `sync(view)` whenever a new view arrives, `glide(dt, pace)` every frame.
 
 const FOV := 34.0
-const PITCH := 0.93 # radians below the horizon
+const PITCH := 0.76 # radians below the horizon
 const NEAREST := 85.0
 
 var cam := Camera3D.new()
@@ -39,7 +39,7 @@ func setup(v: Dictionary) -> void:
 	size = Vector2(v["size"][0], v["size"][1])
 	we_ember = v["names"][0][1] == "ember"
 	ember_side = -1.0 if we_ember else 1.0
-	space = Space.make({"sky": "clear", "dust_energy": 0.0, "dust_cover": 0.0, "ambient": 0.55, "key": 2.3, "rim": 1.5, "glow": 0.7,
+	space = Space.make({"sky": "clear", "dust_energy": 0.0, "dust_cover": 0.0, "star_amount": 0.55, "ambient": 0.55, "key": 2.3, "rim": 1.0, "glow": 0.7,
 		"sun_dir": Vector3(0.35 * ember_side, -0.8, -0.45), "rim_dir": Vector3(-0.85 * ember_side, -0.12, -0.25), "shadow_far": 700.0})
 	space.sun.shadow_enabled = false
 	add_child(space)
@@ -307,7 +307,7 @@ func _build(kind: String, d: Dictionary) -> Node3D:
 				var b := Models.make("bases/%s_low.glb" % k)
 				base_livery(b, ember)
 				b.rotation.y = -0.42 if (kind == "base") != we_ember else PI + 0.35
-				b.scale = Vector3.ONE * 0.62
+				b.scale = Vector3.ONE * 0.74
 				n.add_child(b)
 				if kind == "site" and d["owner"] == 2:
 					Models.tell(b, "power", 0.0)
@@ -318,7 +318,7 @@ func _build(kind: String, d: Dictionary) -> Node3D:
 			var b := Models.make("bases/depot_low.glb")
 			base_livery(b, true)
 			Models.tell(b, "power", 0.0)
-			b.scale = Vector3.ONE * 0.62
+			b.scale = Vector3.ONE * 0.74
 			b.rotation.y = 2.4
 			n.add_child(b)
 		"wreck":
