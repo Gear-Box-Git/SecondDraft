@@ -18,7 +18,7 @@ func run() -> int:
 	OS.add_logger(_ears)
 	dev = get_parent()
 	var only := OS.get_environment("SMOKE")
-	for t in ["bridge", "codes", "battle", "war", "saves", "screens", "designer_mouse", "designer_pad", "designer_edits", "settings", "war_screens", "war_mission", "war_thoughts", "war_missions", "war_conquest"]:
+	for t in ["bridge", "codes", "battle", "war", "saves", "screens", "designer_mouse", "designer_pad", "designer_edits", "settings", "war_screens", "war_mission", "war_thoughts", "war_resume", "war_missions", "war_conquest"]:
 		if only == "" or only == t:
 			var before := _failed
 			var start := Time.get_ticks_msec()
@@ -198,6 +198,7 @@ func _war(what: String) -> void:
 func test_war_screens() -> void: await _war("screens")
 func test_war_mission() -> void: await _war("first_mission")
 func test_war_thoughts() -> void: await _war("second_thoughts")
+func test_war_resume() -> void: await _war("resume")
 func test_war_missions() -> void: await _war("every_mission")
 func test_war_conquest() -> void: await _war("conquests")
 

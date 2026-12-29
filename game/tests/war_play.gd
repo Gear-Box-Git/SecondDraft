@@ -162,6 +162,14 @@ func screens() -> void:
 	UI.close_sheets()
 	await dev.frames(2)
 	w = App.screen
+	# In and out of the drawing board leaves nothing behind.
+	var had := int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	w.open_base(w.view["bases"][0]["id"])
+	await dev.frames(2)
+	await App.go("war", {"resume": true})
+	await dev.frames(4)
+	ok(int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)) <= had + 1, "nothing is left over: %d, had %d" % [Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT), had])
+	w = App.screen
 	# Menus.
 	for b in ["Save", "Load", "Jobs and talk so far", "Settings"]:
 		w.pause_menu()
@@ -550,3 +558,72 @@ func _others_fight() -> void:
 	ok(met, "the others met")
 	ok(w.view["battle"] == null and UI.top_sheet() == null and not w.busy, "a fight between others passes without a word")
 	WarGame.live = false
+
+
+# ---- coming back later ----
+
+func resume() -> void:
+	App.allow_saves = true
+	Saves.remove("campaign")
+	Core.campaign_load("")
+	Settings.pad = true
+	Settings.device_changed.emit(true)
+	await App.go("campaign", {"new": true})
+	await dev.frames(4)
+	# All the way in with the gamepad alone.
+	ok(get_viewport().gui_get_focus_owner() != null, "a gamepad lands on how hard")
+	await dev.step("pad a")
+	await dev.frames(4)
+	ok(has_button("Begin"), "A opens the briefing")
+	await dev.step("pad a")
+	ok(await on_screen("war"), "A begins")
+	Settings.pad = false
+	Settings.device_changed.emit(false)
+	await dev.frames(3)
+	await run(20)
+	var t: float = App.screen.view["t"]
+	App.screen.pause_menu()
+	await dev.frames(2)
+	await push("Leave for now")
+	ok(await on_screen("main_menu"), "leaving goes to the main menu")
+	await dev.frames(3)
+	# As if the game had been closed.
+	WarGame.live = false
+	Core.war_new(Core.conquest_map({"size": "small", "seed": 1}), 1, "journeyman")
+	await push("Continue")
+	ok(await on_screen("war"), "Continue opens the war again")
+	await dev.frames(3)
+	ok(absf(App.screen.view["t"] - t) < 2.0 and WarGame.kind == "campaign" and App.screen.view["map"] == "clocking_off", "where it was left: %s" % App.screen.view["t"])
+	# Losing it.
+	for k in 200:
+		if App.screen_name != "war" or App.screen.view["status"] != "running":
+			break
+		if App.screen.view["battle"] != null:
+			await battle()
+			continue
+		# Nobody mends the gun, and out she goes to meet them.
+		App.screen.command({"c": "task", "squad": App.screen.view["squads"][0]["id"], "task": {"k": "go", "path": [{"x": 205, "y": 0, "z": 120}]}}, true)
+		await run(10)
+	ok(await on_screen("campaign"), "a lost mission ends")
+	await dev.frames(3)
+	ok(has_button("Try again") and Core.campaign_view()["next"] == 0, "and can be tried again")
+	await push("Try again")
+	ok(has_button("Begin"), "from its briefing")
+	Saves.remove("campaign")
+	Saves.remove("war_campaign")
+	# Conquest by its own form, as Ember.
+	await App.go("conquest")
+	await dev.frames(3)
+	await push("Ember")
+	await dev.frames(3)
+	await push("Start")
+	ok(await on_screen("war") and App.screen.we_ember, "Conquest starts as Ember from its form")
+	App.screen.pause_menu()
+	await dev.frames(2)
+	await push("Give up this war")
+	await dev.frames(2)
+	ok(UI.top_sheet() != null, "giving up is asked twice")
+	UI.close_sheets()
+	Saves.remove("war_conquest")
+	WarGame.live = false
+	App.allow_saves = false

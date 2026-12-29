@@ -147,6 +147,8 @@ func close() -> void:
 	WarGame.memo["dist"] = belt._want_dist
 	WarGame.memo["chosen"] = chosen
 	Sfx.stop_world()
+	if not belt.is_inside_tree():
+		belt.queue_free() # put aside while a base is open, so nobody else would let it go
 	if WarGame.live:
 		WarGame.save_auto()
 
