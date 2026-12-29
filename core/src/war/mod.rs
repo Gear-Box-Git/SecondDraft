@@ -660,20 +660,23 @@ impl War {
             })
             .collect()
     }
-    /// A name no ship of this side has right now.
+    /// Every ship's name on the map, in a dock, on a slip or on its way.
+    fn names(&self) -> BTreeSet<String> {
+        self.squads.iter().flat_map(|q| &q.ships).chain(self.bases.iter().flat_map(|b| &b.berth)).chain(&self.reserve).map(|s| s.name.clone()).chain(self.bases.iter().flat_map(|b| &b.queue).filter(|q| q.refit.is_none()).map(|q| q.name.clone())).collect()
+    }
+    /// A name no ship has right now.
     pub(crate) fn ship_name(&mut self, side: u8) -> String {
-        let side = side.min(1);
-        let taken: Vec<String> = self
-            .squads
-            .iter()
-            .filter(|q| q.side == side)
-            .flat_map(|q| &q.ships)
-            .chain(self.bases.iter().filter(|b| b.side == side).flat_map(|b| &b.berth))
-            .chain(&self.reserve)
-            .map(|s| s.name.clone())
-            .chain(self.bases.iter().flat_map(|b| &b.queue).map(|q| q.name.clone()))
-            .collect();
-        draw::names::new_ship_name(self.sides[side as usize].faction, &taken, self.seed ^ self.next_id as u64)
+        let taken: Vec<String> = self.names().into_iter().collect();
+        self.sole_name(draw::names::new_ship_name(self.sides[side.min(1) as usize].faction, &taken, self.seed ^ self.next_id as u64), &[])
+    }
+    /// `wish`, or "Umbrella II" if there is an Umbrella already.
+    pub(crate) fn sole_name(&self, wish: String, also: &[String]) -> String {
+        let taken = self.names();
+        let free = |n: &String| !taken.contains(n) && !also.contains(n);
+        if free(&wish) {
+            return wish;
+        }
+        ["II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"].iter().map(|k| format!("{wish} {k}")).find(free).unwrap_or(wish)
     }
     pub(crate) fn bring_in(&mut self, q: &SquadSpec) {
         let mut ships: Vec<Ship> = q.ships.iter().flat_map(|s| self.make_ships(s, q.side)).collect();
@@ -686,6 +689,14 @@ impl War {
             v.cargo = Stock::default();
             v.sum = sum_up(&v.design);
             ships[slot] = v;
+        }
+        // No two ships share a name. A stand-in called after a veteran who is still to come gives way.
+        let mut given: Vec<String> = vec![];
+        for i in 0..ships.len() {
+            let name = std::mem::take(&mut ships[i].name);
+            let veteran = self.reserve.iter().any(|v| v.name == name);
+            ships[i].name = if veteran { self.ship_name(q.side) } else { self.sole_name(name, &given) };
+            given.push(ships[i].name.clone());
         }
         for s in &mut ships {
             s.condition.fuel = s.condition.fuel.min(q.fuel);

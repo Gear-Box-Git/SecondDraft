@@ -1144,3 +1144,32 @@ fn a_wreck_asked_for_by_name_counts_only_for_whoever_strips_it() {
     run(&mut w, 5.0);
     assert_eq!(w.status, Status::Won, "the night still counts");
 }
+#[test]
+fn no_two_ships_share_a_name() {
+    let once = |w: &War, what: &str| {
+        let all: Vec<&String> = w.squads.iter().flat_map(|q| &q.ships).chain(w.bases.iter().flat_map(|b| &b.berth)).map(|s| &s.name).chain(w.bases.iter().flat_map(|b| &b.queue).filter(|q| q.refit.is_none()).map(|q| &q.name)).collect();
+        for (i, n) in all.iter().enumerate() {
+            assert!(!n.is_empty() && !all[..i].contains(n), "{what}: two ships called {n}");
+        }
+    };
+    for m in campaign::missions() {
+        for seed in 0..6 {
+            // Veterans with the names the mission had in mind, in an awkward order.
+            let veterans = ["Spare Oar", "Stubborn", "Early Bus", "Heavy Hand"].iter().enumerate().map(|(i, n)| Ship::new(900 + i as Id, n, stock(if i == 1 { "lark_gunline" } else { "wren_picket" }))).collect();
+            let mut w = War::with_past(m, seed, Difficulty::Foreman, Past { veterans, seen_by_ember: vec![met("lark_standard", 3), met("wren_picket", 1)], ..Default::default() });
+            for q in w.spec.squads.clone() {
+                if !w.keys.contains_key(&q.key) {
+                    w.bring_in(&q);
+                }
+            }
+            once(&w, &m.id);
+        }
+    }
+    let mut w = yard();
+    let b = id(&w, "home");
+    w.bases[0].stock.scrap = 9000.0;
+    for _ in 0..3 {
+        w.command(0, Command::Build { base: b, design: stock("wren_picket"), name: "Umbrella".into() }).unwrap();
+    }
+    assert_eq!(w.bases[0].queue.iter().map(|q| q.name.as_str()).collect::<Vec<_>>(), ["Umbrella", "Umbrella II", "Umbrella III"]);
+}

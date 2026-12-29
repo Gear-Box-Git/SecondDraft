@@ -29,7 +29,7 @@
    "name": "Ember",
    "faction": "ember",
    "unlocked": ["shrike", "sprint_engine", "gunner", "torpedo", "vaulted_ammo"],
-   "ai": {"stance": "guard", "counters": true, "most": 5, "no_haulers": true}
+   "ai": {"stance": "guard", "counters": true, "most": 4, "no_haulers": true}
   }
  ],
  "zones": [{"env": "rocks", "at": [300, 0, 110], "r": 60}, {"env": "wreckfield", "at": [330, 0, 310], "r": 62}, {"env": "dust", "at": [400, 0, 130], "r": 58}],
@@ -115,6 +115,14 @@
    "present": false,
    "locked": true,
    "task": {"k": "raid", "base": "assay"}
+  },
+  {
+   "key": "loan",
+   "side": 0,
+   "name": "Paint shop",
+   "ships": [{"stock": "lark_wall"}, {"stock": "lark_gunline"}, {"stock": "anvil_plated"}],
+   "at": [40, 0, 250],
+   "present": false
   }
  ],
  "wrecks": [{"key": "evidence", "name": "Exhibit Nine", "at": [330, 0, 300], "stock": {"scrap": 400, "fuel": 20, "ammo": 100, "parts": {"torpedo_m": 2, "engine_m": 1}}}],
@@ -235,8 +243,17 @@
    ]
   },
   {
+   "id": "loan",
+   "when": [{"k": "after", "trigger": "thin", "s": 150}, {"k": "not", "of": {"k": "held", "base": "assay", "side": 0}}],
+   "then": [
+    {"a": "arrive", "squad": "loan"},
+    {"a": "say", "who": "kettle", "text": "The paint shop's finished three ships early. Nobody asked them to. They've done the doors in two colours."},
+    {"a": "say", "who": "pask", "text": "They are plain, honest drawings and Ember has not read them. Use them together."}
+   ]
+  },
+  {
    "id": "bare",
-   "when": [{"k": "after", "trigger": "thin", "s": 480}, {"k": "not", "of": {"k": "held", "base": "assay", "side": 0}}],
+   "when": [{"k": "after", "trigger": "thin", "s": 300}, {"k": "not", "of": {"k": "held", "base": "assay", "side": 0}}],
    "then": [
     {"a": "weaken", "base": "assay", "flow": 0.0, "walls": 0.4},
     {"a": "say", "who": "sefa", "text": "They're unbolting guns from the Assay Yard's walls and putting them on ships. I think that's all they've got."},

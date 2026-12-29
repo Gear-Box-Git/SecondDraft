@@ -126,7 +126,7 @@ impl War {
         let q = self.quote(side, id, &design, None)?;
         let spent = self.pay(i, &q)?;
         let name: String = name.trim().chars().filter(|c| !c.is_control()).take(24).collect();
-        let name = if name.is_empty() { self.ship_name(side) } else { name };
+        let name = if name.is_empty() { self.ship_name(side) } else { self.sole_name(name, &[]) };
         self.bases[i].queue.push(Build { design, name, left: q.seconds, total: q.seconds, refit: None, spent, back: Stock::default() });
         Ok(())
     }

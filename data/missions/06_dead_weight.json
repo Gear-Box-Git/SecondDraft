@@ -67,6 +67,7 @@
   {"key": "second", "side": 0, "name": "Second shift", "ships": [{"stock": "wren_racks"}, {"stock": "wren_picket", "n": 2}], "at": [120, 0, 205], "carry": 1},
   {
    "key": "h1",
+   "steady": true,
    "side": 1,
    "name": "Hounds",
    "ships": [{"stock": "wren_picket", "hurt": 0.35}, {"stock": "wren_racks", "hurt": 0.35}],
@@ -77,6 +78,7 @@
   },
   {
    "key": "h2",
+   "steady": true,
    "side": 1,
    "name": "Night bailiffs",
    "ships": [{"stock": "lark_brawler", "hurt": 0.4}, {"stock": "wren_cutter", "n": 2, "hurt": 0.4}],
