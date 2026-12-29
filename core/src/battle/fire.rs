@@ -72,7 +72,12 @@ impl World<'_> {
         let track = pow(45.0 / part.turn.max(5.0), self.n.track);
         // Waiting for the good shot is worth something.
         let calm = if s.order.fire == Fire::SaveAmmo { 0.8 } else { 1.0 };
-        let (own, wild) = (dist * w * part.spread * calm, self.n.evade * dodge * hull * (tof + if part.kind == OutsideKind::Beam { self.n.beam_lag } else { 0.0 }) * track);
+        // Looking down on a ship shows all of it, and shells fall truer.
+        let down = match aim {
+            Aim::Ship(j) => 1.0 - self.n.high_ground * ((s.pos.y - self.ships[j].pos.y) / dist.max(20.0) * 2.5).clamp(0.0, 1.0),
+            _ => 1.0,
+        };
+        let (own, wild) = (dist * w * part.spread * calm * down, self.n.evade * dodge * hull * (tof + if part.kind == OutsideKind::Beam { self.n.beam_lag } else { 0.0 }) * track * down);
         (own * own + wild * wild).sqrt()
     }
     /// Rough chance to hit, used by captains who save their shots.
@@ -580,7 +585,7 @@ impl World<'_> {
             return;
         }
         let jitter = self.rng.range(0.94, 1.06);
-        let (t, one) = (self.t, self.n.one_kind);
+        let (t, one) = (self.t, self.n.one_missiles);
         let s = &mut self.ships[i];
         s.tally.shots += 1;
         let mt = &mut s.mounts[m];

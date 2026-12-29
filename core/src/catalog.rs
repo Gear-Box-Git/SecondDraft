@@ -288,6 +288,10 @@ pub struct BattleNumbers {
     pub beam_lag: f32,
     /// Share of their speed that repair bays keep once shields have tired.
     pub repair_tired: f32,
+    /// Reload of the racks of a ship told to use missiles only: every hand passes missiles.
+    pub one_missiles: f32,
+    /// How much truer shots fall from above, at most.
+    pub high_ground: f32,
     /// How steeply a ship told to get above or below goes, as a share of its distance.
     pub climb: f32,
     /// Seconds an ambushed ship with a small computer takes to answer, and the shield it is caught with.

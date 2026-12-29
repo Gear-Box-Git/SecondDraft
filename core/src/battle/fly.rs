@@ -39,8 +39,8 @@ impl World<'_> {
                 let mut yaw = if side == 0 { 0.0 } else { PI };
                 if hunter {
                     // Close in, behind the other fleet, looking at its engines.
-                    p.x = -dir * (62.0 + rank * 8.0);
-                    p.y += 16.0;
+                    p.x = -dir * (80.0 + rank * 8.0);
+                    p.y += 10.0;
                 }
                 if hunted {
                     p.x = -dir * (32.0 + rank * 8.0);

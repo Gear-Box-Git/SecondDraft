@@ -40,7 +40,7 @@ pub(super) fn begin(setup: &Setup) -> World<'_> {
         for m in 0..w.ships[i].mounts.len() {
             let part = w.ships[i].mounts[m].part;
             let k = if part.kind == OutsideKind::Missile { 0.55 } else { 0.8 };
-            let k = if setup.ambush == Some(w.ships[i].side as u8) { k * 0.6 } else { k };
+            let k = if setup.ambush == Some(w.ships[i].side as u8) { k * 0.8 } else { k };
             w.ships[i].mounts[m].cool = part.reload * k * w.rng.unit();
         }
         w.ships[i].bomb_cool = w.rng.range(0.0, 2.0);

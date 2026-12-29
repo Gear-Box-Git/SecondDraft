@@ -11,7 +11,7 @@
    "length": 7,
    "width": 4,
    "mass": 60,
-   "strength": 172,
+   "strength": 185,
    "evade": 2.1,
    "lift": {
     "x": 4,
@@ -108,7 +108,7 @@
     }
    ],
    "cost": {
-    "scrap": 86
+    "scrap": 110
    },
    "unlock": null
   },
@@ -121,7 +121,7 @@
    "length": 9,
    "width": 4,
    "mass": 56,
-   "strength": 145,
+   "strength": 155,
    "evade": 2.2,
    "lift": {
     "x": 4,
@@ -219,7 +219,7 @@
     }
    ],
    "cost": {
-    "scrap": 90
+    "scrap": 106
    },
    "unlock": "dart"
   },
@@ -232,7 +232,7 @@
    "length": 9,
    "width": 5,
    "mass": 105,
-   "strength": 290,
+   "strength": 320,
    "evade": 1.2,
    "lift": {
     "x": 5,
@@ -333,7 +333,7 @@
     }
    ],
    "cost": {
-    "scrap": 110
+    "scrap": 170
    },
    "unlock": null
   },
@@ -450,7 +450,7 @@
    "length": 13,
    "width": 6,
    "mass": 240,
-   "strength": 290,
+   "strength": 310,
    "evade": 0.72,
    "lift": {
     "x": 8,
@@ -612,7 +612,7 @@
     }
    ],
    "cost": {
-    "scrap": 320
+    "scrap": 350
    },
    "unlock": null
   },
@@ -625,7 +625,7 @@
    "length": 14,
    "width": 6,
    "mass": 225,
-   "strength": 475,
+   "strength": 510,
    "evade": 0.95,
    "lift": {
     "x": 8,
@@ -792,7 +792,7 @@
    "length": 13,
    "width": 8,
    "mass": 520,
-   "strength": 570,
+   "strength": 600,
    "evade": 0.5,
    "lift": {
     "x": 8,
@@ -1016,7 +1016,7 @@
    "length": 13,
    "width": 8,
    "mass": 500,
-   "strength": 580,
+   "strength": 600,
    "evade": 0.54,
    "lift": {
     "x": 7,
@@ -1211,7 +1211,7 @@
    "length": 11,
    "width": 10,
    "mass": 560,
-   "strength": 640,
+   "strength": 690,
    "evade": 0.42,
    "lift": {
     "x": 7,
@@ -1376,7 +1376,7 @@
     }
    ],
    "cost": {
-    "scrap": 580
+    "scrap": 540
    },
    "unlock": null,
    "wing": 40
@@ -1558,7 +1558,7 @@
     }
    ],
    "cost": {
-    "scrap": 460
+    "scrap": 410
    },
    "unlock": "gantry",
    "wing": 24
@@ -2473,7 +2473,7 @@
     "bottom"
    ],
    "barrels": 1,
-   "damage": 13,
+   "damage": 14,
    "pierce": 1.0,
    "reload": 1.0,
    "range": 170,
@@ -2713,7 +2713,7 @@
     "starboard"
    ],
    "tubes": 2,
-   "damage": 21,
+   "damage": 19,
    "pierce": 0.8,
    "reload": 11,
    "range": 260,
@@ -2738,7 +2738,7 @@
     "starboard"
    ],
    "tubes": 6,
-   "damage": 24,
+   "damage": 22,
    "pierce": 0.8,
    "reload": 14,
    "range": 280,
@@ -2763,7 +2763,7 @@
     "starboard"
    ],
    "tubes": 15,
-   "damage": 19,
+   "damage": 17,
    "pierce": 0.8,
    "reload": 18,
    "range": 300,
@@ -3049,7 +3049,7 @@
   "shield": 0.7,
   "shield_regen": 0.01,
   "shield_wait": 14,
-  "armour": 2.5,
+  "armour": 3.0,
   "soak": 1.0,
   "empty_soak": 2.4,
   "hull_room": 0.32,
@@ -3065,10 +3065,10 @@
   "engine_burn": 0.0025,
   "booster_burn": 0.05,
   "wall_hp": 600,
-  "wall_shells": 0.36,
-  "wall_bombs": 1.5,
-  "turret_hp": 170,
-  "turret_damage": 24,
+  "wall_shells": 0.24,
+  "wall_bombs": 1.65,
+  "turret_hp": 210,
+  "turret_damage": 30,
   "turret_reload": 2.0,
   "turret_range": 230,
   "shield_tires": 75,
@@ -3076,12 +3076,14 @@
   "rattle": 12,
   "rattle_at": 0.06,
   "climb": 0.26,
-  "surprise": 3.2,
-  "surprise_shield": 0.85,
+  "surprise": 1.1,
+  "surprise_shield": 0.95,
   "wing_side": 120,
-  "hunted": 0.35,
-  "one_kind": 0.8,
+  "hunted": 0.22,
+  "one_kind": 0.84,
   "beam_lag": 0.34,
-  "repair_tired": 0.3
+  "repair_tired": 0.3,
+  "one_missiles": 0.55,
+  "high_ground": 0.15
  }
 }
