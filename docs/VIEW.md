@@ -14,7 +14,7 @@
 - **`sites`**: other people's bases that have been seen (`owner` 0, 1, or 2 for nobody). `walls`, `guns`, `guards` are as last seen. Walls at 0 mean a hauler can take it.
 - **`signals`**: things heard and not yet seen. A `base` signal is a base nobody has looked at.
 - **`besieged`** on an own base: walls down, enemy warships within 25. Its queue stands still.
-- **`battle`**: a battle has to be fought. Take `pending()`, run its `setup`, call `resolve` with the record *before* showing it, save, then show it. `we` is our side in the setup.
+- **`battle`**: a battle has to be fought. Take `pending()`, run its `setup`, call `resolve` with the record *before* showing it, save, then show it. `we` is our side in the setup. `ours` is false when the other side is raiding a base that is nobody's: settle it and say nothing.
 - **`redraft`**: id for `Command::Redraft` while a token can still be used (within 20 map seconds, tokens left, not used on this battle before).
 - **`notices`** and **`story`**: ids only go up; show what is newer than the last one shown. `who` is a cast id from `campaign::book()`.
 - **`objectives`**: `goal` says what it is about in map terms, `at` where to point, `count` is (so far, needed) or (0, 0).
@@ -148,7 +148,7 @@ Conquest from `sdsim war view --minutes 6`, seed 1. Lists are cut short, and `â€
    "stock": {"scrap": 100.24, "fuel": 762.96, "ammo": 1414.75, "parts": {"ammo_long": 1, "booster_s": 4}},
    "walls": 1.0,
    "guns": [1.0, 1.0, 1.0, 1.0],
-   "queue": [{"name": "High Water", "hull": "hauler_mule", "class": "hauler", "refit": null, "left": 2.51, "total": 17.76}],
+   "queue": [{"name": "High Water", "design": "4c963f827373172c", "hull": "hauler_mule", "class": "hauler", "refit": null, "left": 2.51, "total": 17.76}],
    "berth": [],
    "capture": 0.0,
    "besieged": false,

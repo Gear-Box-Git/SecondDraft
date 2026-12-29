@@ -924,3 +924,46 @@ fn a_broken_clock_does_not_spoil_the_save() {
     assert!(w.t() > 0.5);
     War::from_save(&w.to_save()).unwrap();
 }
+// ---- what the map screen asks -------------------------------------------------------------------
+#[test]
+fn asking_whether_an_order_is_possible_changes_nothing_and_agrees_with_giving_it() {
+    let mut w = prize(0.0, false);
+    let before = w.to_save();
+    let b = id(&w, "prize");
+    for k in ["mule", "dog"] {
+        for task in [Task::Capture { base: b }, Task::Dock { base: b }, Task::Dock { base: id(&w, "home") }, Task::Raid { base: b }, to(90.0, 90.0), Task::Salvage { wreck: 999_999 }] {
+            let s = id(&w, k);
+            let asked = w.may(0, s, &task);
+            assert_eq!(w.to_save(), before, "asking is free");
+            assert_eq!(asked, w.clone().command(0, Command::Task { squad: s, task }));
+        }
+    }
+    let s = id(&w, "mule");
+    assert!(w.may(1, s, &Task::Idle).is_err(), "not theirs to order");
+    w.step(TICK);
+}
+#[test]
+fn a_ship_in_the_queue_can_be_drawn_from_the_view() {
+    let mut w = prize(0.0, false);
+    let d = stock("wren_picket");
+    w.command(0, Command::Build { base: id(&w, "home"), design: d.clone(), name: "New Broom".into() }).unwrap();
+    let v = w.view(0);
+    assert_eq!(v.designs[&v.bases[0].queue[0].design], d);
+}
+#[test]
+fn a_fight_between_others_is_marked_as_none_of_ours() {
+    let mut n = base("nobody", "depot", 2, 300.0, 200.0);
+    n["walls"] = 0.6.into();
+    let mut w = board(serde_json::json!({"bases": [base("home", "slip", 0, 60.0, 60.0), base("far", "slip", 1, 560.0, 380.0), n], "squads": [sq("dogs", 1, 330.0, 200.0, &["lark_standard"])]}));
+    let b = id(&w, "nobody");
+    order(&mut w, "dogs", Task::Raid { base: b }).unwrap();
+    for _ in 0..400 {
+        w.step(TICK);
+        if w.pending().is_some() {
+            break;
+        }
+    }
+    let p = w.pending().expect("they meet the base's guns").clone();
+    assert!(!p.sides.contains(&0));
+    assert!(!w.view(0).battle.unwrap().ours && w.view(1).battle.unwrap().ours);
+}

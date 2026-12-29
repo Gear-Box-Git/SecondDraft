@@ -134,6 +134,8 @@ pub struct OwnBase {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct QueueItem {
     pub name: String,
+    /// Key into `View::designs`.
+    pub design: String,
     pub hull: String,
     pub class: String,
     pub refit: Option<Id>,
@@ -209,6 +211,8 @@ pub struct BattleCard {
     pub env: Env,
     /// Which side of the setup is ours.
     pub we: u8,
+    /// False when others fight it (the other side raiding a base that is nobody's): settle it without a word.
+    pub ours: bool,
     pub base: Option<Id>,
     pub title: String,
     /// "ours", "theirs" or none.
@@ -286,6 +290,7 @@ impl War {
         }
         for b in self.bases.iter().filter(|b| b.side == side) {
             b.berth.iter().for_each(|s| put(&s.sum.key, &s.design));
+            b.queue.iter().for_each(|q| put(&design_key(&q.design), &q.design));
         }
         v
     }
@@ -386,7 +391,7 @@ impl War {
                 besieged: self.besieged(i),
                 id: b.id, name: b.name.clone(), kind: b.kind, pos: b.pos, stock: b.stock.clone(), walls: b.walls, guns: b.guns.clone(),
                 queue: b.queue.iter().map(|q| QueueItem {
-                    name: q.name.clone(), hull: q.design.hull.clone(), class: q.design.hull().map_or("", |h| class_word(h.class)).into(), refit: q.refit, left: q.left, total: q.total,
+                    name: q.name.clone(), design: design_key(&q.design), hull: q.design.hull.clone(), class: q.design.hull().map_or("", |h| class_word(h.class)).into(), refit: q.refit, left: q.left, total: q.total,
                 }).collect(),
                 berth: b.berth.iter().map(own_ship).collect(),
                 capture: if b.capturer.is_some_and(|c| c != side) { b.capture } else { 0.0 },
@@ -396,7 +401,7 @@ impl War {
         let battle = self.pending.as_ref().map(|p| {
             let we = p.sides.iter().position(|s| *s == side).unwrap_or(0);
             BattleCard {
-                id: p.id, at: p.at, env: p.setup.env, we: we as u8, base: p.base, redone: p.redone,
+                id: p.id, at: p.at, env: p.setup.env, we: we as u8, ours: p.sides.contains(&side), base: p.base, redone: p.redone,
                 title: format!("{} against {}", p.setup.sides[we].name, p.setup.sides[1 - we].name),
                 ambush: p.setup.ambush.map(|a| if a as usize == we { "ours".into() } else { "theirs".into() }),
             }
