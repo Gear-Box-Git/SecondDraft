@@ -21,7 +21,7 @@ Sheets: `hulls`, `hull <id> [distance]`, `fit <hull id> <distance>`, `breach`, `
 | `rooms/<part id>.glb` | middle of the footprint at floor height; `w` along x, `d` along z | `room` |
 | `deck/` `floor_a` `floor_b` `floor_grate` | middle of the square, top at y = 0 | `deck` |
 | `deck/` `wall_low_a` `wall_low_b` (lamp) `wall_tall` | middle of the deck edge; runs along x, stands outboard (z 0 to 0.12) | `deck` |
-| `deck/wall_corner`, `deck/doorway`, `deck/lift_shaft` (2 high), `deck/lift_car` | corner; edge; square; square | `deck` |
+| `deck/doorway`, `deck/lift_shaft` (2 high) | edge; square | `deck` |
 | `craft/` `fighter` `missile` `torpedo` `bomb` `mine` `scout_drone` | middle, flying along +x | `body` > `engine_n` |
 | `bases/` `depot` `slip` `yard` `foundry`, each with `_low` | middle of the platform, its top at y = 0 | `base` > `rock`, `platform`, `tower`, `tanks`, `turret_n` (> `gun_n` > the gun's own nodes), `gantry`, `crane` (slides along x), `stacks` (foundry), and the empties `dock` (where a ship's origin goes) and `capture` |
 | `rocks/asteroid_1..8`, `_low`, `rocks/ice_1..4` | middle, about 1 unit in radius | `rock`, `ice` |

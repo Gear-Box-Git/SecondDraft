@@ -460,11 +460,6 @@ def wall(h=.55, var=0):
     return g
 
 
-def corner(h=.55):
-    """Post for an outer corner. Origin on the corner; fills x 0..0.12, z 0..0.12."""
-    g = Geo(250); g.block((.06, h / 2 - .07, .06), (.13, h + .14, .13), WALL, .012); g.block((.06, h + .025, .06), (.15, .05, .15), YELLOW, .012); return g
-
-
 def doorway():
     """Two posts and a lintel across a square's edge, along x, centred on the edge."""
     g = Geo(260)
@@ -490,15 +485,6 @@ def lift():
     return g
 
 
-def lift_car():
-    """The hoist platform, runs from y = 0 to 2 in the shaft."""
-    g = Geo(271)
-    g.block((0, .06, 0), (.72, .08, .72), PAINT2, .015, .05); g.slab(rect(v(0, .10, 0), X, -Z, .58, .58, .05), .012, .004, YELLOW); g.poly(rect(v(0, .1135, 0), X, -Z, .34, .34), HOT)
-    for sx in (-1, 1): g.block((sx * .36, .22, 0), (.05, .30, .26), GUNMETAL, .01); g.block((sx * .36, .36, 0), (.06, .04, .12), LIGHT, .004)
-    for i in range(3): shell(g, (-.18 + i * .18, .11, .0), .06, .42, 8)
-    return g
-
-
 def make(pid):
     p = PART[pid]; kd, sz, w, d = p["kind"], p["size"], p["w"], p["d"]
     if "field" in pid: return generator(sz, True)
@@ -512,7 +498,7 @@ def make(pid):
 
 
 DECK = {"floor_a": lambda: floor_tile(0), "floor_b": lambda: floor_tile(1), "floor_grate": lambda: floor_tile(2), "wall_low_a": lambda: wall(.55, 0), "wall_low_b": lambda: wall(.55, 1),
-        "wall_tall": lambda: wall(1.84, 0), "wall_corner": corner, "doorway": doorway, "lift_shaft": lift, "lift_car": lift_car}
+        "wall_tall": lambda: wall(1.84, 0), "doorway": doorway, "lift_shaft": lift}
 
 if __name__ == "__main__":
     for k in sys.argv[1:] or list(PART) + list(DECK):
