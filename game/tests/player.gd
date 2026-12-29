@@ -395,7 +395,7 @@ func _warships() -> void:
 		_conquer(free)
 	_guard_haulers(free)
 	for q in free:
-		var prey: Array = by_near(v["enemies"].filter(func(e: Dictionary) -> bool: return e["now"] and danger(e) > 100 and not _berthed(e) and at(e["pos"]).distance_to(at(q["pos"])) < 130.0 and q["worth"] > danger(e) * 1.15), at(q["pos"]))
+		var prey: Array = by_near(v["enemies"].filter(func(e: Dictionary) -> bool: return e["now"] and danger(e) > 100 and not _berthed(e) and at(e["pos"]).distance_to(at(q["pos"])) < 130.0 and q["worth"] > danger(e) * (1.6 if v["conquest"] else 1.15)), at(q["pos"]))
 		if not prey.is_empty():
 			tell(q, {"k": "attack", "squad": prey[0]["id"]})
 		elif not v["bases"].is_empty():
@@ -452,7 +452,7 @@ func _meet(free: Array) -> void:
 		if "Landlord" in e["name"]:
 			continue
 		var near: Array = by_near(free, at(e["pos"]))
-		var one: Array = near.filter(func(q: Dictionary) -> bool: return q["worth"] > danger(e) * 1.1 and at(q["pos"]).distance_to(at(e["pos"])) < 260.0)
+		var one: Array = near.filter(func(q: Dictionary) -> bool: return q["worth"] > danger(e) * (1.35 if v["conquest"] else 1.1) and at(q["pos"]).distance_to(at(e["pos"])) < (150.0 if v["conquest"] else 260.0))
 		if not one.is_empty():
 			tell(one[0], {"k": "attack", "squad": e["id"]})
 			free.erase(one[0])
@@ -578,6 +578,14 @@ func _raid(id: int, free: Array) -> void:
 	for q in near:
 		force += siege(q)
 		worth = maxf(worth, q["worth"])
+	if v["conquest"]:
+		# Whoever is about will come to help the place.
+		var help := 0.0
+		for e in v["enemies"]:
+			if e["age"] < 90.0 and at(e["pos"]).distance_to(p) < 110.0 and not _berthed(e):
+				help += danger(e)
+		if worth < help * 1.2 or s["owner"] == 1 and worth < 2600.0:
+			return
 	var bold := clampf(1.25 - (v["t"] - _last_fight()) / 500.0, 0.55, 1.25)
 	var under_way: bool = near.any(func(q: Dictionary) -> bool: return q["task"]["k"] == "raid")
 	if force < _defence(s) * bold * (0.6 if under_way else 1.0) or worth < s["guards"] * 1500.0 * bold * (0.6 if under_way else 1.0):
