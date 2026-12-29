@@ -38,6 +38,13 @@ Newest last. One or two lines each: what, why.
 - **The Crucible can be starved.** Taking the Bellows or Coke Row cuts its scrap to 40%, both to 15%. Bases in a mission can have a `flow` below 1; it returns to 1 when they change hands.
 - **The computer counts guards and walls separately** before a raid, and only the squads that will arrive together.
 - **Difficulty** sets how often and how far ahead the computer thinks, its fleet size and its starting stock. Two tests hold it to that: same sight, and same orders when hidden things change.
+- **In a mission it also sets what is sent** (`level.rs`): squads of three or more lose or gain a ship, arrive more or less worn, sooner or later, and from Master on their designs answer the ones you flew last. Your own opening stock moves the other way. A ship is the same ship at every setting; a test holds it to that.
+- **`steady` squads are the same at every setting**: Tanker Six, the first patrols, and the hunters whose number a talk or an escort depends on.
+- **Stores are small** (1,000 fuel, 3,000 ammo; pumps trickle above that and run three times as fast when nearly dry). At the old size nothing ever ran short. Mission stocks were cut to about a third. Scrap is what one chooses with: a new ship, mending, or parts.
+- **A tonne of fuel weighs more than it did in a hauler** (0.6; ammo 0.2), so one Mule no longer empties a depot in a trip.
+- **"Save scrap"** exists because mending used to eat what was being saved for a ship.
+- **No two ships share a name in a war**: the second Umbrella is Umbrella II, on either side.
+- **Later stages were added to five missions** (Finders, Dust Rules, Dead Weight, Marked Drawings, The Night Shift): something to go and do, never a longer wait.
 - **`minutes` in a mission** is an estimate with design, pauses and battles watched. Only map time and wins by the computer were measured; no person has timed a mission.
 - **Endings**: nine points of conduct can be earned. The Open Yard takes four if the drawings were shared, seven if the cores were taken. Anything less is New Owners.
 - **Challenge dice are fixed**, so a winning fleet always wins. Medal limits were set from what drafted fleets managed, and each gold was won by at least one of them.
@@ -136,6 +143,11 @@ Newest last. One or two lines each: what, why.
 - **Saves**: `campaign` is progress between missions; `war_campaign` and `war_conquest` are kept by themselves; `war_slot_1` to `war_slot_6` are the player's.
 - **In Conquest both sides start with the drawings the player has earned**, so playing the campaign first is no advantage.
 - **Finders keeps its timings.** The scripted player lost it at 5:23 while its warships sat in the dock, and won once they went out among the wrecks; slower Ember haulers were tried and were not what made the difference.
+- **A teaching note holds the clock** and sits where it covers least. Any order, Space, or A on a gamepad puts it away.
+- **Three things close together: only two call-outs speak in full.** The rest give their names. The chosen squad's call-out names its dock, so the base's own is left out.
+- **The first look is searched for**, not set: near the first squad, with every base close by in the open part of the screen.
+- **The hatch covers as much as the gaps between its lines**, so it lies as lightly over a pale rock as over black.
+- **Bases are drawn far larger than the rules have them in a raid**, with a longer rock, and stand lower and further back than the rules' ball, because ships fly over that ball. `BASE_OFF` in `battle_world.gd` and `base_at` in `ext/src/battle/fx.rs` must agree.
 - **Emblems, not faces**, for the people who talk: drawn in code (`emblem.gd`).
 ## Art: the redraw of hulls, bases and sky
 - **Each variant has one feature seen in outline** (blade, beak, flight deck, plough), because colour and plating are gone at 40 pixels.
