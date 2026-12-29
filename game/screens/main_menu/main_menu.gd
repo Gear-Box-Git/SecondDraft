@@ -29,7 +29,7 @@ func open() -> void:
 	cam.fov = 30
 	cam.position = Vector3(-3.0, 3.2, 31)
 	cam.rotation = Vector3(-0.1, 0.0, 0)
-	cam.h_offset = -6.6
+	cam.h_offset = -7.2
 	add_child(cam)
 	_ship = Models.ship(_favourite())
 	_rig.add_child(_ship)
@@ -85,10 +85,11 @@ func _entry(title: String, body: String, act: Callable, kind := "Tab", pairs: Gr
 	b.visible = not UI.big_text()
 	var c := UI.card(v, act, kind)
 	if not b.visible: UI.tip(c, body)
-	var wide := 540.0 * (1.0 if UI.big_text() else UI.text_scale())
+	var wide := 600.0 * (1.0 if UI.big_text() else UI.text_scale())
 	if pairs: wide = (wide - 8.0) * 0.5
 	c.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	(pairs if pairs else _list).add_child(c)
+	if pairs: c.size_flags_horizontal = Control.SIZE_FILL
 	var fit := func() -> void: c.custom_minimum_size.x = wide
 	fit.call_deferred()
 	c.minimum_size_changed.connect(func() -> void:

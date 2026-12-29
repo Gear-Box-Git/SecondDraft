@@ -97,6 +97,9 @@ func hints() -> Array:
 # ---- pointing ----
 
 func _point(at: Vector2) -> void:
+	if held and at.distance_to(_offered_at) < 30.0:
+		return # a second click where "Next" was pressed puts the part down where it was offered
+	_offered_at = Vector2.INF
 	if held:
 		if held.inside:
 			var s := view.square_at(at)

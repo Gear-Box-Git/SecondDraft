@@ -578,6 +578,12 @@ func toast(text: String, kind := "info", action := "", act := Callable()) -> voi
 			act.call()
 			p.queue_free(), "Chip"))
 	p.add_child(h)
+	# Said again, it takes the place of what it says again.
+	for old in _toast_box.get_children():
+		if old.get_meta("words", "") == text:
+			_toast_box.remove_child(old)
+			old.queue_free()
+	p.set_meta("words", text)
 	_toast_box.add_child(p)
 	while _toast_box.get_child_count() > 3:
 		var old := _toast_box.get_child(0)

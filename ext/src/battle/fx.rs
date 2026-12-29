@@ -667,7 +667,7 @@ impl Look {
                 let shiver = 1.0 + 0.12 * sin(t * 71.0 + i as f32) + 0.06 * sin(t * 137.0);
                 let c = if cool { Tint(1.0, 0.13, 0.07) } else { Tint(1.0, 0.34, 0.03) };
                 o.line(a, b, w * shiver * on, w * shiver * on * 0.92, 1.0, c.by(3.6), on);
-                o.line(a, b, w * 4.2 * on, w * 4.2 * on, 2.0, c.by(0.55), on * 0.5);
+                o.line(a, b, w * 4.2 * on, w * 4.2 * on, 2.0, c.by(0.40), on * 0.4);
                 if s.outcome != Outcome::Miss && s.outcome != Outcome::Shield {
                     let way = (b - a).norm();
                     let age = t - s.t0;

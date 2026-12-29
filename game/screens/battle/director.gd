@@ -171,7 +171,8 @@ func _leader(rows: PackedFloat32Array, side: int) -> int:
 ## what it should show, or crowds the lens.
 func _find_clear(p: Dictionary, i: int) -> void:
 	var h := hash(i * 101 + int(world.seconds * 10.0))
-	var tilts: Array = [0.30, -0.16, 0.55, 0.9, -0.5] if h % 3 else [-0.14, 0.32, 0.6, 0.95, -0.5]
+	# From a little above: the near ship then lies low in the picture and the far one high, clear of the panels.
+	var tilts: Array = [0.30, 0.16, 0.5, -0.16, 0.8, -0.5] if h % 3 else [0.2, 0.36, -0.14, 0.6, 0.95, -0.5]
 	if world.base:
 		tilts = [0.34, 0.6, 0.9, 1.1, 0.2]
 	var swings: Array = {"close": [0.0, 0.55, -0.55, 1.1, -1.1], "pair": [0.0, 1.0]}.get(p["kind"], [0.0])
@@ -504,7 +505,7 @@ func place(t: float, dt: float) -> void:
 		at = Transform3D(Basis.IDENTITY, v[0]).looking_at(v[1], Vector3.UP)
 		# Panels at the sides leave less room: stand further off, so that both ships still fit between them.
 		var wide := cam.get_viewport().get_visible_rect().size.x
-		var back := clampf(1.0 / maxf(1.0 - (margins.x + margins.z) / maxf(wide, 1.0) * 0.8, 0.5), 1.0, 1.7)
+		var back := clampf(1.0 / maxf(1.0 - (margins.x + margins.z) / maxf(wide, 1.0), 0.45), 1.0, 2.1)
 		at.origin = v[3] + (v[0] - v[3]) * back
 		reach = at.origin.distance_to(v[3])
 		var right := at.basis.x

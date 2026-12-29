@@ -11,7 +11,7 @@ var director: Director
 var line: BattleTimeline
 var _clock: PanelContainer
 var _lead: Tug
-var _speed_note: Label
+var _lead_words := ""
 var _fleets := []
 var _ship_panel: PanelContainer
 var _ship_bars := {}
@@ -133,11 +133,6 @@ func setup(s: Screen, w: BattleWorld, d: Director) -> void:
 	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	words.visible = true
 	words.get_parent().add_child(_lead)
-	_speed_note = UI.label("", "Small")
-	_speed_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_speed_note.add_theme_constant_override("outline_size", 6)
-	_speed_note.add_theme_color_override("font_outline_color", Color(UI.PANEL, 0.8))
-	top.add_child(_speed_note)
 	# The ship in view.
 	_ship_panel = UI.slab(UI.HALYARD)
 	_ship_panel.position = Vector2(UI.MARGIN, 36)
@@ -293,7 +288,8 @@ func refresh(t: float, watching: int) -> void:
 	if screen.speed > 0.0:
 		UI.select_tab(_speeds, screen.speed)
 	_cam.text = {"director": "Camera: action", "follow": "Camera: ship", "free": "Camera: free"}[director.mode]
-	_speed_note.text = "Paused" if not screen.playing else ("" if screen.speed == 1.0 else ("Slow" if screen.speed == 0.25 else "%dx" % int(screen.speed)))
+	var pace := "Paused" if not screen.playing else ("" if screen.speed == 1.0 else ("Slow" if screen.speed == 0.25 else "%dx" % int(screen.speed)))
+	(_clock.get_meta("body") as Label).text = _lead_words + (". " + pace if pace != "" else "")
 	var end: float = maxf(120.0, world.seconds)
 	(_clock.get_meta("title") as Label).text = "%s of %s" % [UI.clock(t), UI.clock(end)]
 	_show_note(t)
@@ -314,7 +310,7 @@ func refresh(t: float, watching: int) -> void:
 	var lead := BattleWords.lead(world, screen.my_side())
 	_lead.share = lead[1]
 	_lead.queue_redraw()
-	(_clock.get_meta("body") as Label).text = lead[0]
+	_lead_words = lead[0]
 	if _bar.has_meta("withdraw"):
 		_bar.get_meta("withdraw").disabled = not screen.withdraw_open()
 	_show_ship(t, watching)

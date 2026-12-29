@@ -426,7 +426,13 @@ func _suggest() -> void:
 	next_card.tooltip_text = "" if l[1].visible else _suggestion["why"]
 
 
+## Where the pointer was when the suggested part was picked up.
+var _offered_at := Vector2.INF
+
 func _take_suggestion() -> void:
+	_offered_at = Vector2.INF if Settings.pad else next_card.get_global_rect().get_center()
+	if not Settings.pad and next_card.get_global_rect().has_point(get_viewport().get_mouse_position()):
+		_offered_at = get_viewport().get_mouse_position()
 	var s := _suggestion
 	if s["inside"]:
 		var p: Dictionary = s["inside"]

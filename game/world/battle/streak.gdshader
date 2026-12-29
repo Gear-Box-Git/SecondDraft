@@ -30,7 +30,7 @@ void vertex() {
 	vec3 side = cross(dir, p);
 	side = length(side) > 1e-5 ? normalize(side) : vec3(1.0, 0.0, 0.0);
 	float w = mix(MODEL_MATRIX[1].x, MODEL_MATRIX[1].y, UV.x);
-	float most = kind < 0.5 ? 0.0013 : (kind < 1.5 ? 0.0034 : (kind < 2.5 ? (w > 0.5 ? 0.02 : 0.0009) : 0.0016));
+	float most = kind < 0.5 ? 0.0013 : (kind < 1.5 ? 0.0022 : (kind < 2.5 ? (w > 0.5 ? 0.009 : 0.0009) : 0.0016));
 	w = min(w, most * high * max(-p.z, 0.1));
 	// The soft edge needs room beyond the hard core.
 	float room = kind < 0.5 ? 3.2 : (kind < 1.5 ? 4.5 : (kind < 2.5 ? 1.4 : 2.0));
@@ -64,7 +64,7 @@ void fragment() {
 	} else if (kind < 1.5) { // a beam
 		float core = 1.0 - smoothstep(0.35, 0.95, x);
 		float halo = exp(-x * 1.15) * smoothstep(4.5, 2.5, x);
-		c = mix(c, vec3(max(c.r, max(c.g, c.b))), 0.55 * core) * (core + halo * 0.6);
+		c = mix(c, vec3(max(c.r, max(c.g, c.b))), 0.38 * core) * (core + halo * 0.6);
 	} else if (kind < 2.5) { // a thin trail or a wide glow
 		c *= smoothstep(1.4, 0.2, x);
 	} else { // a spark

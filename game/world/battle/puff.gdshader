@@ -67,8 +67,8 @@ void fragment() {
 		c = (tint.rgb * (0.55 + 0.9 * n) + air * (0.4 + 0.6 * UV.y * 0.5)) * cover;
 	} else { // a ring of pressure
 		float n = texture(noise_tex, vec2(atan(UV.y, UV.x) / TAU * 2.0 + seed, 0.3 + seed)).g;
-		float w = 0.05 + 0.10 * age;
-		float g = exp(-pow((r - 0.86) / w, 2.0)) * (0.5 + 0.9 * n) + 0.12 * smoothstep(0.86, 0.3, r) * smoothstep(0.0, 0.5, r);
+		float w = 0.025 + 0.06 * age;
+		float g = exp(-pow((r - 0.86) / w, 2.0)) * (0.5 + 0.9 * n);
 		c = tint.rgb * g * tint.a;
 	}
 	ALBEDO = c;
