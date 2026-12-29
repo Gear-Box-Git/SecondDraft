@@ -339,6 +339,12 @@ pub struct PendingBattle {
     /// This is the second go paid for with a Redraft token.
     pub redone: bool,
 }
+impl Known {
+    /// How much this drawing has cost whoever met it.
+    pub fn score(&self) -> f32 {
+        self.kills as f32 / self.met.max(1) as f32 + self.met as f32 * 0.1
+    }
+}
 impl Default for Task {
     fn default() -> Self {
         Task::Idle

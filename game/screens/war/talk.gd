@@ -101,7 +101,7 @@ func _process(dt: float) -> void:
 
 ## The scene in which the story turns: whoever asks, what they ask, and two answers that both cost something.
 static func choose(w: Node, c: Dictionary) -> void:
-	if UI.top_sheet() != null or w.busy:
+	if UI.top_sheet() != null or w.busy or w.leaving():
 		return
 	w.busy = true
 	if w.base_view:

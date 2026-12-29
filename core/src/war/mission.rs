@@ -115,15 +115,49 @@ impl War {
                 }
             }
         }
+        self.own_up();
         if self.clock.as_ref().is_some_and(|c| self.t() > c.1) {
             self.clock = None;
         }
         self.track();
     }
+    fn fill_in(&self, text: String) -> String {
+        let of = |k: &str, none: &str| self.notes.get(k).cloned().unwrap_or_else(|| none.into());
+        text.replace("{copy}", &of("copy", "This is your Stubborn, near enough. I tidied the wiring."))
+            .replace("{lead}", &of("lead", "Stubborn, corrected"))
+            .replace("{counter}", &of("counter", "You draw what you know, so this one is drawn for what you know."))
+    }
+    /// When a copy built by Ember comes close enough to be recognised, somebody says whose drawing it was.
+    fn own_up(&mut self) {
+        let t = self.t();
+        if self.told.last().is_some_and(|x| t - x.1 < 75.0) {
+            return;
+        }
+        let Some(ai) = &self.sides[1].ai else { return };
+        if ai.notes.is_empty() {
+            return;
+        }
+        let near = |id: &Id| self.sides[0].ghosts.get(id).is_some_and(|g| g.now && g.close);
+        let found = self.squads.iter().filter(|q| q.side == 1 && near(&q.id)).flat_map(|q| &q.ships).find_map(|s| ai.notes.iter().find(|n| n.0 == s.sum.key && !self.told.iter().any(|x| x.0 == n.0)).cloned());
+        let Some((key, why)) = found else { return };
+        self.told.push((key, t));
+        let gone = self.flags.get("cut").copied().unwrap_or(0) > 0;
+        let (who, text) = if gone {
+            ("sefa", why.replacen("This is your", "That one's your", 1).replace("The Foreman", "Somebody"))
+        } else {
+            ("foreman", in_first_person(&why))
+        };
+        let id = self.id();
+        self.story.push(Line { id, t, who: who.into(), text });
+    }
     fn act(&mut self, a: Act) {
         let t = self.t();
         match a {
-            Act::Say { who, text } => {
+            Act::Say { who, text, only_if } => {
+                if !belongs(&only_if, &self.flags) {
+                    return;
+                }
+                let text = self.fill_in(text);
                 let id = self.id();
                 self.story.push(Line { id, t, who, text });
             }
@@ -182,6 +216,7 @@ impl War {
                 let at = self.sides[0].home;
                 self.unlock(0, &key, at);
             }
+            Act::Computer { part, traits } => self.sides[0].computers.push((part, traits)),
             Act::Ask { choice } => self.choice = self.spec.choices.iter().find(|c| c.id == choice).cloned(),
             Act::Flag { flag, n } => *self.flags.entry(flag).or_insert(0) += n,
             Act::Reveal { at, r } => {
@@ -235,4 +270,8 @@ impl War {
             }
         }
     }
+}
+/// The Foreman reading its own note aloud.
+pub(crate) fn in_first_person(why: &str) -> String {
+    why.replace("The Foreman", "I")
 }

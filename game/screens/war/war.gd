@@ -190,9 +190,14 @@ func hints() -> Array:
 
 ## Map seconds a second right now.
 func pace() -> float:
-	if busy or paused or _finished or view.is_empty() or UI.top_sheet() != null or view.get("battle") != null or view.get("choice") != null or (menu and menu.visible):
+	if busy or paused or _finished or leaving() or view.is_empty() or UI.top_sheet() != null or view.get("battle") != null or view.get("choice") != null or (menu and menu.visible):
 		return 0.0
 	return float(maxi(HOLD, speed) if holding() else speed)
+
+
+## The next screen is on its way in. Nothing may happen on the map now: a contact card would be left hanging over that screen.
+func leaving() -> bool:
+	return App._busy or is_queued_for_deletion()
 
 
 func holding() -> bool:
@@ -226,7 +231,7 @@ func _process(dt: float) -> void:
 			_auto = 0.0
 			WarGame.save_auto()
 			hud.saved()
-	elif not busy and not _finished and UI.top_sheet() == null and (view["battle"] != null or view["choice"] != null or view["status"] != "running"):
+	elif not busy and not _finished and not leaving() and UI.top_sheet() == null and (view["battle"] != null or view["choice"] != null or view["status"] != "running"):
 		refresh() # something waits for an answer, and whatever was in its way has closed
 	if base_view:
 		base_view.glide(dt)
@@ -309,17 +314,31 @@ func _first_look() -> void:
 		belt.look_at_place(Vector3(m["focus"][0], 0, m["focus"][1]), m["dist"], true)
 		chosen = int(m.get("chosen", -1))
 		return
-	var mid := Vector3.ZERO
-	var n := 0
-	for x in view["squads"] + view["bases"]:
-		mid += WarBelt.v3(x["pos"])
-		n += 1
-	mid = mid / maxi(n, 1)
-	belt.look_at_place(mid + Vector3(38.0 * belt.ember_side, 0, 0), 215.0, true)
+	var from: Variant = null
 	for q in view["squads"]:
 		if not q["locked"] and q["ships"].any(func(s: Dictionary) -> bool: return s["armed"]):
 			chosen = q["id"]
+			from = WarBelt.v3(q["pos"])
 			break
+	# Ours on the left, and as much of the way to the first job as fits: the front, and the light of the dust behind it.
+	var ours: Array = view["bases"] if not view["bases"].is_empty() else view["squads"]
+	if from == null:
+		from = WarBelt.v3(ours[0]["pos"]) if not ours.is_empty() else Vector3(belt.size.x * 0.2, 0, belt.size.y * 0.5)
+	# A second base close by belongs in the picture too.
+	var mid: Vector3 = from
+	var wide := 0.0
+	for x in ours:
+		var p := WarBelt.v3(x["pos"])
+		if p.distance_to(from) < 230.0 and p.distance_to(from) > wide:
+			wide = p.distance_to(from)
+			mid = from.lerp(p, 0.42)
+	var way := wide * 1.25
+	for o in view["objectives"]:
+		if o["state"] == "open" and o["main"] and o["at"] != null:
+			way = maxf(way, WarBelt.v3(o["at"]).distance_to(from))
+			break
+	var far := clampf(way * 1.35, 280.0, 385.0)
+	belt.look_at_place(mid + Vector3(far * (0.20 if wide == 0.0 else 0.155), 0, far * 0.03), far, true)
 
 
 func _steer(dt: float) -> void:
@@ -369,8 +388,6 @@ func pick(p: Vector2) -> String:
 	var near := 1e9
 	for k in belt.things:
 		var t: Dictionary = belt.things[k]
-		if t["kind"] == "squad" and t["data"]["docked"] != null:
-			continue
 		var s: Variant = belt.screen(t["at"])
 		if s == null:
 			continue
@@ -384,6 +401,13 @@ func pick(p: Vector2) -> String:
 				near = score
 				best = k
 	return best if best != "" else tags.under(p)
+
+
+## Orders given to a squad lying in dock are meant for the dock.
+func _target(key: String) -> String:
+	if key.begins_with("squad") and belt.things.has(key) and belt.things[key]["data"]["docked"] != null:
+		return "base%d" % belt.things[key]["data"]["docked"]
+	return key
 
 
 func _board_input(e: InputEvent) -> void:
@@ -415,7 +439,7 @@ func _board_input(e: InputEvent) -> void:
 			MOUSE_BUTTON_RIGHT:
 				if e.pressed:
 					_hover_at(e.position)
-					quick_order(hover, belt.ground(e.position), e.shift_pressed)
+					quick_order(_target(hover), belt.ground(e.position), e.shift_pressed)
 			MOUSE_BUTTON_WHEEL_UP:
 				if e.pressed: belt.zoom(0.88, belt.ground(e.position))
 			MOUSE_BUTTON_WHEEL_DOWN:
@@ -444,7 +468,7 @@ func _shortcut(e: InputEvent) -> bool:
 			var at := cursor
 			if not Settings.pad and hover == "" and not Rect2(Vector2.ZERO, get_viewport_rect().size).has_point(at):
 				at = get_viewport_rect().size / 2.0
-			open_orders(hover, belt.ground(at), at)
+			open_orders(_target(hover), belt.ground(at), at)
 	elif e.is_action_pressed("map_pause"): toggle_pause()
 	elif e.is_action_pressed("map_faster"): set_speed({1: 2, 2: 4, 4: 1 if Settings.pad else 4}[speed] if not paused else speed)
 	elif e.is_action_pressed("map_slower"): set_speed({1: 1, 2: 1, 4: 2}[speed])
@@ -672,7 +696,9 @@ func open_base(id: int) -> void:
 	base_view.build()
 	Sfx.ambience("yard")
 	App.refresh_hints()
-	base_view.first_focus().grab_focus.call_deferred()
+	(func() -> void: # unless a price has opened over it by then
+		if base_view and UI.top_sheet() == null:
+			base_view.first_focus().grab_focus()).call_deferred()
 
 
 func _drop_base() -> void:
@@ -721,7 +747,7 @@ func _from_drawing_board(a: Dictionary) -> void:
 
 ## Others are fighting: the other side at a base that is nobody's. It is settled and nothing is said of it.
 func _elsewhere() -> void:
-	if busy:
+	if busy or leaving():
 		return
 	busy = true
 	if not await WarGame.settle():
@@ -732,7 +758,7 @@ func _elsewhere() -> void:
 
 
 func _contact() -> void:
-	if busy or UI.top_sheet() != null:
+	if busy or leaving() or UI.top_sheet() != null:
 		return
 	var p: Variant = Core.war_pending()
 	if p == null:
@@ -784,7 +810,7 @@ func _after_battle() -> void:
 # ---- the end ----
 
 func _finish() -> void:
-	if _finished or busy or UI.top_sheet() != null:
+	if _finished or busy or leaving() or UI.top_sheet() != null:
 		return
 	_finished = true
 	busy = true

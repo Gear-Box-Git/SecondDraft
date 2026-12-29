@@ -92,19 +92,19 @@
    "key": "copy",
    "side": 1,
    "name": "Fair copies",
-   "ships": [{"stock": "lark_standard", "name": "Stubborn, corrected"}, {"stock": "wren_picket", "n": 2}],
+   "ships": [{"stock": "lark_standard", "name": "Stubborn, corrected", "after": "copy"}, {"stock": "wren_picket", "n": 2, "after": "copy"}],
    "at": [420, 0, 215],
    "locked": true,
    "task": {"k": "go", "path": [[300, 0, 215], [230, 0, 215]]}
   },
-  {"key": "bench", "side": 1, "name": "Bench crew", "ships": [{"stock": "lark_gunline"}, {"stock": "wren_racks"}], "dock": "bell"},
+  {"key": "bench", "side": 1, "name": "Bench crew", "ships": [{"stock": "lark_gunline", "seed": 1, "after": "copy"}, {"stock": "wren_racks"}], "dock": "bell"},
   {"key": "bmule", "side": 1, "name": "Bell haulers", "ships": [{"stock": "mule_pack"}], "dock": "bell"}
  ],
  "objectives": [
   {
    "id": "copy",
    "text": "Beat the first of the copies",
-   "hint": "It is Stubborn, near enough. You know where she is soft.",
+   "hint": "It is one of your own, near enough. You know where she is soft.",
    "main": true,
    "shown": true,
    "goal": {"k": "destroy", "squad": "copy"}
@@ -132,7 +132,8 @@
    "when": [{"k": "time", "s": 0}],
    "then": [
     {"a": "reveal", "at": [300, 0, 225], "r": 40},
-    {"a": "say", "who": "sefa", "text": "One squad, coming straight at us. The lead ship's calling itself 'Stubborn, corrected'."},
+    {"a": "say", "who": "sefa", "text": "One squad, coming straight at us. The lead ship's calling itself '{lead}'."},
+    {"a": "say", "who": "foreman", "text": "{copy} I hope that is all right."},
     {"a": "say", "who": "kettle", "text": "Oh, that's just rude."}
    ]
   },

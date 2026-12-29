@@ -158,3 +158,8 @@ Newest last. One or two lines each: what, why.
 - A refit bill leaves out parts already aboard.
 - Page Down goes to the next challenge, as in a book. On a gamepad the right shoulder button does.
 - With no drawings of your own, "Your designs" opens on the yard's.
+- **The choice at Timekeeping changes the later maps.** Anything in a mission may carry `"if": "flag"` or `"if": "!flag"`. Shared: your own depot and a friendly escort in Short Commons, a night bell in The Crucible. Cut: Ember holds Timekeeping, and has a Copy Room to take.
+- **The Foreman builds from your drawings** (`"after": "copy"` or `"counter"`), and somebody says whose they are when they come close. `{copy}`, `{counter}` and `{lead}` in a line are filled in from what was really built.
+- **Squads in dock lie beside their base**, so they can be seen and picked. An order pointed at one means the dock.
+- **The opening view** has your base on the left and looks towards the first job, so the front and the dust are in it. Jobs off the picture get a yellow pointer at the edge. There is no minimap: the pointers and zooming out did the same work.
+- **The band of stone is scenery.** It lies under the plotting plane and slows nobody; only marked zones do.

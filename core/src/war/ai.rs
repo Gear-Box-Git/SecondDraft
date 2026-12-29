@@ -29,6 +29,9 @@ pub struct Ai {
     /// When each squad last lay down to wait. Nobody comes past for ever.
     #[serde(default)]
     lay: BTreeMap<Id, f32>,
+    /// Copies it has drawn from what it met: design key, and what was changed.
+    #[serde(default)]
+    pub notes: Vec<(String, String)>,
 }
 
 fn flat(a: V3, b: V3) -> f32 {
@@ -119,7 +122,7 @@ pub fn feed_guns(d: &Design) -> Option<Design> {
 
 impl Ai {
     pub fn new(spec: AiSpec, level: Difficulty, seed: u64) -> Ai {
-        Ai { spec, level, option: 0, rng: Rng::new(seed).fork(77), next: 1.0, fought: 0, last_fight: 0.0, since: BTreeMap::new(), last_mines: 0.0, last_drone: 0.0, looked: BTreeMap::new(), raids: BTreeMap::new(), blunt: BTreeMap::new(), lay: BTreeMap::new() }
+        Ai { spec, level, option: 0, rng: Rng::new(seed).fork(77), next: 1.0, fought: 0, last_fight: 0.0, since: BTreeMap::new(), last_mines: 0.0, last_drone: 0.0, looked: BTreeMap::new(), raids: BTreeMap::new(), blunt: BTreeMap::new(), lay: BTreeMap::new(), notes: vec![] }
     }
     fn depth(&self) -> usize {
         self.level as usize
@@ -288,11 +291,18 @@ impl Ai {
                     .iter()
                     .filter(|k| k.design.hull().is_some_and(|h| class_word(h.class) == class && b.kind.builds(h.class)) && k.design.check().buildable())
                     .collect();
-                let score = |k: &Known| k.kills as f32 / k.met.max(1) as f32 + k.met as f32 * 0.1;
-                best.sort_by(|a, b| score(b).total_cmp(&score(a)));
+                best.sort_by(|a, b| b.score().total_cmp(&a.score()));
                 if !best.is_empty() {
                     let best: Vec<Design> = best.iter().take(4).map(|k| k.design.clone()).collect();
-                    return Some(draw::foreman(&best, &v.unlocked, seed).design);
+                    let c = draw::foreman(&best, &v.unlocked, seed);
+                    let key = design_key(&c.design);
+                    if !self.notes.iter().any(|n| n.0 == key) {
+                        self.notes.push((key, c.why));
+                        if self.notes.len() > 24 {
+                            self.notes.remove(0);
+                        }
+                    }
+                    return Some(c.design);
                 }
             }
             if (self.spec.counters || self.level >= Difficulty::Master) && class != "bomber" && self.rng.chance(0.75) {

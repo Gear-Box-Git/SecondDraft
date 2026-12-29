@@ -29,6 +29,14 @@ func _process(_dt: float) -> void:
 			taken.append(c.get_global_rect())
 	var view := get_viewport_rect().size
 	var shown := {}
+	# Bases are worth seeing: a call-out goes over one only when there is nowhere else.
+	var models := {}
+	for k in belt.things:
+		var b: Dictionary = belt.things[k]
+		var c: Variant = belt.screen(b["at"]) if b["kind"] in ["base", "site"] or b["kind"] == "squad" and b["data"]["docked"] != null else null
+		if c != null:
+			var br := belt.reach(b)
+			models[k] = Rect2(c - Vector2(br * 0.95, br * 0.8), Vector2(br * 1.9, br * 1.4))
 	for w in want:
 		var t: Dictionary = belt.things[w["key"]]
 		var p: Variant = belt.screen(t["at"])
@@ -49,6 +57,9 @@ func _process(_dt: float) -> void:
 			for x in taken:
 				var o := x.intersection(rect)
 				cost += o.get_area() * 0.35 + (200.0 if o.get_area() > 0 else 0.0)
+			for k in models:
+				if k != w["key"]:
+					cost += models[k].intersection(rect).get_area() * 0.03
 			if cost < best_cost:
 				best = i
 				best_cost = cost

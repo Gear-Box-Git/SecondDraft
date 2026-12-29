@@ -18,7 +18,7 @@ func run() -> int:
 	OS.add_logger(_ears)
 	dev = get_parent()
 	var only := OS.get_environment("SMOKE")
-	for t in ["bridge", "codes", "battle", "war", "saves", "screens", "designer_mouse", "designer_pad", "designer_edits", "settings", "modes", "war_screens", "war_mission", "war_thoughts", "war_resume", "war_missions", "war_conquest"]:
+	for t in ["bridge", "codes", "battle", "war", "saves", "screens", "designer_mouse", "designer_pad", "designer_edits", "settings", "modes", "war_screens", "war_tools", "war_mission", "war_thoughts", "war_resume", "war_missions", "war_conquest"]:
 		if only == "" or t in only.split(","):
 			var before := _failed
 			var start := Time.get_ticks_msec()
@@ -27,6 +27,15 @@ func run() -> int:
 			for e in _ears.errors.slice(0, 5):
 				ok(false, "error: " + e)
 			print("%s %s (%d ms)" % ["ok  " if _failed == before else "FAIL", t, Time.get_ticks_msec() - start])
+	if "play" in only.split(","): # long, so only when asked for: see tools/play.sh
+		var p: Node = load("res://tests/war_campaign.gd").new()
+		p.smoke = self
+		p.dev = dev
+		add_child(p)
+		await p.run()
+		p.queue_free()
+		for e in _ears.errors.slice(0, 5):
+			ok(false, "error: " + e)
 	await load("res://tests/battle_smoke.gd").new().run(self, only)
 	print("%d checks, %d failed" % [_checks, _failed])
 	return 1 if _failed else 0
@@ -188,7 +197,7 @@ func test_screens() -> void:
 # ---- the belt: see war_play.gd ----
 
 func _war(what: String) -> void:
-	var p: Node = load("res://tests/war_play.gd").new()
+	var p: Node = load("res://tests/%s.gd" % ("war_tools" if what == "tools" else "war_play")).new()
 	p.smoke = self
 	p.dev = dev
 	add_child(p)
@@ -197,6 +206,7 @@ func _war(what: String) -> void:
 
 
 func test_war_screens() -> void: await _war("screens")
+func test_war_tools() -> void: await _war("tools")
 func test_war_mission() -> void: await _war("first_mission")
 func test_war_thoughts() -> void: await _war("second_thoughts")
 func test_war_resume() -> void: await _war("resume")

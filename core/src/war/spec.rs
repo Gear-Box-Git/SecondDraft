@@ -138,6 +138,9 @@ pub struct BaseSpec {
     /// Part of the usual scrap income that reaches it, until it changes hands.
     #[serde(default = "full")]
     pub flow: f32,
+    /// Only part of this mission if the campaign flag is above zero; "!flag" means only if it is not.
+    #[serde(default, rename = "if", skip_serializing_if = "Option::is_none")]
+    pub only_if: Option<String>,
 }
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -167,6 +170,18 @@ pub struct ShipSpec {
     pub n: Option<u32>,
     pub hurt: f32,
     pub traits: Vec<Trait>,
+    /// Drawn from what this side has met, once it has met something; until then the lines above stand.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub after: Option<After>,
+}
+/// How a mission's ship leans on the other side's drawings.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum After {
+    /// One of their best, corrected by the Foreman.
+    Copy,
+    /// Something to beat them.
+    Counter,
 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct SquadSpec {
@@ -195,6 +210,9 @@ pub struct SquadSpec {
     /// Up to this many of the player's veterans take the places of the ships listed, first ones first.
     #[serde(default)]
     pub carry: usize,
+    /// Only part of this mission if the campaign flag is above zero; "!flag" means only if it is not.
+    #[serde(default, rename = "if", skip_serializing_if = "Option::is_none")]
+    pub only_if: Option<String>,
 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct WreckSpec {
@@ -212,6 +230,9 @@ pub struct WreckSpec {
     pub computer: Option<(String, Vec<Trait>)>,
     #[serde(default = "yes")]
     pub known: bool,
+    /// Only part of this mission if the campaign flag is above zero; "!flag" means only if it is not.
+    #[serde(default, rename = "if", skip_serializing_if = "Option::is_none")]
+    pub only_if: Option<String>,
 }
 /// `Task`, with names instead of ids.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -241,6 +262,9 @@ pub struct ObjectiveSpec {
     pub shown: bool,
     #[serde(default)]
     pub goal: GoalSpec,
+    /// Only part of this mission if the campaign flag is above zero; "!flag" means only if it is not.
+    #[serde(default, rename = "if", skip_serializing_if = "Option::is_none")]
+    pub only_if: Option<String>,
 }
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "k", rename_all = "snake_case")]
@@ -264,6 +288,26 @@ pub struct Trigger {
     pub id: String,
     pub when: Vec<Cond>,
     pub then: Vec<Act>,
+    /// Only part of this mission if the campaign flag is above zero; "!flag" means only if it is not.
+    #[serde(default, rename = "if", skip_serializing_if = "Option::is_none")]
+    pub only_if: Option<String>,
+}
+/// Does what is marked with this condition belong, given what happened earlier in the campaign?
+pub fn belongs(only_if: &Option<String>, flags: &BTreeMap<String, i32>) -> bool {
+    let on = |f: &str| flags.get(f).copied().unwrap_or(0) > 0;
+    only_if.as_ref().map_or(true, |f| f.strip_prefix('!').map_or_else(|| on(f), |n| !on(n)))
+}
+impl MapSpec {
+    /// The map as the campaign so far has left it.
+    pub fn after(&self, flags: &BTreeMap<String, i32>) -> MapSpec {
+        let mut m = self.clone();
+        m.bases.retain(|x| belongs(&x.only_if, flags));
+        m.squads.retain(|x| belongs(&x.only_if, flags));
+        m.wrecks.retain(|x| belongs(&x.only_if, flags));
+        m.objectives.retain(|x| belongs(&x.only_if, flags));
+        m.triggers.retain(|x| belongs(&x.only_if, flags));
+        m
+    }
 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "k", rename_all = "snake_case")]
@@ -314,7 +358,13 @@ fn one() -> i32 {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "a", rename_all = "snake_case")]
 pub enum Act {
-    Say { who: String, text: String },
+    /// `{copy}` and `{counter}` stand for what was drawn after the player's own ships (see `After`).
+    Say {
+        who: String,
+        text: String,
+        #[serde(default, rename = "if", skip_serializing_if = "Option::is_none")]
+        only_if: Option<String>,
+    },
     /// Show, finish or fail an objective.
     Goal { id: String, state: GoalState },
     /// Bring in a squad marked `present: false`.
@@ -327,6 +377,8 @@ pub enum Act {
     /// Walls down to this much at most.
     Weaken { base: String, #[serde(default = "full")] walls: f32, #[serde(default)] flow: Option<f32> },
     Unlock { key: String },
+    /// A computer that remembers something, for the next ship the player fits one like it in.
+    Computer { part: String, traits: Vec<Trait> },
     Ask { choice: String },
     /// Adds to a campaign flag (it may go down).
     Flag { flag: String, #[serde(default = "one")] n: i32 },

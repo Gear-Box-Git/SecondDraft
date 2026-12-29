@@ -122,7 +122,7 @@
   {"key": "van", "side": 1, "name": "Removal van", "ships": [{"stock": "mule_pack"}], "at": [556, 0, 190], "present": false}
  ],
  "objectives": [
-  {"id": "reach", "text": "Bring a squad to Timekeeping", "hint": "", "main": true, "shown": true, "goal": {"k": "reach", "at": [310, 0, 180], "r": 22}},
+  {"id": "reach", "text": "Bring a squad to Timekeeping", "hint": "Nobody is guarding it. That will not last, so bring enough to stay.", "main": true, "shown": true, "goal": {"k": "reach", "at": [310, 0, 180], "r": 22}},
   {
    "id": "hold",
    "text": "Hold Timekeeping until the work is done",
@@ -178,7 +178,7 @@
     {
      "a": "say",
      "who": "foreman",
-     "text": "Thank you. Copying will take five and a half minutes. I have asked my last three ships to report to you. They are called Early Bus, Hot Water and Spare Key. I named them after what people asked me for."
+     "text": "Thank you. Copying will take seven minutes and forty seconds. I have asked my last three ships to report to you. They are called Early Bus, Hot Water and Spare Key. I named them after what people asked me for."
     },
     {"a": "say", "who": "tarrow", "text": "If this goes wrong I'm going to be insufferable."},
     {"a": "say", "who": "pask", "text": "You will be insufferable either way."}
@@ -243,6 +243,9 @@
    "then": [
     {"a": "flag", "flag": "ready", "n": 1},
     {"a": "give", "base": "bell", "stock": {"parts": {"computer_l": 3}}},
+    {"a": "computer", "part": "computer_l", "traits": ["thrifty", "long_eye"]},
+    {"a": "computer", "part": "computer_l", "traits": ["tinkerer", "cold_start"]},
+    {"a": "computer", "part": "computer_l", "traits": ["slippery", "long_eye"]},
     {"a": "say", "who": "kettle", "text": "That's the third one out. It's warm. I've wrapped it in my coat."}
    ]
   },

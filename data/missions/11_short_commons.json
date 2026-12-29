@@ -22,6 +22,17 @@
    "if": "shared"
   },
   {
+   "who": "foreman",
+   "text": "Also, I have left the light on at Timekeeping. It is half way. Anybody may stop there. The night shift will walk with your haulers, if they would like company.",
+   "if": "shared"
+  },
+  {
+   "who": "sefa",
+   "text": "Timekeeping's not empty any more. We left it with no lights and the door open. Ember's put guns in it, and it's right in the middle of the road.",
+   "if": "cut"
+  },
+  {"who": "tarrow", "text": "I know what it's in the middle of.", "if": "cut"},
+  {
    "who": "sefa",
    "text": "Tallow's cold. It's been cold since we pulled the cores. They've not asked for anything. They've just stopped saying good morning.",
    "if": "cut"
@@ -65,6 +76,29 @@
    "stock": {"scrap": 100, "fuel": 0, "ammo": 0},
    "guns": 0
   },
+  {
+   "key": "time",
+   "name": "Timekeeping",
+   "kind": "depot",
+   "side": 0,
+   "at": [345, 0, 225],
+   "walls": 0.6,
+   "known": true,
+   "stock": {"scrap": 200, "fuel": 1400, "ammo": 3000},
+   "if": "shared"
+  },
+  {
+   "key": "dark",
+   "name": "Timekeeping",
+   "kind": "depot",
+   "side": 1,
+   "at": [345, 0, 225],
+   "walls": 0.5,
+   "known": true,
+   "stock": {"scrap": 300, "fuel": 700, "ammo": 1500},
+   "guns": 1,
+   "if": "!shared"
+  },
   {"key": "bell", "name": "Bell Yard", "kind": "yard", "side": 0, "at": [620, 0, 215], "walls": 1.0, "known": true, "stock": {"scrap": 4200, "fuel": 1100, "ammo": 4500}},
   {
    "key": "larder",
@@ -96,6 +130,25 @@
   },
   {"key": "mules", "side": 0, "name": "Mule squad", "ships": [{"stock": "mule_pack", "name": "Long Division"}, {"stock": "mule_pack"}], "dock": "kiln"},
   {"key": "mules2", "side": 0, "name": "Packhorses", "ships": [{"stock": "mule_pack", "n": 2}], "dock": "slip4"},
+  {
+   "key": "night",
+   "side": 0,
+   "name": "Night shift",
+   "ships": [{"stock": "lark_wall", "name": "Early Bus"}, {"stock": "shrike_lance", "name": "Hot Water"}, {"stock": "lark_escort", "name": "Spare Key"}],
+   "dock": "kiln",
+   "locked": true,
+   "task": {"k": "escort", "squad": "mules"},
+   "if": "shared"
+  },
+  {
+   "key": "squat",
+   "side": 1,
+   "name": "Caretakers",
+   "ships": [{"stock": "lark_brawler", "hurt": 0.2}, {"stock": "wren_cutter"}],
+   "dock": "dark",
+   "locked": true,
+   "if": "!shared"
+  },
   {"key": "keep", "side": 1, "name": "Larder watch", "ships": [{"stock": "wren_racks"}, {"stock": "lark_brawler", "hurt": 0.2}], "dock": "larder"},
   {
    "key": "r1",
@@ -118,7 +171,7 @@
    "key": "fleet",
    "side": 1,
    "name": "Spring fleet",
-   "ships": [{"stock": "bastion_town", "hurt": 0.2}, {"stock": "anvil_drop", "n": 2, "hurt": 0.2}, {"stock": "lark_gunline", "n": 2, "hurt": 0.2}],
+   "ships": [{"stock": "bastion_town", "hurt": 0.2}, {"stock": "anvil_drop", "n": 2, "hurt": 0.3}, {"stock": "lark_gunline", "n": 2, "hurt": 0.3}],
    "at": [755, 0, 300],
    "present": false,
    "locked": true,
@@ -146,7 +199,7 @@
   {
    "id": "spring",
    "text": "Beat the spring fleet at Bell Yard",
-   "hint": "It comes when you are full, or when the clock runs out. A cruiser, two bombers and two gunships: keep the bombers off the walls.",
+   "hint": "It comes soon after you are full, or when the clock runs out. A cruiser, two bombers and two gunships: keep the bombers off the walls.",
    "main": true,
    "shown": false,
    "goal": {"k": "destroy", "squad": "fleet"}
@@ -157,7 +210,26 @@
    "hint": "It is a town, not a depot. It will not be sending any back.",
    "main": false,
    "shown": true,
-   "goal": {"k": "supply", "base": "tallow", "item": "fuel", "amount": 800}
+   "goal": {"k": "supply", "base": "tallow", "item": "fuel", "amount": 800},
+   "if": "shared"
+  },
+  {
+   "id": "tallow",
+   "text": "Send 1,200 fuel to Tallow",
+   "hint": "With nobody minding the boilers it burns more to stay as warm. It will not be sending any back.",
+   "main": false,
+   "shown": true,
+   "goal": {"k": "supply", "base": "tallow", "item": "fuel", "amount": 1200},
+   "if": "!shared"
+  },
+  {
+   "id": "dark",
+   "text": "Take Timekeeping back",
+   "hint": "A thin wall, one gun, two ships. While Ember has it, every Mule on the road is in plain sight.",
+   "main": false,
+   "shown": true,
+   "goal": {"k": "capture", "base": "dark"},
+   "if": "!shared"
   },
   {
    "id": "larder",
@@ -223,7 +295,38 @@
     {"a": "flag", "flag": "tallow", "n": 1},
     {"a": "flag", "flag": "conduct", "n": 2},
     {"a": "say", "who": "sefa", "text": "Tallow's lit. The whole south side. Oh, that's pretty."}
-   ]
+   ],
+   "if": "shared"
+  },
+  {
+   "id": "tallow_c",
+   "when": [{"k": "base_stock", "base": "tallow", "item": "fuel", "n": 1200}],
+   "then": [
+    {"a": "goal", "id": "tallow", "state": "done"},
+    {"a": "flag", "flag": "tallow", "n": 1},
+    {"a": "flag", "flag": "conduct", "n": 2},
+    {"a": "say", "who": "sefa", "text": "Tallow's lit. They said thank you. They didn't say good morning, but they said thank you."}
+   ],
+   "if": "!shared"
+  },
+  {
+   "id": "cores",
+   "when": [{"k": "time", "s": 4}],
+   "then": [
+    {"a": "give", "base": "bell", "stock": {"parts": {"computer_l": 3}}},
+    {"a": "say", "who": "pask", "text": "The three cores are on the shelf at Bell Yard. Put one in a ship and it will fly as if it had done the rota for nineteen years."}
+   ],
+   "if": "cut"
+  },
+  {
+   "id": "dark",
+   "when": [{"k": "held", "base": "dark", "side": 0}],
+   "then": [
+    {"a": "goal", "id": "dark", "state": "done"},
+    {"a": "flag", "flag": "conduct", "n": 1},
+    {"a": "say", "who": "kettle", "text": "We've got Timekeeping. I put the light back on over the door. It didn't seem right with it off."}
+   ],
+   "if": "!shared"
   },
   {
    "id": "fuel",
@@ -245,7 +348,7 @@
   },
   {
    "id": "fleet",
-   "when": [{"k": "any", "of": [{"k": "time", "s": 2100}, {"k": "after", "trigger": "full", "s": 100}]}],
+   "when": [{"k": "any", "of": [{"k": "time", "s": 2100}, {"k": "after", "trigger": "full", "s": 210}]}],
    "then": [
     {"a": "arrive", "squad": "fleet"},
     {"a": "goal", "id": "spring", "state": "open"},

@@ -96,10 +96,10 @@
   {"key": "a5", "side": 1, "name": "Tower crew", "ships": [{"stock": "mule_pack"}], "at": [596, 0, 370], "present": false}
  ],
  "objectives": [
-  {"id": "slip", "text": "Keep Slip Four", "hint": "", "main": true, "shown": true, "goal": {"k": "hold", "base": "slip4"}},
-  {"id": "kiln", "text": "Keep Kiln", "hint": "", "main": true, "shown": true, "goal": {"k": "hold", "base": "kiln"}},
+  {"id": "slip", "text": "Keep Slip Four", "hint": "It is where you build. Its guns help whoever is in the dock.", "main": true, "shown": true, "goal": {"k": "hold", "base": "slip4"}},
+  {"id": "kiln", "text": "Keep Kiln", "hint": "It is where your fuel is. If a base falls, it can be taken back the way you took it.", "main": true, "shown": true, "goal": {"k": "hold", "base": "kiln"}},
   {"id": "waves", "text": "Outlast the attack", "hint": "Four waves. You will hear about each one before it arrives.", "main": true, "shown": true, "goal": {"k": "none"}},
-  {"id": "shelter", "text": "Open Kiln's shelters to Tallow", "hint": "", "main": false, "shown": false, "goal": {"k": "none"}}
+  {"id": "shelter", "text": "Open Kiln's shelters to Tallow", "hint": "It costs a third of Kiln's walls. People will remember which way you went.", "main": false, "shown": false, "goal": {"k": "none"}}
  ],
  "choices": [
   {

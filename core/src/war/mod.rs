@@ -98,6 +98,12 @@ pub struct War {
     pub clock: Option<(String, f32)>,
     /// Veterans waiting for a carry slot in a squad that arrives later.
     pub reserve: Vec<Ship>,
+    /// What the mission's own copies and answers were drawn from, in words: "copy" and "counter".
+    #[serde(default)]
+    pub notes: BTreeMap<String, String>,
+    /// Copies the player has been told about (design key), and when.
+    #[serde(default)]
+    pub told: Vec<(String, f32)>,
 }
 /// What a mission inherits from the ones before it.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -429,6 +435,7 @@ impl War {
         War::with_past(spec, seed, difficulty, Past::default())
     }
     pub fn with_past(spec: &MapSpec, seed: u64, difficulty: Difficulty, past: Past) -> War {
+        let spec = &spec.after(&past.flags);
         let mut w = War {
             rules: crate::battle::RULES_VERSION,
             spec: spec.clone(),
@@ -457,6 +464,8 @@ impl War {
             chosen: BTreeMap::new(),
             clock: None,
             reserve: past.veterans,
+            notes: BTreeMap::new(),
+            told: vec![],
         };
         for i in 0..2 {
             let s = &spec.sides[i];
@@ -588,12 +597,44 @@ impl War {
         let x = &self.spec.sides[side.min(1) as usize];
         draw::draft(x.faction, &s.hull, s.style, &x.unlocked, s.seed ^ ((n as u64) << 8))
     }
+    /// A ship drawn from the best of what `side` has met: the design, and a name if it is a copy.
+    fn drawn_after(&mut self, s: &ShipSpec, n: u32, side: u8) -> Option<(Design, Option<String>)> {
+        let how = s.after?;
+        let me = &self.sides[side.min(1) as usize];
+        let class = s.stock.as_deref().and_then(draw::stock).and_then(|d| d.hull().map(|h| h.class)).or(catalog().hull(&s.hull).map(|h| h.class));
+        let mut met: Vec<&Known> = me.known.iter().filter(|k| k.design.check().buildable() && k.design.hull().is_some_and(|h| h.class != HullClass::Hauler)).collect();
+        met.sort_by(|a, b| b.score().total_cmp(&a.score()));
+        let seed = self.seed ^ s.seed ^ ((n as u64) << 8);
+        match how {
+            After::Copy => {
+                // Something of the same weight, so that the fight stays the one the mission planned.
+                let same: Vec<&&Known> = met.iter().filter(|k| k.design.hull().map(|h| h.class) == class).collect();
+                let first = same.get(n as usize % same.len().max(1))?.design.clone();
+                let c = draw::foreman(std::slice::from_ref(&first), &me.unlocked, seed);
+                let title = first.name.trim().trim_start_matches("Foreman's ").to_string();
+                self.notes.entry("copy".into()).or_insert_with(|| mission::in_first_person(&c.why));
+                let name = format!("{title}, corrected");
+                self.notes.entry("lead".into()).or_insert_with(|| name.clone());
+                Some((c.design, Some(name)))
+            }
+            After::Counter => {
+                let seen: Vec<Design> = met.iter().take(6).map(|k| k.design.clone()).collect();
+                if seen.is_empty() {
+                    return None;
+                }
+                let hull = s.stock.as_deref().and_then(draw::stock).map_or(s.hull.clone(), |d| d.hull);
+                let c = draw::counter(&seen, &hull, &me.unlocked, seed);
+                self.notes.entry("counter".into()).or_insert(c.why);
+                Some((c.design, None))
+            }
+        }
+    }
     fn make_ships(&mut self, s: &ShipSpec, side: u8) -> Vec<Ship> {
         let n = s.n.unwrap_or(1);
         (0..n)
             .map(|i| {
-                let d = self.design_of(s, i, side);
-                let name = if s.name.is_empty() { self.ship_name(side) } else if n > 1 { format!("{} {}", s.name, i + 1) } else { s.name.clone() };
+                let (d, own) = self.drawn_after(s, i, side).unwrap_or_else(|| (self.design_of(s, i, side), None));
+                let name = if let Some(n) = own { n } else if s.name.is_empty() { self.ship_name(side) } else if n > 1 { format!("{} {}", s.name, i + 1) } else { s.name.clone() };
                 let mut ship = Ship::new(self.id(), &name, d);
                 ship.traits = s.traits.clone();
                 if s.hurt > 0.0 {

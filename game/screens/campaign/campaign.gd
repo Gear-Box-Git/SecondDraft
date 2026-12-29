@@ -227,6 +227,10 @@ func _choose(i: int) -> void:
 		s.body.add_child(UI.label("Ships lost: %d. Ships beaten: %d." % [d["ships_lost"], d["kills"]]))
 		var m := Core.mission_map(d["id"])
 		for o in m.get("objectives", []):
+			# Some jobs come in two versions, by what was chosen before.
+			var only: String = o["if"] if o.get("if") != null else ""
+			if only != "" and view["flags"].has(only.trim_prefix("!")) == only.begins_with("!"):
+				continue
 			if o["id"] in d["optional"]:
 				var h := UI.hbox(8)
 				h.add_child(UI.icon("star", 18, UI.YELLOW))
