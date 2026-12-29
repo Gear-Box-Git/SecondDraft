@@ -1,7 +1,7 @@
 """Writes shot lists for preview.sh. python3 sheets.py name [args] > shots.json"""
 import json, math, random, sys
 CAT = json.load(open(__file__.rsplit("/", 1)[0] + "/../data/catalog.json"))
-OUT = "/tmp/art-agent/"
+OUT = "/tmp/art/"
 
 
 def cross(a, b): return [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]]
@@ -23,7 +23,7 @@ def grid(items, cols, cw, ch, view, **k):
 
 def hulls(ember=False, view=(1.0, .55, 1.6), low=False, out="hulls"):
     ids = [h["id"] for h in CAT["hulls"]]
-    return grid([{"m": "hulls/" + i + ("_low" if low else ""), "ember": ember} for i in ids], 4, 27, 20.2, view, out=OUT + out + ".png")
+    return grid([{"m": "hulls/" + i + ("_low" if low else ""), "ember": ember} for i in ids], 4, 30, 20.2, view, out=OUT + out + ".png")
 
 
 FIT = {"top": {"S": "gun_s", "M": "gun_m", "L": "gun_l"}, "bottom": {"S": "pd_s", "M": "gun_m", "L": "beam_l"},

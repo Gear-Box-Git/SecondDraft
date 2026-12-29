@@ -29,8 +29,8 @@ def slot(g, q, du=None, dw=None, floor=STRUCT, cls=PAINT, cu=0, cw=0):
     c, u, w, n, DU, DW = frame(q)
     du = du or DU * .5; dw = dw or DW * .35
     p = sub(q, cu, cw, du, dw)
-    t = g.slab(p, .022, .008, cls, top=False)
-    i = inset(t, .012)
+    t = g.slab(p, .022, 0, cls, top=False)
+    i = inset(t, .02)
     for a in range(len(t)):
         b = (a + 1) % len(t)
         g.poly([t[a], t[b], i[b], i[a]], cls, 1)
@@ -107,7 +107,7 @@ def greeble(g, q, h=.1, dens=3.6, cls=(GUNMETAL, STRUCT, STEEL, PAINT2)):
     if LOW: return
     c, u, w, n, du, dw = frame(q)
     r = g.rng
-    k = int(max(2, du * dw * dens))
+    k = int(min(6, max(2, du * dw * dens)))
     for a in range(k):
         x = r.uniform(.08, .5) * min(du, 1.0); y = r.uniform(.15, .55) * dw
         cu = r.uniform(-1, 1) * (du - x) / 2; cw = r.uniform(-1, 1) * (dw - y) / 2
@@ -118,7 +118,7 @@ def greeble(g, q, h=.1, dens=3.6, cls=(GUNMETAL, STRUCT, STEEL, PAINT2)):
 
 DEFAULT = dict(rows=None, row_h=.62, lens=(.8, 2.1), th=(.07, .17), gap=.035, ch=.018, cls=PAINT, alt=PAINT2, p_alt=.16, p_open=.07,
                p_slot=.16, p_vent=.07, p_hatch=.09, p_win=.09, p_box=.06, p_split=.16, p_lamp=.03, p_recess=.12, accent=0.0, margin=0.0, taper=0.0,
-               skip=None, belt=None)
+               skip=None, belt=None, slot=(.34, .13), blocks=False)
 
 
 def plate(g, q, st, th=None, plain=False):
@@ -151,7 +151,7 @@ def plate(g, q, st, th=None, plain=False):
     t = g.slab(p, th, st['ch'], cls, taper=st['taper'])
     if not big: return
     ox = r.choice((-1, 0, 1)) * du * .2
-    for k, fn in (('p_slot', lambda: slot(g, t, min(.34, du * .4), min(.13, dw * .3), cls=cls, cu=ox)),
+    for k, fn in (('p_slot', lambda: slot(g, t, min(st['slot'][0], du * .45), min(st['slot'][1], dw * .3), cls=cls, cu=ox if not st['blocks'] else 0, cw=dw * .16 if st['blocks'] else 0)),
                   ('p_vent', lambda: vent(g, t, min(.7, du * .55), min(.34, dw * .6), cls=cls, cu=ox)),
                   ('p_hatch', lambda: hatch(g, t, min(.4, du * .4), min(.36, dw * .62), cu=ox)),
                   ('p_win', lambda: windows(g, t, max(3, min(12, int(du * .7 / .1))), rows=2 if dw > .45 and r.random() < .5 else 1)),
@@ -170,6 +170,13 @@ def plating(g, q, **st):
     _, u, w, n, du, dw = frame(q)
     lu = max(np.linalg.norm(q[1] - q[0]), np.linalg.norm(q[2] - q[3])); lw = max(np.linalg.norm(q[3] - q[0]), np.linalg.norm(q[2] - q[1]))
     if lu < .08 or lw < .06: return
+    if LOW and s['blocks'] and lu > 2.2:  # the far model keeps the deep row: it is what makes the side read
+        rows = s['rows'] or max(1, round(lw / s['row_h'])); k = max(1, round(lu / 1.35))
+        for i in range(rows):
+            for j in range(k):
+                z = inset(cell(q, j / k, (j + 1) / k, i / rows, (i + 1) / rows), s['gap'] / 2)
+                if not (s['skip'] and s['skip'](z.mean(0))): g.slab(z, sum(s['th']) / 2, 0, s['alt'] if (i * 3 + j * 5) % 7 == 0 else s['cls'])
+        return
     if LOW:
         if lu * lw > .5: g.slab(inset(q, .02), sum(s['th']) / 2, 0, s['cls'])
         return
@@ -380,7 +387,7 @@ def mount_pad(g, pos, face, size, depth=.7, n=None):
     for i in range(b):
         t = 2 * math.pi * (i + .5) / b
         c = o + (u * math.cos(t) + w * math.sin(t)) * r * .68 - d * .08
-        g.slab(ngon(c, u, w, r * .065, 6), .045, .01, STEEL)
+        g.slab(ngon(c, u, w, r * .07, 5), .045, 0, STEEL)
 
 
 def bell(g, pos, r, L=None, n=20, shroud=True, d=-X):
@@ -391,7 +398,7 @@ def bell(g, pos, r, L=None, n=20, shroud=True, d=-X):
     pr = [(0, r * .55), (L * .12, r * .62), (L * .3, r * .78), (L * .6, r * .93), (L * .92, r * 1.0), (L, r * 1.0), (L, r * .92), (L * .55, r * .80), (L * .15, r * .5), (L * .12, 0)]
     g.lathe(base, a, pr, n, [BELL, BELL, BELL, BELL, STEEL, STEEL, SOOT, SOOT, ENGINE], edge=[0, 0, 0, 0, 1, 1, .15, .7, 0], up=Y)
     for t, q in () if LOW else ((.34, .82), (.62, .96)):
-        g.torus(base + a * L * t, a, r * q, r * .045, n, 4, GUNMETAL)
+        g.torus(base + a * L * t, a, r * q, r * .045, n, 3, GUNMETAL)
     k = 0 if LOW else max(6, int(n / 2.5))
     for i in range(k):
         x = 2 * math.pi * i / k

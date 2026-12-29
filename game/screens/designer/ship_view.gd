@@ -221,8 +221,10 @@ func _frame(at_once := false) -> void:
 	var half := Vector3(h["length"] / 2.0 + 0.4, 0.8, h["width"] / 2.0 + 0.4)
 	var c := Vector3(0, 0.3, 0)
 	if is_outside():
-		half = Vector3(h["length"] / 2.0 + 1.2, h["decks"].size() + 0.9, h["width"] / 2.0 + 0.9)
-		c = Vector3.ZERO
+		# The hull reaches well past its decks fore and aft.
+		var b := Models.mesh_box(shell)
+		half = Vector3(b.size.x / 2.0 + 0.4, h["decks"].size() + 0.9, h["width"] / 2.0 + 0.9)
+		c = Vector3(b.get_center().x, 0, 0)
 	elif not mode is int:
 		half.y = deck_gap() * (decks.size() - 1) / 2.0 + 0.8
 	else:

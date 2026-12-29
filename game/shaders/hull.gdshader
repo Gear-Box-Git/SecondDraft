@@ -1,6 +1,6 @@
 // Ship plating: hulls, outside parts, small craft and bases. One mesh serves both sides; `ember` swaps the livery.
 shader_type spatial;
-render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
+render_mode cull_disabled;
 #include "classes.gdshaderinc"
 
 /** 0 = Halyard white, 1 = Ember black. */
@@ -116,13 +116,23 @@ void fragment() {
 	float metal = K_METAL[c];
 	float plate = K_PLATE[c];
 	bool paint = c == C_PAINT || c == C_PAINT2 || c == C_WINWALL;
-	vec3 metal_col = vec3(0.40, 0.395, 0.385);
+	// Halyard: chipped paint shows pale primer, not mirror-bright metal, which would pick up the orange of the dust
+	vec3 metal_col = vec3(0.36, 0.375, 0.40);
+	float bright = 0.22;
+	if (ember < 0.5) {
+		if (c == C_PAINT) { alb = vec3(0.560, 0.585, 0.620); }
+		else if (c == C_PAINT2) { alb = vec3(0.215, 0.238, 0.275); }
+		else if (c == C_STRUCT) { alb = vec3(0.020, 0.023, 0.029); metal = 0.1; }
+		else if (c == C_STEEL) { alb = vec3(0.30, 0.315, 0.34); metal = 0.35; }
+		else if (c == 5) { alb = vec3(0.070, 0.077, 0.090); metal = 0.3; }
+	}
 	if (ember > 0.5) {
+		bright = 0.55;
 		if (paint) {
 			alb = (c == C_PAINT ? vec3(0.052, 0.047, 0.045) : (c == C_PAINT2 ? vec3(0.090, 0.078, 0.070) : vec3(0.050, 0.044, 0.041)));
 			rough = c == C_PAINT ? 0.46 : 0.52;
 			metal = 0.35;
-			metal_col = vec3(0.30, 0.225, 0.165);
+			metal_col = vec3(0.17, 0.125, 0.092);
 		} else if (c == C_ACCENT) {
 			alb = vec3(0.42, 0.085, 0.012);
 		} else if (c == 18) {
@@ -137,6 +147,8 @@ void fragment() {
 	}
 	if (c == C_ACCENT && dot(accent, accent) > 0.0001) { alb = accent; }
 	float ao = COLOR.b;
+	// ---- the belly is painted darker, so a ship reads long and low and top from bottom is plain
+	if (paint) { alb *= mix(0.42, 1.0, smoothstep(-0.95, -0.15, lnn.y)) * mix(1.0, 1.10, smoothstep(0.3, 0.9, lnn.y)); }
 	// ---- tone, plate to plate and in broad weathered clouds
 	float t = mix(1.0, 0.18 + 1.64 * tone, plate);
 	t *= mix(1.0, 0.80 + 0.40 * rnd, min(1.0, plate + 0.2));
@@ -144,7 +156,7 @@ void fragment() {
 	alb *= t;
 	// ---- grime: in corners, under seams, in runs
 	float grime = clamp((1.0 - ao) * 0.75 + orm.a * 0.55 + (big.g - 0.55) * 0.8, 0.0, 1.0) * (0.35 + 0.9 * wear) * min(1.0, plate + 0.3);
-	vec3 dirt = ember > 0.5 ? vec3(0.030, 0.020, 0.014) : vec3(0.115, 0.098, 0.082);
+	vec3 dirt = ember > 0.5 ? vec3(0.030, 0.020, 0.014) : vec3(0.085, 0.088, 0.095);
 	alb = mix(alb, dirt, grime * 0.62);
 	rough = clamp(rough + (orm.g - 0.5) * 0.55 * max(plate, 0.4) + grime * 0.18, 0.05, 1.0);
 	// ---- bare metal on edges and in chips
@@ -153,7 +165,7 @@ void fragment() {
 	float chip = orm.b * K_WEAR[c] * plate * smoothstep(0.15, 0.9, wear + big.g * 0.35);
 	worn = clamp(max(worn, chip * 0.8), 0.0, 1.0) * (inside ? 0.0 : 1.0);
 	alb = mix(alb, metal_col, worn * 0.85);
-	metal = mix(metal, 0.85, worn);
+	metal = mix(metal, bright, worn);
 	rough = mix(rough, 0.34, worn * 0.8);
 	alb += alb * edge * 0.22; // a chamfer always catches a little more light
 	// ---- engine bells take heat colours towards the lip
@@ -177,7 +189,7 @@ void fragment() {
 		else if (c == 14) { glow = vec3(4.4, 1.5, 0.3); }
 		// furnace light leaking through the deepest seams
 		else if (c == C_STRUCT && !inside) {
-			float f = smoothstep(0.60, 0.80, big.r + (mid.r - 0.5) * 0.35);
+			float f = smoothstep(0.52, 0.74, big.r + (mid.r - 0.5) * 0.35);
 			glow = vec3(2.6, 0.62, 0.07) * f * (0.45 + 0.55 * mid.g);
 		}
 	}
@@ -208,4 +220,29 @@ void fragment() {
 	vec2 sl = slope_of(texture(normal_tex, uv).xyz) * plate * relief * (inside ? 0.4 : 1.0);
 	sl += (vec2(mid.b, noise3(lp * 0.31 + vec3(0.37), lnn).b) - 0.5) * (0.05 + 0.25 * sc);
 	NORMAL = bump(NORMAL, VERTEX, UV, sl);
+}
+
+void light() {
+	// The usual rough-metal light, with one difference: far-off warm light (the dust) barely tints Halyard white and
+	// never glints on it, so the two sides stay cold white and furnace orange. Fires and blasts close by light both alike.
+	vec3 lc = LIGHT_COLOR;
+	float glint = 1.0;
+	if (ember < 0.5 && LIGHT_IS_DIRECTIONAL) {
+		float warm = clamp((lc.r - lc.b) / max(max(lc.r, lc.b), 1e-4) * 1.4, 0.0, 1.0);
+		float grey = dot(lc, vec3(0.30, 0.55, 0.15));
+		lc = mix(lc, mix(vec3(0.92, 0.96, 1.05) * grey, lc, 0.26) * 0.55, warm);
+		glint = 1.0 - warm;
+	}
+	float nl = clamp(dot(NORMAL, LIGHT), 0.0, 1.0);
+	if (nl > 0.0) {
+		vec3 h = normalize(LIGHT + VIEW);
+		float nh = clamp(dot(NORMAL, h), 0.0, 1.0), nv = max(dot(NORMAL, VIEW), 1e-3), lh = clamp(dot(LIGHT, h), 0.0, 1.0);
+		float a = max(ROUGHNESS * ROUGHNESS, 0.01), a2 = a * a;
+		float d = nh * nh * (a2 - 1.0) + 1.0;
+		float g = 0.5 / mix(2.0 * nl * nv, nl + nv, a);
+		vec3 f0 = mix(vec3(0.04), ALBEDO, METALLIC);
+		vec3 f = f0 + (1.0 - f0) * pow(1.0 - lh, 5.0);
+		DIFFUSE_LIGHT += lc * (nl * ATTENUATION / PI);
+		SPECULAR_LIGHT += min(a2 / (PI * d * d) * g * f * nl, vec3(8.0)) * lc * (ATTENUATION * SPECULAR_AMOUNT * glint);
+	}
 }
