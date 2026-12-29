@@ -86,9 +86,8 @@ pub fn run(a: &[String]) {
     match a.first().map(|s| s.as_str()) {
         Some("conquest") => {
             let size = match opt(a, "--size") { Some("medium") => MapSize::Medium, Some("large") => MapSize::Large, _ => MapSize::Small };
-            let (mut over, mut won, mut time, mut lead) = (0, 0, 0.0, 0);
             let n = if n == 0 { 10 } else { n };
-            for i in seed..seed + n {
+            let one = |i: u64| {
                 let mut spec = conquest(&ConquestSetup { size, density: num(a, "--density", 0.5), seed: i, ..Default::default() });
                 if a.iter().any(|x| x == "--swap") {
                     let f = spec.sides[0].faction;
@@ -104,11 +103,16 @@ pub fn run(a: &[String]) {
                 w.set_ai(0, Some(AiSpec::default()), level);
                 let o = play(&mut w, num(a, "--minutes", 120.0), log);
                 line(&format!("seed {i}"), &w, &o);
-                lead += w.bases.iter().map(|b| [1, -1, 0][b.side as usize]).sum::<i32>().signum();
-                over += (w.status != Status::Running) as u32;
-                won += (w.status == Status::Won) as u32;
-                time += w.t();
-            }
+                (w.bases.iter().map(|b| [1, -1, 0][b.side as usize]).sum::<i32>().signum(), (w.status != Status::Running) as u32, (w.status == Status::Won) as u32, w.t())
+            };
+            // Two at a time; the log only makes sense one by one.
+            let threads = if log { 1 } else { num(a, "--threads", 2.0).clamp(1.0, 16.0) as u64 };
+            let all: Vec<(i32, u32, u32, f32)> = std::thread::scope(|sc| {
+                let one = &one;
+                let hands: Vec<_> = (0..threads).map(|k| sc.spawn(move || (seed..seed + n).filter(|i| i % threads == k).map(one).collect::<Vec<_>>())).collect();
+                hands.into_iter().flat_map(|h| h.join().unwrap()).collect()
+            });
+            let (lead, over, won, time) = all.iter().fold((0, 0, 0, 0.0), |s, x| (s.0 + x.0, s.1 + x.1, s.2 + x.2, s.3 + x.3));
             println!("{over} of {n} wars finished, side 0 won {won}, ahead in {lead:+} more than side 1, average {}", clock_text(time / n as f32));
         }
         Some("missions") => missions(a, level, n.max(1), seed, log),
