@@ -13,7 +13,13 @@
    "text": "Six guns, walls thicker than some of my colleagues, and a yard that will go on building for as long as it has metal. Starve it first: the Bellows is its fuel, Coke Row is its scrap. Then knock."
   },
   {"who": "foreman", "text": "I have the plans. I have always had the plans. The night bell is on the left as you go in. It is polite to ring it.", "if": "shared"},
+  {"who": "foreman", "text": "Also, they have your drawings, as everybody does now. I did say everybody. I stand by it.", "if": "shared"},
   {"who": "sefa", "text": "There's something odd about the ships inside. They fly like the Foreman. We took the cores. I think they had copies.", "if": "cut"},
+  {
+   "who": "pask",
+   "text": "There is a slip to the north that Ember calls the Copy Room. I believe the copies of the Foreman are kept there. A copy of a copy. It will not have got any kinder.",
+   "if": "cut"
+  },
   {"who": "crane", "text": "You will find it is only a building. I did try to explain that to my father. It does not love you back."},
   {"who": "tarrow", "text": "Drafter. Whatever you've got on the table, finish it."}
  ],
@@ -22,7 +28,9 @@
   {"who": "sorrel", "text": "My ships are in dock with the lights on. Somebody brought tea. I did not know what to say, so I drank it.", "if": "terms"},
   {"who": "tarrow", "text": "Somebody ring the bell for the end of the shift."},
   {"who": "kettle", "text": "Which shift?"},
-  {"who": "tarrow", "text": "All of them."}
+  {"who": "tarrow", "text": "All of them."},
+  {"who": "foreman", "text": "The tower has asked me who is on nights. I have sent it the list. It is a long list. I had not realised how much I would like that.", "if": "shared"},
+  {"who": "crane", "text": "The desk is yours. The second drawer sticks. There is a photograph in it that I should like back, when it is convenient.", "if": "!shared"}
  ],
  "size": [800, 500],
  "sides": [
@@ -75,6 +83,19 @@
    "flow": 0.6
   },
   {
+   "key": "copyroom",
+   "name": "The Copy Room",
+   "kind": "slip",
+   "side": 1,
+   "at": [605, 0, 120],
+   "walls": 0.5,
+   "known": true,
+   "stock": {"scrap": 900, "fuel": 700, "ammo": 2000},
+   "guns": 2,
+   "flow": 0.4,
+   "if": "!shared"
+  },
+  {
    "key": "crucible",
    "name": "The Crucible",
    "kind": "foundry",
@@ -119,8 +140,25 @@
    "key": "watch",
    "side": 1,
    "name": "Furnace guard",
+   "ships": [{"stock": "lark_gunline", "after": "counter"}, {"stock": "lark_escort", "after": "counter"}, {"stock": "wren_racks", "n": 2}],
+   "dock": "crucible",
+   "if": "shared"
+  },
+  {
+   "key": "watch2",
+   "side": 1,
+   "name": "Furnace guard",
    "ships": [{"stock": "lark_gunline"}, {"stock": "lark_escort"}, {"stock": "wren_racks", "n": 2}],
-   "dock": "crucible"
+   "dock": "crucible",
+   "if": "!shared"
+  },
+  {
+   "key": "copies",
+   "side": 1,
+   "name": "Second copies",
+   "ships": [{"stock": "lark_standard", "after": "copy"}, {"stock": "wren_picket", "after": "copy"}],
+   "dock": "copyroom",
+   "if": "!shared"
   },
   {"key": "bguard", "side": 1, "name": "Bellows watch", "ships": [{"stock": "lark_brawler", "hurt": 0.1}, {"stock": "wren_cutter"}], "dock": "bellows"},
   {"key": "cguard", "side": 1, "name": "Coke Row crew", "ships": [{"stock": "lark_racks", "hurt": 0.2}, {"stock": "wren_picket"}], "dock": "coke"},
@@ -144,9 +182,27 @@
    "goal": {"k": "capture", "base": "coke"}
   },
   {
+   "id": "night_bell",
+   "text": "Ring the night bell",
+   "hint": "It is by the goods doors, south of the Crucible, in the dust. Bring warships close enough to press it and the Foreman will see to the doors.",
+   "main": false,
+   "shown": true,
+   "goal": {"k": "reach", "at": [690, 0, 345], "r": 16},
+   "if": "shared"
+  },
+  {
+   "id": "copyroom",
+   "text": "Take the Copy Room",
+   "hint": "While Ember holds it, it builds corrected versions of your own ships. Lose it, and they are back to drawing their own.",
+   "main": false,
+   "shown": true,
+   "goal": {"k": "capture", "base": "copyroom"},
+   "if": "!shared"
+  },
+  {
    "id": "crucible",
    "text": "Take the Crucible",
-   "hint": "Tier by tier: bombers on the walls, everything else on whatever comes out. It will take more than one night.",
+   "hint": "Bombers for the walls, everything else for whatever comes out. It will take more than one raid.",
    "main": true,
    "shown": true,
    "goal": {"k": "capture", "base": "crucible"}
@@ -156,10 +212,19 @@
   {
    "id": "terms",
    "who": "sorrel",
-   "text": "This is Marshal Sorrel. The walls are down and we both know the rest. I have three ships and I would sooner nobody spent anything more tonight. Let them go home with their lights on, and I will order the Guard to stand down.",
+   "text": "This is Marshal Sorrel. The walls are down and we both know the rest. I have a squad left and I would sooner nobody spent anything more tonight. Let them go home with their lights on, and I will order the Guard to stand down.",
    "options": [
     ["Let them go", "Sorrel's squad leaves the Crucible. You will not get their parts."],
     ["Finish it", "They stay and fight. If you win, everything they carry is yours."]
+   ]
+  },
+  {
+   "id": "coats",
+   "who": "sorrel",
+   "text": "This is Marshal Sorrel. The walls are down and I have no ships left to be proud with. There are ninety people on nights in there. Let them walk out with their coats on, and I will order the Guard to stand down.",
+   "options": [
+    ["Let them walk out", "It takes a while, and they take some of the stores with them."],
+    ["Nobody leaves yet", "The night shift stays at its desks until the tower is yours, and so does everything on the shelves."]
    ]
   }
  ],
@@ -184,7 +249,7 @@
   {
    "id": "ghost",
    "when": [{"k": "time", "s": 3}, {"k": "flag", "flag": "cut", "n": 1}],
-   "then": [{"a": "copies", "side": 1, "on": true}, {"a": "say", "who": "sefa", "text": "They ARE copies. They're flying your ships again."}]
+   "then": [{"a": "copies", "side": 1, "on": true}, {"a": "give", "base": "bell", "stock": {"parts": {"computer_l": 2}}}, {"a": "say", "who": "sefa", "text": "They ARE copies. They're flying your ships again."}]
   },
   {
    "id": "bellows",
@@ -234,8 +299,49 @@
    "then": [{"a": "say", "who": "crane", "text": "I have been told I should leave. I find I would rather stay and see what you do with it."}]
   },
   {
+   "id": "bell",
+   "when": [{"k": "reach", "at": [690, 0, 345], "r": 18, "side": 0}, {"k": "not", "of": {"k": "held", "base": "crucible", "side": 0}}],
+   "then": [
+    {"a": "goal", "id": "night_bell", "state": "done"},
+    {"a": "weaken", "base": "crucible", "walls": 0.5},
+    {"a": "say", "who": "foreman", "text": "That is the night bell. The goods doors are opening. They are half the wall, on that side. Nobody ever remembers the goods doors."},
+    {"a": "say", "who": "crane", "text": "Who rang that?"}
+   ],
+   "if": "shared"
+  },
+  {
+   "id": "copyroom",
+   "when": [{"k": "held", "base": "copyroom", "side": 0}],
+   "then": [
+    {"a": "goal", "id": "copyroom", "state": "done"},
+    {"a": "copies", "side": 1, "on": false},
+    {"a": "say", "who": "pask", "text": "It was a cupboard. A cupboard with a very good computer in it, saying 'Item' over and over. I have switched it off. I did ask it first."}
+   ],
+   "if": "!shared"
+  },
+  {
+   "id": "down_b",
+   "when": [{"k": "open", "base": "crucible"}, {"k": "lost", "squad": "marshal"}, {"k": "not", "of": {"k": "after", "trigger": "down", "s": 0}}],
+   "then": [{"a": "ask", "choice": "coats"}, {"a": "say", "who": "sefa", "text": "Walls are down. The whole front's just open. You can see the furnaces."}]
+  },
+  {
+   "id": "coats",
+   "when": [{"k": "chose", "choice": "coats", "option": 0}],
+   "then": [
+    {"a": "flag", "flag": "terms", "n": 1},
+    {"a": "flag", "flag": "conduct", "n": 1},
+    {"a": "give", "base": "crucible", "stock": {"scrap": -600}},
+    {"a": "say", "who": "sorrel", "text": "Guard, this is Sorrel. Safeties on. Thank you, Halyard. I counted them out. Ninety, and a cat."}
+   ]
+  },
+  {
+   "id": "desks",
+   "when": [{"k": "chose", "choice": "coats", "option": 1}],
+   "then": [{"a": "say", "who": "sorrel", "text": "Understood. I shall tell them to put the kettle on. It is going to be that sort of night."}]
+  },
+  {
    "id": "down",
-   "when": [{"k": "open", "base": "crucible"}],
+   "when": [{"k": "open", "base": "crucible"}, {"k": "not", "of": {"k": "lost", "squad": "marshal"}}],
    "then": [{"a": "ask", "choice": "terms"}, {"a": "say", "who": "sefa", "text": "Walls are down. The whole front's just open. You can see the furnaces."}]
   },
   {

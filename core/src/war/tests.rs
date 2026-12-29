@@ -612,8 +612,11 @@ fn every_name_in_every_mission_exists() {
     let keys: BTreeSet<&str> = c.hulls.iter().filter_map(|h| h.unlock.as_deref()).chain(c.inside.iter().filter_map(|p| p.unlock.as_deref())).chain(c.outside.iter().filter_map(|p| p.unlock.as_deref())).collect();
     let mut given: BTreeSet<String> = BTreeSet::new();
     assert_eq!(campaign::missions().len(), 12);
-    for (n, m) in campaign::missions().iter().enumerate() {
-        let w = War::new(m, 1, Difficulty::Journeyman);
+    let ways: [&[&str]; 3] = [&[], &["shared"], &["cut"]];
+    for (n, m, way) in campaign::missions().iter().enumerate().flat_map(|(n, m)| ways.iter().map(move |w| (n, m, w))) {
+        let flags: BTreeMap<String, i32> = way.iter().map(|f| (f.to_string(), 1)).collect();
+        let m = &m.after(&flags);
+        let w = War::with_past(m, 1, Difficulty::Journeyman, Past { flags, ..Default::default() });
         let trig: Vec<&str> = m.triggers.iter().map(|t| t.id.as_str()).collect();
         assert_eq!(trig.iter().collect::<BTreeSet<_>>().len(), trig.len(), "{}: two triggers with one name", m.id);
         let known = |k: &str| m.squads.iter().any(|s| s.key == k) || m.bases.iter().any(|b| b.key == k) || m.wrecks.iter().any(|w| w.key == k);
@@ -705,6 +708,63 @@ fn triggers_objectives_and_choices_work() {
     assert!(w.flags["cold"] == 2 && w.sides[0].unlocked.contains(&"rail".into()) && w.view(0).clock.is_some());
     run(&mut w, 31.0);
     assert_eq!(w.status, Status::Won);
+}
+
+/// Something of ours that has done well against Ember, for its Foreman to copy.
+fn met(id: &str, kills: u32) -> Known {
+    Known { design: stock(id), met: 2, kills, salvaged: false, last: 0.0 }
+}
+#[test]
+fn the_choice_at_timekeeping_changes_the_maps_that_follow() {
+    let map = |id: &str, f: &str| campaign::mission(id).unwrap().after(&[(f.to_string(), 1)].into());
+    for id in ["short_commons", "the_crucible"] {
+        let (a, b) = (map(id, "shared"), map(id, "cut"));
+        let keys = |m: &MapSpec| m.bases.iter().map(|b| (b.key.clone(), b.side)).collect::<Vec<_>>();
+        let jobs = |m: &MapSpec| m.objectives.iter().map(|o| (o.id.clone(), o.text.clone())).collect::<Vec<_>>();
+        assert!(keys(&a) != keys(&b) && jobs(&a) != jobs(&b) && a.squads != b.squads, "{id}");
+    }
+    let helped = |m: &MapSpec| m.squads.iter().filter(|q| q.key == "night" && q.side == 0).count();
+    assert_eq!((helped(&map("short_commons", "shared")), helped(&map("short_commons", "cut"))), (1, 0));
+}
+#[test]
+fn the_foreman_fields_your_best_drawings_and_owns_up() {
+    let past = Past { seen_by_ember: vec![met("lark_brawler", 0), met("shrike_hunter", 9), met("dart_twin", 3), met("mule_pack", 0)], ..Default::default() };
+    let w = War::with_past(&campaign::mission("foreman").unwrap(), 3, Difficulty::Journeyman, past);
+    let lead = &squad(&w, "copy").ships[0];
+    assert_eq!((lead.design.hull.as_str(), lead.name.as_str(), lead.design.name.as_str()), ("destroyer_shrike", "Second Opinion, corrected", "Foreman's Second Opinion"));
+    assert!(lead.design.check().buildable() && squad(&w, "copy").ships[1].design.hull == "corvette_dart");
+    let said = |w: &War| w.story.iter().map(|l| l.text.clone()).collect::<Vec<_>>().join("\n");
+    let mut w = w;
+    run(&mut w, 2.0);
+    assert!(said(&w).contains("Second Opinion, corrected") && said(&w).contains("This is your Second Opinion. I ") && !said(&w).contains('{'), "{}", said(&w));
+    // With nothing to copy the mission stands as written.
+    let mut w = War::new(&campaign::mission("foreman").unwrap(), 3, Difficulty::Journeyman);
+    assert_eq!(squad(&w, "copy").ships[0].name, "Stubborn, corrected");
+    run(&mut w, 2.0);
+    assert!(!said(&w).contains('{'));
+}
+#[test]
+fn a_copy_built_by_ember_is_recognised_once() {
+    for (flag, who) in [("shared", "foreman"), ("cut", "sefa")] {
+        let mut w = board(serde_json::json!({"squads": [sq("us", 0, 100.0, 100.0, &["wren_picket"]), sq("them", 1, 125.0, 100.0, &["wren_picket"])],
+            "objectives": [{"id": "x", "text": "x"}]}));
+        w.set_ai(1, Some(AiSpec { stance: Stance::Hold, ..Default::default() }), Difficulty::Journeyman);
+        let key = squad(&w, "them").ships[0].sum.key.clone();
+        w.sides[1].ai.as_mut().unwrap().notes.push((key, "This is your Doorstep. The Foreman filled the empty mount.".into()));
+        w.flags.insert(flag.into(), 1);
+        run(&mut w, 100.0);
+        assert_eq!(w.story.len(), 1, "{:?}", w.story);
+        assert!(w.story[0].who == who && w.story[0].text.contains("your Doorstep."), "{:?}", w.story[0]);
+    }
+}
+#[test]
+fn the_assay_yard_draws_against_what_it_has_seen() {
+    let seen = |id: &str| {
+        let w = War::with_past(&campaign::mission("marked_drawings").unwrap(), 3, Difficulty::Journeyman, Past { seen_by_ember: vec![met(id, 2)], ..Default::default() });
+        (squad(&w, "red").ships[0].design.clone(), w.notes["counter"].clone())
+    };
+    let (a, b) = (seen("lark_racks"), seen("lark_wall"));
+    assert!(a.0 != b.0 && a.1 != b.1, "{a:?} {b:?}");
 }
 
 // ---- campaign ---------------------------------------------------------------------------------

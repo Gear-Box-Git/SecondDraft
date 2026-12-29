@@ -72,7 +72,7 @@
    "key": "red",
    "side": 1,
    "name": "Red pencil",
-   "ships": [{"hull": "destroyer_lark", "seed": 31, "style": "bulwark"}, {"hull": "corvette_wren", "seed": 12, "style": "missileer"}],
+   "ships": [{"hull": "destroyer_lark", "seed": 31, "style": "bulwark", "after": "counter"}, {"hull": "corvette_wren", "seed": 12, "style": "missileer", "after": "counter"}],
    "at": [330, 0, 205],
    "locked": true
   },
@@ -131,7 +131,7 @@
   {
    "id": "saw",
    "when": [{"k": "seen", "what": "red"}],
-   "then": [{"a": "say", "who": "pask", "text": "See what it has fitted, and ask what it is afraid of. That is you, that is."}]
+   "then": [{"a": "say", "who": "pask", "text": "There is a note pinned to it, in red. '{counter}' So. See what it has fitted, and ask what it is afraid of. That is you, that is."}]
   },
   {
    "id": "beat",
@@ -187,7 +187,7 @@
   {
    "id": "lost",
    "when": [{"k": "not", "of": {"k": "held", "base": "slip4", "side": 0}}, {"k": "not", "of": {"k": "held", "base": "kiln", "side": 0}}],
-   "then": [{"a": "lose", "text": "Both slips are gone. There is nothing left to draw on."}]
+   "then": [{"a": "lose", "text": "Slip Four and Kiln are both gone. There is nothing left to draw on."}]
   }
  ],
  "rewards": ["gunner", "torpedo"]

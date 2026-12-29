@@ -13,7 +13,7 @@
   {"who": "pask", "text": "Half the ships. Let us be accurate. The other half were locked in."},
   {
    "who": "tarrow",
-   "text": "Nobody rides in these things. Computers fly them. So nobody gets hurt tonight unless Ember shoots at Slip Nine, and they know their own people are still asleep there."
+   "text": "Nobody rides in these things. Computers fly them, and our lot went out on the early ferry. So nobody gets hurt tonight unless Ember shoots at Slip Nine, and they know their own people are still asleep there."
   },
   {
    "who": "pask",
@@ -22,7 +22,7 @@
   {"who": "kettle", "text": "It's not empty. I loaded it myself. Four hundred shells, and I signed for them."}
  ],
  "debrief": [
-  {"who": "sefa", "text": "No lights behind us. Checked twice. They've stopped at the marker."},
+  {"who": "sefa", "text": "No lights behind us. Checked twice. They've stopped at the marker. And the ferry's through. Everybody's through."},
   {"who": "tarrow", "text": "Then that's it. We've left. I thought it would feel like more."},
   {"who": "kettle", "text": "I packed sandwiches. Nobody can eat them, they're on Long Division, but I like knowing they're there."},
   {"who": "pask", "text": "Forty years of drawings, one hauler. Remind me to be frightened about that when there is time."}
@@ -142,7 +142,7 @@
    "shown": false,
    "goal": {"k": "reach", "at": [385, 0, 130], "r": 26, "squad": "stubborn"}
   },
-  {"id": "clean", "text": "Leave nobody to follow: beat every patrol", "hint": "", "main": false, "shown": false, "goal": {"k": "none"}}
+  {"id": "clean", "text": "Leave nobody to follow: beat every patrol", "hint": "There are two patrols out tonight. The cruiser that comes later does not count.", "main": false, "shown": false, "goal": {"k": "none"}}
  ],
  "triggers": [
   {
@@ -248,7 +248,7 @@
    "then": [
     {"a": "goal", "id": "mule", "state": "done"},
     {"a": "goal", "id": "gap", "state": "done"},
-    {"a": "say", "who": "tarrow", "text": "That's the marker. Nobody's owned the far side of it for twenty years."},
+    {"a": "say", "who": "tarrow", "text": "That's the marker. Nobody's wanted the far side of it for years."},
     {"a": "win"}
    ]
   },

@@ -59,8 +59,7 @@ pub fn mission(id: &str) -> Option<MapSpec> {
 }
 /// Keeps the lines whose condition holds.
 pub fn said(lines: &[LineSpec], flags: &BTreeMap<String, i32>) -> Vec<LineSpec> {
-    let on = |f: &str| flags.get(f).copied().unwrap_or(0) > 0;
-    lines.iter().filter(|l| l.only_if.as_ref().map_or(true, |f| f.strip_prefix('!').map_or_else(|| on(f), |n| !on(n)))).cloned().collect()
+    lines.iter().filter(|l| belongs(&l.only_if, flags)).cloned().collect()
 }
 
 pub const VETERANS: usize = 12;
@@ -125,7 +124,7 @@ impl Campaign {
     }
     /// The mission in hand, with the briefing cut to what has happened.
     pub fn briefing(&self) -> Option<MapSpec> {
-        let mut m = missions().get(self.next)?.clone();
+        let mut m = missions().get(self.next)?.after(&self.flags);
         m.brief = said(&m.brief, &self.flags);
         m.debrief = said(&m.debrief, &self.flags);
         Some(m)

@@ -115,7 +115,7 @@
    "shown": false,
    "goal": {"k": "salvage", "n": 1}
   },
-  {"id": "clean", "text": "Lose no ships doing it", "hint": "", "main": false, "shown": true, "goal": {"k": "none"}}
+  {"id": "clean", "text": "Lose no ships doing it", "hint": "Strike from hiding, and mend between fights. Kiln is close.", "main": false, "shown": true, "goal": {"k": "none"}}
  ],
  "triggers": [
   {
