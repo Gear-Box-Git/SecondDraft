@@ -60,6 +60,9 @@ pub struct MapSpec {
     pub triggers: Vec<Trigger>,
     /// Unlock keys given for winning.
     pub rewards: Vec<String>,
+    /// Already fitted to a difficulty setting (`at_level`), so not to be fitted again.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub levelled: bool,
 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct LineSpec {
@@ -210,6 +213,9 @@ pub struct SquadSpec {
     /// Up to this many of the player's veterans take the places of the ships listed, first ones first.
     #[serde(default)]
     pub carry: usize,
+    /// The same at every difficulty.
+    #[serde(default)]
+    pub steady: bool,
     /// Only part of this mission if the campaign flag is above zero; "!flag" means only if it is not.
     #[serde(default, rename = "if", skip_serializing_if = "Option::is_none")]
     pub only_if: Option<String>,
@@ -288,6 +294,9 @@ pub struct Trigger {
     pub id: String,
     pub when: Vec<Cond>,
     pub then: Vec<Act>,
+    /// Its waits are the same at every difficulty.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub steady: bool,
     /// Only part of this mission if the campaign flag is above zero; "!flag" means only if it is not.
     #[serde(default, rename = "if", skip_serializing_if = "Option::is_none")]
     pub only_if: Option<String>,
@@ -386,7 +395,8 @@ pub enum Act {
     Reveal { at: P, r: f32 },
     Notice { text: String },
     /// Countdown shown on screen; 0 takes it away.
-    Clock { text: String, s: f32 },
+    /// With `until`, it runs to the moment that (timed) trigger fires, whatever the difficulty made of it.
+    Clock { text: String, s: f32, #[serde(default, skip_serializing_if = "Option::is_none")] until: Option<String> },
     Stance { side: u8, stance: Stance },
     /// This side's commander starts (or stops) fielding copies of what it has met.
     Copies { side: u8, on: bool },

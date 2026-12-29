@@ -238,7 +238,7 @@ impl War {
                 }
             }
             Act::Notice { text } => self.tell(0, NoticeKind::Info, text, None),
-            Act::Clock { text, s } => self.clock = if s > 0.0 { Some((text, t + s)) } else { None },
+            Act::Clock { text, s, .. } => self.clock = if s > 0.0 { Some((text, t + s)) } else { None },
             Act::Stance { side, stance } => {
                 if let Some(a) = &mut self.sides[(side as usize).min(1)].ai {
                     a.spec.stance = stance;

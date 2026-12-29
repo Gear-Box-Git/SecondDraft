@@ -80,6 +80,7 @@
   {"key": "mule", "side": 0, "name": "Long Division", "ships": [{"stock": "mule_pack", "name": "Long Division"}], "dock": "nine", "locked": true},
   {
    "key": "clerks",
+   "steady": true,
    "side": 1,
    "name": "Night clerks",
    "ships": [{"stock": "wren_picket", "hurt": 0.45}],
@@ -100,6 +101,7 @@
   },
   {
    "key": "landlord",
+   "steady": true,
    "side": 1,
    "name": "The Landlord",
    "ships": [{"stock": "bastion_town", "name": "Sole Owner"}],
@@ -215,7 +217,7 @@
    ],
    "then": [
     {"a": "arrive", "squad": "bailiffs"},
-    {"a": "say", "who": "sefa", "text": "Two more. By the gap. They were sitting dark behind the rocks. I should've heard that."},
+    {"a": "say", "who": "sefa", "text": "{N:bailiffs} more. By the gap. They were sitting dark behind the rocks. I should've heard that."},
     {"a": "say", "who": "tarrow", "text": "You heard it now. Drafter, get Stubborn in front."}
    ]
   },

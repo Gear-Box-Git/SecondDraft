@@ -199,7 +199,7 @@
   {
    "id": "spring",
    "text": "Beat the spring fleet at Bell Yard",
-   "hint": "It comes soon after you are full, or when the clock runs out. A cruiser, two bombers and two gunships: keep the bombers off the walls.",
+   "hint": "It comes soon after you are full, or when the clock runs out. A cruiser, bombers and gunships: keep the bombers off the walls.",
    "main": true,
    "shown": false,
    "goal": {"k": "destroy", "squad": "fleet"}
@@ -225,7 +225,7 @@
   {
    "id": "dark",
    "text": "Take Timekeeping back",
-   "hint": "A thin wall, one gun, two ships. While Ember has it, every Mule on the road is in plain sight.",
+   "hint": "A thin wall, one gun, {n:squat} ships. While Ember has it, every Mule on the road is in plain sight.",
    "main": false,
    "shown": true,
    "goal": {"k": "capture", "base": "dark"},
@@ -250,7 +250,7 @@
     {"a": "say", "who": "sefa", "text": "Ember's bringing a fleet up for the spring. Thirty-five minutes. I'd like us to be full by then."}
    ]
   },
-  {"id": "r1", "when": [{"k": "time", "s": 110}], "then": [{"a": "arrive", "squad": "r1"}, {"a": "say", "who": "sefa", "text": "Raiders. North road. Three."}]},
+  {"id": "r1", "when": [{"k": "time", "s": 110}], "then": [{"a": "arrive", "squad": "r1"}, {"a": "say", "who": "sefa", "text": "Raiders. North road. {N:r1}."}]},
   {
    "id": "tip",
    "when": [{"k": "after", "trigger": "r1", "s": 30}, {"k": "flag", "flag": "shared", "n": 1}],
@@ -264,7 +264,7 @@
    "when": [{"k": "time", "s": 460}],
    "then": [
     {"a": "arrive", "squad": "r2"},
-    {"a": "say", "who": "sefa", "text": "Three more, from the far corner. They're going for the road, not the bases."},
+    {"a": "say", "who": "sefa", "text": "{N:r2} more, from the far corner. They're going for the road, not the bases."},
     {"a": "say", "who": "pask", "text": "A hauler lost is a journey lost, and the ship, and the next journey. Guard the road."}
    ]
   },
@@ -348,6 +348,7 @@
   },
   {
    "id": "fleet",
+   "steady": true,
    "when": [{"k": "any", "of": [{"k": "time", "s": 2100}, {"k": "after", "trigger": "full", "s": 210}]}],
    "then": [
     {"a": "arrive", "squad": "fleet"},

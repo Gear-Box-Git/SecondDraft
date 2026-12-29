@@ -180,7 +180,7 @@
    "when": [{"k": "held", "base": "tanks", "side": 0}],
    "then": [
     {"a": "arrive", "squad": "second"},
-    {"a": "say", "who": "sefa", "text": "Three more, out of the Assay Yard, coming for the tanks. That was quick."},
+    {"a": "say", "who": "sefa", "text": "{N:second} more, out of the Assay Yard, coming for the tanks. That was quick."},
     {"a": "say", "who": "pask", "text": "A second opinion. Fight it beside our guns, where there is somebody to hold your coat."}
    ]
   },

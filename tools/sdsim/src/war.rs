@@ -4,6 +4,7 @@ use sd_core::war::*;
 
 pub const HELP: &str = "sdsim war conquest [--n 10] [--size small|medium|large] [--density 0.5] [--level journeyman] [--minutes 90] [--seed 1] [--log] [--flip: places exchanged] [--swap: factions exchanged]
 sdsim war missions [id] [--n 1] [--level journeyman] [--minutes 60] [--seed 1] [--log]
+sdsim war levels [--n 10] [--player journeyman] [--level foreman]   one player, every setting: wins, losses and shortages
 sdsim war view [mission id | conquest]      print a View as JSON
 sdsim war ships                             what the map makes of the ready-made designs
 sdsim war challenges                        try every challenge with drafted fleets";
@@ -24,11 +25,16 @@ struct Watch {
     /// Longest stretch without a battle, a capture or a build.
     quiet: f32,
     battle_ms: u128,
+    /// Seconds side 0 waited in a dock whose tanks, shell store or scrap heap was empty: fuel, ammo, repairs, a slip with nothing to build from.
+    dry: [f32; 4],
+    /// Times it began to wait, the same way.
+    times: [u32; 4],
 }
 fn play(w: &mut War, minutes: f32, log: bool) -> Watch {
     let mut o = Watch::default();
     let mut minute = 0;
     let (mut last, mut mark, mut shown, mut said) = (0.0, (0, 0, 0), 0, 0);
+    let mut was = [false; 4];
     while w.t() < minutes * 60.0 && w.status == Status::Running {
         w.step(1.0);
         let t = std::time::Instant::now();
@@ -37,6 +43,19 @@ fn play(w: &mut War, minutes: f32, log: bool) -> Watch {
             o.battle_ms += t.elapsed().as_millis();
             o.draws += (r.outcome.verdict == sd_core::battle::Verdict::Draw) as u32;
         }
+        let mut dry = [false; 4];
+        for b in w.bases.iter().filter(|b| b.side == 0) {
+            let ships = || w.squads.iter().filter(|q| q.docked == Some(b.id) && q.side == 0).flat_map(|q| &q.ships).chain(&b.berth);
+            dry[0] |= b.stock.fuel < 9.0 && ships().any(|s| s.condition.fuel < 0.9);
+            dry[1] |= b.stock.ammo < 60.0 && ships().any(|s| s.sum.ammo > 0.0 && s.condition.ammo < 0.9);
+            dry[2] |= b.stock.scrap < 10.0 && ships().any(|s| s.wear() > 0.05);
+            dry[3] |= matches!(b.kind, BaseKind::Slip | BaseKind::Yard) && b.queue.is_empty() && b.stock.scrap < 1100.0;
+        }
+        for i in 0..4 {
+            o.dry[i] += dry[i] as u32 as f32;
+            o.times[i] += (dry[i] && !was[i]) as u32;
+        }
+        was = dry;
         let s = &w.sides;
         let now = (s[0].tally.fought + s[1].tally.fought, s[0].tally.captured + s[1].tally.captured, (s[0].tally.built.values().sum::<u32>() + s[1].tally.built.values().sum::<u32>()));
         if now != mark {
@@ -116,6 +135,7 @@ pub fn run(a: &[String]) {
             println!("{over} of {n} wars finished, side 0 won {won}, ahead in {lead:+} more than side 1, average {}", clock_text(time / n as f32));
         }
         Some("missions") => missions(a, level, n.max(1), seed, log),
+        Some("levels") => levels(a, n.max(1), seed),
         Some("ships") => {
             for d in sd_core::drafting::stock_designs() {
                 let s = Ship::new(1, "x", d.design.clone());
@@ -163,6 +183,66 @@ pub fn run(a: &[String]) {
             eprintln!("view {} bytes, without drawings {}, save {}", serde_json::to_string(&v).unwrap().len(), serde_json::to_string(&w.view_light(0)).unwrap().len(), w.to_save().len());
         }
         _ => println!("{HELP}"),
+    }
+}
+/// The same computer (`--player`, Journeyman unless told) plays whole campaigns at every setting. A lost mission is tried again,
+/// and after four losses played on at Apprentice, so that every mission is counted every time.
+fn levels(a: &[String], n: u64, seed: u64) {
+    let one = |k: &str| opt(a, k).and_then(|l| serde_json::from_value::<Difficulty>(serde_json::json!(l)).ok());
+    let player = one("--player").unwrap_or_default();
+    let all = [Difficulty::Apprentice, Difficulty::Journeyman, Difficulty::Master, Difficulty::Foreman];
+    #[derive(Default, Clone)]
+    struct Row { first: u32, tries: u32, lost: f32, t: f32, battles: f32, dry: [f32; 4], times: [u32; 4] }
+    println!("won at the first try % | ships lost | minutes | battles | waits for fuel, ammo, repair scrap, building scrap: times (seconds)");
+    for level in all.into_iter().filter(|l| one("--level").map_or(true, |x| x == *l)) {
+        let runs: Vec<Vec<Row>> = std::thread::scope(|sc| {
+            let hands: Vec<_> = (0..2u64).map(|k| sc.spawn(move || {
+                (seed..seed + n).filter(|i| i % 2 == k).map(|i| {
+                    let mut c = campaign::Campaign::new(i, level);
+                    let mut rows = vec![Row::default(); 12];
+                    while c.next < 12 {
+                        let at = c.next;
+                        c.difficulty = if c.tries >= 4 { Difficulty::Apprentice } else { level };
+                        let mut w = c.start().unwrap();
+                        w.set_ai(0, Some(AiSpec::default()), player);
+                        w.sides[0].ai.as_mut().unwrap().option = (i % 2) as usize;
+                        let o = play(&mut w, 90.0, false);
+                        let r = &mut rows[at];
+                        r.tries += 1;
+                        if r.tries == 1 {
+                            r.first = (w.status == Status::Won) as u32;
+                            r.lost = w.sides[0].tally.ships_lost as f32;
+                            r.t = w.t();
+                            r.battles = o.battles as f32;
+                            r.dry = o.dry;
+                            r.times = o.times;
+                        }
+                        if w.status == Status::Running { w.status = Status::Lost; }
+                        let _ = c.finish(&w);
+                        if r.tries > 8 { break; }
+                    }
+                    rows
+                }).collect::<Vec<_>>()
+            })).collect();
+            hands.into_iter().flat_map(|h| h.join().unwrap()).collect()
+        });
+        println!("{level:?}");
+        let mut sum = Row::default();
+        for (m, spec) in campaign::missions().iter().enumerate() {
+            let mut s = Row::default();
+            for r in runs.iter().map(|r| &r[m]) {
+                s.first += r.first; s.tries += r.tries; s.lost += r.lost; s.t += r.t; s.battles += r.battles;
+                for i in 0..4 { s.dry[i] += r.dry[i]; s.times[i] += r.times[i]; }
+            }
+            let show = |name: &str, s: &Row, k: f32| {
+                let d: Vec<String> = (0..4).map(|i| format!("{:.1} ({:.0})", s.times[i] as f32 / k, s.dry[i] / k)).collect();
+                println!("  {name:<16} {:>4.0}%  tries {:.2}  lost {:>4.1}  {:>5.1} min  {:>4.1} battles   {}", 100.0 * s.first as f32 / k, s.tries as f32 / k, s.lost / k, s.t / k / 60.0, s.battles / k, d.join("  "));
+            };
+            show(&spec.id, &s, n as f32);
+            sum.first += s.first; sum.tries += s.tries; sum.lost += s.lost; sum.t += s.t; sum.battles += s.battles;
+            for i in 0..4 { sum.dry[i] += s.dry[i]; sum.times[i] += s.times[i]; }
+            if m == 11 { show("ALL", &sum, n as f32 * 12.0); }
+        }
     }
 }
 /// The computer plays Halyard, one mission at a time with nothing carried over, or the whole campaign with `--campaign`.

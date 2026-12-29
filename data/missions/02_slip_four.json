@@ -180,7 +180,7 @@
     {"a": "arrive", "squad": "raid"},
     {"a": "goal", "id": "hold", "state": "open"},
     {"a": "clock", "text": "Raid arrives", "s": 105},
-    {"a": "say", "who": "sefa", "text": "Four, from the east. One of them's fat and slow. Bomber."},
+    {"a": "say", "who": "sefa", "text": "{N:raid}, from the east. One of them's fat and slow. Bomber."},
     {
      "a": "say",
      "who": "pask",
@@ -216,7 +216,7 @@
     {"a": "say", "who": "sefa", "text": "She sounded like she was writing it down."},
     {"a": "reveal", "at": [455, 0, 235], "r": 50},
     {"a": "goal", "id": "shed", "state": "open"},
-    {"a": "say", "who": "sefa", "text": "They came from somewhere close. There's a shed behind the ice with its lights on. Two ships home, one gun."},
+    {"a": "say", "who": "sefa", "text": "They came from somewhere close. There's a shed behind the ice with its lights on. {N:shedders} ships home, one gun."},
     {"a": "say", "who": "tarrow", "text": "So they'll be back tomorrow, and the night after. Unless we go round there first."}
    ]
   },
@@ -225,7 +225,7 @@
    "when": [{"k": "after", "trigger": "beaten", "s": 260}, {"k": "not", "of": {"k": "held", "base": "shed", "side": 0}}],
    "then": [
     {"a": "arrive", "squad": "raid2"},
-    {"a": "say", "who": "sefa", "text": "Two more, out of the shed. They've painted FINAL NOTICE on the front one."},
+    {"a": "say", "who": "sefa", "text": "{N:raid2} more, out of the shed. They've painted FINAL NOTICE on the front one."},
     {"a": "say", "who": "pask", "text": "Somebody has to stay home and somebody has to go. That is what a second ship is for."}
    ]
   },

@@ -159,7 +159,7 @@
    "when": [{"k": "any", "of": [{"k": "reach", "at": [310, 0, 180], "r": 32, "side": 0, "squad": "patience"}, {"k": "time", "s": 450}]}],
    "then": [
     {"a": "arrive", "squad": "h2"},
-    {"a": "say", "who": "sefa", "text": "South side of the rocks. A destroyer and two cutters. Cutters are beams: they like to be close."},
+    {"a": "say", "who": "sefa", "text": "South side of the rocks. A destroyer, with cutters. Cutters are beams: they like to be close."},
     {"a": "say", "who": "kettle", "text": "So don't be close."}
    ]
   },

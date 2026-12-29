@@ -114,7 +114,7 @@
    "id": "open",
    "when": [{"k": "time", "s": 0}],
    "then": [
-    {"a": "clock", "text": "First wave", "s": 85},
+    {"a": "clock", "text": "First wave", "s": 85, "until": "a1"},
     {"a": "say", "who": "pask", "text": "Your squads carry mines after a night in dock. Put them on the road, not on the doorstep."},
     {"a": "say", "who": "sefa", "text": "First one's for Slip Four. The rest I'm still counting."}
    ]
@@ -139,14 +139,14 @@
   {
    "id": "a1",
    "when": [{"k": "time", "s": 85}],
-   "then": [{"a": "arrive", "squad": "a1"}, {"a": "clock", "text": "Second wave", "s": 155}, {"a": "say", "who": "sefa", "text": "First wave. Three. Straight for Slip Four."}]
+   "then": [{"a": "arrive", "squad": "a1"}, {"a": "clock", "text": "Second wave", "s": 155, "until": "a2"}, {"a": "say", "who": "sefa", "text": "First wave. {N:a1}. Straight for Slip Four."}]
   },
   {
    "id": "a2",
    "when": [{"k": "time", "s": 240}],
    "then": [
     {"a": "arrive", "squad": "a2"},
-    {"a": "clock", "text": "Third wave", "s": 180},
+    {"a": "clock", "text": "Third wave", "s": 180, "until": "a3"},
     {"a": "say", "who": "sefa", "text": "Second wave, and it's Kiln this time. Bombers in front."},
     {"a": "say", "who": "tarrow", "text": "Walls hold. You've time to choose. You haven't time to choose twice."}
    ]

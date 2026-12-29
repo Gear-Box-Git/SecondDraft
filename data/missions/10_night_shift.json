@@ -202,12 +202,12 @@
   {
    "id": "b1",
    "when": [{"k": "any", "of": [{"k": "after", "trigger": "shared", "s": 55}, {"k": "after", "trigger": "cut", "s": 85}]}],
-   "then": [{"a": "arrive", "squad": "b1"}, {"a": "say", "who": "sefa", "text": "Ember. Three, from the north-east. They've got the word BROKERS on the side. In big letters."}]
+   "then": [{"a": "arrive", "squad": "b1"}, {"a": "say", "who": "sefa", "text": "Ember. {N:b1}, from the north-east. They've got the word BROKERS on the side. In big letters."}]
   },
   {
    "id": "b2",
    "when": [{"k": "after", "trigger": "b1", "s": 110}],
-   "then": [{"a": "arrive", "squad": "b2"}, {"a": "say", "who": "sefa", "text": "Two bombers and a rack ship. South-east."}]
+   "then": [{"a": "arrive", "squad": "b2"}, {"a": "say", "who": "sefa", "text": "Bombers, and something with racks. South-east."}]
   },
   {
    "id": "b3",

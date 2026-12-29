@@ -162,7 +162,7 @@
    "when": [{"k": "time", "s": 0}],
    "then": [
     {"a": "goal", "id": "brain", "state": "open"},
-    {"a": "say", "who": "sefa", "text": "They're moving. Two haulers, three guns looking after them."},
+    {"a": "say", "who": "sefa", "text": "They're moving. Two haulers, {n:guard} guns looking after them."},
     {"a": "say", "who": "kettle", "text": "Ours is quicker if she's happy. Tell her she looks nice."},
     {"a": "say", "who": "pask", "text": "There is scrap for a second Mule. I mention it once."}
    ]
@@ -280,7 +280,7 @@
    "then": [
     {"a": "arrive", "squad": "weigh"},
     {"a": "goal", "id": "keep", "state": "open"},
-    {"a": "say", "who": "sefa", "text": "Ember's sending someone round to weigh it. Four ships, for Slip Four."},
+    {"a": "say", "who": "sefa", "text": "Ember's sending someone round to weigh it. {N:weigh} ships, for Slip Four."},
     {"a": "say", "who": "pask", "text": "They would like their five wrecks back. I have already unpacked."}
    ]
   },

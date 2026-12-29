@@ -223,7 +223,7 @@
    "when": [{"k": "time", "s": 420}],
    "then": [
     {"a": "arrive", "squad": "visit"},
-    {"a": "say", "who": "sefa", "text": "Three ships, going round the north side. Not to Kiln. To us. To Slip Four."},
+    {"a": "say", "who": "sefa", "text": "{N:visit} ships, going round the north side. Not to Kiln. To us. To Slip Four."},
     {"a": "say", "who": "tarrow", "text": "Course they are. We left the door open. Somebody go home and shut it."}
    ]
   },
@@ -233,7 +233,7 @@
    "then": [
     {"a": "arrive", "squad": "rel1"},
     {"a": "goal", "id": "keep", "state": "open"},
-    {"a": "say", "who": "sorrel", "text": "Halyard, I am instructed to ask for Kiln back. I am asking. The first squad is three ships, from the south-east."},
+    {"a": "say", "who": "sorrel", "text": "Halyard, I am instructed to ask for Kiln back. I am asking. The first squad is {n:rel1} ships, from the south-east."},
     {"a": "say", "who": "tarrow", "text": "Is she allowed to tell us that?"},
     {"a": "say", "who": "pask", "text": "I do not think she checked."}
    ]

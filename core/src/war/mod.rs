@@ -10,6 +10,7 @@ mod draw;
 mod fight;
 mod fog;
 pub mod gen;
+mod level;
 mod mission;
 mod spec;
 mod squads;
@@ -27,6 +28,7 @@ pub use fight::LastBattle;
 pub(crate) use fog::showing;
 pub use fog::{base64, unbase64, BaseSeen, Ghost, GhostShip, Sight, FOG_H, FOG_W};
 pub use spec::*;
+pub use level::Terms;
 pub use squads::unlock_name;
 pub use types::*;
 pub use view::*;
@@ -435,7 +437,8 @@ impl War {
         War::with_past(spec, seed, difficulty, Past::default())
     }
     pub fn with_past(spec: &MapSpec, seed: u64, difficulty: Difficulty, past: Past) -> War {
-        let spec = &spec.after(&past.flags);
+        let spec = &spec.after(&past.flags).at_level(difficulty);
+        let terms = difficulty.terms();
         let mut w = War {
             rules: crate::battle::RULES_VERSION,
             spec: spec.clone(),
@@ -487,21 +490,16 @@ impl War {
         }
         w.sides[0].computers = past.computers;
         w.sides[1].known = past.seen_by_ember;
-        // The computer's starting stock is the one thing besides planning that the setting changes.
-        let rich = match difficulty {
-            Difficulty::Apprentice => 0.7,
-            Difficulty::Journeyman => 1.0,
-            Difficulty::Master => 1.25,
-            Difficulty::Foreman => 1.5,
-        };
         for b in &spec.bases {
             let id = w.id();
             w.keys.insert(b.key.clone(), id);
             let mut stock = b.stock.stock();
-            if b.side < 2 && spec.sides[b.side as usize].ai.is_some() {
-                stock.scrap *= rich;
-                stock.fuel *= rich;
-                stock.ammo *= rich;
+            if b.side < 2 {
+                let ai = spec.sides[b.side as usize].ai.is_some();
+                let k = if ai { terms.theirs } else if spec.kind == MapKind::Mission { terms.yours } else { 1.0 };
+                stock.scrap *= k;
+                stock.fuel *= k;
+                stock.ammo *= k;
             }
             let guns = b.guns.unwrap_or(if b.walls > 0.05 { b.kind.gun_places() } else { 0 }).min(b.kind.gun_places());
             let berth = b.berth.iter().flat_map(|s| w.make_ships(s, b.side)).collect();
@@ -623,7 +621,10 @@ impl War {
                     return None;
                 }
                 let hull = s.stock.as_deref().and_then(draw::stock).map_or(s.hull.clone(), |d| d.hull);
-                let c = draw::counter(&seen, &hull, &me.unlocked, seed);
+                let c = match self.difficulty.terms().tries {
+                    0 => draw::counter(&seen, &hull, &me.unlocked, seed),
+                    t => draw::counter_tried(&seen, &hull, &me.unlocked, seed, t),
+                };
                 self.notes.entry("counter".into()).or_insert(c.why);
                 Some((c.design, None))
             }

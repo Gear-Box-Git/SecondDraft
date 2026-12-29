@@ -6,7 +6,7 @@
  "blurb": "The convoy is stronger than you. So do not let it see you.",
  "teaches": "Ambush: hold still in dust, rocks or ice, and strike first from close in.",
  "brief": [
-  {"who": "tarrow", "text": "Ember's moving a payroll convoy past Kiln. Six ships. If it arrives, everyone still on Ember's books gets paid double to stay there."},
+  {"who": "tarrow", "text": "Ember's moving a payroll convoy past Kiln. {N:convoy} ships. If it arrives, everyone still on Ember's books gets paid double to stay there."},
   {"who": "pask", "text": "In open space it beats us. I have done the sum three ways, and one of them was kind."},
   {
    "who": "sefa",
@@ -122,7 +122,7 @@
    "id": "open",
    "when": [{"k": "time", "s": 0}],
    "then": [
-    {"a": "clock", "text": "Outriders due", "s": 155},
+    {"a": "clock", "text": "Outriders due", "s": 155, "until": "scouts"},
     {"a": "say", "who": "sefa", "text": "Outriders first, then the convoy. The outriders are looking for exactly this."},
     {"a": "say", "who": "pask", "text": "If you are moving, you are visible. If you are still, you are weather."}
    ]
@@ -149,7 +149,7 @@
    "then": [
     {"a": "arrive", "squad": "convoy"},
     {"a": "goal", "id": "stop", "state": "open"},
-    {"a": "say", "who": "sefa", "text": "Here they come. Six. Two are haulers. Four really aren't."},
+    {"a": "say", "who": "sefa", "text": "Here they come. {N:convoy}. Two are haulers. The rest really aren't."},
     {"a": "say", "who": "kettle", "text": "Nobody breathe. I know we're not there. Nobody breathe anyway."}
    ]
   },
@@ -194,7 +194,7 @@
    "when": [{"k": "after", "trigger": "won", "s": 30}],
    "then": [
     {"a": "arrive", "squad": "coll"},
-    {"a": "say", "who": "sefa", "text": "Four, from the south-east. Fast. They're after the crates."},
+    {"a": "say", "who": "sefa", "text": "{N:coll}, from the south-east. Fast. They're after the crates."},
     {"a": "say", "who": "pask", "text": "They will expect you to stand over the wreck and wait. I should be in the dust, facing the other way."}
    ]
   },

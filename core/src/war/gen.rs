@@ -70,11 +70,11 @@ pub fn conquest(c: &ConquestSetup) -> MapSpec {
                 ShipSpec { stock: Some("lark_standard".into()), ..Default::default() },
                 ShipSpec { stock: Some("wren_picket".into()), n: Some(2), ..Default::default() },
             ],
-            task: TaskSpec::Idle, fuel: 1.0, ammo: 1.0, dock: Some(format!("home{i}")), present: true, locked: false, carry: 0, only_if: None,
+            task: TaskSpec::Idle, fuel: 1.0, ammo: 1.0, dock: Some(format!("home{i}")), present: true, locked: false, carry: 0, steady: false, only_if: None,
         });
         spec.squads.push(SquadSpec {
             key: format!("haul{i}"), side: i as u8, name: "Haulers".into(), at, ships: vec![ShipSpec { stock: Some("mule_pack".into()), ..Default::default() }],
-            task: TaskSpec::Idle, fuel: 1.0, ammo: 1.0, dock: Some(format!("home{i}")), present: true, locked: false, carry: 0, only_if: None,
+            task: TaskSpec::Idle, fuel: 1.0, ammo: 1.0, dock: Some(format!("home{i}")), present: true, locked: false, carry: 0, steady: false, only_if: None,
         });
     }
     // Neutral ground: pairs of bases, and one in the middle that both sides will want.
