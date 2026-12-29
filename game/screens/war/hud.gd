@@ -107,7 +107,7 @@ func _to_map() -> void:
 
 
 func solid() -> Array[Control]:
-	return [_jobs, _squads, _time, _bases, _hold, talk, _deadline, _news]
+	return [_jobs, _squads, _time, _bases, _hold, talk, _deadline, _news, _paused]
 
 
 func next_panel() -> void:

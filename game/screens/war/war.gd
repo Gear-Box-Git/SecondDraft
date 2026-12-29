@@ -669,6 +669,8 @@ func give(task: Dictionary, then: Variant = null, id := -1) -> bool:
 		id = chosen
 	if not command({"c": "task", "squad": id, "task": task}):
 		return false
+	if not Hints.seen("map_move"):
+		Hints.mark("map_move") # nobody needs telling what they have just done
 	if then != null:
 		WarGame.memo["plans"][str(id)] = then
 	else:

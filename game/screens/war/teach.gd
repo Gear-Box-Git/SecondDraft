@@ -55,7 +55,7 @@ static func in_sight(w: Node) -> Array:
 	for k in w.tags.tags:
 		if w.tags.tags[k]["panel"].visible:
 			out.append(w.tags.tags[k]["rect"])
-	for c: Control in w.hud.solid() + [w.hud._paused]:
+	for c: Control in w.hud.solid():
 		if is_instance_valid(c) and c.is_visible_in_tree():
 			out.append(c.get_global_rect())
 	return out
