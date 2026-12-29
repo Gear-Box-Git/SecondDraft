@@ -236,8 +236,11 @@ func first_mission() -> void:
 	WarGame.live = false
 	await App.go("main_menu")
 	await dev.frames(3)
-	await App.go("campaign", {"new": true})
+	await App.go("campaign")
 	await dev.frames(3)
+	if has_button("New campaign"):
+		await push("New campaign")
+		await push("Start again")
 	var clock := 6.0 + 12.0 # the menu, and choosing how hard
 	await push("Journeyman")
 	for l in Core.campaign_view()["briefing"]["brief"]:
@@ -568,8 +571,11 @@ func resume() -> void:
 	Core.campaign_load("")
 	Settings.pad = true
 	Settings.device_changed.emit(true)
-	await App.go("campaign", {"new": true})
+	await App.go("campaign")
 	await dev.frames(4)
+	if has_button("New campaign"):
+		await push("New campaign")
+		await push("Start again")
 	# All the way in with the gamepad alone.
 	ok(get_viewport().gui_get_focus_owner() != null, "a gamepad lands on how hard")
 	await dev.step("pad a")

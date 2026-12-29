@@ -19,7 +19,7 @@ func run() -> int:
 	dev = get_parent()
 	var only := OS.get_environment("SMOKE")
 	for t in ["bridge", "codes", "battle", "war", "saves", "screens", "designer_mouse", "designer_pad", "designer_edits", "settings", "war_screens", "war_mission", "war_thoughts", "war_resume", "war_missions", "war_conquest"]:
-		if only == "" or only == t:
+		if only == "" or t in only.split(","):
 			var before := _failed
 			var start := Time.get_ticks_msec()
 			_ears.errors.clear()

@@ -99,7 +99,11 @@ func _begin_new() -> void:
 		v.add_child(c)
 		if l[0] == "journeyman":
 			_first = c
-	_first.grab_focus()
+	# A question may still be closing over this, and would take the focus with it.
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if is_instance_valid(_first) and _panel == v:
+		_first.grab_focus()
 
 
 # ---- the front line ----
