@@ -881,8 +881,9 @@ fn random_setup(k: u64) -> Setup {
 #[test]
 fn three_hundred_random_battles_keep_the_rules() {
     let fine = |v: V3| v.x.is_finite() && v.y.is_finite() && v.z.is_finite();
-    let mut worst = [0u32; 2];
-    for k in 0..300 {
+    let (mut worst, mut deep) = ([0u32; 2], 0.0f32);
+    let many = std::env::var("SD_BATTLES").ok().and_then(|n| n.parse().ok()).unwrap_or(300);
+    for k in 0..many {
         let s = random_setup(k);
         let r = run(&s);
         let n = r.ships.len();
@@ -907,6 +908,11 @@ fn three_hundred_random_battles_keep_the_rules() {
                         *w = (*w).max((jerk * 1000.0) as u32);
                     }
                     assert!(wrap(x.yaw - p.yaw).abs() < 0.12, "battle {k} ship {i} spun at {t}");
+                    // Rocks are solid. A hard knock may dent, never swallow.
+                    for o in r.obstacles.iter().filter(|o| x.state != ShipState::Gone && o.kind < 48) {
+                        let nose = s.sides[r.ships[i].0 as usize].ships[r.ships[i].1 as usize].design.hull().unwrap().length as f32 * 0.45;
+                        deep = deep.max(o.radius + nose - o.pos.dist(x.pos));
+                    }
                 }
             }
             for i in 0..n {
@@ -949,6 +955,8 @@ fn three_hundred_random_battles_keep_the_rules() {
     }
     // Only touching another ship changes a ship's pace by much in a tenth of a second.
     assert!(worst[0] < 900 && worst[1] < 1600, "{worst:?}");
+    assert!(deep < 6.0, "{deep}");
+    println!("worst change of pace {worst:?} thousandths, deepest into a rock {deep:.1}");
 }
 #[test]
 fn fleet_battles_have_four_to_ten_moments() {
@@ -1008,10 +1016,14 @@ fn a_lost_store_does_not_take_shots_out_of_the_others_in_the_next_battle() {
     assert!((w.ships[0].ammo_part() - 0.5).abs() < 1e-4, "{}", w.ships[0].ammo_part());
 }
 #[test]
-fn nobody_hits_more_often_than_they_shoot() {
-    for s in golden() {
-        for o in run(&s).outcome.ships {
-            assert!(o.hits <= o.shots, "ship {}: {} hits from {} shots", o.id, o.hits, o.shots);
+fn hits_and_shots_count_the_same_things() {
+    // One round, one missile, one bomb or one burn of a beam: each is one shot, and at most one hit. Point defence is neither.
+    for s in golden().into_iter().chain((0..24).map(random_setup)) {
+        let r = run(&s);
+        for (i, o) in r.outcome.ships.iter().enumerate() {
+            let mine: Vec<&Shot> = r.shots.iter().filter(|x| x.from as usize == i && x.kind != ShotKind::Pd).collect();
+            let hits = mine.iter().filter(|x| matches!(x.outcome, Outcome::Shield | Outcome::Armour | Outcome::Hull | Outcome::Base | Outcome::Fighter)).count();
+            assert_eq!((o.shots as usize, o.hits as usize), (mine.len(), hits), "seed {} ship {i}", s.seed);
         }
     }
 }
@@ -1052,4 +1064,4 @@ fn golden_hashes() {
     let want = GOLDEN.split_whitespace().collect::<Vec<_>>();
     assert_eq!(got, want, "\nnew line: {}\n", got.join(" "));
 }
-const GOLDEN: &str = "4ff5d327b6e0903b 44474e9e6eeade48 c43c5a3d41fbb607 2bae2e39ee10d54f 5753a51195e0818f b16918a7deacba29 ff9c4277225a4441";
+const GOLDEN: &str = "4ff5d327b6e0903b 44474e9e6eeade48 d06ae69331bfa800 2bae2e39ee10d54f 5753a51195e0818f b16918a7deacba29 ff9c4277225a4441";

@@ -689,9 +689,12 @@ impl World<'_> {
                 let s = &mut self.ships[i];
                 let closing = -s.vel.dot(away);
                 let k = ((touch + 8.0 - l) / 8.0).clamp(0.0, 1.0);
-                s.vel += away * (k * k * 34.0 * DT + closing.max(0.0) * k * 0.09);
+                // Everything goes through the speed, and never faster than 60 squares a second a second: shoving the hull itself
+                // out of the rock was seen as a jolt. The deeper it has got, the harder it is pushed.
+                let deep = (touch - l).max(0.0);
+                s.vel += away * ((k * k * 34.0 + deep * 9.0) * DT + closing.max(0.0) * k * 0.09).min(60.0 * DT);
                 if l < touch {
-                    s.pos += away * ((touch - l) * 0.15);
+                    s.pos += away * (deep * 0.15).min(0.05);
                     if closing > 3.0 {
                         self.bump(i, NOBODY, closing * 2.0);
                     }

@@ -534,7 +534,8 @@ impl World<'_> {
                     if let Some((o, q)) = r {
                         end = q;
                         out = o;
-                        if first {
+                        // One beam, one hit, whenever it first bites.
+                        if first || matches!(self.shots[shot].outcome, Outcome::Miss | Outcome::Rock) {
                             self.score(&hit);
                             if let Aim::Ship(j) = aim {
                                 self.ships[j].tally.hit_by += 1;
@@ -545,8 +546,8 @@ impl World<'_> {
                 let sh = &mut self.shots[shot];
                 if first {
                     sh.p1 = end;
-                    sh.outcome = out;
-                } else if out == Outcome::Hull {
+                }
+                if first || out == Outcome::Hull || sh.outcome == Outcome::Miss || sh.outcome == Outcome::Rock && out != Outcome::Miss {
                     sh.outcome = out;
                 }
                 sh.path = vec![from, end];

@@ -99,7 +99,7 @@ Newest last. One or two lines each: what, why.
 - **Withdrawing runs the battle again** with the order added. The screen checks that everything up to that tick is identical before it takes the new record, and refuses it otherwise.
 - **Practice goes by way of the drawing board** (its `done` button), so there is one place to change a ship. Going back returns to the first battle's result.
 - **Looking back at a moment stops 0.35 s after it**, when the flash has cleared and the harm can be seen.
-- **Hits in the ship table are counted shot by shot from the record.** The rules' own tally counts salvos fired but single hits.
+- **Hits in the ship table are counted shot by shot from the record.** The rules' own tally counts the same things and agrees.
 - **The test range sets range through orders** (close in, hold, keep away) and reports hits by distance, because every battle starts 300 apart. Its moving target carries a gun it is ordered never to fire: unarmed ships run for home.
 ## Skirmish, challenges, duel, workshop
 - **Everything is unlocked in skirmish, challenges and duels.** Only the campaign rations parts; limits elsewhere come from the rules of that fight, and the drawing board says so on the part before it is picked up.
