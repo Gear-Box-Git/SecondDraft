@@ -45,6 +45,7 @@
    "stock": {"scrap": 4800, "fuel": 2000, "ammo": 6000, "parts": {"gun_m": 2, "missile_m": 2, "beam_m": 2}}
   },
   {"key": "kiln", "name": "Kiln", "kind": "depot", "side": 0, "at": [110, 0, 320], "walls": 1.0, "known": true, "stock": {"scrap": 900, "fuel": 1900, "ammo": 4500}},
+  {"key": "tanks", "name": "Sixpenny Tanks", "kind": "depot", "side": 2, "at": [305, 0, 235], "walls": 0.0, "known": true, "stock": {"scrap": 200, "fuel": 1500, "ammo": 2600}},
   {
    "key": "assay",
    "name": "The Assay Yard",
@@ -82,6 +83,15 @@
    "name": "Assayers",
    "ships": [{"hull": "destroyer_shrike", "seed": 8, "style": "gunline"}, {"hull": "corvette_wren", "seed": 5, "style": "brawler"}],
    "dock": "assay"
+  },
+  {
+   "key": "second",
+   "side": 1,
+   "name": "Second Opinion",
+   "ships": [{"hull": "destroyer_shrike", "seed": 17, "style": "bulwark", "after": "counter"}, {"hull": "corvette_wren", "seed": 9, "style": "brawler", "n": 2}],
+   "dock": "assay",
+   "present": false,
+   "task": {"k": "raid", "base": "tanks"}
   }
  ],
  "wrecks": [{"key": "evidence", "name": "Exhibit Nine", "at": [330, 0, 300], "stock": {"scrap": 400, "fuel": 60, "ammo": 300, "parts": {"torpedo_m": 2, "engine_m": 1}}}],
@@ -145,7 +155,8 @@
      "who": "foreman",
      "text": "Assay note. The drafter has changed style. Previous conclusions withdrawn. New conclusions pending. This is the interesting part."
     },
-    {"a": "say", "who": "tarrow", "text": "Is it talking to US?"}
+    {"a": "say", "who": "tarrow", "text": "Is it talking to US?"},
+    {"a": "say", "who": "kettle", "text": "They were parked on Sixpenny Tanks. Fuel, shells, nobody home. Send a hauler and it's ours, and it's halfway to the Assay Yard."}
    ]
   },
   {
@@ -165,12 +176,30 @@
   },
   {"id": "down", "when": [{"k": "open", "base": "assay"}], "then": [{"a": "say", "who": "kettle", "text": "Mule's ready. She's had her tower voice on all morning."}]},
   {
-   "id": "thin",
-   "when": [{"k": "after", "trigger": "beat", "s": 540}, {"k": "not", "of": {"k": "held", "base": "assay", "side": 0}}],
+   "id": "second",
+   "when": [{"k": "held", "base": "tanks", "side": 0}],
    "then": [
-    {"a": "weaken", "base": "assay", "flow": 0.25},
+    {"a": "arrive", "squad": "second"},
+    {"a": "say", "who": "sefa", "text": "Three more, out of the Assay Yard, coming for the tanks. That was quick."},
+    {"a": "say", "who": "pask", "text": "A second opinion. Fight it beside our guns, where there is somebody to hold your coat."}
+   ]
+  },
+  {
+   "id": "thin",
+   "when": [{"k": "after", "trigger": "beat", "s": 420}, {"k": "not", "of": {"k": "held", "base": "assay", "side": 0}}],
+   "then": [
+    {"a": "weaken", "base": "assay", "flow": 0.15},
     {"a": "say", "who": "sefa", "text": "Their scrap barges have stopped calling at the Assay Yard. It's building from the shelf now, and the shelf's not deep."},
     {"a": "say", "who": "pask", "text": "Then every ship it loses is one it cannot replace. Keep knocking."}
+   ]
+  },
+  {
+   "id": "bare",
+   "when": [{"k": "after", "trigger": "thin", "s": 480}, {"k": "not", "of": {"k": "held", "base": "assay", "side": 0}}],
+   "then": [
+    {"a": "weaken", "base": "assay", "flow": 0.0, "walls": 0.4},
+    {"a": "say", "who": "sefa", "text": "They're unbolting guns from the Assay Yard's walls and putting them on ships. I think that's all they've got."},
+    {"a": "say", "who": "tarrow", "text": "Then go now, with everything. Don't send it in ones and twos."}
    ]
   },
   {
