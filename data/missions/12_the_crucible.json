@@ -205,6 +205,21 @@
    ]
   },
   {
+   "id": "alone",
+   "when": [{"k": "time", "s": 1500}],
+   "then": [
+    {"a": "weaken", "base": "bellows", "flow": 0.3},
+    {"a": "weaken", "base": "coke", "flow": 0.3},
+    {"a": "say", "who": "sefa", "text": "Two haulers for the Crucible just stopped at the marker and turned round. Nobody's sending them anything now."},
+    {"a": "say", "who": "tarrow", "text": "Then what's in there is all there is."}
+   ]
+  },
+  {
+   "id": "alone2",
+   "when": [{"k": "after", "trigger": "alone", "s": 0}, {"k": "not", "of": {"k": "after", "trigger": "starved", "s": 0}}],
+   "then": [{"a": "weaken", "base": "crucible", "flow": 0.2}]
+  },
+  {
    "id": "starved",
    "when": [{"k": "held", "base": "bellows", "side": 0}, {"k": "held", "base": "coke", "side": 0}],
    "then": [

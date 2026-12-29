@@ -1376,7 +1376,7 @@
     }
    ],
    "cost": {
-    "scrap": 540
+    "scrap": 460
    },
    "unlock": null,
    "wing": 40
@@ -1558,7 +1558,7 @@
     }
    ],
    "cost": {
-    "scrap": 410
+    "scrap": 530
    },
    "unlock": "gantry",
    "wing": 24
@@ -2643,7 +2643,7 @@
     "top",
     "bottom"
    ],
-   "damage": 150,
+   "damage": 162.0,
    "pierce": 2.6,
    "reload": 5.2,
    "range": 240,
@@ -3026,7 +3026,7 @@
  "fighter": {
   "hp": 17,
   "speed": 46,
-  "damage": 6.0,
+  "damage": 4.2,
   "reload": 0.6,
   "range": 38,
   "scrap": 6,
@@ -3076,8 +3076,8 @@
   "rattle": 12,
   "rattle_at": 0.06,
   "climb": 0.26,
-  "surprise": 0.8,
-  "surprise_shield": 0.95,
+  "surprise": 0.5,
+  "surprise_shield": 1.0,
   "wing_side": 120,
   "hunted": 0.22,
   "one_kind": 0.84,

@@ -331,7 +331,7 @@ pub fn squad(budget: f64, r: &mut Rng) -> Vec<(usize, usize, Design)> {
 /// Mixed fleets: what is a hull, and what is a style, worth inside a squad?
 fn mixed(o: &Opt) {
     let (nh, ns) = (10, 10);
-    let (f, r, _) = trial(o.n, 1 + nh + ns, o.seed, |k| ENVS[k / 2 % 6].1, |k| {
+    let (_, r, xs) = trial(o.n, 1 + nh + ns, o.seed, |k| ENVS[k / 2 % 6].1, |k| {
         let mut r = rng(o, 3, k);
         let budget = [4500.0, 7000.0, 10000.0][k % 3];
         let (a, b) = (squad(budget, &mut r), squad(budget, &mut r));
@@ -346,11 +346,14 @@ fn mixed(o: &Opt) {
         }
         Bout { a: a.into_iter().map(|q| q.2).collect(), b: b.into_iter().map(|q| q.2).collect(), x: x.into_iter().collect() }
     });
+    // Carriers fly the carrier style and nothing else does, so hulls and styles are each fitted without the other.
+    let part = |from: usize, to: usize| fit(to, &xs.iter().zip(&r).map(|(x, r)| (x.iter().copied().filter(|c| c.0 == 0 || c.0 >= from && c.0 < to).collect(), r.y)).collect::<Vec<_>>());
+    let (f, g) = (part(1, 1 + nh), part(1 + nh, 1 + nh + ns));
     println!("**Mixed squads.** {} battles between random squads of equal scrap (4,500, 7,000 or 10,000) in every place; median {:.0} s, {:.0}% timed out, {:.0}% drawn in all. Each number is the chance of a squad made only of that hull or style against the average squad. A tenth more scrap makes an even fight {:.0}%.\n", o.n, mid(r.iter().map(|x| x.secs), 0.5), pct(&r, "time"), 100.0 * r.iter().filter(|x| x.y == 0.5).count() as f32 / r.len() as f32, chance(f.b[0] * 0.0953));
     let hs: Vec<usize> = (1..=nh).collect();
     show(&["hull", "win %"], &(0..nh).map(|i| vec![short(HULLS[i].0).into(), pm(f.against(i + 1, &hs))]).collect::<Vec<_>>());
     let ss: Vec<usize> = (nh + 1..nh + 1 + ns - 1).collect();
-    show(&["style", "win %"], &(0..ns - 1).map(|i| vec![Style::ALL[i].name().into(), pm(f.against(nh + 1 + i, &ss))]).collect::<Vec<_>>());
+    show(&["style", "win %"], &(0..ns - 1).map(|i| vec![Style::ALL[i].name().into(), pm(g.against(nh + 1 + i, &ss))]).collect::<Vec<_>>());
 }
 /// A hull with chosen parts on its mounts and the rest filled in by the yard.
 pub fn made(hull: &str, seed: u64, style: Style, choose: impl Fn(&Mount, usize) -> Option<String>) -> Design {

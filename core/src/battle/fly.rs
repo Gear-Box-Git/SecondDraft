@@ -38,13 +38,13 @@ impl World<'_> {
                 let mut p = v3(-dir * (apart * 0.5 + rank * 5.0), hand * rank * 7.0 + self.rng.range(-3.0, 3.0), hand * rank * gap + self.rng.range(-4.0, 4.0));
                 let mut yaw = if side == 0 { 0.0 } else { PI };
                 if hunter {
-                    // Close in, behind the other fleet, looking at its engines.
-                    p.x = -dir * (80.0 + rank * 8.0);
-                    p.y += 10.0;
+                    // Close in, behind the other fleet, looking at its quarter.
+                    p.x = -dir * (95.0 + rank * 8.0);
+                    p.y += 4.0;
                 }
                 if hunted {
                     p.x = -dir * (32.0 + rank * 8.0);
-                    yaw = wrap(yaw + PI);
+                    yaw = wrap(yaw + PI * 0.6);
                 }
                 let wait = if hunted {
                     // A clever computer wakes sooner, and a good mast saw something coming.

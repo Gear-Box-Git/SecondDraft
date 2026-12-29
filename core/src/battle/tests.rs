@@ -409,7 +409,7 @@ fn bombs_hit_what_stands_still() {
 #[test]
 fn fighters_launch_fight_come_home_and_are_counted() {
     let mut s = one(samples::get("rookery").unwrap(), samples::get("rookery").unwrap());
-    s.sides[1].ships[0].design = samples::get("bastion").unwrap();
+    s.sides[1].ships[0].design = samples::get("halberd").unwrap();
     let r = run(&s);
     let have = samples::get("rookery").unwrap().check().stats.fighters as usize;
     assert_eq!(r.fighters.len(), have);
@@ -444,7 +444,7 @@ fn withdrawal_changes_nothing_before_it_and_gets_ships_away() {
     assert!(away >= 1 && b.outcome.verdict == Verdict::Side1 && b.outcome.how == "withdrew", "{:?}", b.outcome);
 }
 #[test]
-fn an_ambusher_starts_behind_and_shoots_first() {
+fn an_ambusher_starts_on_the_quarter_and_shoots_first() {
     for side in 0..2u8 {
         let mut s = samples::setup(9, Env::Ice, &["lark", "lark"], &["lark", "lark"]);
         s.ambush = Some(side);
@@ -455,7 +455,7 @@ fn an_ambusher_starts_behind_and_shoots_first() {
         let (h, p) = (f[side as usize * 2], f[(1 - side) as usize * 2]);
         let d = h.pos.dist(p.pos);
         let ahead = Attitude { yaw: p.yaw, pitch: 0.0 }.axes().0;
-        assert!((60.0..130.0).contains(&d) && ahead.dot((h.pos - p.pos).norm()) < -0.8, "{d}");
+        assert!((60.0..140.0).contains(&d) && ahead.dot((h.pos - p.pos).norm()) < -0.1, "{d}");
     }
 }
 #[test]
@@ -1009,4 +1009,4 @@ fn golden_hashes() {
     let want = GOLDEN.split_whitespace().collect::<Vec<_>>();
     assert_eq!(got, want, "\nnew line: {}\n", got.join(" "));
 }
-const GOLDEN: &str = "217550b086005724 f79cf6ef283df966 748793bcedb3f660 7afdbe61d257c0c7 005941578283358b dc59c98ecaae3f21 7c0a41b16c0f60e2";
+const GOLDEN: &str = "4ff5d327b6e0903b 44474e9e6eeade48 c43c5a3d41fbb607 2bae2e39ee10d54f 5753a51195e0818f b16918a7deacba29 ff9c4277225a4441";

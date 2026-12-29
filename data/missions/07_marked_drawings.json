@@ -168,7 +168,7 @@
    "id": "thin",
    "when": [{"k": "after", "trigger": "beat", "s": 540}, {"k": "not", "of": {"k": "held", "base": "assay", "side": 0}}],
    "then": [
-    {"a": "weaken", "base": "assay", "flow": 0.1},
+    {"a": "weaken", "base": "assay", "flow": 0.25},
     {"a": "say", "who": "sefa", "text": "Their scrap barges have stopped calling at the Assay Yard. It's building from the shelf now, and the shelf's not deep."},
     {"a": "say", "who": "pask", "text": "Then every ship it loses is one it cannot replace. Keep knocking."}
    ]

@@ -432,7 +432,8 @@ impl War {
         let haulers = ships().filter(|s| s.is_hauler()).count();
         let b = &mut self.bases[held[0]];
         if (fighters < 2 || haulers < 1) && b.stock.scrap < 1250.0 {
-            b.stock.scrap += 4.5;
+            // Help comes down the same road as everything else: a base that has been starved gets little of it.
+            b.stock.scrap += 4.5 * b.flow;
             b.stock.fuel = b.stock.fuel.max(60.0);
             b.stock.ammo = b.stock.ammo.max(120.0);
         }

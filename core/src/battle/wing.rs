@@ -4,6 +4,8 @@ use super::*;
 use crate::catalog::*;
 use crate::math::*;
 
+/// How much longer a fighter takes between bursts in burning dust.
+const DUST_WING: f32 = 1.5;
 const BURSTS: i32 = 8;
 
 impl World<'_> {
@@ -180,7 +182,8 @@ impl World<'_> {
                 let aim = self.craft[k].aim;
                 let (p, v) = self.aim_pos(aim).unwrap();
                 let c = &mut self.craft[k];
-                c.cool = f.reload;
+                // Pilots lose their target in burning dust and have to line up again.
+                c.cool = f.reload * if self.setup.env == Env::Dust { DUST_WING } else { 1.0 };
                 c.bursts -= 1;
                 let (from, nose) = (c.pos, c.vel.norm());
                 let dist = from.dist(p);
