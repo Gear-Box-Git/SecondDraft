@@ -35,10 +35,13 @@ void fragment() {
 	float s = fract((FRAGCOORD.x - FRAGCOORD.y) / 8.0);
 	float stripe = smoothstep(0.0, 0.14, s) * smoothstep(0.62, 0.48, s);
 	float dark = mix(0.50, 0.34, known);
-	float light = mix(0.24, 0.13, known);
+	float light = mix(0.34, 0.22, known);
 	vec3 col = vec3(0.0);
 	float a = mix(dark, light, stripe) * out_ * strength;
-	col = mix(vec3(0.004, 0.005, 0.010), vec3(0.20, 0.23, 0.29), stripe * 0.55);
+	col = mix(vec3(0.004, 0.005, 0.010), vec3(0.17, 0.19, 0.23), stripe);
+	// Inside, the plotting plane has a breath of blue.
+	col = mix(vec3(0.03, 0.07, 0.17), col, out_);
+	a = max(a, 0.07 * (1.0 - out_));
 	// The line itself, with light spilling to both sides.
 	float line = smoothstep(2.2, 0.8, abs(px));
 	float glow = 0.42 * exp(-abs(px) / 6.0) + 0.10 * exp(-abs(px) / 26.0);

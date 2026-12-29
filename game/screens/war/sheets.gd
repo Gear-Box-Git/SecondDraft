@@ -8,6 +8,15 @@ static func _k(w: Node, kind: String) -> String:
 
 
 ## What is known about a base, a wreck, a signal or an enemy, when nobody is under orders.
+## A row of tabs that asks for the width it needs, for places that would otherwise squeeze it into a column.
+static func in_row(tabs: Control) -> Control:
+	var need := 0.0
+	for c: Control in tabs.get_children():
+		need += c.get_combined_minimum_size().x + 9.0
+	tabs.custom_minimum_size.x = need
+	return tabs
+
+
 static func about(w: Node, t: Dictionary) -> void:
 	var d: Dictionary = t["data"]
 	var body := ""
@@ -52,7 +61,7 @@ static func ship_row(w: Node, s: Dictionary) -> HBoxContainer:
 			continue
 		var r := UI.hbox(8)
 		var l := UI.label(x[0], "Small", UI.DIM)
-		l.custom_minimum_size.x = 46 * UI.text_scale()
+		l.custom_minimum_size.x = 56 * UI.text_scale()
 		r.add_child(l)
 		var b := Bar.make(UI.BAD if x[1] < 0.3 else w.ours, 90)
 		b.value = x[1]

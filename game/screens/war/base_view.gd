@@ -42,12 +42,16 @@ func build() -> void:
 	add_child(_world)
 	var env := WarOrders.zone_at(war.view, WarBelt.v3(b["pos"]))
 	var sky: String = {"dust": "dust", "ice": "ice", "rocks": "front", "giant": "giant", "wreckfield": "wrecks"}.get(env, "front")
-	var look := {"sky": sky if not war.we_ember else "dust", "dust_turn": -0.55, "ambient": 0.34, "key": 2.2, "rim": 1.9,
-		"sun_dir": Vector3(0.42, -0.62, -0.62), "rim_dir": Vector3(-0.9, 0.05, -0.12), "shadow_far": 130.0, "glow": 0.7}
+	var look := {"sky": sky if not war.we_ember else "dust", "dust_turn": -0.55, "ambient": 0.34, "key": 2.2, "rim": 1.3,
+		"sun_dir": Vector3(0.42, -0.62, -0.62), "rim_dir": Vector3(-0.9, 0.05, -0.12), "shadow_far": 130.0, "glow": 0.7, "star_amount": 0.4, "dust_energy": 1.35}
 	if sky == "front":
 		look["planet_size"] = 0.42
-		look["planet_dir"] = Vector3(0.36, 0.17, -1.0)
-	_world.add_child(Space.make(look))
+		look["planet_dir"] = Vector3(0.32, 0.37, -1.0)
+	var space := Space.make(look)
+	if sky == "front":
+		space.sky_mat.set_shader_parameter("ring_alpha", 0.0)
+		space.sky_mat.set_shader_parameter("sun_dir", Vector3(-0.55, 0.55, 0.6))
+	_world.add_child(space)
 	_cam = Camera3D.new()
 	_cam.fov = 34
 	_cam.far = 900
@@ -92,7 +96,7 @@ func build() -> void:
 	_stock = UI.card(sv, func() -> void: BaseSheets.stock(war, base_id), "Tab" + war.hud._suffix, "Parts, melting down and loading haulers.")
 	_stock.set_meta("words", sv)
 	add_child(_stock)
-	# Top: what to do here.
+	# Along the bottom: what to do here.
 	_bar = UI.flow(10)
 	var kind: String = "Tab" + war.hud._suffix
 	_bar.add_child(UI.button("To the map", war.close_base, kind))
@@ -109,7 +113,7 @@ func build() -> void:
 	_build_note.spot = func() -> Vector2:
 		var s := get_viewport_rect().size
 		return Vector2(s.x - _build_note.panel.size.x - UI.MARGIN, s.y * 0.50)
-	_build_note.aim = func() -> Variant: return _screen(_dock.global_position + Vector3(4.5, 0.5, 3.5))
+	_build_note.aim = func() -> Variant: return _screen(_dock.global_position + Vector3(clampf(minf(_ship.get_meta("edge", INF), _span.y - 1.0) - 1.5, -6.0, 4.5) if _ship else 0.0, 0.5, 3.5))
 	add_child(_build_note)
 	move_child(_build_note, 1)
 	sync()
@@ -336,12 +340,12 @@ func _sync_visitors() -> void:
 			var note := Callout.make(q["name"], "", war.ours)
 			add_child(note)
 			move_child(note, 1)
-			_visitors.append({"node": n, "note": note, "id": q["id"], "at": [Vector3(-30, 30, -14), Vector3(36, 27, -34), Vector3(2, 36, -52)][i]})
+			_visitors.append({"node": n, "note": note, "id": q["id"]})
 			var x: Dictionary = _visitors[i]
 			note.aim = func() -> Variant: return _screen(x["node"].global_position + Vector3(4, -1, 0))
 			note.spot = func() -> Vector2:
 				var s: Variant = _screen(x["node"].global_position)
-				return (s if s != null else Vector2.ZERO) + Vector2(70, 76) * UI.text_scale()
+				return (s if s != null else Vector2.ZERO) + Vector2(60, 66)
 	for x in _visitors:
 		var q: Dictionary = war.squad(x["id"])
 		if q.is_empty():
@@ -360,11 +364,16 @@ func _sync_visitors() -> void:
 
 # ---- every frame ----
 
-func _place_cam() -> void:
+## How far back the camera stands for this size of base.
+func _back() -> float:
 	var v := get_viewport_rect().size
 	var k := {"depot": 0.72, "slip": 0.92, "yard": 1.18, "foundry": 1.12, "lifeboat": 0.8}.get(b.get("kind", "slip"), 1.0) as float
 	# Narrow windows step back so the whole platform stays in the picture.
-	k *= maxf(1.0, 1.72 / (v.x / v.y))
+	return k * maxf(1.0, 1.72 / (v.x / v.y))
+
+
+func _place_cam() -> void:
+	var k := _back()
 	var sway := 0.0 if UI.still() else sin(_t * 0.09) * 0.05
 	var at := Vector3(2.0 * k, 5.5 * k, 0)
 	var from := at + Vector3(sin(0.10 + sway) * 78.0, 15.0, cos(0.10 + sway) * 78.0) * k
@@ -376,18 +385,28 @@ func glide(dt: float) -> void:
 	_place_cam()
 	_kick = maxf(0.0, _kick - dt)
 	var v := get_viewport_rect().size
-	_bar.position = Vector2(UI.MARGIN, 26)
-	_bar.size = Vector2(v.x * 0.64, 0)
 	_home.reset_size()
 	_home.position = Vector2(UI.MARGIN, v.y - 50 - _home.size.y)
 	_stock.reset_size()
 	_stock.position = Vector2(v.x - UI.MARGIN - _stock.size.x, v.y - 50 - _stock.size.y)
+	# What can be done sits between the two, and climbs above them when the words are large.
+	var need := 0.0
+	for c: Control in _bar.get_children():
+		need += c.get_combined_minimum_size().x + 10.0
+	var room := _stock.position.x - _home.position.x - _home.size.x - 40.0
+	if need <= room:
+		_bar.size = Vector2(need, 0)
+		_bar.position = Vector2(_home.position.x + _home.size.x + 20.0 + (room - need) / 2.0, v.y - 54 - _bar.get_combined_minimum_size().y)
+	else:
+		_bar.size = Vector2(minf(need, v.x - UI.MARGIN * 2.0), 0)
+		_bar.position = Vector2(UI.MARGIN, minf(_home.position.y, _stock.position.y) - 12 - _bar.get_combined_minimum_size().y)
+	_queue.visible = not b.get("queue", []).is_empty()
 	_queue.reset_size()
 	_queue.position = Vector2(v.x - UI.MARGIN - _queue.size.x, 26)
 	for i in _visitors.size():
 		var x: Dictionary = _visitors[i]
 		var bob := 0.0 if UI.still() else sin(_t * 0.4 + i * 2.0) * 0.5
-		x["node"].position = x["at"] + Vector3(0, bob, 0)
+		x["node"].position = _cam.project_position(v * [Vector2(0.22, 0.12), Vector2(0.60, 0.11), Vector2(0.09, 0.34)][i], [96.0, 118.0, 124.0][i] * _back()) + Vector3(0, bob, 0)
 		x["node"].rotation = Vector3(0.02, [-0.28, 0.35, 0.1][i], -0.05)
 	var working: bool = not b.get("queue", []).is_empty() and not b["besieged"] and war.pace() > 0.0
 	if _ship:

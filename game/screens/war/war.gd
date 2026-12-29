@@ -796,6 +796,18 @@ func pause_menu() -> void:
 
 # ---- for scripted pictures ----
 
+## For scripts: sends squad number `n` of the list to do something: {"k": "go", "path": [..]} and so on.
+func dev_give(n: int, task: Dictionary) -> void:
+	give(task, null, view["squads"][n]["id"])
+
+
+## For scripts: the orders list for squad `n` at a place, or on a thing such as "enemy7".
+func dev_orders(n: int, x: float, z: float, key := "") -> void:
+	choose(view["squads"][n]["id"])
+	var at := Vector3(x, 0, z)
+	open_orders(key, at, belt.screen(at))
+
+
 func dev_look(x: float, z: float, d: float) -> void:
 	belt.look_at_place(Vector3(x, 0, z), d, true)
 
@@ -807,4 +819,5 @@ func dev_run(secs: float) -> void:
 			Core.war_step(1.0)
 			refresh()
 	for i in 30:
-		belt.glide(0.1, 0.0)
+		if belt.is_inside_tree():
+			belt.glide(0.1, 0.0)

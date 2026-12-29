@@ -206,6 +206,7 @@ func _sync_jobs(v: Dictionary) -> void:
 	if v["conquest"]:
 		_jobs_box.add_child(UI.label("Take every base, or leave them", "Small"))
 		_jobs_box.add_child(UI.label("without one for five minutes.", "Small"))
+	var told := false
 	for o in v["objectives"]:
 		if o["state"] == "hidden":
 			continue
@@ -217,7 +218,16 @@ func _sync_jobs(v: Dictionary) -> void:
 		if o["count"][1] > 0 and not done:
 			words += "  %s of %s" % [UI.num(floorf(o["count"][0])), UI.num(o["count"][1])]
 		var l := UI.wrapped(words, "Small", UI.DIM if done or bad else UI.TEXT, 300 * UI.text_scale())
-		row.add_child(l)
+		# The job in hand carries its advice with it.
+		if o["state"] == "open" and o["main"] and not told and o["hint"] != "":
+			told = true
+			var both := UI.vbox(0)
+			both.add_child(l)
+			row.get_child(0).size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+			both.add_child(UI.wrapped(o["hint"], "Small", UI.DIM, 300 * UI.text_scale()))
+			row.add_child(both)
+		else:
+			row.add_child(l)
 		if not o["main"] and not done:
 			l.text += "  (if you can)"
 		var b := UI.card(row, func() -> void:

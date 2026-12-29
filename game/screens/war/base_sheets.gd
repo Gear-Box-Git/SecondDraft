@@ -32,7 +32,7 @@ static func build(w: Node, id: int, tab := "") -> void:
 		if all.is_empty():
 			list.add_child(UI.wrapped("Nothing drawn yet. Start a new ship, or take one of the yard's.", "Body", UI.DIM, 500))
 	var top := UI.flow(10)
-	top.add_child(UI.tabs([["mine", "Your drawings"], ["yard", "The yard's drawings"]], tab, fill, _k(w, "Tab")))
+	top.add_child(WarSheets.in_row(UI.tabs([["mine", "Your drawings"], ["yard", "The yard's drawings"]], tab, fill, _k(w, "Tab"))))
 	top.add_child(UI.button("New ship", func() -> void:
 		s.close()
 		var h := UI.sheet("Pick a hull", "The drawing board opens with these shelves in view.", w.ours, 1140)
@@ -68,6 +68,7 @@ static func _design_card(w: Node, s: Sheet, b: Dictionary, d: Dictionary, about:
 		v.add_child(UI.label("%s scrap, ready in %s" % [UI.num(ceilf(q["scrap"])), UI.clock(q["seconds"])], "Small", UI.TEXT if q["scrap"] <= q["have"] else UI.BAD))
 	if why != "":
 		v.add_child(UI.wrapped(why, "Small", UI.BAD, 280 * UI.text_scale()))
+	v.add_child(UI.spacer(4))
 	var row := UI.hbox(8)
 	var go := UI.button("Build", func() -> void:
 		if w.command({"c": "build", "base": b["id"], "design": d, "name": ""}):

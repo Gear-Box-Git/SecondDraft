@@ -12,6 +12,11 @@ var _scroll: ScrollContainer
 func _ready() -> void:
 	visible = false
 	theme_type_variation = "SlabEmber" if war.we_ember else "Slab"
+	# Nothing behind it may be read through it.
+	var solid: StyleBox = get_theme_stylebox("panel", theme_type_variation).duplicate()
+	if solid is StyleBoxFlat:
+		solid.bg_color.a = 0.985
+	add_theme_stylebox_override("panel", solid)
 	var v := UI.vbox(4)
 	add_child(v)
 	_title = UI.label("", "Head")
