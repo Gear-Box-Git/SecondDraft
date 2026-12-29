@@ -171,7 +171,7 @@
    "key": "fleet",
    "side": 1,
    "name": "Spring fleet",
-   "ships": [{"stock": "bastion_town", "hurt": 0.2}, {"stock": "anvil_drop", "n": 2, "hurt": 0.2}, {"stock": "lark_gunline", "n": 2, "hurt": 0.2}],
+   "ships": [{"stock": "bastion_town", "hurt": 0.2}, {"stock": "anvil_drop", "n": 2, "hurt": 0.3}, {"stock": "lark_gunline", "n": 2, "hurt": 0.3}],
    "at": [755, 0, 300],
    "present": false,
    "locked": true,
@@ -348,7 +348,7 @@
   },
   {
    "id": "fleet",
-   "when": [{"k": "any", "of": [{"k": "time", "s": 2100}, {"k": "after", "trigger": "full", "s": 100}]}],
+   "when": [{"k": "any", "of": [{"k": "time", "s": 2100}, {"k": "after", "trigger": "full", "s": 210}]}],
    "then": [
     {"a": "arrive", "squad": "fleet"},
     {"a": "goal", "id": "spring", "state": "open"},

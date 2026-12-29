@@ -128,7 +128,11 @@ func _battle(row: Dictionary) -> bool:
 			cost += 1.0
 	me.say("battle %s against %s: %s, lost %d" % [r["pending"]["setup"]["sides"][we]["name"], r["pending"]["setup"]["sides"][1 - we]["name"], "won" if won else r["outcome"]["verdict"], cost])
 	# A token is for the battle that would lose the war, not for a scratch.
-	if not won and cost >= maxf(2.0, r["pending"]["setup"]["sides"][we]["ships"].size() * 0.6) and dev.find_button("Redraft (%d left)" % r["tokens"]) != null:
+	# Once only for each battle, so the button is not always there. Whoever the mission hangs on is worth a token by itself.
+	var again: BaseButton = dev.find_button("Redraft (%d left)" % r["tokens"])
+	var us: Dictionary = r["pending"]["setup"]["sides"][we]
+	var dear: bool = me.v.get("squads", []).any(func(q: Dictionary) -> bool: return q["locked"] and q["name"] == us["name"])
+	if again != null and not won and cost >= (1.0 if dear else maxf(2.0, us["ships"].size() * 0.6)):
 		row["redrafts"] += 1
 		await press("Redraft (%d left)" % r["tokens"])
 		await press("Spend a token")

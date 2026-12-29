@@ -127,3 +127,8 @@ Newest last. One or two lines each: what, why.
 - **In Conquest both sides start with the drawings the player has earned**, so playing the campaign first is no advantage.
 - **Finders keeps its timings.** The scripted player lost it at 5:23 while its warships sat in the dock, and won once they went out among the wrecks; slower Ember haulers were tried and were not what made the difference.
 - **Emblems, not faces**, for the people who talk: drawn in code (`emblem.gd`).
+- **The choice at Timekeeping changes the later maps.** Anything in a mission may carry `"if": "flag"` or `"if": "!flag"`. Shared: your own depot and a friendly escort in Short Commons, a night bell in The Crucible. Cut: Ember holds Timekeeping, and has a Copy Room to take.
+- **The Foreman builds from your drawings** (`"after": "copy"` or `"counter"`), and somebody says whose they are when they come close. `{copy}`, `{counter}` and `{lead}` in a line are filled in from what was really built.
+- **Squads in dock lie beside their base**, so they can be seen and picked. An order pointed at one means the dock.
+- **The opening view** has your base on the left and looks towards the first job, so the front and the dust are in it. Jobs off the picture get a yellow pointer at the edge. There is no minimap: the pointers and zooming out did the same work.
+- **The band of stone is scenery.** It lies under the plotting plane and slows nobody; only marked zones do.
