@@ -29,6 +29,9 @@ S 1x1, M 2x2, L 3x3, "long" 2x3 (can be rotated). Two parts never overlap, never
 ## Outside parts
 Mounts are S/M/L and face top, bottom, port, starboard. A part fits its size or a larger mount.
 Top/bottom: guns, beam lances, point defence, sensors, armour. Sides: missile racks, boosters, shield emitters, sensors, armour.
+A ship told to use one kind of weapon only serves it faster: guns a little, missiles about twice as fast. "Save ammo" shoots slower and truer.
+**Size matters both ways.** Heavy turrets turn slowly and lose a nimble hull; light ones follow it. Small guns and beams turn on fighters by themselves when
+fighters bother the ship. Beams reach at once, but a dodging hull still spoils them a little. Sensors sharpen aim and shorten an ambush.
 Top weapons cannot depress more than 15 degrees below the deck plane; bottom weapons mirror that. So height matters.
 
 ## Power
@@ -47,13 +50,15 @@ Hull + parts + remaining ammo/fuel. Acceleration and turn rate = thrust / mass. 
 | L | 85 | 70 | 80 | 34 | 3: far, middle, near, plus one "if" |
 
 The difference must be visible: S flies straight, turns late, shoots where the target was; L leads targets, jinks, turns its
-strongest shield to the threat and keeps weapons in arc. If the main computer dies, the best working backup takes over after 1.5 s.
+strongest shield to the threat and keeps weapons in arc. Any working computer jinks a little; how much depends on dodge. If the main computer dies, the best working backup takes over after 1.5 s.
 With none, the ship drifts and cannot fire. Computers earn small traits (max 2) and can be salvaged with them.
 
 ## Orders
 Each band has: **movement** `close_in, hold_range, keep_away, flank, get_above, get_below, escort`,
 **target** `nearest, biggest, weakest, most_dangerous, fighters, same_as_leader`, **weapons** `fire_all, save_ammo, guns_only, missiles_only, hold_fire`.
 Large computers add one condition: `shields_down, hull_below_half, ammo_low, outnumbered` -> a replacement band order.
+No target order is best everywhere. A ship with several enemies on it weaves harder, so piling on one ship is worth less each time; ships being hit hard lose
+aim. "Escort" keeps by the leader and shoots whoever is nearest to it. Shots fired downwards are a little truer; near the giant, height also saves engines.
 Bands: near < 90, middle 90-180, far > 180. For M: near < 130 <= far.
 
 ## Battle
@@ -63,6 +68,10 @@ Hit resolution: did it hit (aim, range, target size, target dodge, crossing spee
 working emitter hold shared-core strength) -> **armour** on that face -> **the squares along the shot's path** on the deck it struck,
 each room soaking damage until it is spent. Empty squares soak little and reduce hull strength. Beams go deep and narrow, guns are balanced,
 missiles burst over several squares, bombs only hurt slow or static targets well.
+After 75 s shields are tired: an arc that fails stays down, and repair bays work at under a third of their speed. So battles end.
+**Fighters** fly from hangars. A hull can look after only so many: Rookery 40, Gantry 24, and 120 on one side. The design check warns when hangars hold more than that.
+In burning dust they need longer between attacks.
+**Ambush**: the hidden side starts close, a little above and on the other's quarter, and fires first. Good computers and sensors answer sooner. At equal strength it wins about six or seven times in ten.
 A ship is lost when hull strength reaches 0, or it breaks up through an explosion. Dead ships become wrecks holding their surviving parts.
 Ends when a side has no ship able to fight, all of a side has withdrawn, or time runs out: both sides then disengage and keep
 their damage. Both destroyed = draw.
@@ -83,6 +92,9 @@ Bases hold real stock, build, repair, refuel and have defences. Building uses th
 Haulers move stock, and collect wrecks (either side can take a contested wreck).
 **Capture**: bomb the defences down, then bring a hauler with a working computer to the tower and hold for 20 s.
 **Comeback rule**: each side's last base, or the "lifeboat" if none, always trickles enough scrap for a corvette and a hauler.
+
+**Squads sent by a mission** to raid or attack go again while there is something to fight. When they are spent, or the job is done, they go home, and that counts as beaten.
+A base whose supplies are cut gets less of everything, that help included.
 
 ## Modes
 Campaign (12 missions, two endings), Conquest (generated maps, either side), 24 Challenges with medals, Skirmish, Test range, Local duel,

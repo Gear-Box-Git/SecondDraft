@@ -75,3 +75,18 @@ Newest last. One or two lines each: what, why.
 - **Part cards give up pictures, then small print, before they wrap**, so the ship keeps its room at 160% text and on small screens.
 - **Pictures for testing draw only the frames around each shot.** Software drawing takes a second or more a frame.
 - **Default window is borderless**; under scripts nothing is saved to disk.
+
+## Balance
+- **Everything is compared at equal scrap**, not ship for ship. A small part that loses to a large one but costs a fifth is doing its job.
+- **Shields and repairs tire after 75 s** instead of making guns stronger: duels of small ships stay long enough to watch and big ones still end.
+- **Focus fire costs something**: a ship hunted by several weaves harder, and hurt crews shoot worse. Before that, "weakest" and "same as leader" won nine times in ten.
+- **Height helps a little everywhere** (truer shots downwards) and more near the giant. "Get above" and "get below" are otherwise mirror images.
+- **Wings are capped by the hull**, not by the hangars, so eight fighters can still fit in nine squares without one carrier holding 140.
+- **The ambusher starts on the quarter, not dead astern.** From dead astern a single ship won three times in four.
+- **Fighters were weakened and the Gantry made dearer**: fleets with carriers won nine times in ten in every place.
+- **All-missile ships stay weak on purpose** outside corvette hunting and carriers. Making them fair alone made them best beside guns.
+- **`counter_tried` flies practice battles** (about forty) because a rule of thumb alone beat an ordinary draft only half the time.
+- **Strategic computers take turns at thinking first.** The second to think saw what the first had just done, and won two wars in three.
+- **Mission raiders go home when spent.** They used to stand beside a base for ever, and a mission waiting for them to be beaten never ended.
+- **The help every last base gets follows its supply road**, so cutting off the Assay Yard or the Crucible now starves it. That was the real cause of the endless sieges.
+- **Longer missions by second stages** (a counter-attack, a relief, a van to take the base back), never by longer waits.
