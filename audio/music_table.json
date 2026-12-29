@@ -1,0 +1,232 @@
+{
+ "battle": {
+  "bars": 72,
+  "bpm": 112,
+  "colour": [
+   "battle_halyard",
+   "battle_ember"
+  ],
+  "cut": {
+   "battle_1": -7.8,
+   "battle_2": -0.6,
+   "battle_3": 4.1,
+   "battle_ember": -0.2,
+   "battle_halyard": -1.5
+  },
+  "length": 154.3,
+  "loop": true,
+  "lufs": -18.0,
+  "peak": -1.8,
+  "samples": 6804000,
+  "stem_lufs": {
+   "battle_1": -24.0,
+   "battle_2": -23.3,
+   "battle_3": -21.4,
+   "battle_ember": -23.8,
+   "battle_halyard": -22.7
+  },
+  "stems": [
+   "battle_1",
+   "battle_2",
+   "battle_3",
+   "battle_halyard",
+   "battle_ember"
+  ]
+ },
+ "credits": {
+  "bars": 56,
+  "bpm": 84,
+  "colour": [],
+  "length": 167.0,
+  "loop": false,
+  "lufs": -18.0,
+  "peak": -2.6,
+  "samples": 7364700,
+  "stem_lufs": {
+   "credits": -18.0
+  },
+  "stems": [
+   "credits"
+  ]
+ },
+ "defeat": {
+  "bars": 8,
+  "bpm": 60,
+  "colour": [],
+  "length": 38.0,
+  "loop": false,
+  "lufs": -18.0,
+  "peak": -2.9,
+  "samples": 1675800,
+  "stem_lufs": {
+   "defeat": -18.0
+  },
+  "stems": [
+   "defeat"
+  ]
+ },
+ "ending_forge": {
+  "bars": 32,
+  "bpm": 84,
+  "colour": [],
+  "length": 98.4,
+  "loop": false,
+  "lufs": -18.0,
+  "peak": -5.0,
+  "samples": 4340700,
+  "stem_lufs": {
+   "ending_forge": -18.0
+  },
+  "stems": [
+   "ending_forge"
+  ]
+ },
+ "ending_mend": {
+  "bars": 28,
+  "bpm": 72,
+  "colour": [],
+  "length": 100.3,
+  "loop": false,
+  "lufs": -18.0,
+  "peak": -4.4,
+  "samples": 4424700,
+  "stem_lufs": {
+   "ending_mend": -18.0
+  },
+  "stems": [
+   "ending_mend"
+  ]
+ },
+ "foreman": {
+  "bars": 56,
+  "bpm": 96,
+  "colour": [],
+  "cut": {
+   "foreman_1": 2.1,
+   "foreman_2": -2.6,
+   "foreman_3": 5.2
+  },
+  "length": 140.0,
+  "loop": true,
+  "lufs": -18.0,
+  "peak": -2.7,
+  "samples": 6174000,
+  "stem_lufs": {
+   "foreman_1": -23.5,
+   "foreman_2": -23.4,
+   "foreman_3": -21.6
+  },
+  "stems": [
+   "foreman_1",
+   "foreman_2",
+   "foreman_3"
+  ]
+ },
+ "map": {
+  "bars": 48,
+  "bpm": 75,
+  "colour": [],
+  "cut": {
+   "map_calm": -3.7,
+   "map_pulse": 0.5,
+   "map_tense": -5.0
+  },
+  "length": 153.6,
+  "loop": true,
+  "lufs": -18.0,
+  "peak": -2.3,
+  "samples": 6773760,
+  "stem_lufs": {
+   "map_calm": -21.7,
+   "map_pulse": -25.8,
+   "map_tense": -21.9
+  },
+  "stems": [
+   "map_calm",
+   "map_pulse",
+   "map_tense"
+  ]
+ },
+ "menu": {
+  "bars": 48,
+  "bpm": 72,
+  "colour": [],
+  "cut": {
+   "menu_bed": -6.1,
+   "menu_tune": -0.4
+  },
+  "length": 160.0,
+  "loop": true,
+  "lufs": -18.0,
+  "peak": -3.9,
+  "samples": 7056000,
+  "stem_lufs": {
+   "menu_bed": -22.6,
+   "menu_tune": -19.0
+  },
+  "stems": [
+   "menu_bed",
+   "menu_tune"
+  ]
+ },
+ "rewind": {
+  "bars": 24,
+  "bpm": 60,
+  "colour": [],
+  "cut": {
+   "rewind": -2.4
+  },
+  "length": 96.0,
+  "loop": true,
+  "lufs": -18.0,
+  "peak": -2.0,
+  "samples": 4233600,
+  "stem_lufs": {
+   "rewind": -18.0
+  },
+  "stems": [
+   "rewind"
+  ]
+ },
+ "victory": {
+  "bars": 12,
+  "bpm": 84,
+  "colour": [],
+  "length": 40.3,
+  "loop": false,
+  "lufs": -18.0,
+  "peak": -5.3,
+  "samples": 1776600,
+  "stem_lufs": {
+   "victory": -18.0
+  },
+  "stems": [
+   "victory"
+  ]
+ },
+ "yard": {
+  "bars": 56,
+  "bpm": 84,
+  "colour": [],
+  "cut": {
+   "yard_bed": -5.2,
+   "yard_tune": 2.9,
+   "yard_work": 1.2
+  },
+  "length": 160.0,
+  "loop": true,
+  "lufs": -18.0,
+  "peak": -2.6,
+  "samples": 7056000,
+  "stem_lufs": {
+   "yard_bed": -22.4,
+   "yard_tune": -21.9,
+   "yard_work": -22.6
+  },
+  "stems": [
+   "yard_bed",
+   "yard_work",
+   "yard_tune"
+  ]
+ }
+}
