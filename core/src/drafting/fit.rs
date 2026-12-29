@@ -2,6 +2,7 @@
 use super::plan::{Plan, Role};
 use crate::catalog::*;
 use crate::design::*;
+use crate::math::v3;
 use crate::rng::Rng;
 
 const MAX_X: usize = 20;
@@ -317,7 +318,7 @@ impl Fitter {
         s += match part.kind {
             Computer => {
                 let me = centre(p, part);
-                let far = computers.iter().map(|o| ((me.0 - o.0).powi(2) + (me.1 - o.1).powi(2) + (me.2 - o.2).powi(2)).sqrt()).fold(f32::MAX, f32::min);
+                let far = computers.iter().map(|o| v3(me.0 - o.0, me.1 - o.1, me.2 - o.2).len()).fold(f32::MAX, f32::min);
                 let apart = if computers.is_empty() { 0.0 } else { 0.35 * far.min(12.0) };
                 let deep = if computers.is_empty() { 0.55 * depth + 0.25 * ends + 0.5 * between } else { 0.2 * depth };
                 // Ammo gathers round the lift on every deck, so leave it room.
