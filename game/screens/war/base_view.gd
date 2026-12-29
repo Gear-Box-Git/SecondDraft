@@ -198,8 +198,8 @@ func sync() -> void:
 		return
 	var s: Dictionary = b["stock"]
 	_bars["Walls"].value = b["walls"]
-	_bars["Fuel"].value = s["fuel"] / 2000.0
-	_bars["Ammo"].value = s["ammo"] / 6000.0
+	_bars["Fuel"].value = s["fuel"] / 1000.0
+	_bars["Ammo"].value = s["ammo"] / 3000.0
 	for k in _bars:
 		_bars[k].color = UI.BAD if _bars[k].value < 0.12 else war.ours
 	var parts := 0

@@ -30,7 +30,7 @@
  "size": [420, 260],
  "sides": [{"name": "Halyard", "faction": "halyard", "tokens": 2}, {"name": "Ember", "faction": "ember", "unlocked": [], "ai": {"stance": "hold", "no_building": true}}],
  "zones": [{"env": "rocks", "at": [255, 0, 95], "r": 46}, {"env": "dust", "at": [392, 0, 30], "r": 46}],
- "bases": [{"key": "nine", "name": "Slip Nine", "kind": "slip", "side": 0, "at": [50, 0, 130], "walls": 0.6, "known": true, "stock": {"scrap": 400, "fuel": 600, "ammo": 2400}}],
+ "bases": [{"key": "nine", "name": "Slip Nine", "kind": "slip", "side": 0, "at": [50, 0, 130], "walls": 0.6, "known": true, "stock": {"scrap": 400, "fuel": 180, "ammo": 700}}],
  "squads": [
   {
    "key": "stubborn",

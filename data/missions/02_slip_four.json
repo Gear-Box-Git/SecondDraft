@@ -36,7 +36,7 @@
    "at": [250, 0, 165],
    "walls": 0.0,
    "known": true,
-   "stock": {"scrap": 2300, "fuel": 700, "ammo": 2600, "parts": {"gun_m": 2, "engine_m": 2, "generator_m": 1}}
+   "stock": {"scrap": 2300, "fuel": 200, "ammo": 800, "parts": {"gun_m": 2, "engine_m": 2, "generator_m": 1}}
   },
   {
    "key": "shed",
@@ -46,7 +46,7 @@
    "at": [455, 0, 235],
    "walls": 0.15,
    "known": false,
-   "stock": {"scrap": 500, "fuel": 700, "ammo": 2200, "parts": {"gun_m": 2, "emitter_m": 2}},
+   "stock": {"scrap": 500, "fuel": 200, "ammo": 650, "parts": {"gun_m": 2, "emitter_m": 2}},
    "guns": 1
   }
  ],

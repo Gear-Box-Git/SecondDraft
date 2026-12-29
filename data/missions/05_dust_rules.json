@@ -38,9 +38,9 @@
    "at": [95, 0, 200],
    "walls": 1.0,
    "known": true,
-   "stock": {"scrap": 900, "fuel": 1800, "ammo": 4000, "parts": {"gun_m": 2}}
+   "stock": {"scrap": 900, "fuel": 400, "ammo": 1200, "parts": {"gun_m": 2}}
   },
-  {"key": "slip4", "name": "Slip Four", "kind": "slip", "side": 0, "at": [40, 0, 60], "walls": 1.0, "known": true, "stock": {"scrap": 2600, "fuel": 900, "ammo": 3000}}
+  {"key": "slip4", "name": "Slip Four", "kind": "slip", "side": 0, "at": [40, 0, 60], "walls": 1.0, "known": true, "stock": {"scrap": 2600, "fuel": 280, "ammo": 900}}
  ],
  "squads": [
   {

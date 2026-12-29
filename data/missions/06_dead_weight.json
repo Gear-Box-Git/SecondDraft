@@ -31,7 +31,7 @@
   {"env": "giant", "at": [380, 0, 430], "r": 130}
  ],
  "bases": [
-  {"key": "slip4", "name": "Slip Four", "kind": "slip", "side": 0, "at": [690, 0, 190], "walls": 1.0, "known": true, "stock": {"scrap": 3000, "fuel": 1400, "ammo": 4500}}
+  {"key": "slip4", "name": "Slip Four", "kind": "slip", "side": 0, "at": [690, 0, 190], "walls": 1.0, "known": true, "stock": {"scrap": 3000, "fuel": 420, "ammo": 1350}}
  ],
  "squads": [
   {

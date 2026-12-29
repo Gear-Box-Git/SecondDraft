@@ -62,6 +62,10 @@ pub const SAFE: (f32, f32) = (15.0, 40.0);
 /// The height bands: low, middle, high.
 pub const BANDS: [f32; 3] = [-40.0, 0.0, 40.0];
 pub const BERTHS: usize = 12;
+/// A base's own pumps and presses stop here; more can be brought in.
+pub const BRIM: (f32, f32) = (1000.0, 3000.0);
+/// Below this much fuel and ammo they run at three times the pace, so that a fleet may have to wait, never for ever.
+pub const DREGS: (f32, f32) = (80.0, 240.0);
 /// How long a side may go without a base in Conquest before it has lost.
 pub const BASELESS: f32 = 300.0;
 
@@ -208,7 +212,7 @@ impl Stock {
     }
     /// Room it takes in a cargo bay.
     pub fn weight(&self) -> f32 {
-        self.scrap * 0.4 + self.fuel * 0.3 + self.ammo * 0.1 + self.parts.iter().map(|(k, n)| part_scrap(k) * 0.4 * *n as f32).sum::<f32>()
+        self.scrap * 0.4 + self.fuel * 0.6 + self.ammo * 0.2 + self.parts.iter().map(|(k, n)| part_scrap(k) * 0.4 * *n as f32).sum::<f32>()
     }
     pub fn is_empty(&self) -> bool {
         self.scrap < 0.5 && self.fuel < 0.5 && self.ammo < 0.5 && self.parts.is_empty()
@@ -233,7 +237,7 @@ impl Stock {
             }
         }
         for (have, get, want, w) in
-            [(&mut self.fuel, &mut to.fuel, want.fuel, 0.3), (&mut self.ammo, &mut to.ammo, want.ammo, 0.1), (&mut self.scrap, &mut to.scrap, want.scrap, 0.4)]
+            [(&mut self.fuel, &mut to.fuel, want.fuel, 0.6), (&mut self.ammo, &mut to.ammo, want.ammo, 0.2), (&mut self.scrap, &mut to.scrap, want.scrap, 0.4)]
         {
             let n = want.min(*have).min(room.max(0.0) / w).max(0.0);
             *have -= n;
@@ -417,10 +421,10 @@ impl BaseKind {
     /// Scrap, fuel, ammo a second.
     pub fn makes(self) -> (f32, f32, f32) {
         match self {
-            BaseKind::Depot => (1.0, 4.0, 3.5),
-            BaseKind::Slip => (4.0, 2.0, 1.5),
-            BaseKind::Yard => (6.5, 2.5, 2.5),
-            BaseKind::Foundry => (9.0, 2.5, 4.0),
+            BaseKind::Depot => (1.0, 1.6, 1.6),
+            BaseKind::Slip => (4.0, 0.7, 0.8),
+            BaseKind::Yard => (6.5, 0.9, 1.2),
+            BaseKind::Foundry => (9.0, 1.0, 1.8),
             BaseKind::Lifeboat => (0.0, 0.8, 1.5),
         }
     }
@@ -529,6 +533,8 @@ impl War {
                 capturer: None,
                 raided: -999.0,
                 flow: b.flow,
+                saving: false,
+                told: -999.0,
             });
         }
         for x in &spec.wrecks {
@@ -907,6 +913,11 @@ impl War {
                 }
                 b.stock.add_part(&part, -n);
                 b.stock.scrap += part_scrap(&part) * 0.6 * n as f32;
+                Ok(())
+            }
+            Command::SaveScrap { base, on } => {
+                let i = own_base(self, base)?;
+                self.bases[i].saving = on;
                 Ok(())
             }
             Command::Load { squad, stock } => {

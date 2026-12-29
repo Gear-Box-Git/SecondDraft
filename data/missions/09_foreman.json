@@ -53,7 +53,7 @@
    "at": [85, 0, 220],
    "walls": 1.0,
    "known": true,
-   "stock": {"scrap": 6200, "fuel": 1900, "ammo": 6000, "parts": {"gun_l": 1, "engine_l": 2, "generator_l": 1}}
+   "stock": {"scrap": 6200, "fuel": 560, "ammo": 1800, "parts": {"gun_l": 1, "engine_l": 2, "generator_l": 1}}
   },
   {
    "key": "spike",
@@ -63,7 +63,7 @@
    "at": [300, 0, 225],
    "walls": 0.0,
    "known": false,
-   "stock": {"scrap": 500, "fuel": 900, "ammo": 1500}
+   "stock": {"scrap": 500, "fuel": 280, "ammo": 450}
   },
   {
    "key": "bell",
@@ -73,7 +73,7 @@
    "at": [595, 0, 215],
    "walls": 1.0,
    "known": true,
-   "stock": {"scrap": 4200, "fuel": 1600, "ammo": 5000},
+   "stock": {"scrap": 4200, "fuel": 480, "ammo": 1500},
    "guns": 4
   }
  ],

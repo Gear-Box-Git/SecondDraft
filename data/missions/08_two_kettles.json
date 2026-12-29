@@ -38,9 +38,9 @@
    "at": [110, 0, 90],
    "walls": 1.0,
    "known": true,
-   "stock": {"scrap": 3800, "fuel": 1500, "ammo": 5000, "parts": {"pd_m": 2, "gun_m": 2}}
+   "stock": {"scrap": 3800, "fuel": 340, "ammo": 1500, "parts": {"pd_m": 2, "gun_m": 2}}
   },
-  {"key": "kiln", "name": "Kiln", "kind": "depot", "side": 0, "at": [130, 0, 345], "walls": 1.0, "known": true, "stock": {"scrap": 1800, "fuel": 2000, "ammo": 5000}}
+  {"key": "kiln", "name": "Kiln", "kind": "depot", "side": 0, "at": [130, 0, 345], "walls": 1.0, "known": true, "stock": {"scrap": 1800, "fuel": 420, "ammo": 1500}}
  ],
  "squads": [
   {

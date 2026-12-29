@@ -606,7 +606,7 @@ fn a_haul_route_moves_stock_until_told_otherwise() {
     w.command(0, Command::Task { squad: q, task: Task::Haul { from: a, to: b, repeat: true } }).unwrap();
     let had = w.bases[1].stock.fuel;
     run(&mut w, 400.0);
-    assert!(had > 1000.0 && w.bases[0].stock.fuel > 1400.0, "its own pumps would have reached about 1000: {}", w.bases[0].stock.fuel);
+    assert!(had > 1000.0 && w.bases[0].stock.fuel > 900.0, "its own pumps would have reached about 400: {}", w.bases[0].stock.fuel);
     assert!(matches!(w.squad(q).unwrap().task, Task::Haul { .. }));
 }
 
@@ -1039,4 +1039,59 @@ fn a_fight_between_others_is_marked_as_none_of_ours() {
     let p = w.pending().expect("they meet the base's guns").clone();
     assert!(!p.sides.contains(&0));
     assert!(!w.view(0).battle.unwrap().ours && w.view(1).battle.unwrap().ours);
+}
+#[test]
+fn scrap_can_be_kept_for_building() {
+    let hurt = |on: bool| {
+        let mut w = yard();
+        let b = id(&w, "home");
+        w.command(0, Command::SaveScrap { base: b, on }).unwrap();
+        let i = w.squad_ix(id(&w, "us")).unwrap();
+        w.squads[i].ships[0].condition.hull = 0.2;
+        let had = w.bases[0].stock.scrap;
+        run(&mut w, 20.0);
+        (w.bases[0].stock.scrap - had, squad(&w, "us").ships[0].condition.hull)
+    };
+    let (spent, saved) = (hurt(false), hurt(true));
+    assert!(saved.0 > spent.0 && saved.1 > 0.2 && saved.1 < spent.1, "{spent:?} {saved:?}");
+}
+#[test]
+fn an_empty_base_says_so_once() {
+    let mut w = yard();
+    w.bases.retain(|b| b.kind != BaseKind::Depot);
+    w.bases[0].stock.fuel = 0.0;
+    let i = w.squad_ix(id(&w, "us")).unwrap();
+    w.squads[i].ships.iter_mut().for_each(|s| s.condition.fuel = 0.0);
+    run(&mut w, 60.0);
+    assert_eq!(w.sides[0].notices.iter().filter(|n| n.text.contains("out of fuel. Haul")).count(), 1);
+}
+#[test]
+fn the_setting_changes_what_comes_and_when_but_not_what_ships_are() {
+    let levels = [Difficulty::Apprentice, Difficulty::Journeyman, Difficulty::Master, Difficulty::Foreman];
+    let of = |m: &MapSpec, k: &str| m.squads.iter().find(|q| q.key == k).unwrap().clone();
+    let all: Vec<MapSpec> = levels.iter().map(|l| campaign::mission("two_kettles").unwrap().at_level(*l)).collect();
+    let n = |m: &MapSpec, k: &str| of(m, k).ships.iter().map(|s| s.n.unwrap_or(1)).sum::<u32>();
+    assert_eq!(all.iter().map(|m| n(m, "a2")).collect::<Vec<_>>(), [3, 4, 4, 5]);
+    assert!(all.windows(2).all(|m| of(&m[0], "a1").ships[1].hurt >= of(&m[1], "a1").ships[1].hurt));
+    // Fitting a map twice changes nothing more.
+    assert_eq!(all[3].at_level(Difficulty::Apprentice), all[3]);
+    for m in &all {
+        // A countdown ends when the squad it is about sets out, and what is said about its size is true.
+        let due = |id: &str| m.triggers.iter().find(|t| t.id == id).unwrap().when.iter().find_map(|c| if let Cond::Time { s } = c { Some(*s) } else { None }).unwrap();
+        let clock = |id: &str| m.triggers.iter().find(|t| t.id == id).unwrap().then.iter().find_map(|a| if let Act::Clock { s, .. } = a { Some(*s) } else { None }).unwrap();
+        assert!((clock("open") - due("a1")).abs() < 1.5 && (clock("a1") + due("a1") - due("a2")).abs() < 1.5);
+        assert!(due("a1") >= 60.0);
+        let says = serde_json::to_string(&m.triggers).unwrap();
+        assert!(says.contains(&format!("First wave. {}.", ["", "One", "Two", "Three", "Four"][n(m, "a1") as usize])), "{says}");
+    }
+    // A ship of the same drawing is the same ship on every setting.
+    let ships: Vec<ShipSum> = levels[..2].iter().map(|l| { let mut w = War::new(&campaign::mission("two_kettles").unwrap(), 4, *l); let q = of(&w.spec, "a1"); w.bring_in(&q); w.squads.last().unwrap().ships[0].sum.clone() }).collect();
+    assert_eq!(ships[0], ships[1]);
+    // Nothing in the words is left unfilled, in any mission.
+    for m in campaign::missions() {
+        for l in levels {
+            let t = serde_json::to_string(&m.at_level(l)).unwrap();
+            assert!(!t.contains("{n:") && !t.contains("{N:"), "{}", m.id);
+        }
+    }
 }

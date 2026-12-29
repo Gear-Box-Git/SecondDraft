@@ -47,7 +47,7 @@
  ],
  "zones": [{"env": "ice", "at": [300, 0, 180], "r": 58}, {"env": "rocks", "at": [430, 0, 90], "r": 48}, {"env": "dust", "at": [430, 0, 285], "r": 54}],
  "bases": [
-  {"key": "bell", "name": "Bell Yard", "kind": "yard", "side": 0, "at": [75, 0, 190], "walls": 1.0, "known": true, "stock": {"scrap": 5200, "fuel": 1800, "ammo": 6000}},
+  {"key": "bell", "name": "Bell Yard", "kind": "yard", "side": 0, "at": [75, 0, 190], "walls": 1.0, "known": true, "stock": {"scrap": 5200, "fuel": 540, "ammo": 1800}},
   {
    "key": "time",
    "name": "Timekeeping",
@@ -56,7 +56,7 @@
    "at": [310, 0, 180],
    "walls": 0.35,
    "known": true,
-   "stock": {"scrap": 400, "fuel": 700, "ammo": 1500},
+   "stock": {"scrap": 400, "fuel": 200, "ammo": 450},
    "guns": 0
   }
  ],
@@ -133,11 +133,11 @@
   },
   {
    "id": "lights",
-   "text": "Send 400 fuel to Timekeeping for Tallow's boilers",
-   "hint": "The towns are heated from here. It holds 700 now.",
+   "text": "Bring Timekeeping's fuel to 450 for Tallow's boilers",
+   "hint": "The towns are heated from here. What you send there, your own ships cannot burn.",
    "main": false,
    "shown": false,
-   "goal": {"k": "supply", "base": "time", "item": "fuel", "amount": 1100}
+   "goal": {"k": "supply", "base": "time", "item": "fuel", "amount": 450}
   }
  ],
  "choices": [
@@ -222,7 +222,7 @@
   },
   {
    "id": "lights",
-   "when": [{"k": "base_stock", "base": "time", "item": "fuel", "n": 1100}],
+   "when": [{"k": "base_stock", "base": "time", "item": "fuel", "n": 450}],
    "then": [
     {"a": "goal", "id": "lights", "state": "done"},
     {"a": "flag", "flag": "conduct", "n": 1},

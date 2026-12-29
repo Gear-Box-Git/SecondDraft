@@ -241,7 +241,7 @@ static func stock(w: Node, id: int) -> void:
 ## Loading by hand: how much of each goes aboard.
 static func _hauler(w: Node, id: int, q: Dictionary, st: Dictionary, body: Control, again: Callable) -> void:
 	var c: Dictionary = q["cargo"]
-	var used: float = c["scrap"] * 0.4 + c["fuel"] * 0.3 + c["ammo"] * 0.1
+	var used: float = c["scrap"] * 0.4 + c["fuel"] * 0.6 + c["ammo"] * 0.2
 	for k in c["parts"]:
 		used += Core.part(k).get("scrap", 0) * 0.4 * c["parts"][k]
 	var room: float = maxf(0.0, q["cargo_room"] - used)
@@ -249,7 +249,7 @@ static func _hauler(w: Node, id: int, q: Dictionary, st: Dictionary, body: Contr
 	head.get_meta("bar").value = used / maxf(1.0, q["cargo_room"])
 	body.add_child(head)
 	var want := {"scrap": 0.0, "fuel": 0.0, "ammo": 0.0}
-	for k in [["scrap", 0.4], ["fuel", 0.3], ["ammo", 0.1]]:
+	for k in [["scrap", 0.4], ["fuel", 0.6], ["ammo", 0.2]]:
 		var most := minf(st[k[0]], room / k[1])
 		if most < 10.0:
 			continue
@@ -259,7 +259,7 @@ static func _hauler(w: Node, id: int, q: Dictionary, st: Dictionary, body: Contr
 		h.add_child(l)
 		var sl := UI.slider(0.0, 0.0, floorf(most / 10.0) * 10.0, 10.0, func(x: float) -> void:
 			want[k[0]] = x
-			var u: float = used + want["scrap"] * 0.4 + want["fuel"] * 0.3 + want["ammo"] * 0.1
+			var u: float = used + want["scrap"] * 0.4 + want["fuel"] * 0.6 + want["ammo"] * 0.2
 			head.get_meta("bar").next = clampf(u / maxf(1.0, q["cargo_room"]), 0.0, 1.0), func(x: float) -> String: return UI.num(x))
 		h.add_child(sl)
 		body.add_child(h)

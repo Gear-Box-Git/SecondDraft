@@ -32,7 +32,7 @@
  ],
  "zones": [{"env": "wreckfield", "at": [290, 0, 170], "r": 92}, {"env": "rocks", "at": [150, 0, 280], "r": 45}, {"env": "dust", "at": [430, 0, 50], "r": 48}],
  "bases": [
-  {"key": "slip4", "name": "Slip Four", "kind": "slip", "side": 0, "at": [70, 0, 170], "walls": 1.0, "known": true, "stock": {"scrap": 2100, "fuel": 900, "ammo": 2800}},
+  {"key": "slip4", "name": "Slip Four", "kind": "slip", "side": 0, "at": [70, 0, 170], "walls": 1.0, "known": true, "stock": {"scrap": 2100, "fuel": 280, "ammo": 850}},
   {
    "key": "scale",
    "name": "The Scale House",
@@ -41,7 +41,7 @@
    "at": [500, 0, 170],
    "walls": 1.0,
    "known": true,
-   "stock": {"scrap": 400, "fuel": 900, "ammo": 3000}
+   "stock": {"scrap": 400, "fuel": 280, "ammo": 900}
   }
  ],
  "squads": [

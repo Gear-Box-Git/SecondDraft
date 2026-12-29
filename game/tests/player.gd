@@ -5,7 +5,7 @@ extends RefCounted
 const LINE := ["cruiser", "destroyer", "corvette"]
 const WORTH := {"corvette": 500.0, "bomber": 700.0, "destroyer": 2000.0, "cruiser": 3700.0, "carrier": 4000.0, "hauler": 90.0}
 const SIEGE := {"bomber": 1500.0, "destroyer": 900.0, "cruiser": 2200.0, "carrier": 1500.0, "corvette": 300.0}
-const ROOM := {"scrap": 0.4, "fuel": 0.3, "ammo": 0.1}
+const ROOM := {"scrap": 0.4, "fuel": 0.6, "ammo": 0.2}
 
 var w: Node
 var v := {}
@@ -330,7 +330,7 @@ func _supply(q: Dictionary, brought: Dictionary) -> bool:
 				on_way += x["cargo"].get(g["item"], 0.0)
 		if to["stock"][g["item"]] + on_way + brought.get(o["id"], 0.0) >= g["amount"]:
 			continue
-		var from: Array = v["bases"].filter(func(b: Dictionary) -> bool: return b["id"] != g["base"] and b["stock"][g["item"]] > 350 and not jobs("supply").any(func(x: Dictionary) -> bool: return x["goal"]["base"] == b["id"] and x["goal"]["item"] == g["item"]))
+		var from: Array = v["bases"].filter(func(b: Dictionary) -> bool: return b["id"] != g["base"] and b["stock"][g["item"]] > 250 and not jobs("supply").any(func(x: Dictionary) -> bool: return x["goal"]["base"] == b["id"] and x["goal"]["item"] == g["item"]))
 		if from.is_empty():
 			continue
 		var p := at(q["pos"])

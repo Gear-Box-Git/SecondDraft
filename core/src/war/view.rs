@@ -130,6 +130,9 @@ pub struct OwnBase {
     pub besieged: bool,
     /// Seconds until a hostile squad in sight could be here.
     pub threat: Option<f32>,
+    /// Scrap is kept for building.
+    #[serde(default)]
+    pub saving: bool,
 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct QueueItem {
@@ -388,6 +391,7 @@ impl War {
             .enumerate()
             .filter(|(_, b)| b.side == side)
             .map(|(i, b)| OwnBase {
+                saving: b.saving,
                 besieged: self.besieged(i),
                 id: b.id, name: b.name.clone(), kind: b.kind, pos: b.pos, stock: b.stock.clone(), walls: b.walls, guns: b.guns.clone(),
                 queue: b.queue.iter().map(|q| QueueItem {

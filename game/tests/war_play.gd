@@ -396,9 +396,9 @@ func _play(w: Node, first := false) -> void:
 			var item: String = supply[0]["goal"]["item"]
 			var haulers: Array = v["squads"].filter(func(q: Dictionary) -> bool: return q["docked"] == b["id"] and q["cargo_room"] > 0.0 and q["task"]["k"] == "idle" and q["fuel"] > 0.5)
 			for q in haulers:
-				if b["stock"][item] > 600:
+				if b["stock"][item] > 300:
 					var load := {"scrap": 0.0, "fuel": 0.0, "ammo": 0.0, "parts": {}}
-					load[item] = minf(b["stock"][item] - 300.0, floorf(q["cargo_room"] / {"fuel": 0.3, "ammo": 0.1}[item]) - 10.0)
+					load[item] = minf(b["stock"][item] - 150.0, floorf(q["cargo_room"] / {"fuel": 0.6, "ammo": 0.2}[item]) - 10.0)
 					w.command({"c": "load", "squad": q["id"], "stock": load}, true)
 					w.command({"c": "task", "squad": q["id"], "task": {"k": "dock", "base": supply[0]["goal"]["base"]}}, true)
 		# New ships join whoever is in the dock, or go out together.

@@ -62,7 +62,7 @@ pub fn conquest(c: &ConquestSetup) -> MapSpec {
     for (i, at) in [home, turn(home)].into_iter().enumerate() {
         spec.bases.push(BaseSpec {
             flow: 1.0,
-            key: format!("home{i}"), name: hn[i].clone(), kind: BaseKind::Yard, side: i as u8, at, stock: stock(2200.0, 700.0, 2500.0), walls: 1.0, guns: None, berth: vec![], known: false, only_if: None,
+            key: format!("home{i}"), name: hn[i].clone(), kind: BaseKind::Yard, side: i as u8, at, stock: stock(2200.0, 300.0, 900.0), walls: 1.0, guns: None, berth: vec![], known: false, only_if: None,
         });
         spec.squads.push(SquadSpec {
             key: format!("first{i}"), side: i as u8, name: if spec.sides[i].faction == Faction::Halyard { "Lark squad" } else { "Ember patrol" }.into(), at,
@@ -85,7 +85,7 @@ pub fn conquest(c: &ConquestSetup) -> MapSpec {
         let n = name(r);
         spec.bases.push(BaseSpec {
             flow: 1.0,
-            key, name: n, kind, side: 2, at, stock: stock(400.0, 400.0, 900.0), walls: if guarded { 0.6 } else { 0.0 }, guns: None, berth: vec![], known: false, only_if: None,
+            key, name: n, kind, side: 2, at, stock: stock(400.0, 160.0, 350.0), walls: if guarded { 0.6 } else { 0.0 }, guns: None, berth: vec![], known: false, only_if: None,
         });
     };
     if c.size != MapSize::Small || r.chance(0.6) {

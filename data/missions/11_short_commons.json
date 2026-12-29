@@ -9,7 +9,7 @@
   {"who": "tarrow", "text": "One more. The Crucible. Everything Ember has comes out of it. We can beat it, if we get there with full tanks."},
   {
    "who": "pask",
-   "text": "A siege will want five thousand of fuel and twelve thousand shells at Bell Yard. Bell's own pumps stop at two thousand. The rest goes by Mule."
+   "text": "A siege will want two and a half thousand of fuel and six thousand shells at Bell Yard. Bell's own pumps stop at one thousand. The rest goes by Mule."
   },
   {"who": "kettle", "text": "At last. LAST. A plan with haulers in the middle of it. I've drawn it in three colours."},
   {
@@ -63,8 +63,8 @@
   {"env": "giant", "at": [400, 0, 560], "r": 150}
  ],
  "bases": [
-  {"key": "slip4", "name": "Slip Four", "kind": "slip", "side": 0, "at": [75, 0, 110], "walls": 1.0, "known": true, "stock": {"scrap": 3600, "fuel": 1200, "ammo": 9500}},
-  {"key": "kiln", "name": "Kiln", "kind": "depot", "side": 0, "at": [95, 0, 350], "walls": 1.0, "known": true, "stock": {"scrap": 900, "fuel": 5200, "ammo": 3000}},
+  {"key": "slip4", "name": "Slip Four", "kind": "slip", "side": 0, "at": [75, 0, 110], "walls": 1.0, "known": true, "stock": {"scrap": 3600, "fuel": 600, "ammo": 4750}},
+  {"key": "kiln", "name": "Kiln", "kind": "depot", "side": 0, "at": [95, 0, 350], "walls": 1.0, "known": true, "stock": {"scrap": 900, "fuel": 2500, "ammo": 1200}},
   {
    "key": "tallow",
    "name": "Tallow",
@@ -84,7 +84,7 @@
    "at": [345, 0, 225],
    "walls": 0.6,
    "known": true,
-   "stock": {"scrap": 200, "fuel": 1400, "ammo": 3000},
+   "stock": {"scrap": 200, "fuel": 700, "ammo": 1500},
    "if": "shared"
   },
   {
@@ -95,11 +95,11 @@
    "at": [345, 0, 225],
    "walls": 0.5,
    "known": true,
-   "stock": {"scrap": 300, "fuel": 700, "ammo": 1500},
+   "stock": {"scrap": 300, "fuel": 360, "ammo": 750},
    "guns": 1,
    "if": "!shared"
   },
-  {"key": "bell", "name": "Bell Yard", "kind": "yard", "side": 0, "at": [620, 0, 215], "walls": 1.0, "known": true, "stock": {"scrap": 4200, "fuel": 1100, "ammo": 4500}},
+  {"key": "bell", "name": "Bell Yard", "kind": "yard", "side": 0, "at": [620, 0, 215], "walls": 1.0, "known": true, "stock": {"scrap": 4200, "fuel": 560, "ammo": 2250}},
   {
    "key": "larder",
    "name": "The Larder",
@@ -108,7 +108,7 @@
    "at": [430, 0, 65],
    "walls": 0.7,
    "known": false,
-   "stock": {"scrap": 700, "fuel": 1900, "ammo": 4000}
+   "stock": {"scrap": 700, "fuel": 960, "ammo": 2000}
   }
  ],
  "squads": [
@@ -182,19 +182,19 @@
  "objectives": [
   {
    "id": "fuel",
-   "text": "Bring Bell Yard's fuel to 5,000",
+   "text": "Bring Bell Yard's fuel to 2,500",
    "hint": "Kiln has plenty. Send the Mules, and send something with guns along with them.",
    "main": true,
    "shown": true,
-   "goal": {"k": "supply", "base": "bell", "item": "fuel", "amount": 5000}
+   "goal": {"k": "supply", "base": "bell", "item": "fuel", "amount": 2500}
   },
   {
    "id": "ammo",
-   "text": "Bring Bell Yard's ammo to 12,000",
+   "text": "Bring Bell Yard's ammo to 6,000",
    "hint": "Slip Four has been filling shells for a month.",
    "main": true,
    "shown": true,
-   "goal": {"k": "supply", "base": "bell", "item": "ammo", "amount": 12000}
+   "goal": {"k": "supply", "base": "bell", "item": "ammo", "amount": 6000}
   },
   {
    "id": "spring",
@@ -206,20 +206,20 @@
   },
   {
    "id": "tallow",
-   "text": "Send 800 fuel to Tallow",
+   "text": "Send 400 fuel to Tallow",
    "hint": "It is a town, not a depot. It will not be sending any back.",
    "main": false,
    "shown": true,
-   "goal": {"k": "supply", "base": "tallow", "item": "fuel", "amount": 800},
+   "goal": {"k": "supply", "base": "tallow", "item": "fuel", "amount": 400},
    "if": "shared"
   },
   {
    "id": "tallow",
-   "text": "Send 1,200 fuel to Tallow",
+   "text": "Send 600 fuel to Tallow",
    "hint": "With nobody minding the boilers it burns more to stay as warm. It will not be sending any back.",
    "main": false,
    "shown": true,
-   "goal": {"k": "supply", "base": "tallow", "item": "fuel", "amount": 1200},
+   "goal": {"k": "supply", "base": "tallow", "item": "fuel", "amount": 600},
    "if": "!shared"
   },
   {
@@ -255,8 +255,8 @@
    "id": "tip",
    "when": [{"k": "after", "trigger": "r1", "s": 30}, {"k": "flag", "flag": "shared", "n": 1}],
    "then": [
-    {"a": "give", "base": "bell", "stock": {"ammo": 1200}},
-    {"a": "say", "who": "foreman", "text": "I have found twelve hundred shells at Bell Yard, listed under stationery. I thought you would like them."}
+    {"a": "give", "base": "bell", "stock": {"ammo": 600}},
+    {"a": "say", "who": "foreman", "text": "I have found six hundred shells at Bell Yard, listed under stationery. I thought you would like them."}
    ]
   },
   {
@@ -280,7 +280,7 @@
   {
    "id": "larderwon",
    "when": [{"k": "held", "base": "larder", "side": 0}],
-   "then": [{"a": "goal", "id": "larder", "state": "done"}, {"a": "say", "who": "kettle", "text": "It's full of tinned peaches! And four thousand shells. But PEACHES."}]
+   "then": [{"a": "goal", "id": "larder", "state": "done"}, {"a": "say", "who": "kettle", "text": "It's full of tinned peaches! And two thousand shells. But PEACHES."}]
   },
   {
    "id": "r3",
@@ -289,7 +289,7 @@
   },
   {
    "id": "tallow",
-   "when": [{"k": "base_stock", "base": "tallow", "item": "fuel", "n": 800}],
+   "when": [{"k": "base_stock", "base": "tallow", "item": "fuel", "n": 400}],
    "then": [
     {"a": "goal", "id": "tallow", "state": "done"},
     {"a": "flag", "flag": "tallow", "n": 1},
@@ -300,7 +300,7 @@
   },
   {
    "id": "tallow_c",
-   "when": [{"k": "base_stock", "base": "tallow", "item": "fuel", "n": 1200}],
+   "when": [{"k": "base_stock", "base": "tallow", "item": "fuel", "n": 600}],
    "then": [
     {"a": "goal", "id": "tallow", "state": "done"},
     {"a": "flag", "flag": "tallow", "n": 1},
@@ -330,13 +330,13 @@
   },
   {
    "id": "fuel",
-   "when": [{"k": "base_stock", "base": "bell", "item": "fuel", "n": 5000}],
+   "when": [{"k": "base_stock", "base": "bell", "item": "fuel", "n": 2500}],
    "then": [{"a": "goal", "id": "fuel", "state": "done"}, {"a": "say", "who": "pask", "text": "Fuel is in. That is one half of a siege."}]
   },
   {
    "id": "ammo",
-   "when": [{"k": "base_stock", "base": "bell", "item": "ammo", "n": 12000}],
-   "then": [{"a": "goal", "id": "ammo", "state": "done"}, {"a": "say", "who": "pask", "text": "Twelve thousand. Kindly nobody smoke."}]
+   "when": [{"k": "base_stock", "base": "bell", "item": "ammo", "n": 6000}],
+   "then": [{"a": "goal", "id": "ammo", "state": "done"}, {"a": "say", "who": "pask", "text": "Six thousand. Kindly nobody smoke."}]
   },
   {
    "id": "full",

@@ -34,7 +34,7 @@
    "at": [80, 0, 200],
    "walls": 1.0,
    "known": true,
-   "stock": {"scrap": 3400, "fuel": 1300, "ammo": 4200, "parts": {"bomb_bay_m": 2, "gun_m": 2}},
+   "stock": {"scrap": 3400, "fuel": 400, "ammo": 1250, "parts": {"bomb_bay_m": 2, "gun_m": 2}},
    "berth": [{"stock": "anvil_drop", "name": "Heavy Hand"}]
   },
   {
@@ -45,7 +45,7 @@
    "at": [480, 0, 175],
    "walls": 1.0,
    "known": true,
-   "stock": {"scrap": 600, "fuel": 1800, "ammo": 2500, "parts": {"fuel_foam_m": 4}}
+   "stock": {"scrap": 600, "fuel": 540, "ammo": 750, "parts": {"fuel_foam_m": 4}}
   }
  ],
  "squads": [
@@ -134,7 +134,7 @@
    "id": "heat",
    "who": "sefa",
    "text": "Kiln's quarters are asking about their heating fuel. Two hundred people live there. It's about a third of the tank.",
-   "options": [["Leave it with them", "Kiln loses 600 fuel. The people who live there stay warm."], ["Take it all", "You keep every drop. They will be cold for a month."]]
+   "options": [["Leave it with them", "Kiln loses 200 fuel. The people who live there stay warm."], ["Take it all", "You keep every drop. They will be cold for a month."]]
   }
  ],
  "triggers": [
@@ -166,7 +166,7 @@
    "when": [{"k": "after", "trigger": "tanker", "s": 0}, {"k": "lost", "squad": "tanker"}],
    "then": [
     {"a": "goal", "id": "tanker", "state": "done"},
-    {"a": "give", "base": "slip4", "stock": {"fuel": 500}},
+    {"a": "give", "base": "slip4", "stock": {"fuel": 250}},
     {"a": "say", "who": "kettle", "text": "Got it. I'll have that decanted by teatime."}
    ]
   },
@@ -205,7 +205,7 @@
    "then": [
     {"a": "flag", "flag": "kiln_warm", "n": 1},
     {"a": "flag", "flag": "conduct", "n": 1},
-    {"a": "give", "base": "kiln", "stock": {"fuel": -600}},
+    {"a": "give", "base": "kiln", "stock": {"fuel": -200}},
     {"a": "say", "who": "sorrel", "text": "Thank you. I'll remember who I had to say that to."},
     {"a": "say", "who": "tarrow", "text": "They're yard people. They just live nearer the furnace."}
    ]

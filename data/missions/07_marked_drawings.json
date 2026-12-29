@@ -42,10 +42,10 @@
    "at": [70, 0, 130],
    "walls": 1.0,
    "known": true,
-   "stock": {"scrap": 4800, "fuel": 2000, "ammo": 6000, "parts": {"gun_m": 2, "missile_m": 2, "beam_m": 2}}
+   "stock": {"scrap": 4800, "fuel": 420, "ammo": 1800, "parts": {"gun_m": 2, "missile_m": 2, "beam_m": 2}}
   },
-  {"key": "kiln", "name": "Kiln", "kind": "depot", "side": 0, "at": [110, 0, 320], "walls": 1.0, "known": true, "stock": {"scrap": 900, "fuel": 1900, "ammo": 4500}},
-  {"key": "tanks", "name": "Sixpenny Tanks", "kind": "depot", "side": 2, "at": [305, 0, 235], "walls": 0.0, "known": true, "stock": {"scrap": 200, "fuel": 1500, "ammo": 2600}},
+  {"key": "kiln", "name": "Kiln", "kind": "depot", "side": 0, "at": [110, 0, 320], "walls": 1.0, "known": true, "stock": {"scrap": 900, "fuel": 420, "ammo": 1350}},
+  {"key": "tanks", "name": "Sixpenny Tanks", "kind": "depot", "side": 2, "at": [305, 0, 235], "walls": 0.0, "known": true, "stock": {"scrap": 200, "fuel": 440, "ammo": 800}},
   {
    "key": "assay",
    "name": "The Assay Yard",
@@ -54,7 +54,7 @@
    "at": [480, 0, 215],
    "walls": 1.0,
    "known": true,
-   "stock": {"scrap": 2200, "fuel": 1400, "ammo": 5000},
+   "stock": {"scrap": 2200, "fuel": 420, "ammo": 1500},
    "flow": 0.45
   }
  ],
@@ -94,7 +94,7 @@
    "task": {"k": "raid", "base": "tanks"}
   }
  ],
- "wrecks": [{"key": "evidence", "name": "Exhibit Nine", "at": [330, 0, 300], "stock": {"scrap": 400, "fuel": 60, "ammo": 300, "parts": {"torpedo_m": 2, "engine_m": 1}}}],
+ "wrecks": [{"key": "evidence", "name": "Exhibit Nine", "at": [330, 0, 300], "stock": {"scrap": 400, "fuel": 20, "ammo": 100, "parts": {"torpedo_m": 2, "engine_m": 1}}}],
  "objectives": [
   {
    "id": "first",

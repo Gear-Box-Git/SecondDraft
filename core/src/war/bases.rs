@@ -222,12 +222,12 @@ impl War {
                 let (s, f, a) = b.kind.makes();
                 b.stock.scrap += s * b.flow * TICK;
                 // Tanks and magazines have a brim; scrap can always be piled higher.
-                if b.stock.fuel < 2000.0 {
+                if b.stock.fuel < BRIM.0 {
                     // The emptier the tanks, the harder the pumps run: a fleet may have to wait, never for ever.
-                    b.stock.fuel += f * TICK * if b.stock.fuel < 300.0 { 2.5 } else { 1.0 };
+                    b.stock.fuel += f * TICK * if b.stock.fuel < DREGS.0 { 3.0 } else { 1.0 };
                 }
-                if b.stock.ammo < 6000.0 {
-                    b.stock.ammo += a * TICK * if b.stock.ammo < 600.0 { 2.5 } else { 1.0 };
+                if b.stock.ammo < BRIM.1 {
+                    b.stock.ammo += a * TICK * if b.stock.ammo < DREGS.1 { 3.0 } else { 1.0 };
                 }
                 if t - b.raided > 120.0 {
                     b.walls = (b.walls + TICK / 900.0).min(1.0);
@@ -304,11 +304,12 @@ impl War {
     fn service(&mut self, i: usize, dt: f32) {
         let b = &mut self.bases[i];
         let id = b.id;
+        let (saving, place, here, whose) = (b.saving, b.name.clone(), b.pos, b.side);
         let st = &mut b.stock;
         let busy: Vec<Id> = b.queue.first().and_then(|q| q.refit).into_iter().collect();
         for s in b.berth.iter_mut().chain(self.squads.iter_mut().filter(|q| q.docked == Some(id)).flat_map(|q| &mut q.ships)) {
             if !busy.contains(&s.id) {
-                mend(s, st, dt);
+                mend(s, st, dt, saving);
             }
         }
         let mut told = vec![];
@@ -332,6 +333,20 @@ impl War {
         }
         for (side, name, at) in told {
             self.tell(side, NoticeKind::Info, format!("{name} is mended, fuelled and loaded."), Some(at));
+        }
+        // Nobody should sit in a dock wondering why nothing happens.
+        let st = &self.bases[i].stock;
+        let want = |f: fn(&Ship) -> bool| self.squads.iter().any(|q| q.docked == Some(id) && q.ships.iter().any(f));
+        let what = if st.fuel < 9.0 && want(|s| s.condition.fuel < 0.6) {
+            Some("fuel")
+        } else if st.ammo < 60.0 && want(|s| s.sum.ammo > 0.0 && s.condition.ammo < 0.6) {
+            Some("ammo")
+        } else {
+            None
+        };
+        if let Some(what) = what.filter(|_| self.t() - self.bases[i].told > 180.0) {
+            self.bases[i].told = self.t();
+            self.tell(whose, NoticeKind::Warning, format!("{place} is out of {what}. Haul some in, dock somewhere fuller, or send ships out on what they have."), Some(here));
         }
     }
     fn capture_tick(&mut self, i: usize) {
@@ -393,6 +408,7 @@ impl War {
         b.capture = 0.0;
         b.capturer = None;
         b.flow = 1.0;
+        b.saving = false;
         b.walls = b.walls.max(0.3);
         b.raided = -999.0;
         self.squads.iter_mut().filter(|q| q.docked == Some(id) && q.side != to).for_each(|q| q.docked = None);
@@ -457,7 +473,7 @@ impl War {
         let id = self.id();
         self.bases.push(Base {
             id, name: "The lifeboat".into(), kind: BaseKind::Lifeboat, side, pos, stock: Stock::new(700.0, 200.0, 400.0), walls: 1.0, guns: vec![], queue: vec![],
-            berth: vec![], capture: 0.0, capturer: None, raided: -999.0, flow: 1.0,
+            berth: vec![], capture: 0.0, capturer: None, raided: -999.0, flow: 1.0, saving: false, told: -999.0,
         });
         self.tell(side, NoticeKind::Warning, "Nowhere left to build. The lifeboat has put its lights on: it can make corvettes and haulers. Take a slip or a yard with them.", Some(pos));
     }
@@ -466,7 +482,7 @@ fn ready(q: &Squad) -> bool {
     q.fuel > 0.97 && q.ammo > 0.97 && q.ships.iter().all(|s| s.wear() < 0.03)
 }
 /// One ship, `dt` seconds of dock work. With no scrap the crew still mends, at a quarter of the pace.
-fn mend(s: &mut Ship, st: &mut Stock, dt: f32) {
+fn mend(s: &mut Ship, st: &mut Stock, dt: f32, saving: bool) {
     let fill = |c: &mut f32, cap: f32, have: &mut f32, rate: f32| {
         if *c < 1.0 && cap > 0.0 {
             let n = ((1.0 - *c) * cap).min(rate * dt).min(have.max(0.0));
@@ -485,7 +501,7 @@ fn mend(s: &mut Ship, st: &mut Stock, dt: f32) {
         }
         let want = (1.0 - *v).min(rate * dt);
         let cost = want * price;
-        if st.scrap >= cost {
+        if st.scrap >= cost && !saving {
             st.scrap -= cost;
             *v += want;
         } else {
@@ -502,7 +518,7 @@ fn mend(s: &mut Ship, st: &mut Stock, dt: f32) {
         fix(v, part_scrap(id) * 0.4, 0.03);
     }
     let c = catalog();
-    if s.condition.fighters < s.sum.fighters && st.scrap >= c.fighter.scrap as f32 {
+    if !saving && s.condition.fighters < s.sum.fighters && st.scrap >= c.fighter.scrap as f32 {
         s.condition.fighters += 1;
         st.scrap -= c.fighter.scrap as f32;
     }
