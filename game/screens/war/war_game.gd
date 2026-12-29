@@ -13,6 +13,8 @@ static var memo := {}
 ## The report of the battle just fought, for the map screen to show. {} when there is none.
 static var report := {}
 static var auto_save_took := 0
+## For tests: the luck of the next war or campaign, once. 0 leaves it to chance.
+static var next_seed := 0
 
 const LEVELS := [
 	["apprentice", "Apprentice", "Ember plans a step at a time, and starts with less. Hints say what to do."],
@@ -29,6 +31,13 @@ static func level_name(id: String) -> String:
 	return id.capitalize()
 
 
+static func _luck() -> int:
+	randomize()
+	var n := next_seed if next_seed != 0 else randi()
+	next_seed = 0
+	return n
+
+
 static func _fresh(k: String) -> void:
 	live = true
 	kind = k
@@ -39,8 +48,7 @@ static func _fresh(k: String) -> void:
 # ---- the campaign ----
 
 static func campaign_new(level: String) -> bool:
-	randomize()
-	if not Core.campaign_new(randi(), level):
+	if not Core.campaign_new(_luck(), level):
 		return false
 	difficulty = level
 	Saves.remove("war_campaign")
@@ -89,8 +97,7 @@ static func start_conquest(setup: Dictionary, level: String) -> bool:
 	# What the player has earned elsewhere is known to both yards, so neither starts ahead.
 	for s in spec["sides"]:
 		s["unlocked"] = Saves.profile["unlocks"].duplicate()
-	randomize()
-	if not Core.war_new(spec, randi(), level):
+	if not Core.war_new(spec, _luck(), level):
 		return false
 	difficulty = level
 	_fresh("conquest")
