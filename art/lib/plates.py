@@ -376,7 +376,7 @@ def mount_pad(g, pos, face, size, depth=.7, n=None):
     """Socket whose outer face lies at the catalogue position."""
     o = np.asarray(pos, float); d = FACE_N[face]; r = MOUNT_R[size]
     u = X; w = np.cross(d, u)
-    k = n or {"S": 12, "M": 18, "L": 22}[size]
+    k = n or {"S": 12, "M": 16, "L": 20}[size]
     # armoured plinth
     s = r * 2 + .16
     p = rect(o - d * depth, u, w, s, s, r * .55)

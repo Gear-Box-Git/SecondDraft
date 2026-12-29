@@ -65,12 +65,12 @@ def fit(h, st, clear=.07):
 
 # Four kinds of surface, so a hull has calm places and busy ones: big quiet plates on top, one deep row (two on capital
 # ships) of armour blocks down each side, a dark trench of works between the rows, and a dark belly.
-CALM = dict(row_h=1.7, lens=(2.4, 4.8), th=(.05, .09), gap=.03, ch=.025, p_split=0, p_slot=.05, p_vent=.07, p_hatch=.09, p_win=0, p_box=.05, p_open=.03, p_recess=.05, p_alt=.07)
+CALM = dict(row_h=1.7, lens=(2.4, 4.8), th=(.05, .09), gap=.03, ch=.025, p_split=0, p_slot=.05, p_vent=.07, p_hatch=.09, p_win=0, p_box=.05, p_open=.03, p_recess=.05, p_alt=.14)
 SHOULD = {**CALM, 'rows': 1, 'lens': (2.0, 4.2), 'th': (.07, .10), 'p_win': .07}
 BLOCK = dict(row_h=1.5, lens=(1.05, 1.5), th=(.24, .36), ch=.05, gap=.13, p_split=0, p_recess=.10, p_slot=.46, p_vent=.09, p_hatch=.05, p_win=.12, p_box=0, p_open=.04, p_alt=.2, slot=(.36, .17), blocks=True)
 SMALL = {**BLOCK, 'lens': (.8, 1.15), 'th': (.17, .25), 'gap': .10, 'slot': (.28, .14)}
 CIT = {**BLOCK, 'row_h': 1.15, 'lens': (1.2, 1.75), 'th': (.26, .40), 'p_win': .16}
-TRENCH = dict(p_open=.24, p_win=.40, p_lamp=.06, p_vent=.10, p_slot=.05, cls=GUNMETAL, alt=PAINT2, p_alt=.35, th=(.03, .08), rows=1, lens=(.6, 1.6), p_split=0)
+TRENCH = dict(p_open=.16, p_win=.40, p_lamp=.06, p_vent=.10, p_slot=.05, cls=GUNMETAL, alt=PAINT2, p_alt=.35, th=(.03, .08), rows=1, lens=(.6, 1.6), p_split=0)
 LIP = dict(rows=1, lens=(2.5, 5), th=(.03, .05), p_open=0, p_split=0, p_recess=0, p_slot=0, p_vent=0, p_hatch=0, p_win=0)
 BILGE = {**CALM, 'rows': 1, 'cls': PAINT2, 'alt': GUNMETAL, 'p_alt': .2, 'th': (.06, .12)}
 KEEL = {**CALM, 'cls': PAINT2, 'alt': GUNMETAL, 'p_alt': .3, 'row_h': 1.5, 'th': (.06, .12)}
@@ -128,7 +128,7 @@ class Ship:
     def bells(s, pts):
         """pts: (x of exit plane, y, z, radius)."""
         for x, y, z, r in pts:
-            bell(s.g, (x, y, z), r, n=10 if s.low else (18 if r > 1 else 16))
+            bell(s.g, (x, y, z), r, n=10 if s.low else 16)
             s.engines.append((x, y, z, r))
 
     def stripe(s, b, i, facet, w0=.0, w1=1.0, u0=0, u1=1, th=.23, sides=(1, -1), cls=ACCENT):
@@ -149,7 +149,8 @@ class Ship:
         g.bake_ao(rays=rays if not s.low else 10, dist=1.5)
         kids = [Node(f"engine_{i + 1}", pos=e[:3], scale=e[3]) for i, e in enumerate(s.engines)]
         kids += [Node("mount_" + m["id"], pos=m["pos"]) for m in s.h["mounts"]]
-        save(f"hulls/{s.id}" + ("_low" if s.low else ""), Node("shell", g, kids=kids))
+        n = save(f"hulls/{s.id}" + ("_low" if s.low else ""), Node("shell", g, kids=kids))
+        assert n <= (13000 if s.low else 40000), (s.id, n, "over the triangle budget")
 
 
 def fin(s, root, tip, th=.22, cls=PAINT, sides=(1, -1), edge=True):
@@ -643,14 +644,14 @@ def carrier_gantry(low):
         (5.1, prof(4.2, -2.9, 2.6, 1.4, 1.6, 2.8, -1.8, tr=(.6, -.7, .2))),
         (6.2, prof(4.1, -2.6, 2.4, 1.3, 1.4, 2.8, -1.7, tr=(.6, -.7, .2))),
         (7.6, prof(2.6, -2.2, 1.9, 1.2, 1.2, 1.8, -1.5, tr=(.4, -.5, .15))),
-    ], base=HEAVY)
+    ], {TR: {**TRENCH, 'p_open': .04, 'lens': (1.0, 2.2)}, UP: {**CIT, 'lens': (1.5, 2.1)}, LO: {**CIT, 'lens': (1.5, 2.1)}}, base=HEAVY)
     b.chines(g, (1, 6), .075); b.collar(g, 1.55, .5, .24)
     s.stripe(b, 3, SHO, .2, .6, .1, .3, th=.15)
     if not low: windows(g, rect(v(7.72, .6, 0), -Z, Y, 2.4, 1), 11, cw=.5, rows=2)
     for sd in (1, -1):
         a = Body([(-2.4, prof(2.9, .4, .5, .3, .3, tr=(1.9, 1.5, .06))), (3.0, prof(3.2, .1, .95, .65, .65, tr=(2.1, 1.3, .15))), (14.0, prof(2.9, .3, .8, .5, .5, tr=(1.9, 1.3, .12))), (16.4, prof(2.0, .6, .4, .25, .25, tr=(1.5, 1.2, .03)))])
         t = Geo(5 + sd); a.shell(t, STRUCT)
-        a.clad(t, {**STY, UP: {**SMALL, 'rows': 1, 'lens': (1.3, 1.9)}, LO: {**CALM, 'rows': 1, 'cls': PAINT2}, 'top': {**CALM, 'rows': 1}, SHO: {**CALM, 'rows': 1}, TR: None, 'bot': {**KEEL, 'rows': 1}}); a.collar(t, 13.2, .3, .3, ACCENT, only=(UP, LO)); a.collar(t, 13.2, .3, .12, ACCENT, only=(-1, SHO))
+        a.clad(t, {**STY, UP: {**SMALL, 'rows': 1, 'lens': (1.6, 2.4), 'p_win': .3, 'p_slot': .3}, LO: {**CALM, 'rows': 1, 'cls': PAINT2}, 'top': {**CALM, 'rows': 1}, SHO: {**CALM, 'rows': 1}, TR: None, 'bot': {**KEEL, 'rows': 1}}); a.collar(t, 13.2, .3, .3, ACCENT, only=(UP, LO)); a.collar(t, 13.2, .3, .12, ACCENT, only=(-1, SHO))
         g.add(t, t=(0, 0, sd * 5.75))
         for x in (3.8, 5.8, 7.8, 9.8, 11.8, 13.4): g.block((x, 1.6, sd * 4.85), (.36, .2, .12), LAMP if x != 9.8 else YELLOW, .01)
         for x in (3.2, 5.0): g.beam((x, 1.7, sd * 5.2), (x, 1.7, sd * 2.4), .5, .8, PAINT2, ch=.07)
@@ -659,8 +660,8 @@ def carrier_gantry(low):
         deckhouse(s, -7.4, 1.6, 4.5, 5.1, .7, .45, .6, .9, z=3.05 * sd, both=False, side={'p_win': .3}, top={'rows': 1})
     # travelling cranes over the slip
     for x in (6.2, 12.0):
-        for sd in (1, -1): g.truss((x, 2.9, sd * 5.75), (x, 6.6, sd * 5.75), .7, 4, .08, STEEL, detail=not low)
-        g.truss((x, 6.9, 6.3), (x, 6.9, -6.3), .9, 10, .08, PAINT if x > 7 else STEEL, detail=not low)
+        for sd in (1, -1): g.truss((x, 2.9, sd * 5.75), (x, 6.6, sd * 5.75), .7, 3, .08, STEEL, detail=not low)
+        g.truss((x, 6.9, 6.3), (x, 6.9, -6.3), .9, 8, .08, PAINT if x > 7 else STEEL, detail=not low)
         zc = 1.4 if x < 7 else -1.8
         g.block((x, 6.3, zc), (1.2, .55, 1.2), YELLOW, .05, .12)
         g.cyl((x, 6.0, zc), (x, 4.6, zc), .05, 5, GUNMETAL); g.block((x, 4.5, zc), (.4, .3, .4), GUNMETAL, .04)

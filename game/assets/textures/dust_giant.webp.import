@@ -3,15 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://btvn18l4qv0qg"
-path="res://.godot/imported/dust_giant.webp-5659d783874a8abc13a2c6d48bde92da.ctex"
-metadata={
-"vram_texture": false
-}
+valid=false
 
 [deps]
 
 source_file="res://assets/textures/dust_giant.webp"
-dest_files=["res://.godot/imported/dust_giant.webp-5659d783874a8abc13a2c6d48bde92da.ctex"]
 
 [params]
 

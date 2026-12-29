@@ -74,11 +74,11 @@ def barrel(g, x0, L, r, jacket=.42, brake=True, cls=STEEL, n=12):
 
 def gun(size, k):
     r = R[size]; g = Geo(21); h = base_ring(g, r)
-    L = {"S": .86, "M": 1.66, "L": 2.5}[size]; W = {"S": .66, "M": 1.3, "L": 2.15}[size]; H = {"S": .32, "M": .52, "L": .74}[size]
+    L = {"S": .86, "M": 1.66, "L": 2.5}[size]; W = {"S": .66, "M": 1.3, "L": 2.15}[size]; H = {"S": .42, "M": .70, "L": 1.0}[size]
     t = Geo(22); x1 = turret_house(t, h, L, W, H)
     ty = h + H * .52; tx = x1 - L * .20
     e = Geo(23)
-    br = {"S": .046, "M": .070, "L": .084}[size]; bl = {"S": 1.0, "M": 1.75, "L": 2.6}[size]
+    br = {"S": .068, "M": .104, "L": .122}[size]; bl = {"S": 1.2, "M": 2.15, "L": 3.2}[size]
     # mantlet
     e.lathe(v(0, 0, -W * .27), Z, [(0, 0), (0, H * .27), (W * .54, H * .27), (W * .54, 0)], 14, PAINT2, crease=40)
     e.block((L * .12, 0, 0), (L * .16, H * .46, W * .5), PAINT2, .015, .03)

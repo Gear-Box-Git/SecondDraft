@@ -20,14 +20,18 @@ def island(seed, lx, lz, depth, sub=5):
         n = unit(r.normal(size=3) * [1, .5, 1]); h = np.percentile(p @ n, r.uniform(84, 95)); p -= (np.maximum(p @ n - h, 0) * .85)[:, None] * n
     y = p[:, 1]
     under = np.clip(-y, 0, None)
-    k = 1 - .42 * np.clip(under, 0, 1.2) ** 1.2  # narrows below
-    p[:, 0] *= lx * .62 * k; p[:, 2] *= lz * .72 * k; p[:, 1] = np.where(y > 0, y * depth * .30, y * depth)
+    k = 1 - .36 * np.clip(under, 0, 1.2) ** 1.3  # narrows below
+    p[:, 0] *= lx * .68 * k; p[:, 2] *= lz * .80 * k; p[:, 1] = np.where(y > 0, y * depth * .30, y * depth)
     N = V
     p += N * (nz(p, .16, off, 4) * 1.3 + nz(p, .5, off, 3) * .35)[:, None]
     ridge = np.array([noise.ridged_multi_fractal(Vector(q * .11 + off), 1.0, 2.1, 4, 1.0, 2.0) for q in p]); p[:, 1] += (ridge - ridge.mean()) * 1.1 * (y < .3)
+    # nothing may run out past the platform as a thin shelf: far-flung points near the top are drawn back in
+    far = np.maximum(np.abs(p[:, 0]) / (lx * .5 + .5), np.abs(p[:, 2]) / (lz * .5 + .5)); most = 1.07 + .05 * nz(p, .25, off, 3)
+    back = np.where(far > most, (most + (far - most) * .12) / np.maximum(far, 1e-6), 1.0); near_top = np.clip(1 + (p[:, 1] + 1.3) / 7, 0, 1)
+    p[:, [0, 2]] *= (1 + (back - 1) * near_top)[:, None]
     # plane the top, leaving rough shoulders outside the platform
     inside = np.maximum(np.abs(p[:, 0]) / (lx * .5 + .5), np.abs(p[:, 2]) / (lz * .5 + .5))
-    lim = np.where(inside < 1.0, -1.3, -1.3 + np.clip(inside - 1.0, 0, .25) * 9 + nz(p, .3, off, 3) * .5)
+    lim = np.where(inside < 1.0, -1.3, -1.3 + np.clip(inside - 1.0, 0, .12) * 7 + nz(p, .3, off, 3) * .5)
     p[:, 1] = np.minimum(p[:, 1], lim)
     return p, F
 
@@ -41,8 +45,12 @@ def building(g, c, size, cls=WINWALL, tiers=1, shrink=.8, cap=True, band=2.0):
         p = rect(v(x, y, z), X, -Z, lx, lz)
         for a in range(4):
             b = (a + 1) % 4; q = np.array([p[a], p[b], p[b] + Y * h, p[a] + Y * h])
-            if P.LOW: g.poly(q, cls); continue
             n = newell(q); L = np.linalg.norm(q[1] - q[0])
+            if P.LOW:  # fewer pieces, but still a building: lit storeys between piers and floors
+                g.poly(q, cls, 0, uv=np.array([(0, 0), (L, 0), (L, h), (0, h)]) + v(int(r.random() * 4), .25 * int(r.random() * 16)))
+                for k in range(3): g.slab(rect(lerp(q[0], q[1], k / 2) + Y * h / 2, unit(q[1] - q[0]), Y, .38 if k != 1 else .22, h), .12, 0, PAINT)
+                for k in range(1, int(h / band / 1.5) + 1): g.slab(rect(lerp(q[0], q[1], .5) + Y * k * band * 1.5, unit(q[1] - q[0]), Y, L, .28), .09, 0, PAINT2 if k % 2 else PAINT)
+                continue
             g.poly(q, cls, 0, uv=np.array([(0, 0), (L, 0), (L, h), (0, h)]) + v(int(r.random() * 4), .25 * int(r.random() * 16)))
             # piers and armoured spandrels standing proud of the glass wall
             m = max(1, round(L / 2.2))
@@ -57,6 +65,7 @@ def building(g, c, size, cls=WINWALL, tiers=1, shrink=.8, cap=True, band=2.0):
                 g.slab(rect(o + Y * hh / 2, unit(q[1] - q[0]), Y, r.uniform(.6, 1.1), hh), r.uniform(.15, .4), .04, PAINT2)
         t = g.slab(rect(v(x, y + h - .02, z), X, -Z, lx + .24, lz + .24, .15), .26, .05, PAINT)
         y += h + .2
+        if P.LOW: g.block((x - lx * .15, y + .3, z), (lx * .4, .6, lz * .45), PAINT2, 0); g.block((x + lx * .28, y + .2, z - lz * .2), (lx * .2, .4, lz * .2), GUNMETAL, 0)
         if not P.LOW: greeble(g, rect(v(x, y + .04, z), X, -Z, lx * .85, lz * .85), .5, .9 if lx * lz > 8 else 2, cls=(PAINT2, GUNMETAL, PAINT))
         lx *= shrink; lz *= shrink
         if i < len(hs) - 1: x += r.uniform(-.1, .1) * lx
@@ -73,6 +82,18 @@ def deck_platform(g, x0, x1, z0, z1, th=1.6):
         plating(g, q, rows=[0, .30, .62, 1], lens=(1.6, 4.2), th=(.08, .3), p_open=.10, p_win=.22, p_vent=.12, p_lamp=.05)
     t = rect(c - Y * .13, X, -Z, lx - .3, lz - .3)
     plating(g, t, row_h=2.1, lens=(2.0, 5.0), th=(.07, .12), p_win=0, p_open=.03, p_split=.2, p_recess=.05, p_box=.03, cls=PAINT2, alt=GUNMETAL, p_alt=.18, ch=.02)
+    if P.LOW:
+        bare = dict(p_open=0, p_split=0, p_recess=0, p_slot=0, p_vent=0, p_hatch=0, p_win=0, p_box=0, p_lamp=0, ch=0)
+        P.LOW = False
+        for i in range(k):
+            a, b = p[i], p[(i + 1) % k]; plating(g, np.array([a, b, b + Y * th * .9, a + Y * th * .9]), rows=[0, .5, 1], lens=(2.2, 4.2), th=(.10, .34), **bare)
+        plating(g, t, row_h=3.6, lens=(3.0, 6.5), th=(.07, .16), cls=PAINT2, alt=GUNMETAL, p_alt=.26, **{**bare, 'p_hatch': .2})
+        P.LOW = True
+        for i in range(int(lx / 4.8)):
+            for z in (z0 + .5, z1 - .5): g.block((x0 + 2.4 + i * 4.8, .12, z), (.6, .24, .3), LAMP, 0)
+    # painted ground: an edge line all round and hazard bars at the open end
+    for z in (z0 + 1.1, z1 - 1.1): g.block((c[0], .0, z), (lx - 3.4, .1, .16), YELLOW, 0)
+    for i in range(int(lz / 1.6)): g.block((x1 - 1.0, .0, z0 + 1.6 + i * 1.6), (1.0, .1, .5), YELLOW if i % 2 else PAINT, 0)
     if not P.LOW:
         for i in range(int(lx / 2.4)):
             for z in (z0 + .5, z1 - .5): g.block((x0 + 1.8 + i * 2.4, .08, z), (.35, .14, .12), LAMP, .01)
@@ -80,7 +101,7 @@ def deck_platform(g, x0, x1, z0, z1, th=1.6):
     # legs and roots into the rock
     for i in range(int(lx / 6)):
         x = x0 + 3 + i * (lx - 6) / max(1, int(lx / 6) - 1)
-        for z in (z0 + 1.2, z1 - 1.2): g.beam((x, -th, z), (x * .96, -th - 4, z * .72), .8, 1.0, PAINT2, ch=.1)
+        for z in (z0 + 1.2, z1 - 1.2): g.beam((x, -th, z), (x * .94, -th - 2.6, z * .72), .8, 1.0, PAINT2, ch=.1)
 
 
 def storage(g, pts, r=1.5, h=4.2, cls=STEEL):
@@ -131,6 +152,11 @@ def gantry(g, x0, x1, z, half=8.5, h=13.0, bays=3):
         g.truss((x0 + .5, 1.6, zz), (x1 + 3.5, 1.6, zz), .9, max(4, int((x1 - x0) / 2)), .09, STEEL, detail=d)
     for i in range(bays):
         x = lerp(x0 + 1.5, x1 - 1.5, i / (bays - 1)); g.truss((x, h + .1, z - half), (x, h + .1, z + half), 1.2, 9, .11, STEEL, detail=d)
+    # the slip itself: a dark well with a painted centre line and lamps down both sides
+    g.block(((x0 + x1) / 2, .02, z), (x1 - x0 - 1.0, .1, half * 1.25), GUNMETAL, 0); g.block(((x0 + x1) / 2, .08, z), (x1 - x0 - 1.6, .06, .18), PAINT, 0)
+    for sd in (1, -1):
+        g.block(((x0 + x1) / 2, .08, z + sd * half * .6), (x1 - x0 - 1.6, .08, .22), ACCENT, 0)
+        for i in range(6): g.block((lerp(x0 + 1.2, x1 - 1.2, i / 5), .14, z + sd * half * .7), (.5, .16, .3), LAMP, 0)
     if d:  # keel blocks
         for i in range(5):
             x = lerp(x0 + 1.5, x1 - 1.5, i / 4); g.block((x, .5, z), (.9, 1.0, 2.4), PAINT2, .06, .15, taper=.1); g.block((x, 1.05, z), (.7, .12, 1.8), RUBBER, .02)

@@ -185,7 +185,7 @@ void fragment() {
 		vec4 win = texture(window_tex, UV / 4.0);
 		alb *= mix(0.12, 1.0, win.b);
 		rough = mix(0.15, rough, win.b);
-		glow = win.r * win.g * (ember > 0.5 ? vec3(4.2, 1.35, 0.22) : vec3(2.5, 1.75, 0.95)) * 1.3;
+		glow = win.r * win.g * (ember > 0.5 ? vec3(4.2, 1.35, 0.22) : vec3(2.7, 1.80, 0.90)) * 2.0;
 	}
 	if (ember > 0.5) {
 		if (c == C_WINDOW) { glow = vec3(5.0, 1.55, 0.25); }

@@ -81,8 +81,10 @@ def asteroid(i):
     a, c, q = shapes[i - 1]
     V, F = boulder(100 + i * 7, 5, a, c, q, 4 + i % 4 * 2)
     g = Geo(i); smooth_mesh(g, V, F, cavity(V, F)); save(f"rocks/asteroid_{i}", Node("rock", g, mat="rock"))
-    V, F = boulder(100 + i * 7, 3, a, c, q, 4 + i % 4 * 2)
-    g = Geo(i); smooth_mesh(g, V, F, cavity(V, F)); save(f"rocks/asteroid_{i}_low", Node("rock", g, mat="rock"))
+    # the far one takes its light from the near one, so it keeps craters and cracks it has no triangles for
+    from scipy.spatial import cKDTree
+    hi, cav = V, cavity(V, F, 4, 1.5); V, F = boulder(100 + i * 7, 4, a, c, q, 4 + i % 4 * 2)
+    near = cKDTree(hi).query(V, k=4)[1]; g = Geo(i); smooth_mesh(g, V, F, cav[near].mean(1)); save(f"rocks/asteroid_{i}_low", Node("rock", g, mat="rock"))
 
 
 def ice(i):
