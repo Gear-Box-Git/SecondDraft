@@ -148,7 +148,7 @@ Conquest from `sdsim war view --minutes 6`, seed 1. Lists are cut short, and `â€
    "stock": {"scrap": 100.24, "fuel": 762.96, "ammo": 1414.75, "parts": {"ammo_long": 1, "booster_s": 4}},
    "walls": 1.0,
    "guns": [1.0, 1.0, 1.0, 1.0],
-   "queue": [{"name": "High Water", "hull": "hauler_mule", "class": "hauler", "refit": null, "left": 2.51, "total": 17.76}],
+   "queue": [{"name": "High Water", "design": "4c963f827373172c", "hull": "hauler_mule", "class": "hauler", "refit": null, "left": 2.51, "total": 17.76}],
    "berth": [],
    "capture": 0.0,
    "besieged": false,

@@ -134,6 +134,8 @@ pub struct OwnBase {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct QueueItem {
     pub name: String,
+    /// Key into `View::designs`.
+    pub design: String,
     pub hull: String,
     pub class: String,
     pub refit: Option<Id>,
@@ -286,6 +288,7 @@ impl War {
         }
         for b in self.bases.iter().filter(|b| b.side == side) {
             b.berth.iter().for_each(|s| put(&s.sum.key, &s.design));
+            b.queue.iter().for_each(|q| put(&design_key(&q.design), &q.design));
         }
         v
     }
@@ -386,7 +389,7 @@ impl War {
                 besieged: self.besieged(i),
                 id: b.id, name: b.name.clone(), kind: b.kind, pos: b.pos, stock: b.stock.clone(), walls: b.walls, guns: b.guns.clone(),
                 queue: b.queue.iter().map(|q| QueueItem {
-                    name: q.name.clone(), hull: q.design.hull.clone(), class: q.design.hull().map_or("", |h| class_word(h.class)).into(), refit: q.refit, left: q.left, total: q.total,
+                    name: q.name.clone(), design: design_key(&q.design), hull: q.design.hull.clone(), class: q.design.hull().map_or("", |h| class_word(h.class)).into(), refit: q.refit, left: q.left, total: q.total,
                 }).collect(),
                 berth: b.berth.iter().map(own_ship).collect(),
                 capture: if b.capturer.is_some_and(|c| c != side) { b.capture } else { 0.0 },

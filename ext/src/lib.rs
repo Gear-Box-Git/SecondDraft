@@ -292,6 +292,11 @@ impl SdCore {
     fn campaign_save(&self) -> GString {
         reply(|| serde_json::to_string(self.campaign()?).map_err(|e| e.to_string()))
     }
+    /// The cast, the acts, the endings and what is said after a defeat. Needs no campaign.
+    #[func]
+    fn campaign_book(&self) -> GString {
+        reply(|| Ok(war::campaign::book()))
+    }
     /// `{book, next, count, missions: [{id, name}], briefing: MapSpec or null, done, unlocked, veterans, flags, tries, ending}`.
     #[func]
     fn campaign_view(&self) -> GString {
@@ -346,6 +351,14 @@ impl SdCore {
         reply(|| {
             let c = parse("command", &command)?;
             self.wm()?.command(side as u8, c)
+        })
+    }
+    /// For a list of tasks, `[null | reason, ..]`: which of them this squad could take now. Changes nothing.
+    #[func]
+    fn war_may(&self, side: i64, squad: i64, tasks: GString) -> GString {
+        reply(|| {
+            let (w, tasks) = (self.w()?, parse::<Vec<war::Task>>("list", &tasks)?);
+            Ok(tasks.iter().map(|t| w.may(side as u8, squad as _, t).err()).collect::<Vec<_>>())
         })
     }
     #[func]

@@ -75,6 +75,16 @@ const ACTIONS := [
 	["next_ship", "Next ship or squad", "Battle and map", ["Right"], ["dpad_up"]],
 	["prev_ship", "Last ship or squad", "Battle and map", ["Left"], ["dpad_down"]],
 	["order", "Give an order", "Battle and map", ["mouse:2"], ["x"]],
+	["map_select", "Choose what is under the cursor", "The belt", ["Enter"], ["a"]],
+	["map_order", "List of orders", "The belt", ["O"], ["x"]],
+	["map_pause", "Pause or go on", "The belt", ["Space"], ["y"]],
+	["map_hold", "Hold to speed up time", "The belt", ["F"], ["rb"]],
+	["map_faster", "Faster", "The belt", ["Period"], ["lb"]],
+	["map_slower", "Slower", "The belt", ["Comma"], []],
+	["map_next", "Next squad", "The belt", ["Right"], ["dpad_right"]],
+	["map_prev", "Last squad", "The belt", ["Left"], ["dpad_left"]],
+	["map_base", "Next base", "The belt", ["B"], ["dpad_up"]],
+	["map_news", "Go to the latest news", "The belt", ["N"], ["dpad_down"]],
 ]
 const PAD_BUTTONS := {
 	"a": JOY_BUTTON_A, "b": JOY_BUTTON_B, "x": JOY_BUTTON_X, "y": JOY_BUTTON_Y, "lb": JOY_BUTTON_LEFT_SHOULDER, "rb": JOY_BUTTON_RIGHT_SHOULDER,

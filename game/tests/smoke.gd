@@ -18,7 +18,7 @@ func run() -> int:
 	OS.add_logger(_ears)
 	dev = get_parent()
 	var only := OS.get_environment("SMOKE")
-	for t in ["bridge", "codes", "battle", "war", "saves", "screens", "designer_mouse", "designer_pad", "designer_edits", "settings"]:
+	for t in ["bridge", "codes", "battle", "war", "saves", "screens", "designer_mouse", "designer_pad", "designer_edits", "settings", "war_screens", "war_mission", "war_missions", "war_conquest"]:
 		if only == "" or only == t:
 			var before := _failed
 			var start := Time.get_ticks_msec()
@@ -169,7 +169,7 @@ func test_saves() -> void:
 
 func test_screens() -> void:
 	for name in DirAccess.get_directories_at("res://screens"):
-		if not App.has_screen(name):
+		if not App.has_screen(name) or name == "war": # the map needs a war; war_play.gd opens it with one
 			continue
 		_ears.errors.clear()
 		await App.go(name)
@@ -182,6 +182,23 @@ func test_screens() -> void:
 		_ears.errors.clear()
 	await App.home()
 	ok(App.screen_name == "main_menu", "home is the main menu")
+
+
+# ---- the belt: see war_play.gd ----
+
+func _war(what: String) -> void:
+	var p: Node = load("res://tests/war_play.gd").new()
+	p.smoke = self
+	p.dev = dev
+	add_child(p)
+	await p.call(what)
+	p.queue_free()
+
+
+func test_war_screens() -> void: await _war("screens")
+func test_war_mission() -> void: await _war("first_mission")
+func test_war_missions() -> void: await _war("every_mission")
+func test_war_conquest() -> void: await _war("conquests")
 
 
 # ---- the drawing board ----

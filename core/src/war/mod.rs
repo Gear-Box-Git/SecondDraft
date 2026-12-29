@@ -235,14 +235,18 @@ impl Stock {
     }
 }
 
-pub fn sum_up(d: &Design) -> ShipSum {
-    let s = d.check().stats;
+/// Same drawing, same key.
+pub fn design_key(d: &Design) -> String {
     let mut h: u64 = 0xcbf2_9ce4_8422_2325;
     for b in serde_json::to_string(d).unwrap_or_default().bytes() {
         h = (h ^ b as u64).wrapping_mul(0x100_0000_01b3);
     }
+    format!("{h:016x}")
+}
+pub fn sum_up(d: &Design) -> ShipSum {
+    let s = d.check().stats;
     ShipSum {
-        key: format!("{h:016x}"),
+        key: design_key(d),
         class: d.hull().map_or("", |h| class_word(h.class)).into(),
         mass: s.mass,
         speed: (s.top_speed * MAP_SPEED).clamp(1.2, 9.0),
@@ -755,6 +759,14 @@ impl War {
         }
     }
 
+    /// Could this squad take this task right now? An `Err` says why not, as `command` would. Changes nothing.
+    pub fn may(&self, side: u8, squad: Id, task: &Task) -> Result<(), String> {
+        let i = self.squad_ix(squad).filter(|i| self.squads[*i].side == side).ok_or("That squad is not yours, or is gone.")?;
+        if self.squads[i].locked {
+            return Err(format!("{} is following its own course.", self.squads[i].name));
+        }
+        self.check_task(side, i, task)
+    }
     /// Asks for something. An `Err` is a plain sentence that can be shown as it is.
     pub fn command(&mut self, side: u8, c: Command) -> Result<(), String> {
         if side > 1 {

@@ -11,6 +11,7 @@ var inside := {}
 var outside := {}
 var deck_height := 2.0
 var version := {}
+var _book := {}
 
 
 func _ready() -> void:
@@ -166,6 +167,11 @@ func war_command(side: int, command: Dictionary) -> String:
 	return "" if _ok(sd.war_command(side, JSON.stringify(command))) else error
 
 
+## For each task, "" when the squad could take it now, or the plain reason it could not. Changes nothing.
+func war_may(side: int, squad: int, tasks: Array) -> Array:
+	return _or(_read(sd.war_may(side, squad, JSON.stringify(tasks))), []).map(func(r: Variant) -> String: return r if r else "")
+
+
 func war_view(side := 0) -> Dictionary:
 	return _or(ints(_read(sd.war_view(side))), {})
 
@@ -208,6 +214,13 @@ func campaign_save() -> String:
 ## {book, next, count, missions, briefing, done, unlocked, veterans, flags, tries, ending, difficulty}
 func campaign_view() -> Dictionary:
 	return _or(ints(_read(sd.campaign_view())), {})
+
+
+## {cast, acts, endings, losses}. Read once; it never changes.
+func book() -> Dictionary:
+	if _book.is_empty():
+		_book = _or(ints(_read(sd.campaign_book())), {})
+	return _book
 
 
 func campaign_start() -> bool:

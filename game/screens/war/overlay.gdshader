@@ -1,0 +1,48 @@
+// Drawn over the whole picture: everything nobody of ours can see is hatched, and the edge of sight glows.
+// Works out where each pixel meets the belt's plane, so the edge is sharp at any zoom.
+shader_type canvas_item;
+uniform mat4 cam;
+uniform vec2 tan_half = vec2(0.5, 0.3);
+/** x, z, radius of every circle of sight. */
+uniform vec4 circles[64];
+uniform int count = 0;
+/** 0 never seen, 1 seen before. */
+uniform sampler2D seen : filter_linear, repeat_disable;
+uniform vec2 size = vec2(400.0, 300.0);
+uniform vec3 edge : source_color = vec3(0.70, 0.84, 1.0);
+uniform float strength = 1.0;
+
+void fragment() {
+	vec2 ndc = vec2(UV.x * 2.0 - 1.0, 1.0 - UV.y * 2.0);
+	vec3 d = (cam * vec4(ndc * tan_half, -1.0, 0.0)).xyz;
+	vec3 o = cam[3].xyz;
+	float t = d.y < -0.001 ? -o.y / d.y : 1e5;
+	vec2 p = (o + d * t).xz;
+	float sd = 1e6;
+	vec2 dir = vec2(1.0, 0.0);
+	for (int i = 0; i < count; i++) {
+		vec2 q = p - circles[i].xy;
+		float l = length(q);
+		if (l - circles[i].z < sd) { sd = l - circles[i].z; dir = q / max(l, 0.001); }
+	}
+	// How far one step across the screen moves along the way out of the circle: turns map units into pixels.
+	float k = max(length(vec2(dot(dir, dFdx(p)), dot(dir, dFdy(p)))), 1e-4);
+	float px = sd / k;
+	float out_ = smoothstep(-1.0, 1.0, px);
+	vec2 uv = p / size;
+	float inside = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);
+	float known = texture(seen, clamp(uv, 0.0, 1.0)).r * inside;
+	float s = fract((FRAGCOORD.x - FRAGCOORD.y) / 9.0);
+	float stripe = smoothstep(0.0, 0.14, s) * smoothstep(0.62, 0.48, s);
+	float dark = mix(0.66, 0.42, known);
+	float light = mix(0.36, 0.20, known);
+	vec3 col = vec3(0.0);
+	float a = mix(dark, light, stripe) * out_ * strength;
+	col = mix(vec3(0.004, 0.005, 0.010), vec3(0.20, 0.23, 0.29), stripe * 0.55);
+	// The line itself, with light spilling to both sides.
+	float line = smoothstep(2.6, 1.1, abs(px));
+	float glow = 0.42 * exp(-abs(px) / 6.0) + 0.10 * exp(-abs(px) / 26.0);
+	float g = clamp(line + glow, 0.0, 1.0) * step(0.5, float(count));
+	vec3 lc = mix(edge * 0.85, vec3(0.93, 0.97, 1.0), line * 0.6);
+	COLOR = vec4(mix(col, lc, g / max(g + a * (1.0 - g), 0.001)), g + a * (1.0 - g));
+}
