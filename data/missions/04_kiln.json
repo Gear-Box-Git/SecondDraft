@@ -98,7 +98,8 @@
    "present": false,
    "locked": true,
    "task": {"k": "raid", "base": "kiln"}
-  }
+  },
+  {"key": "van", "side": 1, "name": "Kiln relief stores", "ships": [{"stock": "mule_pack"}], "at": [596, 0, 70], "present": false}
  ],
  "wrecks": [],
  "objectives": [
@@ -242,6 +243,7 @@
    "when": [{"k": "after", "trigger": "rel1", "s": 170}],
    "then": [
     {"a": "arrive", "squad": "rel2"},
+    {"a": "arrive", "squad": "van"},
     {"a": "say", "who": "sefa", "text": "Second lot. North-east. Bombers, with friends."},
     {"a": "say", "who": "kettle", "text": "They're bombing their own depot? It's got their curtains in it!"}
    ]

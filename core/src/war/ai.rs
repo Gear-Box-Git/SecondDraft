@@ -369,7 +369,8 @@ impl Ai {
             }
             let working = match &q.task {
                 Task::Salvage { .. } | Task::Haul { .. } => true,
-                Task::Capture { base } => v.sites.iter().any(|s| s.id == *base && s.owner != v.side && s.walls <= 0.05 && s.guards == 0),
+                // A lone ship fresh from the slip is no reason to turn back, if the warships are still there to see to it.
+                Task::Capture { base } => v.sites.iter().any(|s| s.id == *base && s.owner != v.side && s.walls <= 0.05 && (s.guards == 0 || cover(s.pos) > keepers(s))),
                 Task::Dock { .. } => q.docked.is_none(),
                 _ => false,
             };
@@ -575,7 +576,7 @@ impl Ai {
             // 4. Prey in sight.
             // Ships in a dock can only be reached by raiding the base.
             let berthed = |e: &EnemySquad| v.sites.iter().any(|s| s.owner != v.side && flat(s.pos, e.pos) < 7.0);
-            let prey = v.enemies.iter().filter(|e| e.age < 15.0 && !berthed(e) && flat(e.pos, q.pos) < 120.0 && q.worth > danger(e) * nerve && !(target.is_some() && siege(q) > 800.0 && danger(e) < q.worth * 0.35 && flat(e.pos, q.pos) > 30.0)).min_by(|a, b| flat(a.pos, q.pos).total_cmp(&flat(b.pos, q.pos)));
+            let prey = v.enemies.iter().filter(|e| e.age < 15.0 && !berthed(e) && (flat(e.pos, q.pos) < 120.0 || nearest(v, e.pos).is_some_and(|b| flat(b.pos, e.pos) < 40.0)) && q.worth > danger(e) * nerve && !(target.is_some() && siege(q) > 800.0 && danger(e) < q.worth * 0.35 && flat(e.pos, q.pos) > 30.0)).min_by(|a, b| flat(a.pos, q.pos).total_cmp(&flat(b.pos, q.pos)));
             if let Some(e) = prey {
                 if self.spec.stance == Stance::Full || nearest(v, e.pos).is_some_and(|b| flat(b.pos, e.pos) < 150.0) {
                     go(out, q, Task::Attack { squad: e.id });

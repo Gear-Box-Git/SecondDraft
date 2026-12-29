@@ -118,12 +118,13 @@
    "key": "fleet",
    "side": 1,
    "name": "Spring fleet",
-   "ships": [{"stock": "bastion_town"}, {"stock": "anvil_drop", "n": 2}, {"stock": "lark_gunline", "n": 2}],
+   "ships": [{"stock": "bastion_town", "hurt": 0.2}, {"stock": "anvil_drop", "n": 2, "hurt": 0.2}, {"stock": "lark_gunline", "n": 2, "hurt": 0.2}],
    "at": [755, 0, 300],
    "present": false,
    "locked": true,
    "task": {"k": "raid", "base": "bell"}
-  }
+  },
+  {"key": "van", "side": 1, "name": "Removal van", "ships": [{"stock": "mule_pack"}], "at": [756, 0, 310], "present": false}
  ],
  "objectives": [
   {
@@ -244,13 +245,18 @@
   },
   {
    "id": "fleet",
-   "when": [{"k": "any", "of": [{"k": "time", "s": 2100}, {"k": "after", "trigger": "full", "s": 50}]}],
+   "when": [{"k": "any", "of": [{"k": "time", "s": 2100}, {"k": "after", "trigger": "full", "s": 100}]}],
    "then": [
     {"a": "arrive", "squad": "fleet"},
     {"a": "goal", "id": "spring", "state": "open"},
     {"a": "say", "who": "sefa", "text": "That's the spring fleet. Heading for Bell Yard."},
     {"a": "say", "who": "tarrow", "text": "Then we're having the last battle early."}
    ]
+  },
+  {
+   "id": "van",
+   "when": [{"k": "after", "trigger": "fleet", "s": 100}],
+   "then": [{"a": "arrive", "squad": "van"}, {"a": "say", "who": "kettle", "text": "There's a hauler behind them. Empty. They've brought a van. For OUR yard."}]
   },
   {
    "id": "win",
