@@ -42,7 +42,7 @@ void vertex() {
 			// plates near a breach are blown open, each by its own amount
 			float k = (1.0 - smoothstep(0.75, 1.7, q)) * r;
 			float a = fract(COLOR.a * 7.3 + 0.13);
-			p += NORMAL * k * (0.03 + 0.20 * a * a) + normalize(d + 1e-4) * k * 0.05 * a;
+			p += NORMAL * k * (0.03 + 0.34 * a * a) + normalize(d + 1e-4) * k * 0.10 * a;
 		}
 	}
 	VERTEX = p;
@@ -94,13 +94,17 @@ void fragment() {
 			vec3 s1 = normalize(cross(ax, vec3(1.0, 0.02, 0.01))), s2 = cross(ax, s1);
 			float an = atan(dot(q, s1), dot(q, s2)) / TAU + float(i) * 0.317 + holes[i].x * 0.1;
 			float j1 = tear_wave(an, 9.0, float(i)), j2 = tear_wave(an, 23.0, float(i) + 5.0);
-			float edge_r = 0.72 + 0.56 * j1 + 0.18 * j2 + grit * 0.05 + (skin ? -0.09 : (rnd - 0.5) * 0.22);
+			float edge_r = 0.62 + 0.72 * j1 * j1 + 0.26 * j2 + grit * 0.10 + (skin ? -0.09 : (rnd - 0.5) * 0.22);
 			float e = max(length(q) / r, abs(along) / (r * 1.6 + 0.8)) / edge_r;
 			if (e < 1.0) { discard; }
 			float w = (e - 1.0) * r;
-			rim = max(rim, 1.0 - smoothstep(0.0, 0.09, w));
-			hot = max(hot, exp(-w / 0.075) * hole_heat[i]);
-			burn = max(burn, 1.0 - smoothstep(0.0, 0.55 + 0.45 * r, w + grit * 0.5));
+			rim = max(rim, 1.0 - smoothstep(0.03, 0.11, w));
+			// only parts of the lip still glow, and unevenly: a line all the way round would look drawn
+			float ember_lip = smoothstep(0.30, 0.80, tear_wave(an + 0.13, 7.0, float(i) + 9.0) + grit * 0.7);
+			hot = max(hot, exp(-w / (0.035 + 0.11 * ember_lip)) * hole_heat[i] * (0.25 + 0.85 * ember_lip));
+			// soot, thick at the lip and thrown out in streaks
+			float streak = tear_wave(an + 0.4, 31.0, float(i) + 3.0) * 0.6 + tear_wave(an, 13.0, float(i) + 2.0) * 0.4;
+			burn = max(burn, 1.0 - smoothstep(0.0, (0.5 + 0.7 * r) * (0.45 + 0.9 * streak), w + grit * 0.4));
 		}
 	}
 	bool inside = !FRONT_FACING;
@@ -170,7 +174,8 @@ void fragment() {
 	alb += alb * edge * 0.22; // a chamfer always catches a little more light
 	// ---- engine bells take heat colours towards the lip
 	if (c == C_BELL) {
-		alb *= mix(vec3(0.85, 0.62, 0.50), vec3(0.58, 0.66, 0.86), mid.g);
+		alb *= mix(vec3(0.80, 0.68, 0.60), vec3(0.58, 0.66, 0.86), mid.g);
+		if (ember < 0.5) { metal = 0.45; alb *= vec3(0.80, 0.90, 1.05); }
 	}
 	// ---- lights
 	vec3 glow = inside ? vec3(0.0) : K_GLOW[c];
@@ -205,9 +210,17 @@ void fragment() {
 	rough = mix(rough, 0.92, sc * 0.8);
 	metal = mix(metal, 0.1, sc);
 	glow *= 1.0 - sc * 0.8;
-	alb = mix(alb, vec3(0.05), rim * 0.6);
+	// the torn lip itself: bare, bright, bent metal
+	float lip = rim * (inside ? 0.4 : 1.0);
+	alb = mix(alb, vec3(0.30, 0.295, 0.29) * (0.5 + mid.b), lip * 0.8);
+	rough = mix(rough, 0.38, lip * 0.7);
 	vec3 heatc = mix(vec3(0.9, 0.06, 0.0), mix(vec3(3.0, 0.50, 0.035), vec3(6.0, 2.2, 0.45), smoothstep(0.65, 1.0, hot)), smoothstep(0.12, 0.6, hot));
 	vec3 em = glow * pw + heatc * smoothstep(0.03, 0.5, hot) * hot * 1.4;
+	if (inside && (hole_count > 0 || cd > -1e2)) {
+		// the back of the plating catches the light of the rooms, so a hole looks into a ship and not into the dark
+		alb = mix(vec3(0.16, 0.145, 0.13), vec3(0.03), burn * 0.7) * (0.6 + 0.8 * tone);
+		em += alb * vec3(1.0, 0.62, 0.32) * (0.10 + 0.75 * power) * (0.5 + 0.5 * ao);
+	}
 	if (cd > -0.05) { em += cut_edge * 2.0; }
 	em += mark.rgb * mark.a * (0.25 + 1.6 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0));
 	ALBEDO = alb;

@@ -44,14 +44,20 @@ float fbm(vec3 p, int oct) {
 	return s / n;
 }
 
+vec3 around(vec3 d, float s) {
+	// the noise from all three sides, each only where it faces us, so nothing is ever stretched into streaks
+	vec3 w = d * d; w *= w; w /= w.x + w.y + w.z;
+	return texture(noise_tex, d.zy * s).rgb * w.x + texture(noise_tex, d.xz * s + 0.37).rgb * w.y + texture(noise_tex, d.xy * s + 0.71).rgb * w.z;
+}
+
 vec4 dust(vec3 d) {
-	vec3 wb = vec3(texture(noise_tex, d.xy * 1.9).g, texture(noise_tex, d.zy * 1.9).g, texture(noise_tex, d.xz * 1.9).g) - 0.5;
-	d = normalize(d + wb * 0.022);
+	// the panorama is soft close to: torn wisps at two finer sizes carry the detail when a camera zooms in
+	vec3 broad = around(d, 1.3) - 0.5, wisp = around(d.zxy, 6.1) - 0.5;
+	d = normalize(d + broad.ggr * vec3(0.05, -0.05, 0.05) + wisp.grg * 0.011);
 	float u = atan(d.x, -d.z) + dust_turn;
 	vec4 t = textureLod(dust_tex, vec2(u / TAU + 0.5, acos(clamp(d.y, -1.0, 1.0)) / PI), 0.0);
-	vec3 m = d * d;
-	vec3 g = texture(noise_tex, d.zy * 2.6).rgb * m.x + texture(noise_tex, d.xz * 2.6).rgb * m.y + texture(noise_tex, d.xy * 2.6).rgb * m.z;
-	return vec4(t.rgb * 2.0 * dust_energy * (0.72 + 0.40 * g.g + 0.16 * g.r), clamp(t.a * dust_cover, 0.0, 1.0));
+	float g = 1.0 + 0.55 * (wisp.g + 0.6 * broad.g) + 0.22 * wisp.b;
+	return vec4(t.rgb * 2.0 * dust_energy * g * g, clamp(t.a * dust_cover, 0.0, 1.0));
 }
 
 vec3 stars(vec3 d, float scale, float dens, float px) {

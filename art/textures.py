@@ -189,6 +189,18 @@ def rock():
 
 
 # ---------------------------------------------------------------- skies
+def _gn(p, lat):
+    """Gradient noise in 3D, scaled to the spread of value noise. Value noise showed its square lattice when a camera zoomed in."""
+    n = 64; i = np.floor(p).astype(np.int32); f = (p - i).astype(np.float32); w = f * f * f * (f * (f * 6 - 15) + 10); i %= n
+    out = 0
+    for c in range(8):
+        o = np.array([c & 1, c >> 1 & 1, c >> 2 & 1]); j = (i + o) % n
+        g = _GRAD[j[..., 0], j[..., 1], j[..., 2]]
+        k = np.where(o, w, 1 - w)
+        out = out + (g * (f - o.astype(np.float32))).sum(-1) * k[..., 0] * k[..., 1] * k[..., 2]
+    return .5 + out * 1.05
+
+
 def _vn(p, lat):
     """Smooth value noise in 3D over a random lattice."""
     n = lat.shape[0]
@@ -201,6 +213,8 @@ def _vn(p, lat):
              l(l(lat[X0, Y0, Z1], lat[X1, Y0, Z1], fx), l(lat[X0, Y1, Z1], lat[X1, Y1, Z1], fx), fy), fz)
 
 
+_GRAD = np.random.default_rng(78).normal(size=(64, 64, 64, 3)).astype(np.float32)
+_GRAD /= np.linalg.norm(_GRAD, axis=-1, keepdims=True)
 _LAT = np.random.default_rng(77).random((64, 64, 64), dtype=np.float32)
 _M = np.array([[0, 1.6, 1.2], [-1.6, .72, -.96], [-1.2, -.96, 1.28]], np.float32)
 
@@ -209,7 +223,7 @@ def _fbm(p, o, gain=.52, billow=False):
     a, s, n = .5, 0, 0
     p = p.astype(np.float32)
     for _ in range(o):
-        q = _vn(p, _LAT)
+        q = _gn(p, _LAT)
         if billow: q = 1 - np.abs(q * 2 - 1)
         s = s + a * q; n += a; a *= gain; p = p @ _M + 7.1
     return s / n

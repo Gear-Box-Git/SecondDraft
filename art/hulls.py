@@ -69,7 +69,7 @@ CALM = dict(row_h=1.7, lens=(2.4, 4.8), th=(.05, .09), gap=.03, ch=.025, p_split
 SHOULD = {**CALM, 'rows': 1, 'lens': (2.0, 4.2), 'th': (.07, .10), 'p_win': .07}
 BLOCK = dict(row_h=1.5, lens=(1.05, 1.5), th=(.24, .36), ch=.05, gap=.13, p_split=0, p_recess=.10, p_slot=.46, p_vent=.09, p_hatch=.05, p_win=.12, p_box=0, p_open=.04, p_alt=.2, slot=(.36, .17), blocks=True)
 SMALL = {**BLOCK, 'lens': (.8, 1.15), 'th': (.17, .25), 'gap': .10, 'slot': (.28, .14)}
-CIT = {**BLOCK, 'row_h': 1.15, 'lens': (1.1, 1.6), 'th': (.26, .40), 'p_win': .16}
+CIT = {**BLOCK, 'row_h': 1.15, 'lens': (1.2, 1.75), 'th': (.26, .40), 'p_win': .16}
 TRENCH = dict(p_open=.24, p_win=.40, p_lamp=.06, p_vent=.10, p_slot=.05, cls=GUNMETAL, alt=PAINT2, p_alt=.35, th=(.03, .08), rows=1, lens=(.6, 1.6), p_split=0)
 LIP = dict(rows=1, lens=(2.5, 5), th=(.03, .05), p_open=0, p_split=0, p_recess=0, p_slot=0, p_vent=0, p_hatch=0, p_win=0)
 BILGE = {**CALM, 'rows': 1, 'cls': PAINT2, 'alt': GUNMETAL, 'p_alt': .2, 'th': (.06, .12)}
@@ -167,7 +167,7 @@ def fin(s, root, tip, th=.22, cls=PAINT, sides=(1, -1), edge=True):
             if newell(f) @ (n * k) < 0: f = f[::-1]
             g.poly(f, STRUCT)
             r = f if abs(unit(f[1] - f[0])[0]) > .5 else np.roll(f, -1, 0)
-            if not s.low: plating(g, r, row_h=.7, lens=(.7, 1.6), th=(.025, .05), p_open=0, p_win=0, p_box=0, p_recess=.05, cls=cls)
+            if not s.low: plating(g, r, row_h=1.3, lens=(1.3, 2.6), th=(.03, .06), p_open=0, p_win=0, p_box=0, p_split=0, p_recess=.05, cls=cls)
             else: g.slab(r, .03, 0, cls)
         for a, b, w in ((A0, B0, .0), (A1, B1, .07), (B0, B1, .05)):
             g.beam(a, b, th * (1.15 if w == .07 else .8) , th * .8, PAINT2 if w != .05 else ACCENT, up=unit(n), ch=.03)
@@ -210,7 +210,7 @@ def runway(g, x0, x1, z0, z1, y, th=.4, low=False, overhang=.35):
     t = g.slab(p, th, .06, PAINT2); g.poly(p[::-1], STRUCT)
     zc = (z0 + z1) / 2; w = abs(z1 - z0)
     q = np.array([v(x0 + .15, y, zc + w * .42), v(x1 - 1.3, y, zc + w * .42), v(x1 - 1.3, y, zc - w * .42), v(x0 + .15, y, zc - w * .42)])
-    plating(g, q, row_h=.62, lens=(1.2, 2.6), th=(.02, .035), p_open=0, p_split=0, p_win=0, p_box=0, p_vent=0, p_slot=.04, p_hatch=0, p_recess=0, cls=PAINT2, alt=GUNMETAL)
+    plating(g, q, row_h=1.2, lens=(1.8, 3.6), th=(.02, .035), p_open=0, p_split=0, p_win=0, p_box=0, p_vent=0, p_slot=.04, p_hatch=0, p_recess=0, cls=PAINT2, alt=GUNMETAL)
     n = int((x1 - x0) / .9)
     for i in range(n):
         x = x0 + .6 + i * .9
@@ -433,8 +433,8 @@ def destroyer_lark(low):
     bowcap(s, 13.95, -.18, 1.95, 1.85, .9)
     s.stripe(b, 3, SHO, .2, .5, .05, .26, th=.14); b.collar(g, 12.3, .3, .34, ACCENT, only=(UP, LO)); b.collar(g, 12.3, .3, .13, ACCENT, only=(-1, SHO, BIL))
     # stepped back: two long side strakes with pipes, a raked bridge between the guns
-    deckhouse(s, -8.2, 2.3, 3.62, 4.12, .42, .26, .5, 1.1, z=2.14, side={'p_win': .1}, top={'rows': 1})
-    deckhouse(s, -8.3, -5.1, 3.6, 4.35, 1.5, 1.05, .7, .5)
+    deckhouse(s, -8.1, 2.3, 3.2, 4.12, .42, .26, 1.0, 1.1, z=2.14, side={'p_win': .1}, top={'rows': 1})
+    deckhouse(s, -8.3, -5.1, 3.2, 4.35, 1.5, 1.05, .9, .5)
     ridge(s, (3.5, 1.9, 0), (13.4, .98, 0), .42, .34, PAINT, z=.6)
     s.mounts()
     tower(g, (-1.0, 3.62, 0), (1.95, 1.55, 2.5), rake=.45, wing=.55, tiers=2, mast_h=1.9)

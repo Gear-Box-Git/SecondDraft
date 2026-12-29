@@ -218,6 +218,7 @@ func _build_inside() -> void:
 			if not tiles[k].is_empty():
 				var f := Models.many(Models.mesh_of("deck/floor_%s.glb" % ("b" if deck % 2 else "a")), tiles[k])
 				f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				Models.tell(f, "lamplight", 1.3)
 				_inside[k].add_child(f)
 	for i in design["inside"].size():
 		var p: Dictionary = design["inside"][i]
@@ -227,6 +228,7 @@ func _build_inside() -> void:
 		n.rotation.y = -PI / 2.0 if p["rot"] else 0.0
 		for g: GeometryInstance3D in n.find_children("*", "GeometryInstance3D", true, false):
 			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		Models.tell(n, "lamplight", 1.3)
 		_inside[0 if at.x > _cut else 1].add_child(n)
 		_rooms.append(n)
 		_room_at.append(at + Vector3(0, 0.8, 0))

@@ -12,6 +12,7 @@ instance uniform float wreck : hint_range(0.0, 1.0) = 0.0;
 instance uniform float heat : hint_range(0.0, 1.0) = 0.0; // embers and fire glow while it burns
 instance uniform float fade : hint_range(0.0, 1.0) = 0.0;
 instance uniform float level : hint_range(0.0, 1.0) = 1.0; // how full: shells left in a store, cells lit in a battery
+instance uniform float lamplight : hint_range(0.0, 2.0) = 0.0; // the room's own lamps, for rooms seen inside a dark hull
 instance uniform vec4 mark = vec4(0.0);
 
 varying vec3 lp;
@@ -103,6 +104,7 @@ void fragment() {
 	float breathe = 0.8 + 0.2 * sin(TIME * 2.3 + lp.x * 3.0 + lp.z * 2.0);
 	float em = where * (seam + 0.10 * smoothstep(0.45, 0.9, 1.0 - ao)) * breathe;
 	glow += vec3(3.0, 0.46, 0.030) * heat * (em * (0.35 + 0.65 * wreck) + torn * 0.35 * where * wreck);
+	glow += alb * vec3(1.0, 0.76, 0.50) * lamplight * mix(0.12, 1.0, power * flick) * (0.35 + 0.65 * ao) * (0.75 + 0.25 * lnn.y) * (1.0 - 0.75 * wreck);
 	ALBEDO = alb;
 	METALLIC = metal;
 	ROUGHNESS = rough;

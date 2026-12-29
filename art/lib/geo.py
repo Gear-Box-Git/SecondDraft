@@ -46,7 +46,7 @@ def inset(p, d):
         if c > 0.9999:
             out[i] = p[i] + b * max(da, db)
         else:
-            s = 1 - c * c
+            s = max(1 - c * c, 1e-3)
             out[i] = p[i] + a * (da - c * db) / s + b * (db - c * da) / s
     return out
 
