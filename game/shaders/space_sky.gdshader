@@ -12,6 +12,7 @@ uniform sampler2D dust_tex : source_color, hint_default_transparent, filter_line
 uniform float dust_energy : hint_range(0.0, 4.0) = 1.0;
 uniform float dust_cover : hint_range(0.0, 2.0) = 1.0;
 uniform float dust_turn = 0.0; // radians round the vertical
+uniform vec3 dust_tint = vec3(1.0); // pushes the brown towards red where a scene wants fire
 uniform vec3 seed = vec3(3.1, 7.7, 1.3);
 group_uniforms planet;
 /** Angular radius in radians; 0 = no planet. */
@@ -51,7 +52,7 @@ vec4 dust(vec3 d) {
 	vec4 t = textureLod(dust_tex, vec2(u / TAU + 0.5, acos(clamp(d.y, -1.0, 1.0)) / PI), 0.0);
 	vec3 m = d * d;
 	vec3 g = texture(noise_tex, d.zy * 2.6).rgb * m.x + texture(noise_tex, d.xz * 2.6).rgb * m.y + texture(noise_tex, d.xy * 2.6).rgb * m.z;
-	return vec4(t.rgb * 2.0 * dust_energy * (0.72 + 0.40 * g.g + 0.16 * g.r), clamp(t.a * dust_cover, 0.0, 1.0));
+	return vec4(t.rgb * dust_tint * 2.0 * dust_energy * (0.72 + 0.40 * g.g + 0.16 * g.r), clamp(t.a * dust_cover, 0.0, 1.0));
 }
 
 vec3 stars(vec3 d, float scale, float dens, float px) {

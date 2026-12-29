@@ -473,6 +473,14 @@ func _bring_up(c: Variant) -> void:
 		_scroll.ensure_control_visible(c)
 
 
+func covered() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for p: Control in [_verdict, _side, _bottom, _note.panel]:
+		if p.is_visible_in_tree():
+			out.append(p.get_global_rect().grow(4))
+	return out
+
+
 func refresh(t: float) -> void:
 	line.now = t
 	_clock.text = UI.clock(t)

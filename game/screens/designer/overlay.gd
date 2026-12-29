@@ -38,6 +38,11 @@ func _draw_names() -> void:
 	var fs := int(18 * UI.text_scale())
 	var taken: Array[Rect2] = []
 	var list: Array = model.design["inside"]
+	if view.mode is int:
+		var l: Dictionary = model.hull()["lift"]
+		var c := view.screen(view.deck_point(view.mode, Vector2(l["x"], l["z"])) + Vector3(0, 2.0, 0))
+		_tag(c, "Lift", fs, UI.PANEL, UI.TEXT)
+		taken.append(Rect2(c - Vector2(30, fs), Vector2(60, fs * 2)))
 	# Biggest first, so they win when names would overlap.
 	var order := range(list.size())
 	order.sort_custom(func(a: int, b: int) -> bool: return Core.part(list[a]["part"])["mass"] > Core.part(list[b]["part"])["mass"])

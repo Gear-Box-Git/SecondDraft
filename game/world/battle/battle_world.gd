@@ -8,7 +8,7 @@ const SCALE := 1.5
 const BASE_SCALE := 1.15
 const NEAR_SHIPS := 4
 const LIGHTS := 6
-const SKIES := {"clear": "front", "dust": "dust", "rocks": "rocks", "ice": "ice", "giant": "giant", "wreckfield": "wrecks"}
+const SKIES := {"clear": "front", "dust": "front", "rocks": "rocks", "ice": "ice", "giant": "giant", "wreckfield": "wrecks"}
 
 var battle: SdBattle
 var info := {}
@@ -77,17 +77,23 @@ func _make_place(env: String, a: String, b: String) -> void:
 	var look := {"sky": sky, "key": 2.6, "rim": 0.95, "ambient": 0.42, "glow": 0.75, "shadow_far": 260.0,
 		"sun_dir": Vector3(0.40, -0.66, -0.64), "rim_dir": Vector3(-0.80, 0.10, 0.48)}
 	match env:
-		"dust": look.merge({"key": 1.7, "rim": 2.3, "ambient": 0.5}, true)
+		"dust": look.merge({"key": 2.2, "rim": 1.7, "ambient": 0.45, "dust_cover": 1.35, "dust_energy": 1.12}, true)
 		"ice": look.merge({"key": 2.6, "rim": 0.5, "ambient": 0.55}, true)
 		"rocks": look.merge({"key": 2.4, "rim": 0.9}, true)
 		"giant": look.merge({"key": 2.4, "rim": 1.0, "ambient": 0.5}, true)
+	if sky == "front":
+		# Cold black on the left, fire on the right, and the edge between them inside the picture.
+		look["dust_turn"] = -0.06 if env == "dust" else -0.17
+		look["dust_tint"] = Vector3(1.22, 0.84, 0.62)
 	if a == "ember" and b != "ember":
 		look["rim_dir"] = look["rim_dir"] * Vector3(-1, 1, 1)
 		look["dust_turn"] = PI
 	space = Space.make(look)
 	add_child(space)
 	# The planet is a backdrop here: smaller, lower and darker, so that ships stand out in front of it.
-	if sky != "giant":
+	if env == "dust":
+		space.sky_mat.set_shader_parameter("planet_size", 0.0)
+	elif sky != "giant":
 		for k in ["band_a", "band_b", "band_c"]:
 			var was: Variant = space.sky_mat.get_shader_parameter(k)
 			var c: Color = was if was is Color else {"band_a": Color(0.50, 0.40, 0.29), "band_b": Color(0.22, 0.155, 0.105), "band_c": Color(0.66, 0.58, 0.46)}[k]

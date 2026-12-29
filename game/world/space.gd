@@ -18,7 +18,7 @@ static func make(look := {}) -> Space:
 
 func _build(look: Dictionary) -> void:
 	sky_mat = load("res://shaders/skies/sky_%s.tres" % look.get("sky", "dust")).duplicate()
-	for k in ["dust_energy", "dust_cover", "dust_turn", "star_amount", "planet_size", "planet_dir"]:
+	for k in ["dust_energy", "dust_cover", "dust_turn", "dust_tint", "star_amount", "planet_size", "planet_dir"]:
 		if look.has(k):
 			sky_mat.set_shader_parameter(k, look[k])
 	var sky := Sky.new()

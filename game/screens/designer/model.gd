@@ -208,15 +208,20 @@ static func part_pos(h: Dictionary, p: Dictionary) -> Vector3:
 
 
 ## What this design needs beyond `stock` ({scrap, parts: {id: n}}): {need: {id: n}, short: {id: n}, make: scrap to make the missing ones, hull: scrap}.
-static func bill(d: Dictionary, stock: Variant) -> Dictionary:
+## `aboard`: the ship as it flies now, when this is a refit. What it carries already need not be made.
+static func bill(d: Dictionary, stock: Variant, aboard := {}) -> Dictionary:
 	var need := {}
 	for p in d["inside"] + d["outside"]:
 		need[p["part"]] = need.get(p["part"], 0) + 1
+	var carried := {}
+	if not aboard.is_empty():
+		for p in aboard["inside"] + aboard["outside"]:
+			carried[p["part"]] = carried.get(p["part"], 0) + 1
 	var short := {}
 	var make := 0
 	for k in need:
-		var have: int = int(stock.get("parts", {}).get(k, 0)) if stock is Dictionary else need[k]
+		var have: int = int(stock.get("parts", {}).get(k, 0)) + int(carried.get(k, 0)) if stock is Dictionary else need[k]
 		if have < need[k]:
 			short[k] = need[k] - have
 			make += short[k] * int(Core.part(k).get("scrap", 0))
-	return {"need": need, "short": short, "make": make, "hull": Core.hull(d["hull"])["cost"]["scrap"]}
+	return {"need": need, "short": short, "make": make, "hull": 0 if aboard.get("hull", "") == d["hull"] else Core.hull(d["hull"])["cost"]["scrap"]}

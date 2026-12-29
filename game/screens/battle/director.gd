@@ -167,26 +167,34 @@ func _leader(rows: PackedFloat32Array, side: int) -> int:
 	return best
 
 
-## Tries a few heights until no rock, base or bystander stands between the camera and what it should show.
+## Tries a few heights, and the other quarters if it must, until no rock, base or bystander stands between the camera and
+## what it should show, or crowds the lens.
 func _find_clear(p: Dictionary, i: int) -> void:
 	var h := hash(i * 101 + int(world.seconds * 10.0))
 	var tilts: Array = [0.30, -0.16, 0.55, 0.9, -0.5] if h % 3 else [-0.14, 0.32, 0.6, 0.95, -0.5]
 	if world.base:
 		tilts = [0.34, 0.6, 0.9, 1.1, 0.2]
+	var swings: Array = {"close": [0.0, 0.55, -0.55, 1.1, -1.1], "pair": [0.0, 1.0]}.get(p["kind"], [0.0])
 	var best := 1e9
-	for t: float in tilts:
-		p["tilt"] = t
-		var bad := 0.0
-		for k in 3:
-			var at: float = lerpf(p["t0"], p["t1"], 0.15 + 0.35 * k)
-			var v := view(p, at)
-			bad += _blocked(v[0], v[3], at, p)
-		if bad < best - 0.01:
-			best = bad
-			p["best"] = t
-		if bad <= 0.0:
+	for swing: float in swings:
+		for t: float in tilts:
+			p["tilt"] = t
+			p["swing"] = swing
+			# The first choice is the best looking; a poorer angle has to earn its place.
+			var bad := absf(swing) * 0.12 + 0.05 * tilts.find(t)
+			for k in 5:
+				var at: float = lerpf(p["t0"], p["t1"], 0.04 + 0.23 * k)
+				var v := view(p, at)
+				bad += _blocked(v[0], v[3], at, p) * 0.6
+				if bad >= best:
+					break
+			if bad < best - 0.01:
+				best = bad
+				p["best"] = [t, swing]
+		if best <= 0.12:
 			break
-	p["tilt"] = p["best"]
+	p["tilt"] = p["best"][0]
+	p["swing"] = p["best"][1]
 
 
 func _blocked(from: Vector3, to: Vector3, t: float, p: Dictionary) -> float:
@@ -194,17 +202,38 @@ func _blocked(from: Vector3, to: Vector3, t: float, p: Dictionary) -> float:
 	var line := to - from
 	var long := line.length()
 	var dir := line / maxf(long, 0.01)
+	var rows := world.battle.ships_at(t)
+	var subject: int = p["a"] if p["kind"] in ["pair", "close"] else -1
+	var other: int = p["b"] if p["kind"] == "pair" else -1
+	var far := _row_pos(rows, other) if other >= 0 and other < world.ships.size() else to
 	var hit := func(c: Vector3, r: float) -> float:
 		var along := clampf((c - from).dot(dir), 0.0, maxf(long - 6.0, 0.0))
 		var off := (from + dir * along).distance_to(c)
-		return maxf(0.0, r - off) / r
+		var sum := maxf(0.0, r - off) / r
+		# The second ship should be seen too, though half hidden will do.
+		if other >= 0:
+			var l2 := far - from
+			var n2 := l2.normalized()
+			var a2 := clampf((c - from).dot(n2), 0.0, maxf(l2.length() - 8.0, 0.0))
+			sum += 0.6 * maxf(0.0, r * 0.8 - (from + n2 * a2).distance_to(c)) / r
+		# Whatever is nearer than the subject and fills the picture spoils it wherever it stands.
+		var d := from.distance_to(c)
+		if d < r * 1.25:
+			return sum + 6.0
+		if d < long * 1.35 and (c - from).dot(dir) > 0.0:
+			var wide := asin(minf(r / d, 1.0))
+			var aside := (c - from).normalized().angle_to(dir)
+			if aside - wide < 0.42:
+				sum += maxf(0.0, wide - 0.16) * 2.2
+		return sum
 	for o: Dictionary in world.info["obstacles"]:
 		var c := Vector3(o["pos"]["x"], o["pos"]["y"], o["pos"]["z"])
-		bad += hit.call(c, o["radius"] * (1.25 if o["kind"] != 100 else 0.9) + 3.0) * 3.0
-	var rows := world.battle.ships_at(t)
+		bad += hit.call(c, o["radius"] * (1.25 if o["kind"] != 100 else 0.9) + 3.0) * 1.6
 	for i in world.ships.size():
-		if i != p["a"] and rows[i * SdBattle.SHIP + 14] != 4.0:
-			bad += hit.call(_row_pos(rows, i), world.ships[i].reach * 0.8) * (0.3 if i == p["b"] else 1.0)
+		if i != subject and i != other and rows[i * SdBattle.SHIP + 14] != 4.0:
+			bad += hit.call(_row_pos(rows, i), world.ships[i].reach * 0.8)
+	if other >= 0 and other < world.ships.size() and from.distance_to(far) < world.ships[other].reach * 1.6:
+		bad += 3.0
 	return bad
 
 
@@ -255,7 +284,7 @@ func _pair(p: Dictionary, t: float, u: float) -> Array:
 	var w := (side * cos(tilt) + Vector3.UP * sin(tilt)).normalized()
 	w = (w - ab * w.dot(ab)).normalized()
 	var ra := _reach(p["a"])
-	var away := ra * lerpf(4.7, 4.1, u)
+	var away: float = ra * lerpf(4.7, 4.1, u) * (1.0 + 0.45 * p.get("swing", 0.0))
 	# The two sit a fixed angle apart in the picture; the triangle follows from that.
 	var wide := deg_to_rad(27.0)
 	var s := away * sin(wide) / d
@@ -299,7 +328,7 @@ func _close(p: Dictionary, t: float, u: float) -> Array:
 	# Three-quarter view on that side.
 	var flank := 1.0 if way.z >= 0.0 else -1.0
 	var dir := Vector3(0.38 + 0.15 * way.x, clampf(way.y * 0.4 + p.get("tilt", 0.3) * 0.9, -0.5, 0.9), flank).normalized()
-	var world_dir := basis * dir
+	var world_dir := (basis * dir).rotated(Vector3.UP, p.get("swing", 0.0))
 	var big: bool = world.info["events"][m["event"]]["what"]["k"] == "ship_lost"
 	var away := s.reach * (lerpf(4.6, 5.4, u) if big else lerpf(3.3, 2.75, u))
 	var look := a + basis * (spot * world.SCALE * (0.0 if big else 0.45))
@@ -480,7 +509,11 @@ func place(t: float, dt: float) -> void:
 		reach = at.origin.distance_to(v[3])
 		var right := at.basis.x
 		_lamps = lerp_angle(atan2(-right.z, right.x), _from_lamps, smoothstep(0.0, 1.0, _blend))
-		_sky = lerp_angle(_sky_of(i), _from_sky, smoothstep(0.0, 1.0, _blend))
+		# The sky follows a turning camera at arm's length, so that neither the cold nor the fire ever fills a whole shot.
+		var want := _sky_of(i)
+		var here := atan2(-right.z, right.x)
+		want = here + clampf(angle_difference(here, want), -0.10, 0.10)
+		_sky = lerp_angle(want, _from_sky, smoothstep(0.0, 1.0, _blend))
 	else:
 		var k := 1.0 if UI.still() else 1.0 - exp(-9.0 * dt)
 		yaw = lerpf(yaw, _want["yaw"], k)

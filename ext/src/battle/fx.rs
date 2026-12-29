@@ -159,6 +159,8 @@ impl Tint {
         Tint(self.0 * k, self.1 * k, self.2 * k)
     }
 }
+/// Seconds between the tracers of one burst.
+const BURST: f32 = 0.055;
 const WHITE_BLUE: Tint = Tint(0.62, 0.78, 1.0);
 const GOLD: Tint = Tint(1.0, 0.52, 0.09);
 const SPARK: Tint = Tint(1.0, 0.66, 0.22);
@@ -616,22 +618,29 @@ impl Look {
         let c = if cool { WHITE_BLUE } else { GOLD };
         match s.kind {
             ShotKind::Gun | ShotKind::BaseGun | ShotKind::Fighter | ShotKind::Pd => {
-                if t > s.t1 {
+                // A gun speaks in short bursts: the shot itself, and tracers close behind it on the same line.
+                let burst = if matches!(s.kind, ShotKind::Gun | ShotKind::BaseGun) { 3 } else { 1 };
+                if t > s.t1 + BURST * (burst - 1) as f32 {
                     return;
                 }
                 let (len, w, glow): (f32, f32, f32) = match (s.kind, s.size) {
                     (ShotKind::Fighter, _) => (2.6, 0.05, 2.2),
                     (ShotKind::Pd, 0 | 1) => (3.2, 0.045, 2.0),
                     (ShotKind::Pd, _) => (2.4, 0.08, 2.0),
-                    (_, 0) => (5.0, 0.075, 2.5),
-                    (_, 1) => (6.5, 0.105, 2.7),
-                    _ => (8.5, 0.16, 3.0),
+                    (_, 0) => (5.0, 0.07, 1.9),
+                    (_, 1) => (6.5, 0.095, 2.0),
+                    _ => (8.0, 0.13, 2.2),
                 };
-                let head = self.at(s, i, t);
-                let d = v.q1 - v.q0;
-                let dir = d.norm();
-                let gone = (head - v.q0).dot(dir);
-                o.line(head - dir * len.min(gone.max(0.05)), head, w, w, 0.0, c.by(glow), 1.0);
+                let dir = (v.q1 - v.q0).norm();
+                for k in 0..burst {
+                    let then = t - BURST * k as f32;
+                    if then < s.t0 || then > s.t1 {
+                        continue;
+                    }
+                    let head = self.at(s, i, then);
+                    let gone = (head - v.q0).dot(dir);
+                    o.line(head - dir * len.min(gone.max(0.05)), head, w, w, 0.0, c.by(glow), 1.0);
+                }
             }
             ShotKind::Rail => {
                 let head = self.at(s, i, t);

@@ -212,10 +212,13 @@ func _refresh_all() -> void:
 	else:
 		line = "%d decks, %s free, nobody aboard" % [h["decks"].size(), UI.count(s["squares_total"] - s["squares_used"], "square")]
 	if args.get("stock") is Dictionary:
-		var b := DesignModel.bill(model.design, args["stock"])
+		var refit: bool = args.get("done", {}).get("args", {}).get("ship", -1) >= 0
+		var b := DesignModel.bill(model.design, args["stock"], _start_design if refit else {})
 		var n := 0
 		for k in b["short"]: n += b["short"][k]
-		line += "\nHull %d scrap, %s" % [b["hull"], "all parts in stock" if n == 0 else "%s to make for %d scrap" % [UI.count(n, "part"), b["make"]]]
+		if refit and n == 0:
+			line += "\nRefit: nothing to make"
+		else: line += "\n%s, %s" % ["Refit" if b["hull"] == 0 else "Hull %d scrap" % b["hull"], "all parts in stock" if n == 0 else "%s to make for %d scrap" % [UI.count(n, "part"), b["make"]]]
 	info.get_meta("body").text = line
 	info.get_meta("body").visible = true
 	for t in [["undo", model.can_undo(), model.undo_label()], ["redo", model.can_redo(), model.redo_label()]]:

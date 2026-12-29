@@ -97,6 +97,7 @@ func _sorry(why: String) -> void:
 
 func _build() -> void:
 	info = Core.info(battle)
+	_tell_apart()
 	args["setup"] = args.get("setup", info["setup"])
 	world = BattleWorld.new()
 	add_child(world)
@@ -110,6 +111,23 @@ func _build() -> void:
 	marks.director = director
 	add_child(marks)
 	_build_hud()
+
+
+## Two ships of one name in a battle: the second is called "Umbrella II" wherever this screen speaks of it.
+func _tell_apart() -> void:
+	var seen := {}
+	for i in info["ships"].size():
+		var at: Array = info["ships"][i]
+		var ship: Dictionary = info["setup"]["sides"][at[0]]["ships"][at[1]]
+		var was: String = ship["name"]
+		seen[was] = seen.get(was, 0) + 1
+		if seen[was] == 1:
+			continue
+		ship["name"] = "%s %s" % [was, ["II", "III", "IV", "V", "VI"][mini(seen[was] - 2, 4)]]
+		for m in info["moments"]:
+			if int(m["ship"]) == i:
+				m["title"] = m["title"].replace(was, ship["name"])
+				m["detail"] = m["detail"].replace(was, ship["name"])
 
 
 func _build_hud() -> void:
@@ -150,7 +168,7 @@ func my_side() -> int:
 
 
 func about() -> Dictionary:
-	return {"t": t, "seconds": world.seconds, "mode": "after" if after else "watch", "camera": director.mode, "plan": director.plan.size(), "playing": playing, "speed": speed, "picked": picked, "outcome": info["outcome"]["verdict"]}
+	return {"t": t, "seconds": world.seconds, "mode": "after" if after else "watch", "camera": director.mode, "plan": director.plan.size(), "playing": playing, "speed": speed, "picked": picked, "view": [director.cam.global_position, director.cam.h_offset, director.margins], "outcome": info["outcome"]["verdict"]}
 
 
 ## For scripts: what a stretch of the battle costs. Milliseconds of our own work for each picture, draw calls and triangles.
@@ -219,9 +237,11 @@ func _look(dt: float) -> void:
 	if hud and hud.visible:
 		marks.margins = hud.margins()
 		hud.refresh(t, watching())
+		marks.panels = hud.covered()
 	if after:
 		marks.margins = hud.margins()
 		after.refresh(t)
+		marks.panels = after.covered()
 	if inside:
 		inside.refresh(t)
 	if playing and speed > 0.0:

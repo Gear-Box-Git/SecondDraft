@@ -507,9 +507,22 @@ func _done() -> void:
 # ---- first-time teaching ----
 
 func _teach() -> void:
-	if held == null:
+	if _cut_off_store() >= 0 and held == null and not Hints.seen("feed_guns"):
+		# The first lesson of the campaign: one drag, and nothing else to read.
+		Hints.mark("designer")
+		Hints.once("feed_guns", "Slide the ammo to the lift", "Shells reach the guns by the lift shaft. Drag the ammo store towards it until they touch%s." % (", then press " + args["done"]["text"] if args.has("done") else "") if not Settings.pad
+			else "Shells reach the guns by the lift shaft. Move to the ammo store, press A to pick it up, carry it until it touches the lift, and press A again.", picker)
+	elif held == null:
 		Hints.once("designer", "Your drawing board", "Pick a part from the shelf below and carry it to the ship. The numbers on the right show what it would change before you put it down." if not Settings.pad
 			else "Press X for parts, carry one to the ship and press A. The numbers on the right show what it would change before you put it down.", picker)
+
+
+## An ammo store that feeds nothing, or -1.
+func _cut_off_store() -> int:
+	for i in model.design["inside"].size():
+		if Core.part(model.design["inside"][i]["part"])["kind"] == "ammo" and i not in model.check.get("fed", []):
+			return i
+	return -1
 
 
 func _first_steps(h: HeldPart) -> void:

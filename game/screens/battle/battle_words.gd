@@ -94,6 +94,29 @@ static func fleet_ammo(w: BattleWorld, side: int) -> float:
 	return a / b if b > 0.0 else 0.0
 
 
+## Who has more left to fight with: [words, side 0's share]. A raid is measured by the base's own bars.
+static func lead(w: BattleWorld, mine: int) -> Array:
+	var left := [0.0, 0.0]
+	for s in w.ships:
+		if not s.is_lost(w.now) and not s.gone:
+			left[s.side] += strength(s) * s.frame["hull"] * (0.25 if s.frame["state"] == 2 else 1.0)
+	if w.base:
+		var walls := 0.0
+		for s in w.ships:
+			if s.side == 0: walls += strength(s)
+		left[1] += walls * w.walls_at(w.now)
+	var share: float = left[0] / maxf(left[0] + left[1], 1.0)
+	if left[0] + left[1] <= 0.0:
+		return ["Nobody left", 0.5]
+	if absf(share - 0.5) < 0.05:
+		return ["Even", share]
+	var ahead := 0 if share > 0.5 else 1
+	var much := "" if absf(share - 0.5) < 0.22 else "well "
+	if mine >= 0:
+		return ["You are %s%s" % [much, "ahead" if ahead == mine else "behind"], share]
+	return ["%s %sahead" % [side_name(w.info, ahead), much], share]
+
+
 static func leader(w: BattleWorld, side: int) -> ShipBody:
 	for s in w.ships:
 		if s.side == side and not s.is_lost(w.now) and s.frame["state"] < 2:

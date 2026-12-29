@@ -17,17 +17,25 @@ void vertex() {
 	const float near = -0.3;
 	if (a.z > near && b.z < near) { a = mix(a, b, (a.z - near) / (a.z - b.z)); }
 	else if (b.z > near && a.z < near) { b = mix(b, a, (b.z - near) / (b.z - a.z)); }
+	kind = MODEL_MATRIX[1].z;
+	// Close to the lens a dash stays a thin dash: never longer or wider than its share of the picture.
+	float high = 2.0 / abs(PROJECTION_MATRIX[1][1]); // how much of the world fits in the picture's height, at one unit away
+	if (kind < 0.5) {
+		float far = max(-b.z, 0.5);
+		a = b + (a - b) * min(1.0, 0.055 * high * far / max(length(b - a), 1e-4));
+	}
 	vec3 p = mix(a, b, UV.x);
 	vec3 dir = b - a;
 	len = length(dir);
 	vec3 side = cross(dir, p);
 	side = length(side) > 1e-5 ? normalize(side) : vec3(1.0, 0.0, 0.0);
 	float w = mix(MODEL_MATRIX[1].x, MODEL_MATRIX[1].y, UV.x);
-	kind = MODEL_MATRIX[1].z;
+	float most = kind < 0.5 ? 0.0013 : (kind < 1.5 ? 0.0034 : (kind < 2.5 ? (w > 0.5 ? 0.02 : 0.0009) : 0.0016));
+	w = min(w, most * high * max(-p.z, 0.1));
 	// The soft edge needs room beyond the hard core.
 	float room = kind < 0.5 ? 3.2 : (kind < 1.5 ? 4.5 : (kind < 2.5 ? 1.4 : 2.0));
 	// Far lines keep a width of about a pixel and grow fainter instead of breaking up.
-	float px = max(-p.z, 0.1) * 2.0 / (PROJECTION_MATRIX[1][1] * VIEWPORT_SIZE.y);
+	float px = max(-p.z, 0.1) * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
 	float least = px * (kind < 1.5 ? 1.15 : 0.65);
 	float full = max(w, least);
 	slim = clamp(w / full, 0.0, 1.0);
