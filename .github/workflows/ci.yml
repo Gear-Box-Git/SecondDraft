@@ -53,7 +53,7 @@ jobs:
       - name: Open every screen, build ships, fight
         run: SMOKE_TIMEOUT=900 tools/smoke.sh
       - name: Export the Windows game
-        run: tools/export.sh windows
+        run: tools/export.sh windows && tools/package.sh windows
       - uses: actions/upload-artifact@v4
         with:
           name: windows-build
