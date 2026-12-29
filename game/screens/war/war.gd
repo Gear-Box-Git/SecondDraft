@@ -696,7 +696,9 @@ func open_base(id: int) -> void:
 	base_view.build()
 	Sfx.ambience("yard")
 	App.refresh_hints()
-	base_view.first_focus().grab_focus.call_deferred()
+	(func() -> void: # unless a price has opened over it by then
+		if base_view and UI.top_sheet() == null:
+			base_view.first_focus().grab_focus()).call_deferred()
 
 
 func _drop_base() -> void:

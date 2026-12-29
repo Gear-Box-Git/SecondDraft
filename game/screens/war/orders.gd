@@ -64,7 +64,7 @@ func open_at(key: String, at: Vector3, where: Vector2) -> void:
 func shut() -> void:
 	if visible:
 		visible = false
-		if is_instance_valid(war.board) and war.board.is_visible_in_tree():
+		if is_instance_valid(war.board) and war.board.is_visible_in_tree() and war.board.get_focus_mode_with_override() != Control.FOCUS_NONE:
 			war.board.grab_focus()
 		App.refresh_hints()
 
