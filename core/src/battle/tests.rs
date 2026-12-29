@@ -1189,7 +1189,7 @@ fn golden_hashes() {
     let want = GOLDEN.split_whitespace().collect::<Vec<_>>();
     assert_eq!(got, want, "\nnew line: {}\n", got.join(" "));
 }
-const GOLDEN: &str = "ff406883d17864a3 490cf1a99b1324a5 18f1cb573ec37c79 eebe4598de1e0a5a 4977cd28b626d53d 576b0a3e4d94d193 288aa6fc5e65320e";
+const GOLDEN: &str = "ff406883d17864a3 72dbb07ed97d916c 18f1cb573ec37c79 dace5f6aaef7f18a 4977cd28b626d53d 2fde6499bb47948f cecce598f611d2c0";
 
 // ---- what a player can see and use ----------------------------------------------------------------
 /// The yard's Lark drawn around one computer.

@@ -39,7 +39,7 @@
   "seed": 7,
   "limits": {"ships": 4, "scrap": 1950},
   "silver": [{"k": "hull", "least": 0.35}],
-  "gold": [{"k": "scrap", "most": 1800}, {"k": "hull", "least": 0.4}]
+  "gold": [{"k": "scrap", "most": 1900}, {"k": "hull", "least": 0.45}]
  },
  {
   "id": "no_shells",
