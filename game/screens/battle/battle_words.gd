@@ -148,3 +148,18 @@ static func verdict(info: Dictionary, mine: int) -> Array:
 	if win == mine:
 		return ["Victory", end + (" You lost no ships." if lost[win] == 0 else " You lost %s." % UI.count(lost[win], "ship")), true]
 	return ["Defeat", end + (" You lost %s of %d." % [str(lost[mine]), all[mine]] if all[mine] > 1 else ""), false]
+
+
+## Every ship's own shots, counted one by one from the record: Vector2i(fired, landed on something of theirs).
+static func shots(battle: SdBattle, info: Dictionary) -> Array:
+	var out := []
+	for i in info["ships"].size():
+		out.append(Vector2i.ZERO)
+	var h := battle.heard(0.0, info["seconds"] + 5.0)
+	for i in range(0, h.size(), 12):
+		var from := int(h[i + 4])
+		if from >= out.size() or h[i + 1] == 7.0:
+			continue
+		if h[i] == 0.0: out[from].x += 1
+		elif int(h[i + 3]) in [1, 2, 3, 6, 7]: out[from].y += 1
+	return out

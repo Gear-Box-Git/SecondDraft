@@ -486,7 +486,12 @@ impl Look {
         if s.path.is_empty() || s.kind == ShotKind::Beam {
             return mix(v.q0, v.q1, k);
         }
-        let (p, _) = super::along(s, t);
+        // Seekers jerk about as they correct; averaged over a moment either side they fly the smooth arc one expects.
+        let w = 1.1f32.min(t - s.t0).min(s.t1 - t).max(0.0);
+        let mut p = V3::ZERO;
+        for (off, part) in [(-1.0, 0.04), (-0.75, 0.09), (-0.5, 0.15), (-0.25, 0.14), (0.0, 0.16), (0.25, 0.14), (0.5, 0.15), (0.75, 0.09), (1.0, 0.04)] {
+            p = p + super::along(s, t + w * off).0 * part;
+        }
         let (a, b) = ((1.0 - k) * (1.0 - k) * (1.0 - k), k * k * k);
         p + (v.q0 - s.p0) * a + (v.q1 - s.p1) * b
     }
@@ -580,13 +585,13 @@ impl Look {
                 continue;
             }
             let dir = (any_dir(q, 2) - way * 0.75).norm();
-            let v = (9.0 + 30.0 * hash(q, 3)) * (0.55 + 0.45 * power);
-            let drag = 2.6;
+            let v = (10.0 + 34.0 * hash(q, 3)) * (0.55 + 0.45 * power);
+            let drag = 1.7;
             let gone = |a: f32| v * (1.0 - exp(-drag * a)) / drag;
-            let tail = (age - 0.055).max(0.0);
+            let tail = (age - 0.11).max(0.0);
             let base = at + vel * age;
             let fade = 1.0 - age / life;
-            let w = 0.045 + 0.03 * power;
+            let w = 0.022 + 0.014 * power;
             o.line(base + dir * gone(tail), base + dir * gone(age), w * 0.4, w, 3.0, SPARK.by(1.6 + 1.6 * fade), fade);
         }
     }
@@ -600,12 +605,12 @@ impl Look {
                     return;
                 }
                 let (len, w, glow): (f32, f32, f32) = match (s.kind, s.size) {
-                    (ShotKind::Fighter, _) => (2.6, 0.07, 2.2),
-                    (ShotKind::Pd, 0 | 1) => (3.2, 0.06, 2.0),
-                    (ShotKind::Pd, _) => (2.4, 0.11, 2.0),
-                    (_, 0) => (5.0, 0.115, 2.7),
-                    (_, 1) => (6.5, 0.16, 3.0),
-                    _ => (8.5, 0.24, 3.4),
+                    (ShotKind::Fighter, _) => (2.6, 0.05, 2.2),
+                    (ShotKind::Pd, 0 | 1) => (3.2, 0.045, 2.0),
+                    (ShotKind::Pd, _) => (2.4, 0.08, 2.0),
+                    (_, 0) => (5.0, 0.075, 2.5),
+                    (_, 1) => (6.5, 0.105, 2.7),
+                    _ => (8.5, 0.16, 3.0),
                 };
                 let head = self.at(s, i, t);
                 let d = v.q1 - v.q0;
@@ -798,7 +803,7 @@ impl Look {
                 }
                 ShotKind::Missile | ShotKind::Torpedo if t <= s.t1 => {
                     let big = if s.kind == ShotKind::Torpedo { 1.9 } else { 1.0 };
-                    o.put(self.at(s, k, t), 1.15 * big, GLOW, i, 0.0, Tint(1.0, 0.80, 0.42).by(1.7), 0.85);
+                    o.put(self.at(s, k, t), 0.8 * big, GLOW, i, 0.0, Tint(1.0, 0.80, 0.42).by(1.7), 0.85);
                     if age < 0.35 {
                         o.put(self.vis[k].q0, big * (1.0 + 4.0 * age), SMOKE, i, age / 0.35, Tint(0.5, 0.5, 0.52), 0.35 * (1.0 - age / 0.35));
                     }
@@ -889,11 +894,11 @@ impl Look {
         }
         if age < 0.16 {
             let f = 1.0 - age / 0.16;
-            o.put(at, size * (1.4 + f), STAR, seed, age / 0.16, Tint(1.0, 0.86, 0.6).by(4.0), f);
+            o.put(at, size.min(3.0 + size * 0.35) * (1.2 + f), STAR, seed, age / 0.16, Tint(1.0, 0.86, 0.6).by(4.0 / (1.0 + 0.16 * size)), f);
         }
         let g = age / (life * 0.35);
         if g < 1.0 {
-            o.put(at, size * 2.6, GLOW, seed, 0.0, GOLD.by(1.1), (1.0 - g) * 0.8);
+            o.put(at, size * 2.3, GLOW, seed, 0.0, GOLD.by(1.1 / (1.0 + 0.12 * size)), (1.0 - g) * 0.8);
         }
         for k in 0..4u32 {
             let q = seed * 7 + k;

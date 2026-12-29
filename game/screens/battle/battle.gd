@@ -38,6 +38,13 @@ func place() -> String:
 
 func open() -> void:
 	battle = args.get("battle")
+	if battle == null and args.has("practice") and args.has("design"):
+		# Back from the drawing board: the same battle with one ship changed.
+		var p: Dictionary = args["practice"]
+		var again: Dictionary = p["setup"].duplicate(true)
+		var at: Array = Core.info(p["battle"])["ships"][p["ship"]]
+		again["sides"][at[0]]["ships"][at[1]]["design"] = args["design"]
+		args["setup"] = again
 	if battle == null:
 		_wait = UI.info("Battle stations", "Both fleets are closing.")
 		_wait.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
@@ -98,6 +105,8 @@ func close() -> void:
 	if sound:
 		sound.quiet()
 	args["at"] = t
+	get_viewport().disable_3d = false
+	Sfx.time_scale = 1.0
 
 
 func can_leave() -> bool:
@@ -111,6 +120,8 @@ func first_focus() -> Control:
 
 
 func hints() -> Array:
+	if inside:
+		return [["pause", "Play or pause"], ["next_ship", "Next ship"], ["next_moment", "Next moment"], ["cutaway", "Back outside"]]
 	if after:
 		return [["pause", "Play or pause"], ["slower", "Back"], ["faster", "Forward"], ["next_moment", "Next moment"], ["cutaway", "See inside"]]
 	return [["pause", "Pause"], ["faster", "Faster"], ["next_ship", "Next ship"], ["cam_reset", "Hand the camera back"], ["next_moment", "Next moment"], ["cutaway", "See inside"]]
@@ -156,7 +167,10 @@ func _look(dt: float) -> void:
 		marks.margins = hud.margins()
 		hud.refresh(t, watching())
 	if after:
+		marks.margins = hud.margins()
 		after.refresh(t)
+	if inside:
+		inside.refresh(t)
 	if playing and speed > 0.0:
 		var w := watching()
 		if w >= 0:
@@ -228,7 +242,8 @@ func step_moment(way: int) -> void:
 func go_moment(i: int) -> void:
 	picked = -1
 	director.give_back()
-	seek(maxf(0.0, info["moments"][i]["t"] - (0.0 if after else 1.2)))
+	# Looking back, a little after: the flash has cleared and the harm can be seen.
+	seek(maxf(0.0, info["moments"][i]["t"] + (0.35 if after else -1.2)))
 	if after:
 		after.choose_moment(i)
 	else:
@@ -251,6 +266,9 @@ func follow(i: int) -> void:
 
 
 func next_ship(way: int) -> void:
+	if inside:
+		inside.next_ship(way)
+		return
 	var n := world.ships.size()
 	var i := watching()
 	for k in n:
@@ -295,7 +313,9 @@ func _steer(dt: float) -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
-	if world == null or (inside and inside.visible):
+	if world == null:
+		return
+	if inside and not (e is InputEventKey or e is InputEventJoypadButton):
 		return
 	if e is InputEventMouseButton:
 		if e.button_index == MOUSE_BUTTON_LEFT and e.double_click:
@@ -420,11 +440,91 @@ static func same_past(a: SdBattle, b: SdBattle, upto: float) -> bool:
 # ---- looking back ----
 
 func _show_after() -> void:
-	pass
+	args["after"] = true
+	hud.visible = false
+	playing = false
+	speed = 1.0
+	sound.quiet()
+	after = BattleAftermath.new()
+	add_child(after)
+	after.setup(self)
+	marks.margins = hud.margins()
+	if not App.is_scripted():
+		UI.arrive(after)
+	var v := BattleWords.verdict(info, my_side())
+	Music.play("victory" if v[2] else "defeat")
+	App.refresh_hints()
+	if Settings.pad:
+		after.first_focus().grab_focus.call_deferred()
 
 
-func see_inside() -> void:
-	pass
+## From the top, as if for the first time.
+func watch_again() -> void:
+	if after:
+		if after.compare:
+			after.compare.queue_free()
+			bare(false)
+		after.queue_free()
+		after = null
+	args["after"] = false
+	hud.visible = true
+	director.margins = Vector4.ZERO
+	director.give_back()
+	picked = -1
+	speed = 1.0
+	seek(0.0)
+	playing = true
+	Music.play(music())
+	App.refresh_hints()
+
+
+## Rests the big picture while something else covers it.
+func bare(on: bool) -> void:
+	world.visible = not on
+	marks.visible = not on
+	get_viewport().disable_3d = on
+
+
+## In a practice battle: what the first one was.
+var _first := {}
+func first_info() -> Dictionary:
+	if _first.is_empty():
+		_first = Core.info(args["practice"]["battle"])
+	return _first
+
+
+## Any ship at any moment, decks lifted apart. `ship` -1 takes the one in view.
+func see_inside(ship := -1) -> void:
+	if inside:
+		inside.shut()
+		return
+	if ship < 0:
+		ship = watching()
+	if ship < 0:
+		ship = 0
+		for i in world.ships.size():
+			if world.ships[i].side == maxi(0, my_side()) and not world.ships[i].gone:
+				ship = i
+				break
+	playing = false
+	sound.quiet()
+	inside = BattleCutaway.new()
+	add_child(inside)
+	inside.setup(self, ship)
+	bare(true)
+	hud.visible = false
+	if after:
+		after.visible = false
+	inside.closed.connect(func() -> void:
+		inside.queue_free()
+		inside = null
+		bare(after != null and after.compare != null)
+		hud.visible = after == null
+		if after:
+			after.visible = true
+		_look(0.0)
+		App.refresh_hints())
+	App.refresh_hints()
 
 
 func leave() -> void:

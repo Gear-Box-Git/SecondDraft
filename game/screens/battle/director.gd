@@ -20,6 +20,11 @@ var _want := {"yaw": 0.6, "pitch": 0.35, "dist": 80.0, "pivot": Vector3.ZERO}
 var _blend := 0.0
 var _from := Transform3D()
 var _from_fov := FOV
+var _sky := 0.0
+var _from_sky := 0.0
+## The lights keep to the camera's shoulder while the director has it.
+var _lamps := 0.0
+var _from_lamps := 0.0
 var _shake := 0.0
 var _last_cut := -1
 ## Pixels the panels cover, left top right bottom, so that a followed ship sits in the open middle.
@@ -415,7 +420,18 @@ func _go_free() -> void:
 	_want["pivot"] = pivot
 
 
+## How the sky lies during a shot: fire to the right of the picture.
+func _sky_of(i: int) -> float:
+	if not plan[i].has("sky"):
+		var v := view(plan[i], (plan[i]["t0"] + plan[i]["t1"]) * 0.5)
+		var right: Vector3 = (v[1] - v[0]).cross(Vector3.UP)
+		plan[i]["sky"] = atan2(-right.z, right.x)
+	return plan[i]["sky"]
+
+
 func _start_blend() -> void:
+	_from_sky = _sky
+	_from_lamps = _lamps
 	_from = cam.global_transform
 	_from_fov = cam.fov
 	_blend = 0.0 if UI.still() else 1.0
@@ -428,11 +444,16 @@ func shake(amount: float) -> void:
 ## Puts the camera where it belongs at `t`. `dt` is real time.
 func place(t: float, dt: float) -> void:
 	var at: Transform3D
+	var reach := dist
 	if mode == "director":
 		var i := shot_at(t)
 		_last_cut = i
 		var v := view(plan[i], t)
 		at = Transform3D(Basis.IDENTITY, v[0]).looking_at(v[1], Vector3.UP)
+		reach = v[0].distance_to(v[3])
+		var right := at.basis.x
+		_lamps = lerp_angle(atan2(-right.z, right.x), _from_lamps, smoothstep(0.0, 1.0, _blend))
+		_sky = lerp_angle(_sky_of(i), _from_sky, smoothstep(0.0, 1.0, _blend))
 	else:
 		var k := 1.0 if UI.still() else 1.0 - exp(-9.0 * dt)
 		yaw = lerpf(yaw, _want["yaw"], k)
@@ -448,13 +469,14 @@ func place(t: float, dt: float) -> void:
 	if _blend > 0.0:
 		_blend = maxf(0.0, _blend - dt / 0.55)
 		at = at.interpolate_with(_from, smoothstep(0.0, 1.0, _blend))
+	world.turn_place(_sky, _lamps)
 	cam.global_transform = at
 	cam.fov = FOV
 	_shake = maxf(0.0, _shake - dt * 2.2)
 	cam.h_offset = randf_range(-1, 1) * _shake * _shake * 0.9
 	cam.v_offset = randf_range(-1, 1) * _shake * _shake * 0.9
 	var view_size := cam.get_viewport().get_visible_rect().size
-	if mode != "director" and view_size.y > 0.0:
+	if view_size.y > 0.0:
 		var tv := tan(deg_to_rad(cam.fov * 0.5))
-		cam.h_offset += (margins.z - margins.x) / view_size.y * tv * dist
-		cam.v_offset += (margins.y - margins.w) / view_size.y * tv * dist
+		cam.h_offset += (margins.z - margins.x) / view_size.y * tv * reach
+		cam.v_offset += (margins.y - margins.w) / view_size.y * tv * reach

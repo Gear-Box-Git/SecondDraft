@@ -38,12 +38,12 @@ void fragment() {
 		c = tint.rgb * (g + 1.4 * exp(-r * r * 30.0)) * tint.a;
 	} else if (kind < 1.5) { // a flash with ragged rays
 		float an = atan(UV.y, UV.x) / TAU + 0.5;
-		float n1 = texture(noise_tex, vec2(an * 0.9 + seed * 3.0, seed)).g;
-		float n2 = texture(noise_tex, vec2(an * 2.6 + seed * 5.0, seed + 0.37)).r;
+		float n1 = texture(noise_tex, vec2(an * 2.0 + seed * 3.0, seed)).g;
+		float n2 = texture(noise_tex, vec2(an * 5.0 + seed * 5.0, seed + 0.37)).r;
 		float ray = pow(clamp(n1 * 0.6 + n2 * 0.75, 0.0, 1.3), 4.0) * 1.5;
-		float edge = 0.18 + 0.95 * ray;
-		float body = smoothstep(edge, edge * 0.25, r);
-		float core = exp(-r * r * 26.0);
+		float edge = min(0.16 + 0.85 * ray, 1.15);
+		float body = smoothstep(edge, edge * 0.15, r) * smoothstep(1.15, 0.35, r);
+		float core = exp(-r * r * 34.0);
 		c = (tint.rgb * body + mix(tint.rgb, vec3(max(tint.r, tint.g)), 0.75) * core * 1.6) * tint.a * mix(0.45, 1.0, flash);
 	} else if (kind < 2.5) { // burning gas: white, then yellow, orange, red, gone
 		vec2 u = UV * 0.16 + vec2(seed * 7.13, seed * 3.7);

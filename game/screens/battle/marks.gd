@@ -10,6 +10,7 @@ var on := true
 var margins := Vector4(24, 24, 24, 90)
 var picked := -1
 var _hit: Array[Rect2] = []
+var _names: Array[Rect2] = []
 
 
 func _init() -> void:
@@ -35,6 +36,7 @@ func _process(_dt: float) -> void:
 
 func _draw() -> void:
 	_hit.clear()
+	_names.clear()
 	if world == null or world.rows.is_empty():
 		return
 	var cam := director.cam
@@ -100,6 +102,10 @@ func _arrow(i: int, at: Vector2, behind: bool, open: Rect2, c: Color, font: Font
 	var w := font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var q := p - dir * 26 + Vector2(-w * 0.5, fs * 0.35)
 	q.x = clampf(q.x, open.position.x, open.end.x - w)
-	draw_string_outline(font, q, name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 5, Color(0.02, 0.025, 0.04, 0.8))
-	draw_string(font, q, name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(UI.TEXT, 0.9))
+	# Two names on top of one another help nobody: the arrow alone will do.
+	var room := Rect2(q - Vector2(4, fs), Vector2(w + 8, fs + 6))
+	if not _names.any(func(r: Rect2) -> bool: return r.intersects(room)):
+		_names.append(room)
+		draw_string_outline(font, q, name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 5, Color(0.02, 0.025, 0.04, 0.8))
+		draw_string(font, q, name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(UI.TEXT, 0.9))
 	_hit[i] = Rect2(p - dir * 14 - Vector2(16, 16), Vector2(32, 32))
