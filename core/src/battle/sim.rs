@@ -426,7 +426,7 @@ impl<'a> Ship<'a> {
             }
         }
         let (ammo0, fuel0) = (cond.map_or(1.0, |c| safe(c.ammo)), cond.map_or(1.0, |c| safe(c.fuel)));
-        let mut rooms = Vec::with_capacity(d.inside.len());
+        let mut rooms: Vec<Room> = Vec::with_capacity(d.inside.len());
         for (i, p) in d.inside.iter().enumerate().take(4000) {
             let part = c.inside(&p.part).filter(|_| p.deck < hull.decks.len());
             let cells: Vec<(i32, i32)> = match part {
@@ -438,15 +438,18 @@ impl<'a> Ship<'a> {
             }
             let f = if cells.is_empty() { 0.0 } else { frac(cond.map(|c| &c.rooms), i) };
             let part = part.unwrap_or(&c.inside[0]);
-            let load = match part.kind {
-                InsideKind::Ammo => part.output * ammo0,
-                InsideKind::Fuel => part.output * fuel0,
-                _ => 0.0,
-            };
             rooms.push(Room {
-                part, deck: p.deck.min(hull.decks.len() - 1), cells, hp: part.hp * f, max: part.hp, load: if f > 0.0 { load } else { 0.0 },
+                part, deck: p.deck.min(hull.decks.len() - 1), cells, hp: part.hp * f, max: part.hp, load: 0.0,
                 fire: 0.0, fire_ev: None, step: (f * 4.0).ceil() as i32, hurt_ev: None,
             });
+        }
+        // What is left is a share of the whole design, and it sits in the stores that are left.
+        for (kind, share) in [(InsideKind::Ammo, ammo0), (InsideKind::Fuel, fuel0)] {
+            let sum = |alive: bool| rooms.iter().filter(|r| r.part.kind == kind && (r.alive() || !alive)).fold(0.0, |a, r| a + r.part.output);
+            let (all, left) = (sum(false), sum(true));
+            for r in rooms.iter_mut().filter(|r| r.part.kind == kind && r.alive()) {
+                r.load = r.part.output * (share * (all / left)).min(1.0);
+            }
         }
         let mut mounts = Vec::with_capacity(d.outside.len());
         for (i, o) in d.outside.iter().enumerate().take(250) {

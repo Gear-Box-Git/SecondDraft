@@ -851,6 +851,19 @@ fn a_ship_between_computers_still_hears_the_order_to_withdraw() {
     }
     assert_eq!(w.ships[0].state, ShipState::Withdrawing);
 }
+#[test]
+fn a_lost_store_does_not_take_shots_out_of_the_others_in_the_next_battle() {
+    let d = bare(&[put("ammo_m", 1, 6, 2), put("ammo_m", 0, 6, 2)], &[("top1", "gun_m")]);
+    let mut c = Condition::fresh(&d);
+    // One of two stores is gone and the other is full: half of what the design can carry.
+    let k = d.inside.len() - 1;
+    c.rooms[k] = 0.0;
+    c.ammo = 0.5;
+    let mut s = one(d, lark());
+    s.sides[0].ships[0].condition = Some(c);
+    let w = run::begin(&s);
+    assert!((w.ships[0].ammo_part() - 0.5).abs() < 1e-4, "{}", w.ships[0].ammo_part());
+}
 
 // ---- the same everywhere -------------------------------------------------------------------------
 fn golden() -> Vec<Setup> {
