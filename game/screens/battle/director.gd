@@ -1,0 +1,460 @@
+class_name Director
+extends RefCounted
+## Decides where the camera stands. The whole plan is made from the record beforehand, so every moment has its own view whichever
+## way time runs, and the camera never hunts. The player can take over at any time and hand back.
+
+const FOV := 34.0
+
+var world: BattleWorld
+var cam: Camera3D
+## "director", "follow" (round a ship) or "free" (round a point).
+var mode := "director"
+var ship := 0
+var plan := [] # {t0, t1, kind: "pair"|"wide"|"close"|"base", a, b, tilt, dist, moment}
+
+var yaw := 0.6
+var pitch := 0.35
+var dist := 80.0
+var pivot := Vector3.ZERO
+var _want := {"yaw": 0.6, "pitch": 0.35, "dist": 80.0, "pivot": Vector3.ZERO}
+var _blend := 0.0
+var _from := Transform3D()
+var _from_fov := FOV
+var _shake := 0.0
+var _last_cut := -1
+## Pixels the panels cover, left top right bottom, so that a followed ship sits in the open middle.
+var margins := Vector4(0, 0, 0, 0)
+
+
+func setup(w: BattleWorld) -> void:
+	world = w
+	cam = Camera3D.new()
+	cam.fov = FOV
+	cam.near = 0.6
+	cam.far = 3000.0
+	w.add_child(cam)
+	cam.current = true
+	_make_plan()
+
+
+# ---- the plan ----
+
+func _make_plan() -> void:
+	var end := world.seconds
+	var n := world.ships.size()
+	# How busy each pair of ships is in each second, from the shots that landed.
+	var secs := ceili(end) + 1
+	var busy := {}
+	var h := world.battle.heard(0.0, end + 1.0)
+	for i in range(0, h.size(), 12):
+		if h[i] != 1.0:
+			continue
+		var a := int(h[i + 4])
+		var b := int(h[i + 5])
+		if a >= n or (b >= n and b != 254):
+			continue
+		var worth: float = [1.0, 6.0, 5.0, 0.1, 4.0, 9.0, 9.0, 0.3, 1.0][int(h[i + 1])] * (0.35 if h[i + 3] == 0.0 else 1.0)
+		var key := Vector2i(mini(a, b), maxi(a, b))
+		if not busy.has(key):
+			var v := PackedFloat32Array()
+			v.resize(secs)
+			busy[key] = v
+		var s := clampi(int(h[i + 11]), 0, secs - 1)
+		busy[key][s] += worth
+	# Moments that deserve to be seen from close by.
+	var close := []
+	for m: Dictionary in world.info["moments"]:
+		var e: Dictionary = world.info["events"][m["event"]]
+		if m["ship"] >= n:
+			if m["weight"] >= 0.5 and world.base:
+				close.append({"t0": maxf(0.0, m["t"] - 1.5), "t1": minf(end, m["t"] + 4.5), "kind": "base", "a": 254, "b": -1, "moment": m})
+			continue
+		var kind: String = e["what"]["k"]
+		if m["weight"] < 0.38 or kind in ["withdrew", "fighters_out", "time_up"]:
+			continue
+		var long := 5.5 if kind == "ship_lost" else 3.6
+		close.append({"t0": maxf(0.0, m["t"] - (1.0 if kind == "ship_lost" else 1.3)), "t1": minf(end, m["t"] + long), "kind": "close", "a": int(m["ship"]), "b": int(e["by"]), "moment": m})
+	# Never two on top of one another.
+	var keep := []
+	for c in close:
+		if keep.is_empty() or c["t0"] > keep.back()["t1"] - 0.6:
+			if not keep.is_empty() and c["t0"] < keep.back()["t1"] + 1.6:
+				keep.back()["t1"] = c["t0"]
+			keep.append(c)
+		elif c["moment"]["weight"] > keep.back()["moment"]["weight"] + 0.12:
+			c["t0"] = maxf(c["t0"], keep.back()["t0"] + 1.4)
+			keep.back()["t1"] = c["t0"]
+			keep.append(c)
+	# Pairs and wide views fill the time between.
+	var t := 0.0
+	var k := 0
+	var used := {}
+	for c in keep + [{"t0": end + 0.01, "t1": end}]:
+		while t < c["t0"] - 0.05:
+			var room: float = c["t0"] - t
+			var long := 8.5 if room > 13.0 else (room if room < 10.0 else room * 0.5)
+			_fill(t, minf(t + long, c["t0"]), k, busy, used, n)
+			t += long
+			k += 1
+		if c.has("kind"):
+			plan.append(c)
+			t = maxf(t, c["t1"])
+	if plan.is_empty():
+		plan.append({"t0": 0.0, "t1": end, "kind": "wide", "a": 0, "b": 0})
+	for i in plan.size():
+		_find_clear(plan[i], i)
+
+
+func _fill(t0: float, t1: float, k: int, busy: Dictionary, used: Dictionary, n: int) -> void:
+	var rows := world.battle.ships_at((t0 + t1) * 0.5)
+	var best := -1.0
+	var pair := Vector2i(-1, -1)
+	for key: Vector2i in busy:
+		if key.y >= n:
+			continue
+		var sum := 0.0
+		for s in range(int(t0), mini(int(t1) + 1, busy[key].size())):
+			sum += busy[key][s]
+		var d := _row_pos(rows, key.x).distance_to(_row_pos(rows, key.y))
+		sum *= clampf(150.0 / (d + 40.0), 0.3, 1.6) * pow(0.62, used.get(key, 0))
+		if rows[key.x * SdBattle.SHIP + 14] >= 4.0 or rows[key.y * SdBattle.SHIP + 14] >= 4.0:
+			sum = 0.0
+		if sum > best:
+			best = sum
+			pair = key
+	var wide := n > 3 and k % 4 == 2
+	if best <= 0.0 or wide:
+		if t0 < 1.0 or best <= 0.0:
+			# Before the first shots: over the shoulder of one leader towards the other.
+			var a := _leader(rows, 0)
+			var b := _leader(rows, 1)
+			if a >= 0 and b >= 0:
+				plan.append({"t0": t0, "t1": t1, "kind": "pair", "a": a if k % 2 == 0 else b, "b": b if k % 2 == 0 else a, "u": k})
+				return
+			if a >= 0 and world.base:
+				plan.append({"t0": t0, "t1": t1, "kind": "pair", "a": a, "b": 254, "u": k})
+				return
+		plan.append({"t0": t0, "t1": t1, "kind": "wide", "a": 0, "b": 0, "u": k})
+		return
+	used[pair] = used.get(pair, 0) + 1
+	var swap := (k % 3) == 1
+	plan.append({"t0": t0, "t1": t1, "kind": "pair", "a": pair.y if swap else pair.x, "b": pair.x if swap else pair.y, "u": k})
+
+
+func _leader(rows: PackedFloat32Array, side: int) -> int:
+	var best := -1
+	for i in world.ships.size():
+		if world.ships[i].side == side and rows[i * SdBattle.SHIP + 14] < 4.0:
+			if best < 0 or world.ships[i].reach > world.ships[best].reach + 0.5:
+				best = i
+	return best
+
+
+## Tries a few heights until no rock, base or bystander stands between the camera and what it should show.
+func _find_clear(p: Dictionary, i: int) -> void:
+	var h := hash(i * 101 + int(world.seconds * 10.0))
+	var tilts: Array = [0.30, -0.16, 0.55, 0.9, -0.5] if h % 3 else [-0.14, 0.32, 0.6, 0.95, -0.5]
+	if world.base:
+		tilts = [0.34, 0.6, 0.9, 1.1, 0.2]
+	var best := 1e9
+	for t: float in tilts:
+		p["tilt"] = t
+		var bad := 0.0
+		for k in 3:
+			var at: float = lerpf(p["t0"], p["t1"], 0.15 + 0.35 * k)
+			var v := view(p, at)
+			bad += _blocked(v[0], v[3], at, p)
+		if bad < best - 0.01:
+			best = bad
+			p["best"] = t
+		if bad <= 0.0:
+			break
+	p["tilt"] = p["best"]
+
+
+func _blocked(from: Vector3, to: Vector3, t: float, p: Dictionary) -> float:
+	var bad := 0.0
+	var line := to - from
+	var long := line.length()
+	var dir := line / maxf(long, 0.01)
+	var hit := func(c: Vector3, r: float) -> float:
+		var along := clampf((c - from).dot(dir), 0.0, maxf(long - 6.0, 0.0))
+		var off := (from + dir * along).distance_to(c)
+		return maxf(0.0, r - off) / r
+	for o: Dictionary in world.info["obstacles"]:
+		var c := Vector3(o["pos"]["x"], o["pos"]["y"], o["pos"]["z"])
+		bad += hit.call(c, o["radius"] * (1.25 if o["kind"] != 100 else 0.9) + 3.0) * 3.0
+	var rows := world.battle.ships_at(t)
+	for i in world.ships.size():
+		if i != p["a"] and rows[i * SdBattle.SHIP + 14] != 4.0:
+			bad += hit.call(_row_pos(rows, i), world.ships[i].reach * 0.8) * (0.3 if i == p["b"] else 1.0)
+	return bad
+
+
+static func _row_pos(rows: PackedFloat32Array, i: int) -> Vector3:
+	var o := i * SdBattle.SHIP
+	return Vector3(rows[o], rows[o + 1], rows[o + 2])
+
+
+# ---- one view ----
+
+## A ship's place with its small jerks taken out.
+func _calm_pos(i: int, t: float) -> Vector3:
+	if i == 254 or i < 0:
+		return world.base.position + Vector3(0, 7, 0) if world.base else Vector3.ZERO
+	var sum := Vector3.ZERO
+	for k in 5:
+		sum += _row_pos(world.battle.ships_at(clampf(t + (k - 2) * 0.55, 0.0, world.seconds)), i)
+	return sum / 5.0
+
+
+func _reach(i: int) -> float:
+	return world.ships[i].reach if i >= 0 and i < world.ships.size() else 30.0
+
+
+## [camera place, where it looks, field of view, the thing that must be seen]
+func view(p: Dictionary, t: float) -> Array:
+	var u := clampf((t - p["t0"]) / maxf(p["t1"] - p["t0"], 0.1), 0.0, 1.0)
+	if UI.still():
+		u = 0.5
+	match p["kind"]:
+		"pair": return _pair(p, t, u)
+		"close": return _close(p, t, u)
+		"base": return _round_base(p, t, u)
+	return _wide(p, t, u)
+
+
+## Two ships: `a` large and near, `b` beyond it, side 0 always to the left. As in the concept.
+func _pair(p: Dictionary, t: float, u: float) -> Array:
+	var a := _calm_pos(p["a"], t)
+	var b := _calm_pos(p["b"], t)
+	var ab := b - a
+	var d := maxf(ab.length(), 1.0)
+	ab /= d
+	var flat := Vector3(ab.x, 0, ab.z).normalized() if absf(ab.y) < 0.95 else Vector3.RIGHT
+	var a_left: bool = p["a"] != 254 and world.ships[p["a"]].side == 0
+	var side := flat.cross(Vector3.UP) * (1.0 if a_left else -1.0)
+	var tilt: float = p.get("tilt", 0.3)
+	var w := (side * cos(tilt) + Vector3.UP * sin(tilt)).normalized()
+	w = (w - ab * w.dot(ab)).normalized()
+	var ra := _reach(p["a"])
+	var away := ra * lerpf(4.7, 4.1, u)
+	# The two sit a fixed angle apart in the picture; the triangle follows from that.
+	var wide := deg_to_rad(27.0)
+	var s := away * sin(wide) / d
+	var at: Vector3
+	if s < 0.95:
+		var alpha := PI - wide - asin(s)
+		at = a + (ab * cos(alpha) + w * sin(alpha)) * away
+	else:
+		at = a.lerp(b, 0.5) + w * (d * 0.5 / tan(wide * 0.5) + ra * 1.2)
+	var to_a := (a - at).normalized()
+	var to_b := (b - at).normalized()
+	var look := at + (to_a * 0.55 + to_b * 0.45).normalized() * 100.0
+	return [at, look, FOV, a]
+
+
+## One ship filling the picture, seen from the side it was hurt on.
+func _close(p: Dictionary, t: float, u: float) -> Array:
+	var i: int = p["a"]
+	var a := _calm_pos(i, t)
+	var s := world.ships[i]
+	var m: Dictionary = p["moment"]
+	var tm: float = m["t"]
+	var poses := world.battle.poses(tm)
+	var o := i * 12
+	var basis := Basis(Vector3(poses[o], poses[o + 4], poses[o + 8]), Vector3(poses[o + 1], poses[o + 5], poses[o + 9]), Vector3(poses[o + 2], poses[o + 6], poses[o + 10]))
+	var way := Vector3.ZERO
+	var spot := Vector3.ZERO
+	# The hole nearest in time to the moment.
+	var near := 2.5
+	for b in s._breaches:
+		if b["t"] <= tm + 0.05 and tm - b["t"] < near:
+			near = tm - b["t"]
+			way = -b["dir"]
+			spot = b["at"]
+	if way == Vector3.ZERO:
+		var foe: int = p["b"]
+		if foe >= 0 and foe < world.ships.size() and foe != i:
+			way = basis.inverse() * (_calm_pos(foe, tm) - a).normalized()
+		else:
+			way = Vector3(0.2, 0.2, 1.0 if s.side == 0 else -1.0)
+	# Three-quarter view on that side.
+	var flank := 1.0 if way.z >= 0.0 else -1.0
+	var dir := Vector3(0.38 + 0.15 * way.x, clampf(way.y * 0.4 + p.get("tilt", 0.3) * 0.9, -0.5, 0.9), flank).normalized()
+	var world_dir := basis * dir
+	var big: bool = world.info["events"][m["event"]]["what"]["k"] == "ship_lost"
+	var away := s.reach * (lerpf(4.6, 5.4, u) if big else lerpf(3.3, 2.75, u))
+	var look := a + basis * (spot * world.SCALE * (0.0 if big else 0.45))
+	return [a + world_dir * away, look, FOV, a]
+
+
+func _round_base(p: Dictionary, t: float, u: float) -> Array:
+	var at := world.base.position + Vector3(0, 6, 0)
+	var w := -0.9 + 0.35 * u
+	return [at + Vector3(-sin(w + 1.6) * 105.0, 34.0 + 20.0 * p.get("tilt", 0.3), cos(w + 1.6) * 105.0 + 20.0), at, FOV, at]
+
+
+## Everyone still in it.
+func _wide(p: Dictionary, t: float, u: float) -> Array:
+	var rows := world.battle.ships_at(t)
+	var c := Vector3.ZERO
+	var n := 0.0
+	var sides := [Vector3.ZERO, Vector3.ZERO]
+	var count := [0.0, 0.0]
+	var who := []
+	for i in world.ships.size():
+		if rows[i * SdBattle.SHIP + 14] >= 4.0:
+			continue
+		var q := _calm_pos(i, t)
+		who.append(q)
+		c += q
+		n += 1.0
+		sides[world.ships[i].side] += q
+		count[world.ships[i].side] += 1.0
+	if world.base:
+		who.append(world.base.position)
+		c += world.base.position
+		n += 1.0
+		sides[1] += world.base.position
+		count[1] += 1.0
+	if n == 0.0:
+		return [Vector3(0, 60, 160), Vector3.ZERO, FOV, Vector3.ZERO]
+	c /= n
+	var ab := Vector3.RIGHT
+	if count[0] > 0.0 and count[1] > 0.0:
+		ab = sides[1] / count[1] - sides[0] / count[0]
+	ab.y = 0.0
+	# The line turns slowly even when the fleets mix.
+	ab = (ab / 60.0 + Vector3.RIGHT * 0.4).normalized()
+	var side := ab.cross(Vector3.UP)
+	var tilt := maxf(p.get("tilt", 0.3), 0.22)
+	var w := side * cos(tilt) + Vector3.UP * sin(tilt)
+	w = w.rotated(Vector3.UP, lerpf(-0.12, 0.12, u))
+	var right := (-w).cross(Vector3.UP).normalized()
+	var up := right.cross(-w).normalized()
+	var th := tan(deg_to_rad(FOV * 0.5))
+	var need := 60.0
+	for q: Vector3 in who:
+		var r := q - c
+		need = maxf(need, maxf(absf(r.dot(right)) / (th * 1.5), absf(r.dot(up)) / (th * 0.72)) + r.dot(w) + 12.0)
+	return [c + w * minf(need, 330.0), c, FOV, c]
+
+
+func shot_at(t: float) -> int:
+	for i in plan.size():
+		if t < plan[i]["t1"]:
+			return i
+	return plan.size() - 1
+
+
+# ---- by hand ----
+
+func take(m := "free") -> void:
+	if mode == "director" or m != mode:
+		if mode == "director":
+			# Carry on from where the camera already is.
+			var foc := _focus_now(m)
+			var off := cam.global_position - foc
+			dist = clampf(off.length(), 14.0, 420.0)
+			yaw = atan2(off.x, off.z)
+			pitch = asin(clampf(off.y / maxf(off.length(), 0.1), -0.98, 0.98))
+			pivot = foc
+			_want = {"yaw": yaw, "pitch": pitch, "dist": dist, "pivot": pivot}
+			_start_blend()
+		mode = m
+		if m == "free":
+			_want["pivot"] = pivot
+
+
+func _focus_now(m: String) -> Vector3:
+	if m == "follow":
+		return world.ships[ship].position
+	var d := cam.global_position.distance_to(world.ships[ship].position)
+	return cam.global_position - cam.global_basis.z * clampf(d, 30.0, 160.0)
+
+
+func give_back() -> void:
+	if mode != "director":
+		_start_blend()
+		mode = "director"
+
+
+func follow(i: int) -> void:
+	ship = i
+	if mode == "follow":
+		_start_blend()
+		_want["dist"] = clampf(_want["dist"], world.ships[i].reach * 2.6, world.ships[i].reach * 9.0)
+		return
+	take("follow")
+	_want["dist"] = world.ships[i].reach * 4.2
+	_want["pitch"] = clampf(_want["pitch"], 0.12, 0.7)
+
+
+func orbit(d: Vector2) -> void:
+	if mode == "director":
+		take("free")
+	_want["yaw"] -= d.x
+	_want["pitch"] = clampf(_want["pitch"] + d.y * (-1.0 if Settings.get_v("control/invert_y") else 1.0), -1.45, 1.45)
+
+
+func zoom(f: float) -> void:
+	if mode == "director":
+		take("free")
+	_want["dist"] = clampf(_want["dist"] * f, 12.0, 500.0)
+
+
+func pan(d: Vector2) -> void:
+	if mode != "free":
+		take("free") if mode == "director" else _go_free()
+	_want["pivot"] = (_want["pivot"] + (cam.global_basis.x * -d.x + cam.global_basis.y * d.y) * dist).limit_length(420.0)
+
+
+func _go_free() -> void:
+	mode = "free"
+	_want["pivot"] = pivot
+
+
+func _start_blend() -> void:
+	_from = cam.global_transform
+	_from_fov = cam.fov
+	_blend = 0.0 if UI.still() else 1.0
+
+
+func shake(amount: float) -> void:
+	_shake = minf(1.0, maxf(_shake, amount * Settings.get_v("access/screen_shake") * (0.0 if UI.still() else 1.0)))
+
+
+## Puts the camera where it belongs at `t`. `dt` is real time.
+func place(t: float, dt: float) -> void:
+	var at: Transform3D
+	if mode == "director":
+		var i := shot_at(t)
+		_last_cut = i
+		var v := view(plan[i], t)
+		at = Transform3D(Basis.IDENTITY, v[0]).looking_at(v[1], Vector3.UP)
+	else:
+		var k := 1.0 if UI.still() else 1.0 - exp(-9.0 * dt)
+		yaw = lerpf(yaw, _want["yaw"], k)
+		pitch = lerpf(pitch, _want["pitch"], k)
+		dist = lerpf(dist, _want["dist"], k)
+		if mode == "follow":
+			pivot = _calm_pos(ship, t).lerp(world.ships[ship].position, 0.5)
+			_want["pivot"] = pivot
+		else:
+			pivot = pivot.lerp(_want["pivot"], k)
+		var b := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, -pitch)
+		at = Transform3D(b, pivot + b.z * dist)
+	if _blend > 0.0:
+		_blend = maxf(0.0, _blend - dt / 0.55)
+		at = at.interpolate_with(_from, smoothstep(0.0, 1.0, _blend))
+	cam.global_transform = at
+	cam.fov = FOV
+	_shake = maxf(0.0, _shake - dt * 2.2)
+	cam.h_offset = randf_range(-1, 1) * _shake * _shake * 0.9
+	cam.v_offset = randf_range(-1, 1) * _shake * _shake * 0.9
+	var view_size := cam.get_viewport().get_visible_rect().size
+	if mode != "director" and view_size.y > 0.0:
+		var tv := tan(deg_to_rad(cam.fov * 0.5))
+		cam.h_offset += (margins.z - margins.x) / view_size.y * tv * dist
+		cam.v_offset += (margins.y - margins.w) / view_size.y * tv * dist
