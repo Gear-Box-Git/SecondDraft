@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" load_steps=5 format=3]
+
+[ext_resource type="Shader" path="res://shaders/rock.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/textures/rock_detail.png" id="t0"]
+[ext_resource type="Texture2D" path="res://assets/textures/rock_normal.png" id="t1"]
+[ext_resource type="Texture2D" path="res://assets/textures/noise.png" id="t2"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1")
+shader_parameter/detail_tex = ExtResource("t0")
+shader_parameter/normal_tex = ExtResource("t1")
+shader_parameter/noise_tex = ExtResource("t2")

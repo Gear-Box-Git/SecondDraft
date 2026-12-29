@@ -1,0 +1,17 @@
+[gd_resource type="ShaderMaterial" load_steps=7 format=3]
+
+[ext_resource type="Shader" path="res://shaders/room.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/textures/plate_tone.png" id="t0"]
+[ext_resource type="Texture2D" path="res://assets/textures/plate_normal.png" id="t1"]
+[ext_resource type="Texture2D" path="res://assets/textures/plate_orm.png" id="t2"]
+[ext_resource type="Texture2D" path="res://assets/textures/window_wall.png" id="t3"]
+[ext_resource type="Texture2D" path="res://assets/textures/noise.png" id="t4"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1")
+shader_parameter/tone_tex = ExtResource("t0")
+shader_parameter/normal_tex = ExtResource("t1")
+shader_parameter/orm_tex = ExtResource("t2")
+shader_parameter/window_tex = ExtResource("t3")
+shader_parameter/noise_tex = ExtResource("t4")
