@@ -25,6 +25,11 @@ var _power: HBoxContainer
 var _power_words: Label
 var _follows: Label
 var compact := false
+## With large words only the numbers that decide a fight stay in view; the rest are one press away.
+const FEW := ["speed", "fire", "shield", "hull", "cost"]
+var _all := false
+var _more: Button
+var _last := []
 var _boxed := StyleBoxFlat.new()
 var _plain := StyleBoxEmpty.new()
 
@@ -76,6 +81,12 @@ func _build() -> void:
 		h.add_child(l); h.add_child(a); h.add_child(i); h.add_child(b)
 		_rows[r[0]] = {"row": h, "now": a, "icon": i, "next": b}
 		v.add_child(h)
+	_more = UI.button("All numbers", func() -> void:
+		_all = not _all
+		_more.text = "Fewer" if _all else "All numbers"
+		if not _last.is_empty(): show_check(_last[0], _last[1]), "Chip")
+	_more.size_flags_horizontal = Control.SIZE_SHRINK_END
+	v.add_child(_more)
 
 
 static func values(c: Dictionary) -> Dictionary:
@@ -110,6 +121,10 @@ static func judge(a: Variant, b: Variant, sense: int) -> int:
 func show_check(now: Dictionary, next := {}) -> void:
 	if now.is_empty():
 		return
+	_last = [now, next]
+	var few: bool = UI.big_text() and not compact
+	_more.visible = few
+	few = few and not _all
 	var s: Dictionary = now["stats"]
 	var n: Dictionary = next["stats"] if not next.is_empty() else {}
 	for k in _bars:
@@ -138,6 +153,8 @@ func show_check(now: Dictionary, next := {}) -> void:
 		var same: bool = b.is_empty() or absf(_sum(a[r[0]]) - _sum(b[r[0]])) < 0.005
 		# Rows that mean nothing for this ship stay out of the way.
 		w["row"].visible = r[0] not in ["wing", "bombs", "cargo", "repair"] or _sum(a[r[0]]) > 0 or (not b.is_empty() and _sum(b[r[0]]) > 0)
+		if few and r[0] not in FEW and same:
+			w["row"].visible = false
 		w["now"].text = words(a[r[0]], r[4])
 		w["now"].add_theme_color_override("font_color", UI.TEXT if same else UI.DIM)
 		w["icon"].visible = not same

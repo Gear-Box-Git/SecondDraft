@@ -73,6 +73,7 @@ func _build_panels() -> void:
 	picker.eyed.connect(func(part: String) -> void:
 		_eyed = part
 		if held == null: _preview())
+	picker.minimum_size_changed.connect(func() -> void: _place_panels.call_deferred())
 	add_child(picker)
 	bin = UI.info("Drop here to take it out", "", UI.EMBER)
 	bin.visible = false
@@ -91,7 +92,7 @@ func _make_tabs() -> void:
 	var decks: Array = model.hull()["decks"]
 	for k in range(decks.size() - 1, -1, -1):
 		items.append([k, decks[k]["name"]])
-	items.append(["all", "All decks"])
+	items.append(["all", "All" if UI.big_text() else "All decks"])
 	items.append(["outside", "Outside"])
 	deck_tabs = UI.tabs(items, view.mode, func(m: Variant) -> void: set_mode(m))
 	_left.add_child(deck_tabs)
@@ -111,11 +112,18 @@ func _place_panels() -> void:
 		return
 	var v := get_viewport_rect().size
 	var k: float = UI.text_scale()
-	var right_w := 330.0 * lerpf(1.0, k, 0.85)
+	var big := UI.big_text()
+	var right_w := 330.0 * lerpf(1.0, k, 0.55 if big else 0.85)
 	var bar: HFlowContainer = tools["bar"]
-	var tabs_w := v.x * 0.4
-	bar.position = Vector2(v.x * 0.42, 34)
-	bar.size = Vector2(v.x * 0.58 - UI.MARGIN, 0)
+	# What is rarely needed waits under "More" when words are large.
+	for t in ["power", "computers", "versions"]:
+		if tools.has(t): tools[t].visible = not big
+	for t in ["undo", "redo"]:
+		tools[t].visible = not big or not tools[t].disabled
+	var split := 0.5 if big else 0.41
+	var tabs_w := v.x * split - UI.MARGIN
+	bar.position = Vector2(v.x * (split + 0.01), 34)
+	bar.size = Vector2(v.x * (0.99 - split) - UI.MARGIN, 0)
 	var bar_h := bar.get_combined_minimum_size().y
 	_left.position = Vector2(UI.MARGIN, 30)
 	_left.size = Vector2(tabs_w, 0)
@@ -151,7 +159,8 @@ func _fit_problems() -> void:
 func _on_setting(k: String) -> void:
 	if k == "access/text_scale":
 		await get_tree().process_frame
-		_layout()
+		_make_tabs()
+		_refresh_all()
 
 
 func _on_device(pad: bool) -> void:
@@ -275,7 +284,7 @@ func _free(deck: int) -> int:
 
 
 func _contents() -> void:
-	contents.visible = view.mode is String and view.mode == "all" and held == null
+	contents.visible = view.mode is String and view.mode == "all" and held == null and not UI.big_text()
 	if not contents.visible:
 		return
 	for c in contents.get_children():
@@ -327,7 +336,7 @@ func _deck_labels() -> void:
 			return Vector2(_right_scroll.position.x - c.panel.size.x - 16, minf(picker.position.y * place[i], picker.position.y - c.panel.size.y - 12))
 		c.aim = e[5]
 		# With very large words the ship needs the room more.
-		c.visible = picker.position.y > 500.0 or UI.text_scale() < 1.3
+		c.visible = not UI.big_text()
 		add_child(c)
 		move_child(c, overlay.get_index() + 1)
 		labels.append(c)

@@ -11,7 +11,8 @@ static func make(current: String, chosen: Callable, rules: DraftRules = null) ->
 		v.add_child(UI.label(h["name"], "Title"))
 		v.add_child(UI.label("%s, %s, %d squares" % [h["class"].capitalize(), UI.count(h["decks"].size(), "deck"), h["squares"]], "Small"))
 		v.add_child(UI.label("%s, %d scrap" % [UI.count(h["mounts"].size(), "mount"), h["cost"]["scrap"]], "Small", UI.DIM))
-		v.add_child(UI.wrapped(h["blurb"] if open else no, "Small", UI.DIM, 230 * UI.text_scale()))
+		v.add_child(UI.wrapped(h["blurb"] if open else no, "Small", UI.DIM, 236 * UI.text_scale()))
+		v.custom_minimum_size.x = 236 * UI.text_scale()
 		var b := UI.card(v, func() -> void:
 			if open: chosen.call(h["id"])
 			else: UI.toast(no, "bad"), "Tab")

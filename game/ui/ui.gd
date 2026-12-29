@@ -607,7 +607,7 @@ func note(title: String, text: String, at: Control = null) -> void:
 	head.add_child(icon("hint", 24, COMPUTER))
 	head.add_child(label(title, "Title"))
 	v.add_child(head)
-	v.add_child(wrapped(text, "Body", TEXT, 400 * text_scale()))
+	v.add_child(wrapped(text, "Body", TEXT, 400 * text_scale() * (1.35 if big_text() else 1.0)))
 	var ok := button("Got it", p.queue_free, "Chip")
 	ok.size_flags_horizontal = Control.SIZE_SHRINK_END
 	v.add_child(ok)
@@ -627,10 +627,15 @@ func note(title: String, text: String, at: Control = null) -> void:
 		if pos.x < 8:
 			pos = Vector2(clampf(r.position.x, 8, view.x - p.size.x - 8), r.end.y + 16)
 		if r.size.x > view.x * 0.4 and r.position.y > p.size.y + 24:
-			pos = Vector2(r.position.x, r.position.y - p.size.y - 16)
+			pos = Vector2(r.end.x - p.size.x if big_text() else r.position.x, r.position.y - p.size.y - 16)
 	p.position = pos.clamp(Vector2(8, 8), view - p.size - Vector2(8, 8))
 	arrive(p)
 	sound("notice")
+
+
+## Words are so large that panels should say less at once, to leave the ship its room.
+func big_text() -> bool:
+	return text_scale() > 1.25
 
 
 func close_notes() -> void:

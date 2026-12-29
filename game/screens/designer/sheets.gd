@@ -430,7 +430,7 @@ static func more(d: Control) -> void:
 	var add := func(title: String, body: String, act: Callable) -> void:
 		var v := UI.vbox(-2)
 		v.add_child(UI.label(title, "Head"))
-		v.add_child(UI.label(body, "Small", UI.DIM))
+		v.add_child(UI.wrapped(body, "Small", UI.DIM))
 		s.body.add_child(UI.card(v, act, "Row"))
 	add.call("Rename", "Give the ship another name.", func() -> void:
 		s.close()
@@ -438,6 +438,12 @@ static func more(d: Control) -> void:
 		if n != "" and n != m.design["name"]:
 			m.rename(n))
 	var free: bool = d.args.get("library", true)
+	# On the board itself these make way for the ship when words are large.
+	for t in [["power", "Shutdown list", power], ["computers", "Computers", computers], ["versions", "Versions", versions]]:
+		if d.tools.has(t[0]) and not d.tools[t[0]].visible:
+			add.call(t[1], {"power": "What is switched off first when power runs short.", "computers": "Choose the main computer and the backups.", "versions": "Keep this version, or go back to an older one."}[t[0]], func() -> void:
+				s.close()
+				t[2].call(d))
 	if free: add.call("Work on a copy", "Leaves this one as it is and opens a second.", func() -> void:
 		s.close()
 		d._keep()

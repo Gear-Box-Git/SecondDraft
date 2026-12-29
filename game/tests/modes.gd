@@ -473,6 +473,7 @@ func _sizes() -> void:
 				await App.go(at[0], at[1].duplicate())
 				await dev.frames(5)
 				_inside("%s at %d%% on %s" % [at[0], k * 100, size])
+			await _board_fits("%d%% on %s" % [k * 100, size])
 	Settings.set_v("access/text_scale", 1.0)
 	dev.get_window().size = Vector2i(1600, 900)
 
@@ -486,3 +487,23 @@ func _inside(what: String) -> void:
 		ok(view.encloses(c.get_global_rect()), "%s: %s stays in the picture: %s of %s" % [what, c.get_class(), c.get_global_rect(), view])
 	ok(desk.foot.get_global_rect().end.y < view.end.y - 30, "%s: the foot leaves room for the hints" % what)
 	ok(desk.lineup.size.y > view.size.y * 0.33, "%s: the ships keep %d%% of the height" % [what, desk.lineup.size.y / view.size.y * 100])
+
+
+## The drawing board: no panel over another, none outside, and room for the ship between them.
+func _board_fits(what: String) -> void:
+	for hull in ["destroyer_lark", "cruiser_bastion"]:
+		await App.go("designer", {"design": Core.autofill(Core.new_design("Broad Side", hull), "balanced"), "view": "outside"})
+		await dev.frames(6)
+		var d: Screen = App.screen
+		var view := d.get_viewport_rect().grow(1)
+		for mode in ["outside", "all", 1]:
+			d.set_mode(mode)
+			await dev.frames(5)
+			var boxes := {"tabs": d.deck_tabs, "info": d.info, "tools": d.tools["bar"], "numbers": d._right_scroll, "shelf": d.picker}
+			for a in boxes:
+				ok(view.encloses(boxes[a].get_global_rect()), "board %s, %s, %s: %s stays in the picture: %s" % [what, hull, mode, a, boxes[a].get_global_rect()])
+				for b in boxes:
+					ok(a >= b or not boxes[a].get_global_rect().grow(-1).intersects(boxes[b].get_global_rect().grow(-1)), "board %s, %s, %s: %s and %s keep apart: %s %s" % [what, hull, mode, a, b, boxes[a].get_global_rect(), boxes[b].get_global_rect()])
+			var ship: float = (d.picker.get_global_rect().position.y - d.info.get_global_rect().end.y) / view.size.y
+			ok(ship > 0.4, "board %s, %s: the ship keeps its room: %d%%" % [what, hull, ship * 100])
+			ok(d._right.get_combined_minimum_size().y <= d._right_scroll.size.y + 1 or UI.big_text(), "board %s: numbers and problems fit" % what)

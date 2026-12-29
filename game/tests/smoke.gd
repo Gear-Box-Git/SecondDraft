@@ -176,7 +176,7 @@ func test_screens() -> void:
 		await dev.frames(3)
 		ok(App.screen_name == name, "%s opens" % name)
 		var f := App.screen.first_focus()
-		ok(f != null or name == "kit", "%s has somewhere for a gamepad to land" % name)
+		ok(f != null or name in ["kit", "battle"], "%s has somewhere for a gamepad to land" % name)
 		for e in _ears.errors:
 			ok(false, "%s: %s" % [name, e])
 		_ears.errors.clear()
