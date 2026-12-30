@@ -20,6 +20,10 @@ A few missions could go on for more than an hour when both sides were worn out. 
 - Its haulers, once on the way to an open base, no longer turn back as soon as the walls begin to mend.
 - A base that Ember wins back late in a mission brings it less than before.
 
+### Saves
+- When the last save of the war in hand is damaged, "Load" leaves the war in hand alone and says so.
+- Two fleets kept in the same second can no longer take each other's place.
+
 ### Easier on the eyes
 - "Less flashing" now does what it says. Before, it changed almost nothing: blasts, shells and lamps are now dimmer and softer, and fires glow instead of flickering.
 - "Less movement" also stills ships changing places in a line-up, buttons, and the shake of the drawing board.

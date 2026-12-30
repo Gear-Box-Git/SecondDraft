@@ -325,6 +325,9 @@ static func open_save(w: Node, name: String) -> void:
 		if name != WarGame.auto_name() and not WarGame.leave_hand(name):
 			UI.toast("The war in hand could not be saved, so nothing was opened. " + Core.error, "bad")
 			return
+		if name == WarGame.auto_name() and not WarGame.last_opens():
+			UI.toast(Core.error, "bad")
+			return
 	var words := before_load(w != null, name)
 	if words != "" and not await UI.confirm("Load this one?", words, "Load", "Go on here" if w else "Leave it"):
 		return

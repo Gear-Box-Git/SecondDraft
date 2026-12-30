@@ -365,12 +365,21 @@ static func _put_war_aside(what: Dictionary) -> bool:
 
 ## Before another save is opened from inside a war: keeps the war in hand. False when it cannot be kept; Core.error says why.
 ## Its own last save is not written over when that is the one to be opened: a conquest is then put aside, and a mission goes back.
+## A last save that does not open is refused here, while there is still a war in hand.
 static func leave_hand(name: String) -> bool:
 	if not live:
 		return true
 	if name != auto_name():
 		return save_auto()
-	return kind == "campaign" or _put_war_aside(_other_war(name, true))
+	return last_opens() and (kind == "campaign" or _put_war_aside(_other_war(name, true)))
+
+
+## Whether the war in hand could go back to its own last save. False when no copy of it is sound; Core.error says what to do.
+static func last_opens() -> bool:
+	if Saves.peek(auto_name(), _is_mission if kind == "campaign" else _is_conquest) != null:
+		return true
+	Core.error = "That save is damaged and does not open. Go on here: the next save takes its place."
+	return false
 
 
 # ---- saves ----

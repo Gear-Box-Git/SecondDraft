@@ -182,7 +182,8 @@ static func kept() -> Array:
 func keep(id := "") -> String:
 	if not Saves.profile.has("fleets"):
 		Saves.profile["fleets"] = {}
-	if id == "":
+	var given := id != ""
+	while id == "" or (not given and Saves.profile["fleets"].has(id)): # two kept in one second never share a name
 		id = "f%x%03x" % [int(Time.get_unix_time_from_system()), randi() % 4096]
 	var e := data().duplicate(true)
 	e["time"] = int(Time.get_unix_time_from_system())
