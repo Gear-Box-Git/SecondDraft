@@ -166,7 +166,7 @@ func _build_words(c: Dictionary) -> void:
 		row.add_child(card)
 		if i == 0:
 			_first = card
-	var l := UI.label("This stays decided.", "Small", UI.DIM)
+	var l := UI.label("This stays decided.", "Small", UI.TEXT)
 	l.add_theme_constant_override("outline_size", 6)
 	l.add_theme_color_override("font_outline_color", Color(0.02, 0.025, 0.04, 0.85))
 	v.add_child(l)
