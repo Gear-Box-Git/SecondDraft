@@ -28,6 +28,7 @@ func open() -> void:
 
 
 func close() -> void:
+	UI.clear_toasts() # their Undo belongs to this table
 	Input.joy_connection_changed.disconnect(_on_pads)
 	if not args.has("trip"):
 		Settings.pad_only = Settings.ANY_PAD

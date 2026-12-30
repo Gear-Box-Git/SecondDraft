@@ -316,7 +316,11 @@ func _ship_card(i: int) -> Button:
 	name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name.custom_minimum_size.x = 80
 	h.add_child(name)
-	h.add_child(UI.label(ENDS.get(r["state"], "") + ("" if r["state"] == "wreck" else ", hull %d%%" % ceili(r["condition"]["hull"] * 100.0)), "Body"))
+	var end: String = ENDS.get(r["state"], "")
+	if r["state"] != "wreck":
+		var left := "ull %d%%" % ceili(r["condition"]["hull"] * 100.0)
+		end = "H" + left if end == "Came through" and UI.big_text() else end + ", h" + left
+	h.add_child(UI.label(end, "Body"))
 	v.add_child(h)
 	var g := GridContainer.new()
 	g.columns = 4
