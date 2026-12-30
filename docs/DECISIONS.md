@@ -290,3 +290,12 @@ Newest last. One or two lines each: what, why.
 - **A raid** needs fuel for the trip and the road home before it sets out, does not turn back when the base is nearer than home, and is judged by the walls only if it reached them. Before, a picket met on the way called it off for five minutes.
 - **RULES_VERSION stays at 2.** It counts changes that make a battle play out differently. These change orders on the map only; the golden battles are the same, replays still open, and a war save goes on with the new computer.
 - **Tried on seeds nobody had looked at.** Some earlier versions did well on the first seeds and worse on fresh ones, so `BALANCE.md` gives both.
+## Long, low hulls (after review 5)
+- **Why they were tall.** The model was drawn at the rules' height: decks 2.0 apart on squares of 1, so three decks and their plating stood about 7 high on a tall part only 13 long. The rest was a thin prow.
+- **The picture is lowered, not the rules.** Heights on a ship are drawn at 0.72 (`RISE`). Deck height is part of the rules, so changing it there would have changed every battle and closed old replays. `core/`, the catalogue and RULES_VERSION are untouched.
+- **One factor for all hulls and all heights**, so that a room, its hole and the shot that made it move together. A factor for each hull would look better on some and be easy to get wrong.
+- **0.72** was chosen by eye against the concept on the Lark and the Bastion. Rooms still read through a hole. Rows of side mounts are already close, so there is little room to go lower.
+- **Guns, racks, emitters and bells keep their shape.** Squeezed, round things look wrong. They look a little larger against the hull than before.
+- **Hulls did not get longer overall.** The rules' flight box sets the length. The tall part runs further forward instead: about 17 of the Lark's 26.6, from 13.
+- **Hits are drawn at the lowered height too**, so a shot ends on the plating the record names. It is up to about one unit from the rules' own line at the top and bottom of a ship.
+- **A docked ship is let down** so that its keel still rests in the cradle.

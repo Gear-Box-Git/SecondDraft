@@ -95,7 +95,8 @@ read back and checked, then renamed over the old file. `.1`, `.2`, `.3` are olde
   folder in `SD_SAVES`. If it can have neither it stops with code 2. It never opens the player's saves.
 
 ## Axes
-Rules and Godot share axes: +x bow, +y up, +z starboard, 1 unit = 1 deck square. Models are exported so that this holds in Godot with no fix-up.
+Rules and Godot share axes: +x bow, +y up, +z starboard, 1 unit = 1 deck square. Models are exported so that this holds in Godot with no fix-up,
+except heights on a ship, which are drawn at 0.72 of the rules' (`Models.drawn`; see "Where things on a ship are drawn" in `docs/VIEW.md`).
 
 ## Look
 Hull shells use one shader with a breach mask (up to 12 holes per ship) and a cutaway mask, so real rooms from the real design show through.

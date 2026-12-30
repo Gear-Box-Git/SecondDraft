@@ -12,6 +12,8 @@ Sheets: `hulls`, `hull <id> [distance]`, `fit <hull id> <distance>`, `breach`, `
 
 ## Axes
 +x bow, +y up, +z starboard, 1 unit = 1 deck square, as in the rules. Nothing needs turning in Godot.
+Hulls are the exception in height: `hulls.py` is written in the rules' units and draws every height at `RISE` (0.72), so decks are 1.44 apart in the model.
+Bells, mount rings and nacelles are moved but keep their shape. The game does the same with `Models.drawn`; see "Where things on a ship are drawn" in `docs/VIEW.md`.
 
 | Models (`game/assets/models/`) | Origin | Nodes |
 |---|---|---|
@@ -48,6 +50,7 @@ Each vertex colour holds: R material class (`(n + 0.5) / 32`, list in `lib/geo.p
 UVs are in ship units. The shaders make their own tangents, so tangents are not imported.
 `lib/geo.py` solids; `lib/plates.py` plating, vents, windows, bells, towers; `lib/glb.py` writer and import settings.
 Hulls are hand-drawn lofts; `fit()` pushes them out wherever a deck corner from `data/catalog.json` would poke through, and the build stops if one still does.
+It also stops if a hull leaves the `body` box the rules steer it by.
 It also stops above 40,000 triangles for a full hull and 13,000 for a `_low` one.
 
 ## The twelve hulls, and what each is known by
@@ -55,18 +58,18 @@ All twelve in both liveries: `docs/evidence/hulls.jpg`.
 
 | Class | Hull | Read it by | Triangles, full |
 |---|---|---|---|
-| Corvette | Wren | two engine pods, chisel nose | 16,334 |
-| | Dart | needle with tail planes | 19,414 |
-| Bomber | Anvil | flat hammerhead, bombs below | 25,240 |
-| | Kestrel | swept wings, hooked nose | 23,272 |
-| Destroyer | Lark | box, hard step, long narrow prow | 28,602 |
-| | Shrike | open beak | 31,640 |
-| Cruiser | Bastion | castle at the stern, ram | 35,220 |
-| | Halberd | tall axe blade | 33,784 |
-| Carrier | Rookery | full-length flight deck, island to one side | 38,256 |
-| | Gantry | two arms with cranes between | 39,390 |
+| Corvette | Wren | two engine pods, chisel nose | 16,674 |
+| | Dart | needle with tail planes | 19,554 |
+| Bomber | Anvil | flat hammerhead, bombs below | 25,482 |
+| | Kestrel | swept wings, hooked nose | 23,452 |
+| Destroyer | Lark | box, hard step, long narrow prow | 28,658 |
+| | Shrike | open beak | 33,060 |
+| Cruiser | Bastion | castle at the stern, ram | 38,580 |
+| | Halberd | tall axe blade | 32,952 |
+| Carrier | Rookery | full-length flight deck, island to one side | 37,484 |
+| | Gantry | two arms with cranes between | 39,312 |
 | Hauler | Mule | goods train on a bare spine | 31,480 |
-| | Drover | plough and hump | 22,308 |
+| | Drover | plough and hump | 22,666 |
 
 ## Before and after the redraw
 | Before | After |
@@ -78,3 +81,4 @@ All twelve in both liveries: `docs/evidence/hulls.jpg`.
 | Depot stood on a rock lip that hid it | Rock pulled in under the platform; lit storeys, plating, painted ground |
 | Dust smeared when zoomed, blocky noise | Gradient noise, and a sky lookup without a pole |
 | Asteroids even grey | Tan and dark patches, cracks |
+| Even so, taller and shorter than the concept: decks drawn 2.0 apart, half the length a thin prow | Decks drawn 1.44 apart, the tall part about two thirds of the length, fuller prows, lower bridges and masts |

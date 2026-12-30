@@ -63,7 +63,7 @@ func setup(b: SdBattle, record: Dictionary) -> void:
 	var halves := PackedVector3Array()
 	for s in ships:
 		halves.append(s.half)
-	battle.set_look(SCALE, halves, muzzles, base.scale.x if base else 1.0)
+	battle.set_look(SCALE, Models.RISE, halves, muzzles, base.scale.x if base else 1.0)
 	_make_obstacles()
 	_make_effects()
 	for e: Dictionary in info["events"]:

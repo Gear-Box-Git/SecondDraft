@@ -4,6 +4,10 @@ extends RefCounted
 ## Inside parts stand on y = 0, centred on their squares, un-rotated. Outside parts sit on their mount with +y away from the hull.
 
 const DIR := "res://assets/models/"
+## The rules have decks two units apart. They are drawn this much of that, so that hulls are long and low. Everything placed in or
+## on a hull goes through `drawn`; the hull models already are (`RISE` in art/hulls.py says the same), and what is
+## hung on them (turrets, racks) keeps its shape.
+const RISE := 0.72
 static var _cache := {}
 
 
@@ -16,6 +20,11 @@ static func scene(path: String) -> PackedScene:
 static func make(path: String) -> Node3D:
 	var s := scene(path)
 	return s.instantiate() if s else null
+
+
+## A place in a ship, from the rules' units to where it is drawn on the hull.
+static func drawn(p: Vector3) -> Vector3:
+	return Vector3(p.x, p.y * RISE, p.z)
 
 
 static func hull(id: String, low := false) -> Node3D:
@@ -82,7 +91,7 @@ static func ship(d: Dictionary, ember := false, low := false) -> Node3D:
 		for m in Core.hull(d["hull"])["mounts"]:
 			if m["id"] == o["mount"]:
 				var p := part(o["part"])
-				p.transform = Transform3D(seat(o["part"], m["face"]), Vector3(m["pos"][0], m["pos"][1], m["pos"][2]))
+				p.transform = Transform3D(seat(o["part"], m["face"]), drawn(Vector3(m["pos"][0], m["pos"][1], m["pos"][2])))
 				n.add_child(p)
 	if ember:
 		livery(n, true)

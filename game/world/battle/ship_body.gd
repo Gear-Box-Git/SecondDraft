@@ -39,7 +39,7 @@ var _rooms: Array[Node3D] = []
 var _room_at: Array[Vector3] = []
 var _room_reach: Array[float] = []
 var _events := [] # own events with t
-var _breaches := [] # {t, at, r}
+var _breaches := [] # {t, at, r}, `at` as drawn
 var _losses := [] # [t, mount index]
 var _fires := [] # [t0, t1, room]
 var _lost_t := INF
@@ -48,6 +48,7 @@ var _holes_for := -1
 var _holes := [] # [Vector3 at, r, t]
 var _rooms_for := -1
 var _cut := 0.0
+var _low := Transform3D(Basis.from_scale(Models.drawn(Vector3.ONE)), Vector3.ZERO)
 static var _want_merge: Array = []
 static var _merge_frame := -1
 
@@ -71,7 +72,7 @@ func setup(i: int, s: int, ship: Dictionary, is_ember: bool, k: float, events: A
 	for m in design["outside"].size():
 		var o: Dictionary = design["outside"][m]
 		var info := _mount_info(o["mount"])
-		var at := Transform3D(Models.seat(o["part"], info["face"]), Vector3(info["pos"][0], info["pos"][1], info["pos"][2]))
+		var at := Transform3D(Models.seat(o["part"], info["face"]), Models.drawn(Vector3(info["pos"][0], info["pos"][1], info["pos"][2])))
 		_mounts.append({"id": o["mount"], "part": o["part"], "at": at, "node": null, "x": at.origin.x, "face": info["face"]})
 		var p := Models.part(o["part"])
 		if p == null:
@@ -91,7 +92,7 @@ func setup(i: int, s: int, ship: Dictionary, is_ember: bool, k: float, events: A
 		var w: Dictionary = e["what"]
 		match w["k"]:
 			"breach":
-				_breaches.append({"t": e["t"], "at": Vector3(w["at"]["x"], w["at"]["y"], w["at"]["z"]), "dir": Vector3(w["dir"]["x"], w["dir"]["y"], w["dir"]["z"]), "r": w["size"]})
+				_breaches.append({"t": e["t"], "at": Models.drawn(Vector3(w["at"]["x"], w["at"]["y"], w["at"]["z"])), "dir": Vector3(w["dir"]["x"], w["dir"]["y"], w["dir"]["z"]), "r": w["size"]})
 			"mount_lost", "plate_gone":
 				_losses.append([e["t"], int(w["mount"])])
 			"ship_lost":
@@ -201,10 +202,12 @@ func _build_full() -> void:
 
 
 ## The decks and rooms of the real design, seen only through holes. One holder for each half the ship may break into.
+## Inside a holder places are the rules' own; the holder brings them to the height decks are drawn at (`_low`).
 func _build_inside() -> void:
 	var h := Core.hull(hull_id)
 	for k in 2:
 		var n := Node3D.new()
+		n.transform = _low
 		add_child(n)
 		_inside.append(n)
 	for deck in h["decks"].size():
@@ -231,7 +234,7 @@ func _build_inside() -> void:
 		Models.tell(n, "lamplight", 1.3)
 		_inside[0 if at.x > _cut else 1].add_child(n)
 		_rooms.append(n)
-		_room_at.append(at + Vector3(0, 0.8, 0))
+		_room_at.append(Models.drawn(at + Vector3(0, 0.8, 0)))
 		var e := DesignModel.extent(p)
 		_room_reach.append(maxf(e.x, e.y) * 0.5)
 
@@ -349,7 +352,7 @@ func _part_ways(split: float, _want_near: bool) -> void:
 			_far.transform = Transform3D.IDENTITY
 			_mat.set_shader_parameter("cut_normal", Vector3.ZERO)
 			for k in _inside.size():
-				_inside[k].transform = Transform3D.IDENTITY
+				_inside[k].transform = _low
 		return
 	if _far_b == null:
 		_mat_b = _mat.duplicate()
@@ -376,8 +379,8 @@ func _part_ways(split: float, _want_near: bool) -> void:
 	_far.transform = a
 	_far_b.transform = b
 	if not _inside.is_empty():
-		_inside[0].transform = a
-		_inside[1].transform = b
+		_inside[0].transform = a * _low
+		_inside[1].transform = b * _low
 
 
 func _show_inside(t: float, battle: SdBattle, power: float, on: bool, split: float) -> void:
@@ -439,4 +442,4 @@ func wound_way(t: float) -> Vector3:
 
 
 func room_world(i: int) -> Vector3:
-	return global_transform * (DesignModel.part_pos(Core.hull(hull_id), design["inside"][i]) + Vector3(0, 0.8, 0))
+	return global_transform * Models.drawn(DesignModel.part_pos(Core.hull(hull_id), design["inside"][i]) + Vector3(0, 0.8, 0))

@@ -18,7 +18,7 @@ func run() -> int:
 	OS.add_logger(_ears)
 	dev = get_parent()
 	var only := OS.get_environment("SMOKE")
-	for t in ["bridge", "codes", "battle", "war", "saves", "screens", "designer_mouse", "designer_pad", "designer_edits", "settings", "picture", "modes", "war_screens", "war_tools", "war_guide", "war_mission", "war_thoughts", "war_resume", "no_retry", "unlocks", "places", "war_missions", "war_conquest"]:
+	for t in ["bridge", "codes", "battle", "war", "saves", "screens", "designer_mouse", "designer_pad", "designer_edits", "settings", "picture", "hulls", "modes", "war_screens", "war_tools", "war_guide", "war_mission", "war_thoughts", "war_resume", "no_retry", "unlocks", "places", "war_missions", "war_conquest"]:
 		if only == "" or t in only.split(","):
 			var before := _failed
 			var start := Time.get_ticks_msec()
@@ -43,6 +43,11 @@ func ok(good: bool, what: String) -> void:
 	if not good:
 		_failed += 1
 		printerr("  FAILED: ", what)
+
+
+## Hulls drawn low, and what has to meet on them.
+func test_hulls() -> void:
+	await load("res://tests/hulls.gd").new().run(self)
 
 
 # ---- the bridge ----

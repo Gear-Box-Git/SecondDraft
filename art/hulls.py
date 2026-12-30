@@ -1,5 +1,5 @@
 """Hull shells for all 12 hulls. Run: /opt/art/bin/python hulls.py [hull id ...]"""
-import json, os, sys
+import contextlib, json, os, sys
 import numpy as np
 import lib.plates as P
 from lib.geo import *
@@ -8,6 +8,32 @@ from lib.glb import Node, save, ROOT
 
 CAT = json.load(open(os.path.join(ROOT, "data", "catalog.json")))
 HULLS = {h["id"]: h for h in CAT["hulls"]}
+# Every height in this file is in the rules' units, two a deck, like the catalogue. A deck is drawn only this much of that,
+# or hulls of three and four decks stand as tall as they are long. `Models.RISE` in the game says the same.
+RISE = .72
+DRAWN = v(1, RISE, 1)
+
+
+class LowGeo(Geo):
+    """Takes places in the rules' units and draws them lower. What is round stays round: it is moved, not flattened."""
+    rise = DRAWN
+
+    def poly(s, p, *a, **k): super().poly(np.asarray(p, float) * s.rise, *a, **k)
+
+    def lathe(s, o, *a, **k): super().lathe(np.asarray(o, float) * s.rise, *a, **k)
+
+    def pipe(s, pts, *a, **k): super().pipe([np.asarray(p, float) * s.rise for p in pts], *a, **k)
+
+    def cyl(s, a, b, *r, **k):
+        a, b = np.asarray(a, float) * s.rise, np.asarray(b, float) * s.rise
+        with s.whole(): super().cyl(a, b, *r, **k)
+
+    @contextlib.contextmanager
+    def whole(s):
+        """Inside this, places are already as drawn."""
+        was, s.rise = s.rise, v(1, 1, 1)
+        try: yield
+        finally: s.rise = was
 
 
 def prof(top, bot, ws, wt=None, wb=None, yt=None, yb=None, tr=None):
@@ -85,7 +111,7 @@ class Ship:
     def __init__(s, hid, low=False):
         s.h = HULLS[hid]; s.id = hid; s.low = low
         P.LOW = low
-        s.g = Geo(sum(map(ord, hid)))
+        s.g = LowGeo(sum(map(ord, hid)))
         s.engines = []; s.bodies = []; s.nodes = []
         s.pads = [(np.array(m["pos"]), m["face"], m["size"]) for m in s.h["mounts"]]
         s.H = float(len(s.h["decks"]))
@@ -94,7 +120,7 @@ class Ship:
         """True where a mount plinth or its part will sit, so plating is left out."""
         for p, f, z in s.pads:
             r = MOUNT_R[z] + extra
-            d = c - p; n = FACE_N[f]
+            d = (c - p) * DRAWN; n = FACE_N[f]
             if abs(d @ n) < 1.2:
                 d = d - n * (d @ n)
                 if abs(d[0]) < r * .75 and np.abs(d[1:]).max() < r * .75: return True
@@ -119,7 +145,8 @@ class Ship:
         return b
 
     def mounts(s):
-        for p, f, z in s.pads: mount_pad(s.g, p, f, z, depth=.55, n=10 if s.low else None)
+        with s.g.whole():
+            for p, f, z in s.pads: mount_pad(s.g, p * DRAWN, f, z, depth=.55, n=10 if s.low else None)
 
     def frames(s, b, xs, w=.34, t=.30, cls=PAINT):
         """Heavy external frames on the flanks, standing between the mounts."""
@@ -128,7 +155,8 @@ class Ship:
     def bells(s, pts):
         """pts: (x of exit plane, y, z, radius)."""
         for x, y, z, r in pts:
-            bell(s.g, (x, y, z), r, n=10 if s.low else 16)
+            y *= RISE
+            with s.g.whole(): bell(s.g, (x, y, z), r, n=10 if s.low else 16)
             s.engines.append((x, y, z, r))
 
     def stripe(s, b, i, facet, w0=.0, w1=1.0, u0=0, u1=1, th=.23, sides=(1, -1), cls=ACCENT):
@@ -146,9 +174,13 @@ class Ship:
         gap, where = enclosed(s.h, s.bodies)
         if not s.low: print(f"{s.id}: tightest deck corner {gap:.2f} at {where}")
         assert gap > 0, (s.id, gap, where)
+        P = np.concatenate([f[0] for f in g.f]); lo, hi = P.min(0), P.max(0); box = s.h["body"]
+        # The rules steer ships round this box, so nothing may be drawn outside it.
+        assert (lo > np.array(box["low"]) - .15).all() and (hi < np.array(box["high"]) + .15).all(), (s.id, "leaves the room it has to fly in", lo, hi, box)
+        if not s.low: print(f"{s.id}: {hi[0] - lo[0]:.1f} long, {hi[1] - lo[1]:.1f} high with masts, {hi[2] - lo[2]:.1f} wide")
         g.bake_ao(rays=rays if not s.low else 10, dist=1.5)
         kids = [Node(f"engine_{i + 1}", pos=e[:3], scale=e[3]) for i, e in enumerate(s.engines)]
-        kids += [Node("mount_" + m["id"], pos=m["pos"]) for m in s.h["mounts"]]
+        kids += [Node("mount_" + m["id"], pos=np.array(m["pos"]) * DRAWN) for m in s.h["mounts"]]
         n = save(f"hulls/{s.id}" + ("_low" if s.low else ""), Node("shell", g, kids=kids))
         assert n <= (13000 if s.low else 40000), (s.id, n, "over the triangle budget")
 
@@ -267,14 +299,16 @@ def ridge(s, a, b, w=.5, h=.3, cls=PAINT, z=0.0):
 def nacelle(s, x0, x1, y, z, r, bell_r=None, nose=.35, cls=PAINT):
     """An engine in its own casing. x1 is the nose, x0 the skirt; the bell goes behind."""
     g = s.g; n = 10 if s.low else 16; L = x1 - x0; bell_r = bell_r or r * .8
-    g.lathe((x0, y, z), X, [(0, r * .55), (0, r * .9), (L * .06, r), (L * .30, r), (L * .30, r * 1.07), (L * .38, r * 1.07), (L * .38, r), (L * (1 - nose), r), (L * .93, r * .62), (L, r * .5), (L, 0)], n,
-            [GUNMETAL, cls, cls, cls, PAINT2, cls, cls, cls, GUNMETAL, GUNMETAL], edge=[0, 1, 0, 0, 1, 0, 0, 0, 1, 0], crease=20)
-    if not s.low:
-        for t in (.5, .62): g.torus((x0 + L * t, y, z), X, r * 1.0, .03, n, 4, GUNMETAL)
-        for a in (.12, .38, .62, .88):
-            e = Y * math.cos(a * math.tau) + Z * math.sin(a * math.tau)
-            g.beam(v(x0 + L * .4, y, z) + e * r * 1.0, v(x0 + L * .62, y, z) + e * r * 1.0, r * .3, .06, PAINT2, up=e, ch=.02)
-    s.bells([(x0 - bell_r * 1.25, y, z, bell_r)])
+    y0, y = y, y * RISE
+    with g.whole():
+        g.lathe((x0, y, z), X, [(0, r * .55), (0, r * .9), (L * .06, r), (L * .30, r), (L * .30, r * 1.07), (L * .38, r * 1.07), (L * .38, r), (L * (1 - nose), r), (L * .93, r * .62), (L, r * .5), (L, 0)], n,
+                [GUNMETAL, cls, cls, cls, PAINT2, cls, cls, cls, GUNMETAL, GUNMETAL], edge=[0, 1, 0, 0, 1, 0, 0, 0, 1, 0], crease=20)
+        if not s.low:
+            for t in (.5, .62): g.torus((x0 + L * t, y, z), X, r * 1.0, .03, n, 4, GUNMETAL)
+            for a in (.12, .38, .62, .88):
+                e = Y * math.cos(a * math.tau) + Z * math.sin(a * math.tau)
+                g.beam(v(x0 + L * .4, y, z) + e * r * 1.0, v(x0 + L * .62, y, z) + e * r * 1.0, r * .3, .06, PAINT2, up=e, ch=.02)
+    s.bells([(x0 - bell_r * 1.25, y0, z, bell_r)])
 
 
 def bowcap(s, x, y, w, h, L=.7, cls=PAINT2, taper=.12):
@@ -293,20 +327,20 @@ def corvette_wren(low):
         (-5.6, prof(1.5, -1.0, 1.0, .6, .6, tr=(.4, -.3, .06))),
         (-3.75, prof(2.45, -2.3, 2.1, 1.4, 1.4, tr=T)),
         (-3.2, prof(2.52, -2.5, 2.5, 1.75, 1.7, tr=T)),
-        (1.7, prof(2.5, -2.5, 2.5, 1.7, 1.7, tr=T)),
-        (1.7, prof(2.3, -2.4, 1.6, 1.0, 1.1, 1.7, -1.8, tr=(.5, -.5, .12))),
-        (3.58, prof(2.15, -2.25, 1.5, .85, .9, 1.5, -1.6, tr=(.4, -.5, .1))),
-        (3.58, prof(1.0, -1.5, 1.35, .9, .9, .65, -1.1, tr=(.15, -.5, .1))),
-        (8.6, prof(.35, -.95, .6, .4, .4, .1, -.75, tr=(-.1, -.45, .06))),
+        (2.6, prof(2.5, -2.5, 2.5, 1.7, 1.7, tr=T)),
+        (3.9, prof(2.25, -2.35, 1.9, 1.2, 1.2, tr=(.5, -.5, .15))),
+        (3.9, prof(1.5, -1.9, 1.5, 1.0, 1.0, 1.0, -1.45, tr=(.25, -.55, .1))),
+        (8.6, prof(.55, -1.2, .75, .5, .5, .25, -.95, tr=(-.1, -.55, .06))),
     ], base=FINE)
-    b.chines(g, (1, 6), .05); b.collar(g, 1.35, .35, .14)
-    bowcap(s, 8.55, -.3, 1.25, 1.35, .6)
+    b.chines(g, (1, 6), .05); b.collar(g, 2.15, .35, .14)
+    bowcap(s, 8.55, -.33, 1.45, 1.6, .6)
     s.stripe(b, 2, SHO, .25, .75, .08, .34, th=.13); b.collar(g, 5.7, .22, .10, ACCENT)
-    ridge(s, (3.4, 1.12, 0), (8.0, .55, 0), .5, .26)
+    ridge(s, (3.9, 1.6, 0), (8.2, .72, 0), .5, .3)
+    ridge(s, (-4.6, 2.3, 0), (3.2, 2.55, 0), .16, .16, PAINT2, z=1.5)
     s.mounts()
     tower(g, (-1.45, 2.55, 0), (1.9, .85, 1.7), rake=.7, tiers=1, mast_h=1.3)
     for sd in (1, -1):
-        nacelle(s, -8.4, -3.1, .25, sd * 2.35, .95)
+        nacelle(s, -8.5, -2.9, .25, sd * 2.4, .8)
         g.beam((-5.6, .25, sd * .6), (-5.6, .25, sd * 1.7), 1.5, .5, PAINT2, ch=.08)
         # small swept keel fins under each engine
         g.hexa([v(-7.6, -.5, sd * 2.6), v(-5.2, -.5, sd * 2.6), v(-5.2, -.5, sd * 2.4), v(-7.6, -.5, sd * 2.4)][::-sd], [v(-8.6, -2.1, sd * 3.5), v(-7.5, -2.1, sd * 3.5), v(-7.5, -2.1, sd * 3.4), v(-8.6, -2.1, sd * 3.4)][::-sd], PAINT, .02)
@@ -326,7 +360,7 @@ def corvette_dart(low):
         (-.4, prof(2.52, -2.5, 2.5, 1.7, 1.7, tr=T)),
         (.62, prof(2.3, -2.4, 2.1, 1.1, 1.5, 1.5, -1.8, tr=(.45, -.45, .1))),
         (2.6, prof(2.0, -2.3, 1.45, .75, .9, 1.4, -1.7, tr=(.35, -.5, .1))),
-        (4.7, prof(1.4, -2.1, 1.15, .6, .7, .8, -1.5, tr=(.1, -.5, .08))),
+        (4.9, prof(1.75, -2.1, 1.25, .65, .75, 1.1, -1.5, tr=(.2, -.5, .08))),
         (12.6, prof(.05, -.75, .22, .13, .13, -.1, -.6, tr=(-.25, -.42, .02))),
     ], base=FINE)
     b.chines(g, (1, 6), .05); b.collar(g, -.7, .3, .12)
@@ -339,7 +373,7 @@ def corvette_dart(low):
     fin(s, ((-6.6, -4.4), 1.9, .7), ((-9.2, -8.0), 4.3, 1.1), .16)
     ridge(s, (2.0, -1.0, 0), (7.4, -.62, 0), .22, .3, PAINT2, z=1.25)
     for sd in (1, -1): whip(g, (4.2, 1.5, sd * .3), v(.2, 1, sd * .3), .8)
-    s.bells([(-9.0, .2, 0, 1.25), (-7.6, .2, 1.45, .42), (-7.6, .2, -1.45, .42)])
+    s.bells([(-9.0, .2, 0, 1.0), (-7.6, .2, 1.3, .4), (-7.6, .2, -1.3, .4)])
     s.done()
 
 
@@ -351,12 +385,12 @@ def bomber_anvil(low):
         (-7.4, prof(1.7, -1.5, 2.0, 1.3, 1.3, tr=(.5, -.5, .1))),
         (-5.6, prof(2.2, -2.2, 2.5, 1.7, 1.7, tr=(.6, -.6, .15))),
         (-5.6, prof(2.5, -2.5, 2.95, 2.1, 2.1, tr=T)),
-        (1.65, prof(2.52, -2.58, 3.06, 2.1, 2.3, tr=T)),
-        (1.65, prof(2.35, -2.45, 2.1, 1.3, 1.5, 1.7, -1.8, tr=(.5, -.6, .15))),
-        (4.6, prof(2.1, -2.3, 1.8, 1.0, 1.1, 1.4, -1.6, tr=(.4, -.6, .1))),
+        (2.7, prof(2.52, -2.58, 3.06, 2.1, 2.3, tr=T)),
+        (3.8, prof(2.35, -2.45, 2.5, 1.6, 1.7, 1.7, -1.8, tr=(.5, -.6, .15))),
+        (4.6, prof(2.1, -2.3, 2.0, 1.2, 1.2, 1.4, -1.6, tr=(.4, -.6, .1))),
         (6.4, prof(1.1, -1.7, 1.5, .9, .9, .6, -1.2, tr=(.1, -.6, .06))),
     ])
-    b.chines(g, (1, 6), .06); b.collar(g, 1.25, .38, .17)
+    b.chines(g, (1, 6), .06); b.collar(g, 2.3, .38, .17)
     s.stripe(b, 2, SHO, .25, .75, .06, .4, th=.14)
     # the anvil
     K = {**STY, UP: {**SMALL, 'rows': 1}, LO: {**SMALL, 'rows': 1}, 'top': {**CALM, 'rows': 2, 'lens': (1.0, 1.9)}}
@@ -375,8 +409,8 @@ def bomber_anvil(low):
             bomb_drum(g, (x, -3.18, sd * .82), .5, 1.06, 8 if low else 14)
         g.beam((2.1, -.3, sd * 2.1), (5.2, -.4, sd * 3.4), .5, .5, PAINT2, ch=.08)
         whip(g, (-5.0, 2.4, sd * 1.2), v(-.3, 1, sd * .2), 1.2)
-        nacelle(s, -8.2, -4.4, 1.35, sd * 3.05, .85)
-        nacelle(s, -8.2, -4.4, -1.35, sd * 3.05, .85)
+        nacelle(s, -8.2, -3.9, 1.35, sd * 3.05, .74)
+        nacelle(s, -8.2, -3.9, -1.35, sd * 3.05, .74)
     for i in range(5): g.beam((-5.1 + i * 1.22, -2.75, 1.75), (-5.1 + i * 1.22, -2.75, -1.75), .12, .3, GUNMETAL)
     s.done()
 
@@ -389,14 +423,14 @@ def bomber_kestrel(low):
         (-7.2, prof(1.3, -1.5, 2.0, 1.2, 1.2, tr=(.4, -.5, .1))),
         (-5.0, prof(2.3, -2.55, 3.0, 1.9, 2.2, 1.3, tr=(.6, -.6, .15))),
         (-3.0, prof(2.52, -2.58, 3.06, 2.1, 2.3, tr=T)),
-        (1.1, prof(2.52, -2.58, 3.06, 2.1, 2.2, tr=T)),
-        (2.2, prof(2.4, -2.5, 2.3, 1.2, 1.4, 1.5, -1.7, tr=(.5, -.6, .15))),
-        (4.1, prof(1.95, -2.3, 1.5, .8, .9, 1.1, -1.6, tr=(.2, -.6, .1))),
-        (6.2, prof(1.2, -2.0, 1.15, .6, .7, .5, -1.4, tr=(.0, -.7, .08))),
+        (1.7, prof(2.52, -2.58, 3.06, 2.1, 2.2, tr=T)),
+        (3.2, prof(2.4, -2.5, 2.3, 1.2, 1.4, 1.5, -1.7, tr=(.5, -.6, .15))),
+        (5.0, prof(2.05, -2.35, 1.6, .85, .95, 1.2, -1.6, tr=(.3, -.6, .1))),
+        (7.0, prof(1.4, -2.05, 1.2, .65, .75, .65, -1.4, tr=(.05, -.7, .08))),
         (10.0, prof(.0, -1.75, .6, .3, .35, -.3, -1.3, tr=(-.6, -.95, .05))),
         (11.6, prof(-.75, -2.2, .28, .15, .15, -.95, -1.95, tr=(-1.3, -1.6, .02))),
     ])
-    b.chines(g, (1, 6), .06); b.collar(g, .75, .35, .16); b.collar(g, 7.4, .24, .10, ACCENT)
+    b.chines(g, (1, 6), .06); b.collar(g, 1.25, .35, .16); b.collar(g, 7.4, .24, .10, ACCENT)
     s.stripe(b, 2, SHO, .25, .75, .1, .55, th=.14)
     s.mounts()
     tower(g, (1.75, 2.42, 0), (2.0, .8, 1.6), rake=1.0, tiers=1, mast_h=0)
@@ -409,44 +443,42 @@ def bomber_kestrel(low):
             p = v(-3.9, -1.5, 2.7) * (1 - t) + v(-8.6, -2.9, 9.0) * t
             bomb_drum(g, (p[0] + .3, p[1] - .62, sd * p[2]), .42, 1.7, 8 if low else 14)
         g.beam((-4.2, -2.75, sd * 1.35), (.3, -2.75, sd * 1.35), .3, .5, PAINT, ch=.05)
-    s.bells([(-9.0, -.1, 1.25, 1.05), (-9.0, -.1, -1.25, 1.05)])
+    s.bells([(-9.0, -.1, 1.15, .86), (-9.0, -.1, -1.15, .86)])
     s.done()
 
 
 def destroyer_lark(low):
-    """The working warship: a long armoured box, a hard step, and a straight narrow prow with its own row of blocks."""
+    """The working warship: a long low armoured box, a hard step, and a straight prow with its own row of blocks."""
     s = Ship("destroyer_lark", low); g = s.g
-    T = (.85, -.85, .32)
+    T = (1.1, -1.1, .32)
     b = s.body([
-        (-10.2, prof(2.3, -2.0, 2.5, 1.6, 1.5, tr=(.6, -.6, .15))),
-        (-8.5, prof(2.7, -2.4, 2.8, 1.9, 1.8, tr=(.7, -.7, .2))),
-        (-8.5, prof(3.3, -3.1, 3.4, 2.4, 2.3, tr=(.85, -.85, .3))),
-        (-6.7, prof(3.6, -3.55, 3.62, 2.55, 2.5, tr=T)),
-        (2.7, prof(3.6, -3.55, 3.62, 2.55, 2.5, tr=T)),
-        (2.7, prof(3.2, -3.2, 2.35, 1.5, 1.75, 2.3, -2.5, tr=(.6, -.6, .2))),
-        (3.58, prof(3.12, -3.2, 2.3, 1.4, 1.7, 2.1, -2.5, tr=(.6, -.6, .2))),
-        (3.58, prof(1.75, -3.2, 2.25, 1.5, 1.6, 1.3, -2.4, tr=(.45, -.6, .2))),
-        (5.58, prof(1.65, -3.1, 2.0, 1.35, 1.25, 1.2, -2.3, tr=(.4, -.6, .2))),
-        (5.58, prof(1.65, -1.75, 2.0, 1.35, 1.35, 1.2, -1.35, tr=(.3, -.5, .15))),
-        (14.0, prof(.8, -1.15, 1.0, .7, .7, .5, -.9, tr=(.0, -.4, .08))),
+        (-10.4, prof(2.5, -2.1, 2.7, 1.7, 1.6, tr=(.7, -.6, .15))),
+        (-9.5, prof(3.0, -2.6, 3.0, 2.0, 1.9, tr=(.8, -.7, .2))),
+        (-9.5, prof(3.4, -3.2, 3.45, 2.4, 2.3, tr=(.85, -.85, .3))),
+        (-7.6, prof(3.6, -3.55, 3.62, 2.55, 2.5, tr=T)),
+        (5.0, prof(3.6, -3.55, 3.62, 2.55, 2.5, tr=T)),
+        (6.4, prof(3.2, -3.3, 3.2, 2.1, 2.1, tr=T)),
+        (6.4, prof(2.35, -2.75, 2.35, 1.6, 1.6, 1.75, -2.1, tr=(.5, -.8, .2))),
+        (14.0, prof(.95, -1.65, 1.2, .8, .8, .6, -1.35, tr=(.0, -.7, .1))),
     ])
-    b.chines(g, (1, 6), .06); b.collar(g, 2.2, .46, .20)
-    bowcap(s, 13.95, -.18, 1.95, 1.85, .9)
-    s.stripe(b, 3, SHO, .2, .5, .05, .26, th=.14); b.collar(g, 12.3, .3, .34, ACCENT, only=(UP, LO)); b.collar(g, 12.3, .3, .13, ACCENT, only=(-1, SHO, BIL))
-    # stepped back: two long side strakes with pipes, a raked bridge between the guns
-    deckhouse(s, -8.1, 2.3, 3.2, 4.12, .42, .26, 1.0, 1.1, z=2.14, side={'p_win': .1}, top={'rows': 1})
-    deckhouse(s, -8.3, -5.1, 3.2, 4.35, 1.5, 1.05, .9, .5)
-    ridge(s, (3.5, 1.9, 0), (13.4, .98, 0), .42, .34, PAINT, z=.6)
+    b.chines(g, (1, 6), .06); b.collar(g, 4.5, .46, .20)
+    bowcap(s, 13.95, -.35, 2.3, 2.4, .9)
+    s.stripe(b, 3, SHO, .2, .5, .05, .22, th=.14); b.collar(g, 12.5, .3, .34, ACCENT, only=(UP, LO)); b.collar(g, 12.5, .3, .13, ACCENT, only=(-1, SHO, BIL))
+    # long low back: two side strakes the length of the box with pipes along them, a raked bridge between the guns
+    deckhouse(s, -9.0, 4.8, 3.2, 4.12, .42, .26, 1.0, 1.6, z=2.14, side={'p_win': .1}, top={'rows': 1})
+    deckhouse(s, -9.2, -5.1, 3.3, 4.35, 1.5, 1.05, .9, .5)
+    deckhouse(s, 2.5, 6.2, 3.5, 4.0, 1.2, .8, .5, 1.6)
+    ridge(s, (6.3, 2.5, 0), (13.6, 1.12, 0), .42, .34, PAINT, z=.7)
     s.mounts()
-    tower(g, (-1.0, 3.62, 0), (1.95, 1.55, 2.5), rake=.45, wing=.55, tiers=2, mast_h=1.9)
+    tower(g, (-1.0, 3.62, 0), (2.0, 2.3, 2.7), rake=.35, wing=.55, tiers=2, mast_h=2.4)
     for sd in (1, -1):
-        pipes(g, rect(v(-3.2, 3.55, sd * 2.62), X, Y, 8.5, .3), 2, .05)
-        g.cyl((5.2, -2.0, sd * 1.1), (8.4, -1.95, sd * 1.0), .2, 10, GUNMETAL, ch=.03); g.cyl((8.4, -1.95, sd * 1.0), (10.6, -1.92, sd * .95), .10, 8, STEEL)
-        whip(g, (-7.4, 4.1, sd * 1.9), v(-.25, 1, sd * .2), 1.4); whip(g, (6.6, 1.6, sd * 1.2), v(.4, .8, sd * .25), 1.2)
-        rail_line(g, [v(-8.0, 4.35, sd * 1.0), v(-5.7, 4.35, sd * 1.0)])
-    deckhouse_keel(s, -8.0, -3.8, -3.55, -4.2, 1.1, .5)
-    deckhouse_keel(s, 2.1, 4.9, -3.2, -3.75, .9, .5, rf=1.6)
-    s.bells([(-11.7, y, z, .92) for y in (1.05, -.95) for z in (1.2, -1.2)])
+        pipes(g, rect(v(-2.2, 3.55, sd * 2.62), X, Y, 12.5, .3), 2, .05)
+        g.cyl((5.8, -2.6, sd * 1.9), (9.4, -2.5, sd * 1.7), .2, 10, GUNMETAL, ch=.03); g.cyl((9.4, -2.5, sd * 1.7), (12.0, -2.4, sd * 1.5), .10, 8, STEEL)
+        whip(g, (-8.4, 4.1, sd * 1.9), v(-.25, 1, sd * .2), 1.4); whip(g, (7.6, 2.3, sd * 1.4), v(.4, .8, sd * .25), 1.2)
+        rail_line(g, [v(-8.6, 4.35, sd * 1.0), v(-5.7, 4.35, sd * 1.0)])
+    deckhouse_keel(s, -9.0, -3.8, -3.5, -4.2, 1.1, .5)
+    deckhouse_keel(s, 2.1, 6.3, -3.5, -4.0, .9, .5, rf=1.6)
+    s.bells([(-11.7, y, z, .74) for y in (1.25, -.95) for z in (1.35, -1.35)])
     s.done()
 
 
@@ -471,72 +503,70 @@ def destroyer_shrike(low):
         (-4.9, prof(3.6, -3.55, 3.6, 2.4, 2.4, tr=T)),
         (.05, prof(3.6, -3.55, 3.6, 2.4, 2.4, tr=T)),
         (.6, prof(3.55, -3.5, 2.6, 1.6, 1.7, 2.6, -2.5, tr=(.7, -.7, .2))),
-        (4.2, prof(3.1, -3.1, 2.4, 1.1, 1.2, 1.7, -1.9, tr=(.5, -.6, .2))),
-        (5.2, prof(1.7, -2.0, 2.1, 1.0, 1.0, 1.0, -1.4, tr=(.4, -.5, .15))),
-        (7.2, prof(1.15, -1.25, 1.2, .7, .7, .75, -.85, tr=(.2, -.4, .1))),
+        (5.6, prof(3.35, -3.3, 2.5, 1.5, 1.5, 2.3, -2.3, tr=(.6, -.6, .2))),
+        (6.6, prof(1.9, -2.1, 2.1, 1.0, 1.0, 1.1, -1.4, tr=(.4, -.5, .15))),
+        (8.4, prof(1.15, -1.25, 1.2, .7, .7, .75, -.85, tr=(.2, -.4, .1))),
     ])
     b.chines(g, (1, 6), .06); s.stripe(b, 4, SHO, .25, .75, .05, .5, th=.14)
     J = {**STY, UP: {**SMALL, 'rows': 1}, LO: {**SMALL, 'rows': 1}, 'top': {**CALM, 'rows': 1}, 'bot': {**KEEL, 'rows': 1}, TR: None}
-    up = Body([(3.6, prof(3.3, 1.3, 1.9, 1.1, 1.5, tr=(2.35, 2.25, .05))), (7.0, prof(2.9, 1.1, 1.6, .9, 1.2, tr=(2.0, 1.9, .05))), (12.0, prof(1.75, .55, 1.05, .6, .8, tr=(1.15, 1.08, .04))), (16.0, prof(.35, -.2, .38, .2, .25, tr=(.1, .05, .02)))])
-    dn = Body([(3.4, prof(-1.5, -3.2, 1.7, 1.4, .9, tr=(-2.2, -2.3, .05))), (7.0, prof(-1.35, -2.8, 1.35, 1.0, .7, tr=(-2.0, -2.1, .05))), (12.6, prof(-.75, -1.45, .5, .35, .3, tr=(-1.05, -1.1, .02)))])
+    up = Body([(5.2, prof(3.3, 1.2, 2.1, 1.2, 1.6, tr=(2.35, 2.25, .05))), (8.4, prof(2.9, 1.0, 1.75, 1.0, 1.3, tr=(2.0, 1.9, .05))), (12.6, prof(1.9, .55, 1.05, .6, .8, tr=(1.15, 1.08, .04))), (16.0, prof(.35, -.2, .38, .2, .25, tr=(.1, .05, .02)))])
+    dn = Body([(5.0, prof(-1.4, -3.25, 2.0, 1.6, 1.1, tr=(-2.2, -2.3, .05))), (8.6, prof(-1.3, -2.8, 1.35, 1.0, .7, tr=(-2.0, -2.1, .05))), (13.6, prof(-.75, -1.55, .55, .35, .3, tr=(-1.05, -1.1, .02)))])
     for m, q in ((up, J), (dn, {**J, 'top': {**CALM, 'rows': 1, 'cls': GUNMETAL}})):
         m.shell(g); m.clad(g, q)
     up.collar(g, 10.4, .26, .12, ACCENT); up.collar(g, 11.0, .12, .12, ACCENT)
-    ridge(s, (3.8, 3.4, 0), (15.4, .5, 0), .5, .3)
+    ridge(s, (5.2, 3.45, 0), (15.4, .7, 0), .5, .3)
     # what the beak holds
     g.cyl((6.8, -.1, 0), (10.6, -.1, 0), .34, 8 if low else 14, GUNMETAL, ch=.05); g.cyl((10.6, -.1, 0), (12.2, -.1, 0), .16, 8, STEEL, ch=.03)
     if not low:
         for x in (7.6, 8.4, 9.2, 10.0): g.torus((x, -.1, 0), X, .38, .06, 12, 4, COPPER)
     for sd in (1, -1):
-        deckhouse(s, -4.6, 2.4, 3.6, 4.05, .34, .2, .5, 1.4, z=2.05 * sd, both=False, side={'p_win': .1}, top={'rows': 1})
+        deckhouse(s, -4.6, 4.8, 3.5, 4.05, .34, .2, .5, 1.4, z=2.05 * sd, both=False, side={'p_win': .1}, top={'rows': 1})
         whip(g, (-6.6, 3.0, sd * .8), v(-.3, 1, sd * .25), 1.6)
     s.mounts()
     tower(g, (-2.55, 3.62, 0), (2.5, 1.5, 2.1), rake=.8, wing=.5, mast_h=1.8)
     fin(s, ((-8.6, -4.9), -1.9, 2.0), ((-12.0, -9.8), -3.2, 6.6), .28)
     fin(s, ((-8.6, -5.8), 2.4, 1.0), ((-11.6, -10.0), 5.6, 1.9), .22)
-    s.bells([(-12.0, -.05, 0, 1.45), (-10.6, .95, 1.55, .55), (-10.6, .95, -1.55, .55), (-10.6, -1.05, 1.55, .55), (-10.6, -1.05, -1.55, .55)])
+    s.bells([(-12.0, -.05, 0, 1.12), (-10.6, .95, 1.5, .48), (-10.6, .95, -1.5, .48), (-10.6, -1.05, 1.5, .48), (-10.6, -1.05, -1.5, .48)])
     s.done()
 
 
 def cruiser_bastion(low):
-    """A fortress: slab sides four blocks high, a stern castle in steps, and a blunt ram."""
+    """A fortress laid on its side: slab flanks four blocks high and most of the ship long, a stern castle, and a blunt ram."""
     s = Ship("cruiser_bastion", low); g = s.g
     T = (1.0, -1.0, .38)
     b = s.body([
-        (-10.8, prof(3.0, -2.7, 3.5, 2.5, 2.4, tr=(.8, -.8, .2))),
-        (-9.2, prof(3.4, -3.1, 3.8, 2.7, 2.6, tr=(.9, -.9, .3))),
-        (-9.2, prof(4.3, -4.0, 4.4, 3.2, 3.1, tr=T)),
-        (-7.4, prof(4.6, -4.5, 4.62, 3.5, 3.4, tr=T)),
+        (-11.2, prof(3.2, -2.9, 3.6, 2.6, 2.5, tr=(.8, -.8, .2))),
+        (-10.3, prof(3.7, -3.4, 3.9, 2.8, 2.7, tr=(.9, -.9, .3))),
+        (-10.3, prof(4.3, -4.0, 4.4, 3.2, 3.1, tr=T)),
+        (-8.4, prof(4.6, -4.5, 4.62, 3.5, 3.4, tr=T)),
         (2.7, prof(4.6, -4.55, 4.62, 3.4, 3.4, tr=T)),
-        (2.7, prof(4.4, -4.3, 3.6, 2.4, 2.6, 3.2, -3.2, tr=(.9, -.9, .3))),
-        (3.55, prof(4.4, -4.25, 3.1, 1.9, 2.1, 3.0, -3.0, tr=(.8, -.8, .2))),
-        (3.55, prof(4.35, -4.2, 2.62, 1.6, 1.8, 3.1, -3.0, tr=(.7, -.7, .2))),
-        (6.7, prof(4.2, -3.0, 2.5, 1.4, 1.5, 3.0, -2.0, tr=(.7, -.7, .2))),
-        (6.7, prof(2.9, -2.9, 2.3, 1.5, 1.5, 2.2, -2.2, tr=(.6, -.7, .2))),
-        (11.6, prof(1.7, -2.6, 1.7, 1.1, 1.1, 1.1, -2.0, tr=(.2, -.9, .15))),
+        (3.3, prof(4.5, -4.5, 2.62, 1.7, 1.8, 3.1, -3.0, tr=(.9, -.9, .3))),
+        (4.95, prof(4.5, -4.5, 2.62, 1.7, 1.8, 3.1, -3.0, tr=(.9, -.9, .3))),
+        (5.3, prof(4.5, -4.5, 3.7, 2.5, 2.5, 3.1, -3.1, tr=(.9, -.9, .3))),
+        (8.6, prof(4.2, -4.2, 3.4, 2.2, 2.2, 2.9, -2.9, tr=(.9, -.9, .3))),
+        (8.6, prof(3.0, -3.4, 2.5, 1.6, 1.6, 2.2, -2.5, tr=(.6, -.8, .2))),
+        (13.6, prof(1.6, -2.8, 1.6, 1.0, 1.0, 1.1, -2.2, tr=(.1, -1.0, .15))),
     ], base=HEAVY)
-    b.chines(g, (1, 6), .08); b.collar(g, 2.15, .5, .26); b.collar(g, 6.25, .4, .18)
-    s.stripe(b, 3, SHO, .2, .5, .04, .24, th=.15); b.collar(g, 10.2, .3, .40, ACCENT, only=(UP, LO)); b.collar(g, 10.2, .3, .14, ACCENT, only=(-1, SHO))
+    b.chines(g, (1, 6), .08); b.collar(g, 2.15, .5, .26); b.collar(g, 8.1, .45, .2)
+    s.stripe(b, 3, SHO, .2, .5, .04, .22, th=.15); b.collar(g, 12.0, .3, .40, ACCENT, only=(UP, LO)); b.collar(g, 12.0, .3, .14, ACCENT, only=(-1, SHO))
     s.frames(b, (-6.7, -3.72, -.28), .4, .36)
     # ram: a solid wedge carried low
-    g.hexa([v(10.6, -2.75, 1.6), v(10.6, .3, 1.7), v(10.6, .3, -1.7), v(10.6, -2.75, -1.6)][::-1], [v(15.2, -2.45, .4), v(15.2, -1.2, .4), v(15.2, -1.2, -.4), v(15.2, -2.45, -.4)][::-1], PAINT2, .07)
-    for sd in (1, -1):
-        q = np.array([v(10.9, -2.55, sd * 1.63), v(15.0, -2.35, sd * .46), v(15.0, -1.35, sd * .46), v(10.9, .1, sd * 1.68)])
-        plating(g, q if newell(q)[2] * sd > 0 else q[[1, 0, 3, 2]], **{**SMALL, 'rows': 1, 'cls': PAINT})
+    g.hexa([v(12.8, -2.95, 1.5), v(12.8, .2, 1.6), v(12.8, .2, -1.6), v(12.8, -2.95, -1.5)][::-1], [v(15.2, -2.6, .6), v(15.2, -1.0, .6), v(15.2, -1.0, -.6), v(15.2, -2.6, -.6)][::-1], PAINT2, .07)
     s.mounts()
-    # the castle, three steps up towards the stern
-    deckhouse(s, -10.0, -4.5, 4.4, 5.5, 3.1, 2.7, .5, .7, side={'p_win': .45})
-    deckhouse(s, -9.6, -5.1, 5.5, 6.7, 2.4, 2.0, .5, .9, side={'p_win': .55})
-    tower(g, (-7.1, 6.72, 0), (2.7, 1.5, 2.9), rake=.35, tiers=1, wing=.9, mast_h=2.0)
-    deckhouse(s, 3.9, 6.5, 4.4, 4.9, 1.1, .8, .4, .6)
+    # the castle, two long steps up towards the stern
+    deckhouse(s, -11.0, -4.5, 4.3, 5.4, 3.1, 2.7, .7, 1.0, side={'p_win': .45})
+    deckhouse(s, -10.2, -5.3, 5.4, 6.3, 2.2, 1.8, .7, 1.1, side={'p_win': .55})
+    tower(g, (-7.4, 6.3, 0), (2.7, 1.6, 2.7), rake=.45, tiers=1, wing=.9, mast_h=2.4)
+    deckhouse(s, 3.8, 8.4, 4.35, 5.0, 1.1, .8, .5, 1.6)
     for sd in (1, -1):
-        rail_line(g, [v(-9.3, 5.58, sd * 2.6), v(-5.4, 5.58, sd * 2.6)]); rail_line(g, [v(-8.9, 6.78, sd * 1.9), v(-6.2, 6.78, sd * 1.9)])
-        g.cyl((-9.1, 6.7, sd * 1.5), (-9.4, 7.9, sd * 1.5), .3, 8 if low else 12, GUNMETAL, ch=.05)
-        deckhouse(s, -4.2, 2.4, 4.6, 5.05, .55, .35, .5, .9, z=2.75 * sd, both=False, side={'p_win': .15}, top={'rows': 1})
-        whip(g, (5.9, 4.4, sd * .8), v(.3, 1, sd * .2), 1.6)
-        g.cyl((7.0, .6, sd * 2.5), (9.8, .4, sd * 2.2), .16, 10, GUNMETAL, ch=.03); g.cyl((9.8, .4, sd * 2.2), (11.2, .3, sd * 2.05), .09, 8, STEEL)
-    deckhouse_keel(s, -8.6, -4.3, -4.55, -5.3, 2.0, 1.3)
-    s.bells([(-12.5, y, z, 1.05) for y in (1.35, -1.05) for z in (2.3, 0, -2.3)])
+        rail_line(g, [v(-10.2, 5.48, sd * 2.6), v(-5.6, 5.48, sd * 2.6)]); rail_line(g, [v(-9.4, 6.38, sd * 1.7), v(-6.6, 6.38, sd * 1.7)])
+        g.cyl((-9.8, 6.0, sd * 1.4), (-10.2, 7.6, sd * 1.4), .3, 8 if low else 12, GUNMETAL, ch=.05)
+        deckhouse(s, -4.3, 2.6, 4.6, 5.05, .55, .35, .5, 1.2, z=2.75 * sd, both=False, side={'p_win': .15}, top={'rows': 1})
+        whip(g, (7.9, 4.3, sd * 1.4), v(.3, 1, sd * .2), 1.6)
+        g.cyl((8.4, .8, sd * 2.45), (11.2, .5, sd * 2.2), .16, 10, GUNMETAL, ch=.03); g.cyl((11.2, .5, sd * 2.2), (13.4, .3, sd * 1.85), .09, 8, STEEL)
+    deckhouse_keel(s, -9.6, -4.2, -4.5, -5.2, 2.0, 1.3)
+    deckhouse_keel(s, 3.6, 8.0, -4.4, -5.0, 1.3, .8, rf=1.8)
+    s.bells([(-12.5, y, z, .92) for y in (1.4, -1.3) for z in (2.3, 0, -2.3)])
     s.done()
 
 
@@ -550,13 +580,13 @@ def cruiser_halberd(low):
         (-6.9, prof(3.9, -3.6, 3.9, 2.4, 2.2, tr=(1.0, -1.0, .34))),
         (-5.4, prof(4.4, -4.4, 4.58, 3.0, 2.9, 2.6, -2.7, tr=T)),
         (-3.6, prof(4.6, -4.55, 4.62, 3.4, 3.3, tr=T)),
-        (3.1, prof(4.55, -4.5, 4.6, 3.2, 3.0, 3.1, -2.8, tr=T)),
-        (3.1, prof(4.4, -4.2, 3.4, 2.2, 2.1, 3.1, -2.9, tr=(.8, -.8, .25))),
-        (4.6, prof(4.35, -4.1, 2.5, 1.5, 1.4, 2.9, -2.8, tr=(.7, -.7, .2))),
-        (6.6, prof(4.25, -3.2, 1.75, 1.0, .8, 3.2, -2.2, tr=(.5, -.5, .15))),
+        (5.0, prof(4.55, -4.5, 4.6, 3.2, 3.0, 3.1, -2.8, tr=T)),
+        (5.9, prof(4.45, -4.4, 3.7, 2.4, 2.3, 3.1, -2.9, tr=(.9, -.9, .3))),
+        (5.9, prof(4.0, -3.9, 2.7, 1.7, 1.6, 2.9, -2.8, tr=(.7, -.7, .2))),
+        (8.0, prof(3.6, -3.3, 1.9, 1.1, .9, 2.8, -2.4, tr=(.5, -.5, .15))),
         (11.0, prof(2.8, -2.6, .8, .4, .4, 2.2, -2.1, tr=(.3, -.5, .06))),
     ], base=HEAVY)
-    b.chines(g, (1, 6), .075); b.collar(g, 2.6, .46, .24)
+    b.chines(g, (1, 6), .075); b.collar(g, 4.5, .46, .24)
     s.stripe(b, 4, SHO, .2, .5, .06, .36, th=.15); s.frames(b, (-3.2, -.2), .36, .34)
     # the blade
     prof_ = [(9.2, 5.9), (8.4, 3.0), (8.4, -3.0), (9.0, -6.6), (12.0, -5.2), (13.6, -2.4), (13.9, .2), (13.4, 2.8), (12.0, 5.0)]
@@ -575,7 +605,7 @@ def cruiser_halberd(low):
     for i in range(3, 8): g.beam(R[i], R[i + 1], .22, .34, STEEL, up=Z, ch=.07)
     for i in (8, 0, 1, 2): g.beam(R[i], R[(i + 1) % 9], 1.25, .3, PAINT2, up=Z, ch=.06)
     for sd in (1, -1):  # struts from the neck to the blade
-        g.beam((4.6, 3.6, sd * 1.7), (9.0, 4.4, sd * .4), .45, .55, PAINT, ch=.08); g.beam((4.6, -3.3, sd * 1.6), (9.0, -4.9, sd * .4), .45, .55, PAINT2, ch=.08)
+        g.beam((6.0, 3.6, sd * 1.9), (9.6, 4.6, sd * .4), .45, .55, PAINT, ch=.08); g.beam((6.0, -3.3, sd * 1.8), (9.6, -5.1, sd * .4), .45, .55, PAINT2, ch=.08)
     s.mounts()
     deckhouse(s, -10.6, -3.2, 3.2, 5.3, 1.9, 1.5, 1.2, 1.3, side={'rows': 2, 'p_win': .4})
     tower(g, (-6.6, 5.32, 0), (3.0, 1.7, 2.4), rake=.6, tiers=2, wing=.9, mast_h=2.2)
@@ -586,9 +616,9 @@ def cruiser_halberd(low):
             if not low:
                 for k in range(8): slot(g, rect(v(-5.2 + k * 1.06, y, sd * 5.02), X * sd, Y, .8, .6), .46, .2)
         rail_line(g, [v(-9.3, 5.3, sd * 1.4), v(-4.6, 5.3, sd * 1.4)])
-        whip(g, (4.6, 4.4, sd * .9), v(.3, 1, sd * .2), 1.7); whip(g, (-9.6, 3.4, sd * 1.4), v(-.3, 1, sd * .2), 1.7)
+        whip(g, (5.4, 4.5, sd * .9), v(.3, 1, sd * .2), 1.7); whip(g, (-9.6, 3.4, sd * 1.4), v(-.3, 1, sd * .2), 1.7)
         deckhouse(s, -2.6, 3.0, 4.6, 5.05, .5, .3, .5, .9, z=2.65 * sd, both=False, side={'p_win': .15}, top={'rows': 1})
-    s.bells([(-13.0, .15, 1.35, 1.35), (-13.0, .15, -1.35, 1.35), (-12.0, 1.95, 0, .65), (-12.0, -1.65, 0, .65)])
+    s.bells([(-13.0, .15, 1.3, 1.1), (-13.0, .15, -1.3, 1.1), (-12.0, 1.75, 0, .5), (-12.0, -1.45, 0, .5)])
     s.done()
 
 
@@ -603,11 +633,11 @@ def carrier_rookery(low):
         (-4.6, prof(4.3, -4.5, 5.6, 4.5, 4.3, tr=T)),
         (2.7, prof(4.5, -4.55, 5.6, 4.4, 4.3, tr=T)),
         (2.7, prof(4.4, -4.3, 4.5, 3.3, 3.2, 3.3, -3.2, tr=(.9, -.9, .3))),
-        (4.6, prof(4.3, -3.4, 4.0, 2.6, 2.0, 2.8, -2.0, tr=(.8, -.8, .25))),
-        (6.0, prof(4.1, -2.8, 2.9, 1.8, 1.5, 2.6, -1.7, tr=(.7, -.7, .2))),
-        (13.6, prof(2.2, -1.2, 1.1, .7, .7, 1.7, -.8, tr=(.6, -.2, .1))),
+        (6.4, prof(4.35, -4.2, 4.4, 3.1, 3.0, 3.2, -3.1, tr=(.9, -.9, .3))),
+        (7.8, prof(4.0, -3.5, 3.3, 2.1, 2.0, 2.8, -2.4, tr=(.8, -.7, .25))),
+        (13.6, prof(2.6, -1.9, 1.7, 1.1, 1.1, 1.9, -1.3, tr=(.7, -.3, .15))),
     ], {'top': {**CALM, 'p_box': .1}}, base=HEAVY)
-    b.chines(g, (1, 6), .075); b.collar(g, 2.15, .5, .24); bowcap(s, 13.55, .5, 2.1, 3.2, .8)
+    b.chines(g, (1, 6), .075); b.collar(g, 2.15, .5, .24); bowcap(s, 13.55, .35, 3.2, 4.2, .8)
     s.stripe(b, 4, SHO, .2, .6, .5, .8, th=.15); b.collar(g, 11.6, .3, .36, ACCENT, only=(UP, LO))
     runway(g, -13.2, 15.6, -7.4, -2.1, 4.95, .5, low=low)
     runway(g, -10.4, 8.4, 2.05, 3.0, 4.8, .3, low=low)
@@ -622,10 +652,10 @@ def carrier_rookery(low):
     rail_line(g, [v(-7.6, 5.55, 4.8), v(-2.8, 5.55, 4.8)])
     for sd in (1, -1):
         for x in (-3.75, -1.85, -.05, 1.75): bay(g, (x, -2.35, sd * 5.70), sd, 1.55, 1.3)
-        whip(g, (7.5, 3.4, sd * .9), v(.3, 1, sd * .2), 1.6)
-        g.cyl((6.6, .6, sd * 2.9), (9.6, .5, sd * 2.2), .14, 10, GUNMETAL, ch=.03)
+        whip(g, (8.5, 3.7, sd * .9), v(.3, 1, sd * .2), 1.6)
+        g.cyl((8.2, .6, sd * 3.0), (11.6, .5, sd * 2.3), .14, 10, GUNMETAL, ch=.03)
     deckhouse_keel(s, -7.0, -2.0, -4.5, -5.3, 2.6, 1.7)
-    s.bells([(-11.2, .6, z, 1.12) for z in (3.3, 1.1, -1.1, -3.3)] + [(-10.4, -1.65, 2.2, .6), (-10.4, -1.65, -2.2, .6)])
+    s.bells([(-11.2, .6, z, .98) for z in (3.3, 1.1, -1.1, -3.3)] + [(-10.4, -1.7, 2.2, .46), (-10.4, -1.7, -2.2, .46)])
     s.done()
 
 
@@ -640,27 +670,27 @@ def carrier_gantry(low):
         (-4.9, prof(4.5, -4.55, 5.6, 4.0, 4.3, 2.9, tr=T)),
         (2.08, prof(4.5, -4.5, 5.6, 4.0, 4.0, 2.9, -3.2, tr=T)),
         (2.08, prof(4.35, -4.35, 3.65, 2.4, 2.6, 3.2, -3.4, tr=(.9, -.9, .3))),
-        (4.1, prof(4.3, -4.3, 3.4, 1.8, 2.3, 2.8, -3.1, tr=(.8, -.8, .2))),
-        (5.1, prof(4.2, -2.9, 2.6, 1.4, 1.6, 2.8, -1.8, tr=(.6, -.7, .2))),
-        (6.2, prof(4.1, -2.6, 2.4, 1.3, 1.4, 2.8, -1.7, tr=(.6, -.7, .2))),
-        (7.6, prof(2.6, -2.2, 1.9, 1.2, 1.2, 1.8, -1.5, tr=(.4, -.5, .15))),
+        (6.4, prof(4.3, -4.3, 3.5, 2.0, 2.4, 2.9, -3.1, tr=(.8, -.8, .2))),
+        (7.6, prof(3.7, -3.8, 2.9, 1.8, 1.9, 2.6, -2.7, tr=(.6, -.7, .2))),
+        (8.8, prof(2.9, -3.0, 2.3, 1.5, 1.5, 2.0, -2.1, tr=(.4, -.5, .15))),
     ], {TR: {**TRENCH, 'p_open': .04, 'lens': (1.0, 2.2)}, UP: {**CIT, 'lens': (1.5, 2.1)}, LO: {**CIT, 'lens': (1.5, 2.1)}}, base=HEAVY)
     b.chines(g, (1, 6), .075); b.collar(g, 1.55, .5, .24)
     s.stripe(b, 3, SHO, .2, .6, .1, .3, th=.15)
-    if not low: windows(g, rect(v(7.72, .6, 0), -Z, Y, 2.4, 1), 11, cw=.5, rows=2)
+    if not low: windows(g, rect(v(8.92, .5, 0), -Z, Y, 2.4, 1), 11, cw=.5, rows=2)
     for sd in (1, -1):
-        a = Body([(-2.4, prof(2.9, .4, .5, .3, .3, tr=(1.9, 1.5, .06))), (3.0, prof(3.2, .1, .95, .65, .65, tr=(2.1, 1.3, .15))), (14.0, prof(2.9, .3, .8, .5, .5, tr=(1.9, 1.3, .12))), (16.4, prof(2.0, .6, .4, .25, .25, tr=(1.5, 1.2, .03)))])
-        t = Geo(5 + sd); a.shell(t, STRUCT)
+        # high enough to leave the side mounts free
+        a = Body([(-2.4, prof(3.3, 1.5, .5, .3, .3, tr=(2.6, 2.2, .06))), (3.0, prof(3.7, 1.35, .95, .65, .65, tr=(2.9, 2.1, .15))), (14.0, prof(3.3, 1.0, .8, .5, .5, tr=(2.5, 1.8, .12))), (16.4, prof(2.4, 1.0, .4, .25, .25, tr=(1.9, 1.6, .03)))])
+        t = LowGeo(5 + sd); a.shell(t, STRUCT)
         a.clad(t, {**STY, UP: {**SMALL, 'rows': 1, 'lens': (1.6, 2.4), 'p_win': .3, 'p_slot': .3}, LO: {**CALM, 'rows': 1, 'cls': PAINT2}, 'top': {**CALM, 'rows': 1}, SHO: {**CALM, 'rows': 1}, TR: None, 'bot': {**KEEL, 'rows': 1}}); a.collar(t, 13.2, .3, .3, ACCENT, only=(UP, LO)); a.collar(t, 13.2, .3, .12, ACCENT, only=(-1, SHO))
         g.add(t, t=(0, 0, sd * 5.75))
-        for x in (3.8, 5.8, 7.8, 9.8, 11.8, 13.4): g.block((x, 1.6, sd * 4.85), (.36, .2, .12), LAMP if x != 9.8 else YELLOW, .01)
-        for x in (3.2, 5.0): g.beam((x, 1.7, sd * 5.2), (x, 1.7, sd * 2.4), .5, .8, PAINT2, ch=.07)
+        for x in (3.8, 5.8, 7.8, 9.8, 11.8, 13.4): g.block((x, 2.35, sd * 4.85), (.36, .2, .12), LAMP if x != 9.8 else YELLOW, .01)
+        for x in (3.2, 5.0): g.beam((x, 2.4, sd * 5.2), (x, 2.4, sd * 2.4), .5, .8, PAINT2, ch=.07)
         whip(g, (-7.4, 3.8, sd * 2.0), v(-.3, 1, sd * .2), 1.7)
         for x in (-3.4, -1.6, .2): bay(g, (x, -2.45, sd * 5.70), sd, 1.5, 1.25)
         deckhouse(s, -7.4, 1.6, 4.5, 5.1, .7, .45, .6, .9, z=3.05 * sd, both=False, side={'p_win': .3}, top={'rows': 1})
     # travelling cranes over the slip
     for x in (6.2, 12.0):
-        for sd in (1, -1): g.truss((x, 2.9, sd * 5.75), (x, 6.6, sd * 5.75), .7, 3, .08, STEEL, detail=not low)
+        for sd in (1, -1): g.truss((x, 3.3, sd * 5.75), (x, 6.6, sd * 5.75), .7, 3, .08, STEEL, detail=not low)
         g.truss((x, 6.9, 6.3), (x, 6.9, -6.3), .9, 8, .08, PAINT if x > 7 else STEEL, detail=not low)
         zc = 1.4 if x < 7 else -1.8
         g.block((x, 6.3, zc), (1.2, .55, 1.2), YELLOW, .05, .12)
@@ -668,7 +698,7 @@ def carrier_gantry(low):
     s.mounts()
     tower(g, (-6.2, 4.4, 1.9), (2.4, 3.2, 2.2), rake=.25, tiers=2, wing=.6, mast_h=2.0)
     deckhouse_keel(s, -7.0, -2.8, -4.5, -5.3, 2.6, 1.7)
-    s.bells([(-12.0, .7, z, 1.12) for z in (3.3, 1.1, -1.1, -3.3)] + [(-11.2, -1.65, 0, .8)])
+    s.bells([(-12.0, .7, z, .98) for z in (3.3, 1.1, -1.1, -3.3)] + [(-11.2, -1.8, 0, .52)])
     s.done()
 
 
@@ -714,7 +744,7 @@ def hauler_mule(low):
     tower(g, (4.3, 2.3, 0), (2.0, 1.05, 2.0), rake=.7, tiers=1, mast_h=1.3)
     bowcap(s, 7.7, -.8, 2.5, 2.0, .5)
     for sd in (1, -1): whip(g, (-13.6, 2.2, sd * 1.4), v(-.3, 1, sd * .2), 1.4)
-    s.bells([(-16.9, 0, 1.35, 1.05), (-16.9, 0, -1.35, 1.05)])
+    s.bells([(-16.9, 0, 1.3, .95), (-16.9, 0, -1.3, .95)])
     s.done()
 
 
@@ -726,12 +756,12 @@ def hauler_drover(low):
         (-7.6, prof(1.7, -2.0, 2.5, 1.7, 1.7, tr=(.5, -.6, .1))),
         (-5.6, prof(2.4, -2.5, 3.0, 2.0, 2.2, 1.5, tr=(.6, -.6, .15))),
         (-4.5, prof(2.52, -2.58, 3.06, 2.2, 2.3, tr=T)),
-        (2.7, prof(2.52, -2.58, 3.06, 2.2, 2.3, tr=T)),
-        (2.7, prof(2.4, -2.45, 2.3, 1.5, 1.6, 1.7, -1.8, tr=(.6, -.6, .2))),
-        (4.6, prof(2.3, -2.4, 2.2, 1.3, 1.4, 1.5, -1.7, tr=(.5, -.6, .15))),
-        (7.6, prof(1.5, -2.0, 1.8, 1.0, 1.1, .9, -1.4, tr=(.3, -.6, .1))),
+        (3.9, prof(2.52, -2.58, 3.06, 2.2, 2.3, tr=T)),
+        (4.7, prof(2.4, -2.5, 2.6, 1.7, 1.8, 1.7, -1.8, tr=(.6, -.6, .2))),
+        (4.7, prof(2.1, -2.35, 2.2, 1.3, 1.4, 1.4, -1.7, tr=(.5, -.6, .15))),
+        (7.9, prof(1.6, -2.1, 1.9, 1.1, 1.2, 1.0, -1.5, tr=(.3, -.6, .1))),
     ])
-    b.chines(g, (1, 6), .065); b.collar(g, 2.25, .42, .2)
+    b.chines(g, (1, 6), .065); b.collar(g, 3.4, .42, .2)
     s.stripe(b, 2, SHO, .2, .5, .7, .95, th=.14)
     # the plough: two broad mouldboards meeting at a stem
     for sd in (1, -1):
@@ -751,13 +781,13 @@ def hauler_drover(low):
         q = np.array([v(-6.6, 2.35, sd * 2.75), v(-.75, 2.35, sd * 2.75), v(-1.2, 3.95, sd * 2.0), v(-5.8, 3.95, sd * 2.0)])
         if newell(q)[1] < 0: q = q[[1, 0, 3, 2]]
         g.poly(q, STRUCT); plating(g, q, rows=1, lens=(1.2, 1.8), th=(.10, .14), gap=.08, p_open=0, p_split=0, p_win=.1, p_slot=.3)
-        nacelle(s, -9.6, -4.9, -.2, sd * 3.2, 1.2, 1.0)
+        nacelle(s, -9.7, -4.4, -.2, sd * 3.3, .98, .86)
         whip(g, (4.6, 2.3, sd * .7), v(.2, 1, sd * .2), 1.2)
     for i in range(3): g.beam((-5.9 + i * 2.3, 3.95, 2.0), (-5.9 + i * 2.3, 3.95, -2.0), .3, .22, PAINT2, ch=.04)
     for i in range(4): container(g, (-4.4 + i * 1.0, -3.0, 0), (.94, .8, 2.6), GUNMETAL if i % 2 else PAINT2, low)
     s.mounts()
     tower(g, (3.7, 2.4, 0), (1.9, 1.35, 2.0), rake=.45, tiers=2, mast_h=1.5)
-    s.bells([(-9.0, -.2, 0, .75)])
+    s.bells([(-9.0, -.2, 0, .6)])
     s.done()
 
 
