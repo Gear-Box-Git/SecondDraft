@@ -14,6 +14,8 @@ const YELLOW := Color("f0b840")
 const BLUE := Color("8fd0ff")
 const RED := Color("ff5a48")
 const MARGIN := 40
+## How far a teaching note keeps from the panels beside it.
+const NOTE_AIR := 16
 
 ## These three follow the colour setting.
 var GOOD := COMPUTER
@@ -234,8 +236,9 @@ func _focus() -> StyleBoxFlat:
 
 func _knob(c: Color) -> ImageTexture:
 	var n := int(24 * text_scale())
-	var im := Image.create(n, n, false, Image.FORMAT_RGBA8)
-	im.fill_rect(Rect2i(n / 2 - n / 5, 0, n * 2 / 5, n), c)
+	# No empty edges: the slider keeps the whole picture on its track, so they would hold the knob short of both ends.
+	var im := Image.create(n * 2 / 5, n, false, Image.FORMAT_RGBA8)
+	im.fill(c)
 	return ImageTexture.create_from_image(im)
 
 
@@ -660,33 +663,36 @@ func note(title: String, text: String, at: Control = null, clear := Callable()) 
 		return
 	p.reset_size()
 	var view := get_viewport().get_visible_rect().size
+	var last := (view - p.size - Vector2(MARGIN, 8)).max(Vector2(8, 8))
+	var first := Vector2(MARGIN, 24).min(last)
 	var pos := Vector2((view.x - p.size.x) / 2.0, view.y - p.size.y - 190)
 	if at and is_instance_valid(at) and at.is_inside_tree():
 		var r := at.get_global_rect()
 		pos = Vector2(r.end.x + 20, r.position.y) if r.end.x + p.size.x + 28 < view.x else Vector2(r.position.x - p.size.x - 20, r.position.y)
-		if pos.x < 8:
-			pos = Vector2(clampf(r.position.x, 8, view.x - p.size.x - 8), r.end.y + 16)
+		if pos.x < first.x:
+			pos = Vector2(r.position.x, r.end.y + 16)
 		if r.size.x > view.x * 0.4 and r.position.y > p.size.y + 24:
 			pos = Vector2(r.end.x - p.size.x if big_text() else r.position.x, r.position.y - p.size.y - 16)
-	pos = pos.clamp(Vector2(8, 8), view - p.size - Vector2(8, 8))
-	p.position = _clearest(pos, p.size, view, clear.call()) if clear.is_valid() else pos
+	pos = pos.clamp(first, last)
+	p.position = _clearest(pos, p.size, first, last, clear.call()) if clear.is_valid() else pos
 	arrive(p)
 	sound("notice")
 
 
-## The place nearest to `pos` for a panel of this size that covers least of what must stay in sight.
-func _clearest(pos: Vector2, s: Vector2, view: Vector2, clear: Array) -> Vector2:
+## The place nearest to `pos`, between `first` and `last`, for a panel of this size that covers least of what must stay in
+## sight, and leaves some air around it.
+func _clearest(pos: Vector2, s: Vector2, first: Vector2, last: Vector2, clear: Array) -> Vector2:
 	var best := pos
 	var least := INF
-	var room := view - s - Vector2(16, 66)
+	var room := (last - Vector2(0, 50) - first).max(Vector2.ZERO) # the strip of keys along the bottom stays free
 	var spots := [pos]
 	for iy in 9:
 		for ix in 13:
-			spots.append(Vector2(8, 8) + room * Vector2(ix / 12.0, iy / 8.0))
+			spots.append(first + room * Vector2(ix / 12.0, iy / 8.0))
 	for q: Vector2 in spots:
 		var cost := q.distance_to(pos) * 0.04
 		for r: Rect2 in clear:
-			cost += r.intersection(Rect2(q, s).grow(8)).get_area() * 0.02
+			cost += r.intersection(Rect2(q, s).grow(NOTE_AIR)).get_area() * 0.02
 		if cost < least:
 			least = cost
 			best = q
