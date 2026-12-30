@@ -63,7 +63,7 @@ Some lines and clocks were only true for a player of the usual speed. They now f
 - The result of a challenge has "See the battle again", which comes back to the same result. It is judged only once.
 - After a lost challenge only the loss is crossed out, not a limit you kept.
 - "Try it on" stands only under advice that a change to the ship can follow, not under "Nothing here has to change".
-- The first view of a battle no longer cuts a ship off at the edge of the picture.
+- The first view of a battle holds every ship from end to end, up to six a side, in raids and ambushes too, and in wide and squarer windows. In a raid it also holds the side of the base that faces the fight; the rest of the base may run out of the picture. It lasts at least 2.4 seconds. Later views follow the action, and ships may leave the picture in them.
 - Losing a challenge you have already won says that your medal stays.
 - In a duel, a message about the first player's fleet can no longer stay on screen for the second.
 - "Change ship" on the test range tests the ship as you changed it, not the old drawing, and leaves no second copy in your designs.

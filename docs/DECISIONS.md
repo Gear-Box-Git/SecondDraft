@@ -363,3 +363,8 @@ Newest last. One or two lines each: what, why.
 - **The tests ask for less than all** at the harder settings (3 of 4 in Short Commons at Foreman, 2 of 3 elsewhere above Apprentice). Someone with no plan of their own may lose a battle there. What may never happen is a job that the advice cannot do, an order that the rules refuse, or a squad ordered about more than five times in ten seconds.
 - **Conquest is mostly lost by the advice alone.** There it is a help, not a plan. No job is out of reach.
 - **The pay in Dust Rules.** A mission begun in the beta has a script that never notes it. The campaign now reads it from the jobs that are done.
+## First views that hold everybody (after review 8)
+- **Everybody, always.** The first view was the best looking of several, with a penalty for ships cut by its edge. A penalty can lose. Now the camera's direction is chosen by looks, and its place is worked out: the nearest from which every hull's box is in the open part of the window. No smaller promise for wide raids was needed: ships came out no smaller on average than before, because the fit wastes no room.
+- **Views of two ships are no longer offered at the start.** They cut ships off, and showed the foe as a speck. A fit seen from the side of one fleet gives the same picture, one ship near and large and the other beyond it.
+- **The base only by its near third.** The whole rock would push the camera far back, and the rest of it is scenery.
+- **At least 2.4 seconds.** In an ambush the first hit could cut in after less than one. A moment that falls in that time is seen from the first view, or its close view starts late.

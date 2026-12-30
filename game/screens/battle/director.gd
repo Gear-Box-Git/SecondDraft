@@ -4,6 +4,10 @@ extends RefCounted
 ## way time runs, and the camera never hunts. The player can take over at any time and hand back.
 
 const FOV := 34.0
+## Whoever is in the first view is met there: it lasts at least this long, whatever happens meanwhile.
+const FIRST := 2.4
+## The controls along the lower edge, in pixels.
+const BAR := 110.0
 
 var world: BattleWorld
 var cam: Camera3D
@@ -99,6 +103,10 @@ func _make_plan() -> void:
 			keep.append(c)
 	if not bombs.is_empty():
 		keep = _with_bombs(keep, bombs)
+	# Nothing cuts into the first view before it has been taken in.
+	keep = keep.filter(func(c: Dictionary) -> bool: return c["t0"] >= FIRST or c["t1"] > FIRST + 1.2)
+	for c: Dictionary in keep:
+		c["t0"] = maxf(c["t0"], minf(FIRST, end))
 	# Pairs and wide views fill the time between.
 	var t := 0.0
 	var k := 0
@@ -118,7 +126,7 @@ func _make_plan() -> void:
 			plan.append(c)
 			t = maxf(t, c["t1"])
 	if plan.is_empty():
-		plan.append({"t0": 0.0, "t1": end, "kind": "wide", "a": 0, "b": 0})
+		plan.append({"opening": true, "t0": 0.0, "t1": end, "kind": "wide", "a": 0, "b": 0})
 	for i in plan.size():
 		if not plan[i].has("bad"):
 			_find_clear(plan[i])
@@ -209,6 +217,12 @@ func _with_bombs(moments: Array, bombs: Array) -> Array:
 
 
 func _fill(t0: float, t1: float, k: int, busy: Dictionary, used: Dictionary, n: int) -> void:
+	# Whoever is in the first view is met there: it holds everybody, so nobody is cut by its edge.
+	if t0 == 0.0:
+		_last_fill = {"opening": true, "t0": t0, "t1": t1, "kind": "wide", "a": 0, "b": 0, "u": k}
+		_find_clear(_last_fill)
+		plan.append(_last_fill)
+		return
 	var rows := world.battle.ships_at((t0 + t1) * 0.5)
 	var best := -1.0
 	var pair := Vector2i(-1, -1)
@@ -247,12 +261,8 @@ func _fill(t0: float, t1: float, k: int, busy: Dictionary, used: Dictionary, n: 
 	if pair.x >= 0 and pair.y >= 0:
 		for two: Array in [[pair.x, pair.y], [pair.y, pair.x]]:
 			offers.append({"t0": t0, "t1": t1, "kind": "pair", "a": two[0], "b": two[1], "u": k})
-	# Whoever is in the first view is met there, so nobody may be cut by its edge.
-	var opening := t0 == 0.0
-	if opening:
-		for o: Dictionary in offers: o["opening"] = true
-	if n > 3 or offers.is_empty() or (opening and n > 2):
-		offers.append({"opening": opening, "t0": t0, "t1": t1, "kind": "wide", "a": 0, "b": 0, "u": k})
+	if n > 3 or offers.is_empty():
+		offers.append({"t0": t0, "t1": t1, "kind": "wide", "a": 0, "b": 0, "u": k})
 	# The best looking of them, but not the same thing twice running, and both lines now and then.
 	var last: Dictionary = _last_fill
 	var least := 1e9
@@ -308,6 +318,11 @@ func _find_clear(p: Dictionary) -> void:
 					for far: float in [3.5, 4.3]:
 						for t: float in tilts:
 							tries.append({"over": true, "turn": turn, "far": far, "tilt": t})
+		"wide" when p.get("opening", false):
+			for swing: float in [0.0, 0.35, -0.35, 0.7, -0.7, 0.9, -0.9, 1.1, -1.1]:
+				for t: float in tilts:
+					if t > 0.0:
+						tries.append({"swing": swing, "tilt": t})
 		"wide":
 			for few: int in [9, 3, 2]:
 				for swing: float in [0.0, 0.35, -0.35, 0.7, -0.7]:
@@ -320,6 +335,8 @@ func _find_clear(p: Dictionary) -> void:
 	var times := []
 	for k in (1 if p.has("end") else 5):
 		times.append(lerpf(p["t0"], p["t1"], 0.04 + 0.23 * k))
+	if p.get("opening", false):
+		times[0] = p["t0"]
 	var best := 1e9
 	var keep := {}
 	for one: Dictionary in tries:
@@ -332,8 +349,6 @@ func _find_clear(p: Dictionary) -> void:
 			if p.has("end"):
 				v[0] = _stand_off(v)
 				bad += _strangers(p, v, at)
-			elif p.get("opening", false):
-				bad += _cut(v, at) * 0.3
 			var way: Vector3 = (v[1] - v[0]).normalized()
 			bad += _judge(p, v, at) * 0.2
 			if was != Vector3.ZERO:
@@ -427,15 +442,26 @@ func _judge(p: Dictionary, v: Array, t: float) -> float:
 			var sum := [0.0, 0.0]
 			var n := [0, 0]
 			var size := 0.0
+			var largest := 0.0
+			var least := 1.0
 			for i: int in spots:
+				largest = maxf(largest, spots[i].z)
+				least = minf(least, spots[i].z)
 				for j: int in spots:
 					if i < j: # nobody hides behind anybody
 						var apart := Vector2(spots[i].x - spots[j].x, (spots[i].y - spots[j].y) * 0.75).length()
-						bad += maxf(0.0, (spots[i].z + spots[j].z) * 0.62 - apart) * 3.0 / spots.size()
+						bad += maxf(0.0, (spots[i].z + spots[j].z) * 0.62 - apart) * (8.0 if p.get("opening", false) else 3.0) / spots.size()
 				sum[world.ships[i].side] += spots[i].x
 				n[world.ships[i].side] += 1
 				size += spots[i].z / spots.size()
 			bad += maxf(0.0, 0.17 - size) * 6.0 - 0.05 * spots.size()
+			if p.get("opening", false):
+				# A ship close by, with the others beyond it, makes the finest start; but none of them a speck.
+				bad += maxf(0.0, 0.35 - largest) * 3.0 + maxf(0.0, 0.04 - least) * 12.0
+				for i: int in spots: # nor under the clock, or a fleet's own panel in the corner
+					var q: Vector3 = spots[i]
+					if (absf(q.x) > 0.56 and q.y < -0.42) or (absf(q.x) < 0.22 and q.y > 0.66):
+						bad += 0.5
 			if n[0] > 0 and n[1] > 0:
 				bad += maxf(0.0, 0.6 - (sum[1] / n[1] - sum[0] / n[0])) * 0.8
 	return bad
@@ -464,27 +490,21 @@ func _strangers(p: Dictionary, v: Array, t: float) -> float:
 	return bad
 
 
-## Ships that the edge of the picture cuts, by how large they are in it.
-func _cut(v: Array, t: float) -> float:
+## The corners of the boxes round everybody still there, in the world. Eight for each ship.
+func _corners(t: float) -> PackedVector3Array:
 	var now := _scene(t)
-	var f: Vector3 = (v[1] - v[0]).normalized()
-	var right := f.cross(Vector3.UP).normalized()
-	var th := tan(deg_to_rad(FOV * 0.5))
-	var bad := 0.0
-	for i in world.ships.size():
-		var to: Vector3 = now["at"][i] - v[0]
-		var deep := to.dot(f)
-		if now["state"][i] == 4 or deep < 1.0:
-			continue
-		var ahead: Vector3 = now["ahead"][i]
-		var r := world.ships[i].reach
-		var kx := r * maxf(0.35, absf(ahead.dot(right))) / (deep * th * 1.78)
-		var ky := r * maxf(0.3, absf(ahead.dot(right.cross(f)))) / (deep * th)
-		var x := absf(to.dot(right)) / (deep * th * 1.78)
-		var y := absf(to.dot(right.cross(f))) / (deep * th)
-		if x - kx < 1.0 and y - ky < 1.0 and (x + kx > 1.0 or y + ky > 1.0):
-			bad += 0.5 + kx * 4.0
-	return bad
+	if not now.has("corners"):
+		var q := world.battle.poses(t)
+		var out := PackedVector3Array()
+		for i in world.ships.size():
+			if now["state"][i] == 4:
+				continue
+			var o := i * 12
+			var basis := Basis(Vector3(q[o], q[o + 4], q[o + 8]), Vector3(q[o + 1], q[o + 5], q[o + 9]), Vector3(q[o + 2], q[o + 6], q[o + 10]))
+			for k in 8:
+				out.append(now["at"][i] + basis * (Vector3(1 if k & 1 else -1, 1 if k & 2 else -1, 1 if k & 4 else -1) * world.ships[i].half * world.SCALE))
+		now["corners"] = out
+	return now["corners"]
 
 
 ## Which way the harm of a moment came from, in the world.
@@ -726,8 +746,103 @@ func _crew(p: Dictionary, _t: float) -> Array:
 	return on
 
 
+## The side of a base that faces the fight, as the corners of a box in the world: the nearer third of everything built on its rock.
+static func base_front(base: Node3D) -> PackedVector3Array:
+	var box := AABB()
+	for m: MeshInstance3D in base.find_children("*", "MeshInstance3D", true, false):
+		if m.name != "rock":
+			var own: AABB = base.transform * ShipBody._from(base, m) * m.get_aabb()
+			box = own if box.size == Vector3.ZERO else box.merge(own)
+	box.size.x /= 3.0
+	var out := PackedVector3Array()
+	for k in 8:
+		out.append(box.get_endpoint(k))
+	return out
+
+
+## The first view when it is of everybody: every ship from end to end, and the near side of the base, as large as the window
+## allows. The camera keeps its direction but for a slow drift, and comes in as they close.
+func _whole(p: Dictionary, t: float, u: float) -> Array:
+	var size := cam.get_viewport().get_visible_rect().size
+	var way := _whole_way(p, u)
+	if not p.has("bad"): # still being chosen
+		var one := _fit(p, t, u)
+		return [one[0], one[0] - way * 100.0, FOV, one[0] - way * one[1]]
+	# Worked out twice a second, and smooth in between.
+	var n := maxi(2, ceili((p["t1"] - p["t0"]) * 2.0))
+	var key := [size, margins, p["t1"], UI.still()]
+	if p.get("fit_for") != key:
+		p["fit_for"] = key
+		p["fit"] = range(n + 1).map(func(k: int) -> Array: return _fit(p, lerpf(p["t0"], p["t1"], k / float(n)), 0.5 if UI.still() else k / float(n)))
+	var x := clampf((t - p["t0"]) / maxf(p["t1"] - p["t0"], 0.1), 0.0, 1.0) * n
+	var i := mini(int(x), n - 1)
+	var fit: Array = p["fit"]
+	var from: Vector3 = fit[i][0].cubic_interpolate(fit[i + 1][0], fit[maxi(i - 1, 0)][0], fit[mini(i + 2, n)][0], x - i)
+	return [from, from - way * 100.0, FOV, from - way * lerpf(fit[i][1], fit[i + 1][1], x - i)]
+
+
+## From what is looked at towards the camera.
+func _whole_way(p: Dictionary, u: float) -> Vector3:
+	if not p.has("across"):
+		var now := _scene((p["t0"] + p["t1"]) * 0.5)
+		var sides := [Vector3.ZERO, Vector3.ZERO]
+		var count := [0.0, 0.0]
+		for i in world.ships.size():
+			if now["state"][i] < 4:
+				sides[world.ships[i].side] += now["at"][i]
+				count[world.ships[i].side] += 1.0
+		if world.base:
+			sides[1] += world.base.position
+			count[1] += 1.0
+		var ab := Vector3.RIGHT
+		if count[0] > 0.0 and count[1] > 0.0:
+			ab = sides[1] / count[1] - sides[0] / count[0]
+		ab.y = 0.0
+		p["across"] = (ab / 60.0 + Vector3.RIGHT * 0.4).normalized().cross(Vector3.UP).normalized()
+	var tilt := maxf(p.get("tilt", 0.3), 0.14)
+	return (p["across"] * cos(tilt) + Vector3.UP * sin(tilt)).rotated(Vector3.UP, lerpf(-0.05, 0.05, u) + p.get("swing", 0.0))
+
+
+## [the nearest place for the camera that has everybody in the picture at `t`, how far off the middle of them is].
+func _fit(p: Dictionary, t: float, u: float) -> Array:
+	var w := _whole_way(p, u)
+	var right := (-w).cross(Vector3.UP).normalized()
+	var up := right.cross(-w).normalized()
+	var size := cam.get_viewport().get_visible_rect().size
+	var th := tan(deg_to_rad(FOV * 0.5))
+	# The open part of the window, as slopes from the lens: clear of the panels, and a little air.
+	var tx := th * size.x / maxf(size.y, 1.0)
+	var lo := Vector2(tx * (-0.95 + 2.0 * margins.x / size.x), th * (-0.96 + 2.0 * maxf(margins.w, BAR) / size.y))
+	var hi := Vector2(tx * (0.95 - 2.0 * margins.z / size.x), th * (0.90 - 2.0 * margins.y / size.y))
+	var all := _corners(t)
+	if world.base:
+		if not p.has("front"):
+			p["front"] = base_front(world.base)
+		all = all + p["front"]
+	if all.is_empty():
+		return [w * 160.0, 160.0]
+	# Each point says how far left, right, up and down of it the camera may be, and that grows with the distance `d` along w:
+	# x - hi * (d - z) <= camera <= x - lo * (d - z). The nearest `d` is where the two limits meet.
+	var least := -Vector2.INF
+	var most := Vector2.INF
+	var near := -INF
+	var far := INF
+	for q in all:
+		var z := q.dot(w)
+		var at := Vector2(q.dot(right), q.dot(up))
+		least = least.max(at + hi * z)
+		most = most.min(at + lo * z)
+		near = maxf(near, z)
+		far = minf(far, z)
+	var d := maxf(maxf((least.x - most.x) / (hi.x - lo.x), (least.y - most.y) / (hi.y - lo.y)), near + 30.0)
+	var c := (least - hi * d + most - lo * d) * 0.5
+	return [right * c.x + up * c.y + w * d, d - (near + far) * 0.5]
+
+
 ## Two lines facing one another: everyone still in it, or the thick of it.
 func _wide(p: Dictionary, t: float, u: float) -> Array:
+	if p.get("opening", false):
+		return _whole(p, t, u)
 	var c := Vector3.ZERO
 	var n := 0.0
 	var sides := [Vector3.ZERO, Vector3.ZERO]
@@ -737,8 +852,7 @@ func _wide(p: Dictionary, t: float, u: float) -> Array:
 	for i: int in _crew(p, t):
 		var q := _calm_pos(i, t)
 		who.append(q)
-		# At the very start a fast ship is a little behind its calm place.
-		room.append(_reach(i) + (q.distance_to(_row_pos(world.battle.ships_at(t), i)) if p.get("opening", false) else 0.0))
+		room.append(_reach(i))
 		c += q
 		n += 1.0
 		sides[world.ships[i].side] += q
@@ -779,7 +893,7 @@ func _wide(p: Dictionary, t: float, u: float) -> Array:
 	for i in who.size():
 		var r: Vector3 = who[i] - c
 		need = maxf(need, maxf((absf(r.dot(right)) + room[i]) / (th * 1.66), (absf(r.dot(up)) + room[i] * 0.45) / (th * 0.80)) + r.dot(w))
-	return [c + w * minf(need, 480.0 if p.get("opening", false) else 330.0), c, FOV, c]
+	return [c + w * minf(need, 330.0), c, FOV, c]
 
 
 ## Panels at the sides leave less room, and so does a window squarer than the views are made for: further back from what must be seen.
@@ -901,6 +1015,7 @@ func shake(amount: float) -> void:
 func place(t: float, dt: float) -> void:
 	var at: Transform3D
 	var reach := dist
+	var fitted := false
 	if mode == "director":
 		var i := shot_at(t)
 		if plan[i].has("end") and _last_cut >= 0 and _last_cut != i and dt > 0.0:
@@ -909,7 +1024,10 @@ func place(t: float, dt: float) -> void:
 		var v := view(plan[i], t)
 		at = Transform3D(Basis.IDENTITY, v[0]).looking_at(v[1], Vector3.UP)
 		# Panels at the sides leave less room: stand further off, so that both ships still fit between them.
-		at.origin = _stand_off(v)
+		# The first view of everybody has seen to that itself.
+		fitted = plan[i]["kind"] == "wide" and plan[i].get("opening", false)
+		if not fitted:
+			at.origin = _stand_off(v)
 		reach = at.origin.distance_to(v[3])
 		var right := at.basis.x
 		_lamps = lerp_angle(atan2(-right.z, right.x), _from_lamps, smoothstep(0.0, 1.0, _blend))
@@ -943,7 +1061,7 @@ func place(t: float, dt: float) -> void:
 	cam.h_offset = randf_range(-1, 1) * _shake * _shake * 0.9
 	cam.v_offset = randf_range(-1, 1) * _shake * _shake * 0.9
 	var view_size := cam.get_viewport().get_visible_rect().size
-	if view_size.y > 0.0:
+	if view_size.y > 0.0 and not fitted:
 		var tv := tan(deg_to_rad(cam.fov * 0.5))
 		cam.h_offset += (margins.z - margins.x) / view_size.y * tv * reach
 		cam.v_offset += (margins.y - margins.w) / view_size.y * tv * reach

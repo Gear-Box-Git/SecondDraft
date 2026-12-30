@@ -121,3 +121,44 @@ static func cut(b: Screen) -> Array:
 		if view.intersects(r) and not view.encloses(r):
 			out.append("%s: %s" % [x.ship_name, r])
 	return out
+
+
+## How wide ships are in the picture, as shares of its width: [how many are whole in it, the smallest, the average].
+static func sizes(b: Screen) -> Array:
+	var cam: Camera3D = b.director.cam
+	var size: Vector2 = cam.get_viewport().get_visible_rect().size
+	var least := 1.0
+	var sum := 0.0
+	var n := 0
+	for x: ShipBody in b.world.ships:
+		if x.visible and _within(cam, x.position, size):
+			var k := _width(cam, x.position, x.basis.x.normalized() * x.reach, size)
+			least = minf(least, k)
+			sum += k
+			n += 1
+	return [n, snappedf(least, 0.001), snappedf(sum / maxi(1, n), 0.001)]
+
+
+## How many corners of the base's near side are out of the picture. See Director.base_front.
+static func base_out(b: Screen) -> int:
+	if not b.world.base: return 0
+	var cam: Camera3D = b.director.cam
+	var view := Rect2(Vector2.ZERO, cam.get_viewport().get_visible_rect().size)
+	var n := 0
+	for q in Director.base_front(b.world.base):
+		n += int(cam.is_position_behind(q) or not view.has_point(cam.unproject_position(q)))
+	return n
+
+
+## Ships whose middle lies under a panel: in the picture, but not to be seen.
+static func covered(b: Screen) -> Array:
+	var cam: Camera3D = b.director.cam
+	var out := []
+	for x: ShipBody in b.world.ships:
+		if x.visible and not cam.is_position_behind(x.position):
+			var at := cam.unproject_position(x.position)
+			for r: Rect2 in b.hud.covered():
+				if r.has_point(at):
+					out.append(x.ship_name)
+					break
+	return out
