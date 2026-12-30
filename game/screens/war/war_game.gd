@@ -300,7 +300,10 @@ static func start_conquest(setup: Dictionary, level: String) -> bool:
 static func rehearse(a: Dictionary) -> bool:
 	var ok: bool
 	if a.has("mission"):
-		ok = Core.war_new(Core.mission_map(a["mission"]), int(a.get("seed", 5)), a.get("level", "journeyman"))
+		var map := Core.mission_map(a["mission"])
+		if a.has("crowd"):
+			_crowd(map, int(a["crowd"]))
+		ok = Core.war_new(map, int(a.get("seed", 5)), a.get("level", "journeyman"))
 	else:
 		ok = Core.war_new(Core.conquest_map({"size": a.get("size", "small"), "faction": a.get("faction", "halyard"), "seed": int(a.get("seed", 5))}), int(a.get("seed", 5)), "journeyman")
 	if ok:
@@ -309,6 +312,18 @@ static func rehearse(a: Dictionary) -> bool:
 		for i in int(float(a.get("minutes", 0)) * 60.0):
 			Core.war_step(1.0)
 	return ok
+
+
+## A mission as full as it can get late on: every job on the list, and `n` squads of ours in the field.
+static func _crowd(map: Dictionary, n: int) -> void:
+	for o: Dictionary in map["objectives"]:
+		o["shown"] = true
+		o.erase("if")
+	for q: Dictionary in map["squads"]:
+		if q["side"] == 0:
+			q["present"] = n > 0
+			q.erase("if")
+			n -= 1
 
 
 # ---- two conquests, and only one place: here too the other is put aside ----

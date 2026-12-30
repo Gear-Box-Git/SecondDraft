@@ -7,18 +7,21 @@ var war: Node
 var held := false
 var accent := UI.HALYARD
 var _suffix := ""
+## Kept free above the strip of keys.
+const FOOT := 58
 var _left: VBoxContainer
 var _jobs: PanelContainer
-var _jobs_box: VBoxContainer
+var _jobs_head: VBoxContainer
+var _job_list: WarList
 var _next: VBoxContainer
 var _step := {}
-var _squads: VBoxContainer
+var _squads: WarList
 var _right: VBoxContainer
 var _time: HBoxContainer
 var _time_tabs: Control
 var _pause: Button
 var _clock: Label
-var _bases: VBoxContainer
+var _bases: WarList
 var _deadline: PanelContainer
 var _news: VBoxContainer
 var _hold: Button
@@ -27,6 +30,7 @@ var _paused: PanelContainer
 var _said := {} # what each list shows now, so it is only made again when it changes
 var _cards := {}
 var _tight := false
+var _shown := [-1, ""] # the squad and the job that the lists were last scrolled to
 var talk: WarTalk
 var _news_seen := 0
 
@@ -34,25 +38,33 @@ var _news_seen := 0
 func build() -> void:
 	accent = war.ours
 	_suffix = "Ember" if war.we_ember else ""
-	_left = UI.vbox(10)
+	_left = UI.vbox(5)
 	add_child(_left)
+	var top := UI.vbox(10)
+	_left.add_child(_inset(top, SIDE_LEFT))
 	_jobs = UI.slab(accent)
-	_jobs_box = UI.vbox(4)
-	_jobs.add_child(_jobs_box)
+	var jobs := UI.vbox(0)
+	_jobs.add_child(jobs)
+	_jobs_head = UI.vbox(4)
+	jobs.add_child(_jobs_head)
+	_job_list = WarList.make(4)
+	jobs.add_child(_job_list)
 	_jobs.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	_left.add_child(_jobs)
-	_squads = UI.vbox(6)
+	top.add_child(_jobs)
+	_squads = WarList.make(6)
 	_next = UI.vbox(0)
 	_next.visible = false
 	_next.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	_left.add_child(_next)
+	top.add_child(_next)
 	_left.add_child(_squads)
 
-	_right = UI.vbox(10)
+	_right = UI.vbox(5)
 	add_child(_right)
+	top = UI.vbox(10)
+	_right.add_child(_inset(top, SIDE_RIGHT))
 	_time = UI.hbox(8)
 	_time.alignment = BoxContainer.ALIGNMENT_END
-	_right.add_child(_time)
+	top.add_child(_time)
 	_clock = UI.label("", "Num")
 	var cs := UI.slab(accent)
 	cs.add_theme_stylebox_override("panel", UI.box(Color(UI.PANEL, UI.PANEL_A), accent, Vector4(12, 5, 12, 7), 2))
@@ -71,8 +83,9 @@ func build() -> void:
 	_deadline = UI.info("", "", UI.YELLOW)
 	_deadline.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_deadline.visible = false
-	_right.add_child(_deadline)
-	_bases = UI.vbox(6)
+	top.add_child(_deadline)
+	_bases = WarList.make(6)
+	_bases.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_right.add_child(_bases)
 
 	_news = UI.vbox(3)
@@ -100,6 +113,15 @@ func build() -> void:
 	sync()
 
 
+## The lists hold their rows a little way in; what stands above them lines up with those.
+static func _inset(c: Control, side: Side) -> MarginContainer:
+	var m := MarginContainer.new()
+	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	m.add_theme_constant_override("margin_left" if side == SIDE_LEFT else "margin_right", WarList.AIR)
+	m.add_child(c)
+	return m
+
+
 ## A button that hands the keyboard back to the map after a mouse click.
 func _button(text: String, act: Callable, kind := "Chip", tip := "") -> Button:
 	return UI.button(text, func() -> void:
@@ -117,7 +139,7 @@ func solid() -> Array[Control]:
 
 
 func next_panel() -> void:
-	var stops: Array[Control] = [war.board, _left, _right, _news]
+	var stops: Array[Control] = [war.board, _jobs, _next, _squads, _right, _news]
 	var f := get_viewport().gui_get_focus_owner()
 	var at := 0
 	for i in stops.size():
@@ -128,7 +150,9 @@ func next_panel() -> void:
 		if at == 0:
 			war.board.grab_focus()
 			return
-		var c := App.first_focus_in(stops[at])
+		var c := App.first_focus_in(stops[at]) if stops[at].visible else null
+		if stops[at] == _squads and _cards.has(war.chosen):
+			c = _cards[war.chosen]["button"]
 		if c:
 			c.grab_focus()
 			return
@@ -153,15 +177,17 @@ func saved() -> void:
 
 func _process(_dt: float) -> void:
 	var v := get_viewport_rect().size
-	_left.position = Vector2(UI.MARGIN, 26)
+	_share(v)
+	_left.reset_size()
+	_left.position = Vector2(UI.MARGIN - WarList.AIR, 26)
 	_right.reset_size()
-	_right.position = Vector2(v.x - UI.MARGIN - _right.size.x, 26)
+	_right.position = Vector2(v.x - UI.MARGIN + WarList.AIR - _right.size.x, 26)
 	if war.belt and war.belt._omat:
 		var jobs := _jobs.get_combined_minimum_size()
-		war.belt._omat.set_shader_parameter("columns", PackedVector4Array([Vector4(_left.position.x, _left.position.y, minf(jobs.x, 380.0), _left.get_combined_minimum_size().y), Vector4(_right.position.x, _right.position.y, _right.size.x, _right.size.y)]))
+		war.belt._omat.set_shader_parameter("columns", PackedVector4Array([Vector4(UI.MARGIN, _left.position.y, minf(jobs.x, 380.0), _left.get_combined_minimum_size().y), Vector4(_right.position.x, _right.position.y, _right.size.x - WarList.AIR, _right.size.y)]))
 		war.belt._omat.set_shader_parameter("view", v)
 	# The news gives way to the squads: the oldest lines go first.
-	var free := v.y - 58 - _left.position.y - _left.get_combined_minimum_size().y
+	var free := v.y - FOOT - _left.position.y - _left.get_combined_minimum_size().y
 	for i in range(_news.get_child_count() - 1, -1, -1):
 		var c: Control = _news.get_child(i)
 		free -= c.get_combined_minimum_size().y + 3
@@ -172,10 +198,45 @@ func _process(_dt: float) -> void:
 	_wait.position = Vector2((v.x - _wait.size.x) / 2.0, v.y * 0.42)
 	var reading := UI.noted()
 	_paused.visible = (war.paused or reading) and UI.top_sheet() == null
-	_paused.get_meta("body").text = "The clock waits while you read." if reading else "Orders can still be given."
+	_place_paused(v, "The clock waits while you read." if reading else "Orders can still be given.")
+	talk.place(v, [_in_hud(_jobs), _in_hud(_next), _in_hud(_squads)], _news.get_rect() if _news.size.y > 1.0 else Rect2(), _hold.get_rect())
+
+
+func _in_hud(c: Control) -> Rect2:
+	return get_global_transform().affine_inverse() * c.get_global_rect() if c.visible else Rect2()
+
+
+## Between the two columns. With large words there may be room for one word only.
+func _place_paused(v: Vector2, words: String) -> void:
+	if not _paused.visible:
+		return
+	var from := _in_hud(_jobs).end.x + 12.0
+	var to := _in_hud(_time).position.x - 12.0
+	var body: Label = _paused.get_meta("body")
+	body.text = words
+	body.visible = true
+	if _paused.get_combined_minimum_size().x > to - from:
+		body.visible = false
 	_paused.reset_size()
-	_paused.position = Vector2((v.x - _paused.size.x) / 2.0, 26)
-	talk.place(v, Rect2(_left.position, Vector2(_squads.get_combined_minimum_size().x, _left.get_combined_minimum_size().y)), _hold.get_rect())
+	var x := (v.x - _paused.size.x) / 2.0
+	_paused.position = Vector2(clampf(x, from, maxf(from, to - _paused.size.x)), 26)
+
+
+## Shares out the height between the lists. What does not fit scrolls; the squads, which are used most, get the larger part.
+func _share(v: Vector2) -> void:
+	var room := v.y - FOOT - 26 - _left.get_combined_minimum_size().y + _job_list.custom_minimum_size.y + _squads.custom_minimum_size.y
+	var jobs := _job_list.natural()
+	var squads := _squads.natural()
+	if jobs + squads > room:
+		room -= 36 * UI.text_scale() # the latest news is never pushed out
+		squads = minf(squads, maxf(room - jobs, room * 0.55))
+		jobs = room - squads
+	_job_list.fit(jobs)
+	_squads.fit(squads)
+	var low := _hold.position.y
+	if talk.visible and talk.position.x + talk.size.x > _right.position.x:
+		low = minf(low, talk.position.y)
+	_bases.fit(low - 10 - _in_hud(_bases).position.y)
 
 
 func sync() -> void:
@@ -220,12 +281,15 @@ func _sync_jobs(v: Dictionary) -> void:
 		list.append([o["id"], o["text"], o["state"], [floorf(o["count"][0]), o["count"][1]], o["main"]])
 	if not _new("jobs", [list, UI.text_scale()]):
 		return
-	var had := _focused_in(_jobs_box)
-	_clear(_jobs_box)
-	_jobs_box.add_child(UI.label(v["name"], "Head", accent))
+	var rows := _job_list.rows
+	var had := _focused_in(rows)
+	_clear(rows)
+	_clear(_jobs_head)
+	_jobs_head.add_child(UI.label(v["name"], "Head", accent))
 	if v["conquest"]:
-		_jobs_box.add_child(UI.label("Take every base, or leave them", "Small"))
-		_jobs_box.add_child(UI.label("without one for five minutes.", "Small"))
+		_jobs_head.add_child(UI.label("Take every base, or leave them", "Small"))
+		_jobs_head.add_child(UI.label("without one for five minutes.", "Small"))
+	var in_hand := ""
 	var told := false
 	for o in v["objectives"]:
 		if o["state"] == "hidden":
@@ -254,9 +318,14 @@ func _sync_jobs(v: Dictionary) -> void:
 			WarTeach.show_job(war, o)
 			_to_map(), "Row", o["hint"])
 		b.set_meta("job", o["id"])
-		_jobs_box.add_child(b)
+		rows.add_child(b)
+		if in_hand == "" and o["main"] and o["state"] == "open":
+			in_hand = o["id"]
+			if _shown[1] != in_hand:
+				_job_list.show_row(b)
+	_shown[1] = in_hand
 	if had >= 0:
-		_refocus(_jobs_box, had)
+		_refocus(rows, had)
 
 
 ## The Apprentice's line: what to do next. It gives way to nothing but talk of a battle.
@@ -311,13 +380,17 @@ func _sync_squads(v: Dictionary) -> void:
 	for q in v["squads"]:
 		key.append([q["id"], q["name"], q["ships"].size(), q["locked"]])
 	if _new("squads", key):
-		var had := _focused_in(_squads)
-		_clear(_squads)
+		var had := _focused_in(_squads.rows)
+		_clear(_squads.rows)
 		_cards.clear()
 		for q in v["squads"]:
-			_squads.add_child(_squad_card(q))
+			var card := _squad_card(q)
+			_squads.rows.add_child(card)
+			if war.chosen == q["id"] and _shown[0] != q["id"]:
+				_squads.show_row(card)
+		_shown[0] = war.chosen
 		if had >= 0:
-			_refocus(_squads, had)
+			_refocus(_squads.rows, had)
 	for q in v["squads"]:
 		var c: Dictionary = _cards.get(q["id"], {})
 		if c.is_empty():
@@ -387,6 +460,7 @@ func _squad_card(q: Dictionary) -> Control:
 		if q["docked"] != null:
 			row.add_child(_button("Go to the base", func() -> void: war.open_base(q["docked"]), "Chip"))
 		box.add_child(row)
+	card["button"] = b
 	_cards[q["id"]] = card
 	return box
 
@@ -396,8 +470,8 @@ func _sync_bases(v: Dictionary) -> void:
 	for b in v["bases"]:
 		key.append([b["id"], b["name"]])
 	if _new("bases", key):
-		var had := _focused_in(_bases)
-		_clear(_bases)
+		var had := _focused_in(_bases.rows)
+		_clear(_bases.rows)
 		for b in v["bases"]:
 			var box := UI.vbox(0)
 			box.add_child(UI.label(b["name"], "Head"))
@@ -407,10 +481,10 @@ func _sync_bases(v: Dictionary) -> void:
 			c.size_flags_horizontal = Control.SIZE_SHRINK_END
 			c.set_meta("line", l)
 			c.set_meta("base", b["id"])
-			_bases.add_child(c)
+			_bases.rows.add_child(c)
 		if had >= 0:
-			_refocus(_bases, had)
-	for c in _bases.get_children():
+			_refocus(_bases.rows, had)
+	for c in _bases.rows.get_children():
 		var b: Dictionary = war.own_base(c.get_meta("base"))
 		if b.is_empty():
 			continue
