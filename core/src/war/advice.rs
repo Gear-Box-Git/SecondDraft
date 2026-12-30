@@ -131,6 +131,17 @@ impl<'a> Guide<'a> {
     fn dear(&self, b: &OwnBase) -> bool {
         self.open_jobs().any(|o| o.main && matches!(o.goal, Goal::Supply { base, .. } if base == b.id)) || b.kind != BaseKind::Depot && self.v.bases.iter().filter(|x| x.kind != BaseKind::Depot).count() == 1
     }
+    /// The base that the main jobs are about.
+    fn stand(&self) -> Option<&'a OwnBase> {
+        let known = self.v.objectives.iter().filter(|o| o.main && matches!(o.state, GoalState::Open | GoalState::Done));
+        known.filter_map(|o| match o.goal { Goal::Hold { base } | Goal::Supply { base, .. } => self.base(base), _ => None }).last()
+    }
+    /// Everybody to one dock: the best six of all who are in it come out to fight, beside its guns.
+    fn gather(&self, b: &OwnBase, why: &str) -> Option<Step> {
+        let away: Vec<&OwnSquad> = self.guns.iter().copied().filter(|q| self.loose(q) && q.docked != Some(b.id)).collect();
+        let q = near(&away, b.pos)?;
+        Some(send(why, q, &b.name, "to fight beside its guns", b.pos, Task::Dock { base: b.id }))
+    }
     /// The nearest base with something in its tanks, and rather not one that a job wants filled.
     fn home(&self, at: V3) -> Option<&'a OwnBase> {
         let asked = |b: &OwnBase| self.open_jobs().any(|o| matches!(&o.goal, Goal::Supply { base, item, .. } if *base == b.id && item == "fuel"));
@@ -183,9 +194,24 @@ impl<'a> Guide<'a> {
             }
         }
         let mut meanwhile = None;
-        // Main jobs first. What is only nice to have fills the time while those wait.
-        let asked = self.open_jobs().filter(|o| o.main).chain(self.open_jobs().filter(|o| !o.main && !matches!(o.goal, Goal::Supply { .. })));
-        for o in asked {
+        // Where everything is built, somebody stays, if there are enough to go round.
+        if let Some(b) = v.bases.iter().find(|b| b.kind != BaseKind::Depot && self.dear(b)).filter(|_| self.guns.len() > 2) {
+            let there = self.guns.iter().filter(|q| q.docked == Some(b.id)).min_by(|a, b| a.worth.total_cmp(&b.worth));
+            there.iter().for_each(|q| self.take_up(q));
+        }
+        // Main jobs first, but a foundry wants its suppliers taken before it. What is only nice to have fills the time while those wait.
+        let extra = || self.open_jobs().filter(|o| !o.main && !matches!(o.goal, Goal::Supply { .. }));
+        let foundry = self.open_jobs().any(|o| o.main && matches!(o.goal, Goal::Capture { base } if v.sites.iter().any(|s| s.id == base && s.kind == BaseKind::Foundry && s.walls > 0.3)));
+        if foundry {
+            for s in extra().filter_map(|o| self.job(o)) {
+                if s.send.is_some() || s.build.is_some() {
+                    return Some(s);
+                }
+                meanwhile.get_or_insert(s);
+            }
+        }
+        let suppliers = foundry && meanwhile.is_some();
+        for o in self.open_jobs().filter(|o| o.main && !(suppliers && matches!(o.goal, Goal::Capture { .. }))) {
             match self.job(o) {
                 Some(s) if s.send.is_none() && s.build.is_none() => {
                     meanwhile.get_or_insert(s);
@@ -193,6 +219,20 @@ impl<'a> Guide<'a> {
                 Some(s) => return Some(s),
                 None => {}
             }
+        }
+        // Somebody is coming, and the clock says when.
+        if v.clock.as_ref().is_some_and(|c| c.1 < 240.0) {
+            if let Some(b) = self.stand() {
+                if let Some(s) = self.gather(b, &format!("{} will be here soon.", v.clock.as_ref().map_or("Ember", |c| c.0.as_str()))) {
+                    return Some(s);
+                }
+            }
+        }
+        for s in extra().filter(|_| !foundry).filter_map(|o| self.job(o)) {
+            if s.send.is_some() || s.build.is_some() {
+                return Some(s);
+            }
+            meanwhile.get_or_insert(s);
         }
         if v.conquest {
             let from = self.guns.first().map(|q| q.pos).or(v.bases.first().map(|b| b.pos))?;
@@ -277,17 +317,22 @@ impl<'a> Guide<'a> {
                     return Some(Step { text: format!("{} is too strong for one squad. {}", site.name, s.text), ..s });
                 }
             }
-            // Those who are far behind come up first, so that all arrive at about the same time.
-            let far = near(&idle, site.pos).map_or(0.0, |q| q.pos.dist(site.pos)) + 90.0;
-            if let Some(b) = nearest(&self.v.bases, |b| b.pos, site.pos).filter(|b| b.pos.dist(site.pos) < far && on.is_empty()) {
-                if let Some(q) = idle.iter().find(|q| q.pos.dist(site.pos) > far) {
-                    return Some(send(format!("{} is best raided by everybody at once.", site.name), q, &b.name, "to gather there", b.pos, Task::Dock { base: b.id }));
-                }
-                let coming = |q: &&&OwnSquad| q.task == (Task::Dock { base: b.id }) && q.docked != Some(b.id);
-                if let Some(q) = self.guns.iter().find(coming).filter(|_| have < need) {
-                    return Some(wait(q, &format!("to {}", b.name)));
+            // One strong group near by goes at once. Otherwise all meet at the base nearest to it, so that they arrive together.
+            let first = near(&idle, site.pos).map_or(0.0, |q| q.pos.dist(site.pos));
+            let group: f32 = idle.iter().filter(|q| q.pos.dist(site.pos) < first + 60.0).map(|q| q.worth).sum();
+            if on.is_empty() && group < need {
+                if let Some(b) = nearest(self.v.bases.iter().filter(|b| b.stock.fuel > 60.0), |b| b.pos, site.pos) {
+                    let d = b.pos.dist(site.pos) + 40.0;
+                    if let Some(q) = idle.iter().find(|q| q.pos.dist(site.pos) > d) {
+                        return Some(send(format!("{} is best raided by everybody at once.", site.name), q, &b.name, "to gather there", b.pos, Task::Dock { base: b.id }));
+                    }
+                    if let Some(q) = self.guns.iter().find(|q| q.task == (Task::Dock { base: b.id }) && q.docked != Some(b.id)) {
+                        return Some(wait(q, &format!("to {}", b.name)));
+                    }
                 }
             }
+            let sent: f32 = on.iter().map(|q| q.worth).sum();
+            let idle: Vec<&OwnSquad> = if sent > need * 1.5 { vec![] } else { idle };
             if let Some(q) = near(&idle, site.pos) {
                 let text = if on.is_empty() { format!("The walls of {} must come down first.", site.name) } else { format!("{} should not go to {} alone.", on[0].name, site.name) };
                 return Some(send(text, q, &site.name, "to raid it", site.pos, Task::Raid { base: site.id }));
@@ -384,6 +429,10 @@ impl<'a> Guide<'a> {
                 }
                 let on = self.on(&Task::Attack { squad: *squad });
                 if let Some(e) = v.enemies.iter().find(|e| e.id == *squad) {
+                    let best = self.guns.iter().map(|q| q.worth).fold(0.0, f32::max);
+                    if let Some(b) = self.stand().filter(|b| best < ai::danger(e) && e.pos.dist(b.pos) < 300.0) {
+                        return self.gather(b, &format!("{} is too strong to meet alone.", e.name)).or_else(|| Some(say(format!("Keep your warships at {}, and fight beside its guns.", b.name), Some(b.pos))));
+                    }
                     let sent: f32 = on.iter().map(|q| q.worth).sum();
                     if on.is_empty() || sent < ai::danger(e) * 1.5 {
                         if let Some(q) = near(&self.idle(), e.pos) {
