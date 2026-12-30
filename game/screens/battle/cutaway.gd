@@ -33,6 +33,7 @@ var _rooms := PackedFloat32Array()
 var _shown := -1.0
 var _hover := -1
 var _drag := 0
+var _wrecked_at := {} # room -> when
 var _hits := [] # breach events of this ship
 
 
@@ -190,8 +191,11 @@ func _fill_list() -> void:
 		c.queue_free()
 	_events.clear()
 	_hits.clear()
+	_wrecked_at.clear()
 	var said := {}
 	for e: Dictionary in world.info["events"]:
+		if int(e["ship"]) == ship and e["what"]["k"] == "room_lost":
+			_wrecked_at[int(e["what"]["room"])] = e["t"]
 		if int(e["ship"]) != ship or not e["what"]["k"] in TOLD:
 			continue
 		if e["what"]["k"] == "breach":
@@ -279,7 +283,6 @@ func refresh(t: float) -> void:
 		return
 	_shown = t
 	var s := world.ships[ship]
-	_state.text = BattleWords.condition(s, t)
 	var lost := []
 	for l in s._losses:
 		if l[0] <= t:
@@ -302,6 +305,15 @@ func refresh(t: float) -> void:
 			_paths[i][2].albedo_color.a = lerpf(1.0, 0.22, float(seen) / PATHS)
 			seen += 1
 	_rooms = world.battle.room_state(ship, t).slice(0, s.design["inside"].size()) # the rest are outside parts
+	var wrecked := 0
+	var hurt := 0
+	for v in _rooms:
+		if v <= 0.0: wrecked += 1
+		elif v < 0.98: hurt += 1
+	var told := []
+	if wrecked > 0: told.append("%s wrecked" % UI.count(wrecked, "room"))
+	if hurt > 0: told.append("%s damaged" % (str(hurt) if wrecked > 0 else UI.count(hurt, "room")))
+	_state.text = BattleWords.stop(BattleWords.condition(s, t)) + (" " + ", ".join(told) + "." if not told.is_empty() else "")
 	var lit := []
 	for d in view.decks:
 		lit.append({})
@@ -339,43 +351,96 @@ func state_of(i: int, t: float) -> int:
 	return 2 if _rooms[i] <= 0.0 else (1 if _rooms[i] < 0.98 else 0)
 
 
-## Names on the rooms that are hurt, and on the one under the pointer.
+## Most names shown at once. The rest are counted in the panel and marked on their floors.
+const NAMES := 8
+
+## Names of the rooms that are hurt, in a column on each side of the ship with a line to each room, so that they cover neither
+## the rooms nor one another: [{box, at, words, colour, room}]. The room under the pointer is named where it is.
+func notes() -> Array:
+	var out := []
+	if _rooms.is_empty():
+		return out
+	var font := get_theme_font("font", "Label")
+	var fs := int(16 * UI.text_scale())
+	var high := fs + 10.0
+	var open := Rect2(_left.position.x + _left.size.x + 14, 14, 0, 0)
+	open.end = Vector2(size.x - 14, _bottom.position.y - 14)
+	var order := range(_rooms.size()).filter(func(i: int) -> bool: return state_of(i, world.now) > 0 and i != _hover)
+	order.sort_custom(func(a: int, b: int) -> bool: return _rank(a) > _rank(b))
+	# How wide the ship stands.
+	var lo := INF
+	var hi := -INF
+	for i in _rooms.size():
+		var x := view.screen(view.part_point(i)).x
+		lo = minf(lo, x)
+		hi = maxf(hi, x)
+	var room := (hi - lo) * 0.12 + 24.0
+	var sides := [[], []]
+	var most := int(NAMES / UI.text_scale())
+	for i: int in order:
+		var at := view.screen(view.part_point(i))
+		if not open.has_point(at) or sides[0].size() + sides[1].size() >= most:
+			continue
+		var side := 0 if at.x < (lo + hi) * 0.5 else 1
+		# Neither column longer than it has to be.
+		if sides[side].size() >= sides[1 - side].size() + 4:
+			side = 1 - side
+		sides[side].append([i, at])
+	for side in 2:
+		var list: Array = sides[side]
+		list.sort_custom(func(a: Array, b: Array) -> bool: return a[1].y < b[1].y)
+		var step := high + 6.0
+		var y := open.position.y
+		for k in list.size():
+			var i: int = list[k][0]
+			var at: Vector2 = list[k][1]
+			var words := _words_of(i)
+			var w := font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 16.0
+			var x := lo - room - w if side == 0 else hi + room
+			# Level with its room if it can be, and leaving space for those still to come.
+			y = clampf(at.y - high * 0.5, y, maxf(y, open.end.y - step * (list.size() - k)))
+			var box := Rect2(clampf(x, open.position.x, maxf(open.position.x, open.end.x - w)), y, w, high)
+			out.append({"box": box, "at": at, "words": words, "colour": _tint(state_of(i, world.now)), "room": i})
+			y += step
+	if _hover >= 0 and _hover < _rooms.size():
+		var at := view.screen(view.part_point(_hover))
+		var words := _words_of(_hover)
+		var w := font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 16.0
+		out.append({"box": Rect2(at + Vector2(-w * 0.5, -high - 16.0), Vector2(w, high)), "at": at, "words": words, "colour": _tint(state_of(_hover, world.now)), "room": _hover})
+	return out
+
+
+func _words_of(i: int) -> String:
+	var name: String = Core.part(world.ships[ship].design["inside"][i]["part"])["name"]
+	return name + [": working", ": %d%%" % ceili(_rooms[i] * 100), ": wrecked", ": on fire"][state_of(i, world.now)]
+
+
+static func _tint(kind: int) -> Color:
+	return [FINE, HURT, UI.EMBER, UI.EMBER][kind]
+
+
 func _draw_notes() -> void:
 	if _rooms.is_empty():
 		return
 	var font := get_theme_font("font", "Label")
 	var fs := int(16 * UI.text_scale())
 	var taken: Array[Rect2] = []
-	var order := range(_rooms.size())
-	order.sort_custom(func(a: int, b: int) -> bool: return _rank(a) > _rank(b))
-	for i: int in order:
-		var kind := state_of(i, world.now)
-		if (kind == 0 or taken.size() >= int(11.0 / UI.text_scale())) and i != _hover:
-			continue
-		var p: Dictionary = world.ships[ship].design["inside"][i]
-		var name: String = Core.part(p["part"])["name"]
-		var words: String = name + [": working", ": %d%%" % ceili(_rooms[i] * 100), ": wrecked", ": on fire"][kind]
-		var at := view.screen(view.part_point(i))
-		var w := font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		var box := Rect2(at + Vector2(-w * 0.5 - 8, -fs - 26), Vector2(w + 16, fs + 10))
-		var ok := false
-		for k in 5:
-			ok = true
-			for r in taken:
-				if r.intersects(box):
-					ok = false
-					box.position.y = r.position.y - box.size.y - 3
-					break
-			if ok:
-				break
-		if not ok and i != _hover:
-			continue
+	var all := notes()
+	for n: Dictionary in all:
+		var box: Rect2 = n["box"]
+		var at: Vector2 = n["at"]
+		var from := Vector2(box.end.x if box.end.x < at.x else box.position.x, box.get_center().y)
+		if at.x >= box.position.x and at.x <= box.end.x:
+			from = Vector2(at.x, box.end.y if at.y > box.end.y else box.position.y)
+		_ink.draw_line(from, at, Color(UI.PANEL, 0.7), 4.0, true)
+		_ink.draw_line(from, at, n["colour"], 1.5, true)
+		_ink.draw_circle(at, 4.0, n["colour"], true, -1.0, true)
+	for n: Dictionary in all:
+		var box: Rect2 = n["box"]
 		taken.append(box)
-		var c: Color = [FINE, HURT, UI.EMBER, UI.EMBER][kind]
-		_ink.draw_line(Vector2(at.x, box.end.y), at, c, 1.5, true)
 		_ink.draw_rect(box, Color(UI.PANEL, 0.86))
-		_ink.draw_rect(Rect2(box.position, Vector2(box.size.x, 2)), c)
-		_ink.draw_string(font, box.position + Vector2(8, fs + 2), words, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UI.TEXT)
+		_ink.draw_rect(Rect2(box.position, Vector2(box.size.x, 2)), n["colour"])
+		_ink.draw_string(font, box.position + Vector2(8, fs + 2), n["words"], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UI.TEXT)
 	if view.decks.size() > 1:
 		var names: Array = {2: ["Lower deck", "Upper deck"], 3: ["Lower deck", "Middle deck", "Upper deck"]}.get(view.decks.size(), [])
 		for k in names.size():
@@ -388,8 +453,10 @@ func _draw_notes() -> void:
 			_ink.draw_string(font, q, names[k], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UI.DIM)
 
 
+## Which names come first: what burns, then what was wrecked last, for that is what the ship died of; then the worst hurt.
 func _rank(i: int) -> float:
-	return (100.0 if i == _hover else 0.0) + (1.0 - _rooms[i]) * 10.0 - i * 0.001
+	var kind := state_of(i, world.now)
+	return kind * 1000.0 + (_wrecked_at.get(i, 0.0) if kind == 2 else (1.0 - _rooms[i]) * 10.0) - i * 0.001
 
 
 func _gui_input(e: InputEvent) -> void:
