@@ -118,6 +118,12 @@ func _make_place(env: String, a: String, b: String) -> void:
 		if sky == "front":
 			space.sky_mat.set_shader_parameter("planet_size", 0.5)
 			space.sky_mat.set_shader_parameter("planet_dir", Vector3(-0.62, -0.62, -0.62))
+			# Leaning towards the cameras, so that the ring is seen from above and passes clear of the ball. Narrow and faint:
+			# ships and tracers cross it.
+			space.sky_mat.set_shader_parameter("planet_axis", Vector3(0.30, 0.92, 0.42))
+			space.sky_mat.set_shader_parameter("ring_inner", 1.25)
+			space.sky_mat.set_shader_parameter("ring_outer", 1.85)
+			space.sky_mat.set_shader_parameter("ring_alpha", 0.55)
 	space.sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if Settings.get_v("video/shadows") != "full" else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	space.env.ssao_radius = 1.6
 	_sun_was = space.sun.basis
