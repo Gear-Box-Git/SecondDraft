@@ -204,8 +204,19 @@ fn levels(a: &[String], n: u64, seed: u64) {
     let player = one("--player").unwrap_or_default();
     let all = [Difficulty::Apprentice, Difficulty::Journeyman, Difficulty::Master, Difficulty::Foreman];
     #[derive(Default, Clone)]
-    struct Row { first: u32, tries: u32, lost: f32, t: f32, battles: f32, dry: [f32; 4], times: [u32; 4] }
-    println!("won at the first try % | ships lost | minutes | battles | waits for fuel, ammo, repair scrap, building scrap: times (seconds)");
+    struct Row {
+        first: u32,
+        tries: u32,
+        /// Plays that went past an hour, and the longest, in seconds. Every try counts here; the rest is about the first.
+        slow: u32,
+        longest: f32,
+        lost: f32,
+        t: f32,
+        battles: f32,
+        dry: [f32; 4],
+        times: [u32; 4],
+    }
+    println!("won at the first try % | tries | plays over an hour | longest | ships lost | minutes | battles | waits for fuel, ammo, repair scrap, building scrap: times (seconds)");
     for level in all.into_iter().filter(|l| one("--level").map_or(true, |x| x == *l)) {
         let runs: Vec<Vec<Row>> = std::thread::scope(|sc| {
             let hands: Vec<_> = (0..2u64).map(|k| sc.spawn(move || {
@@ -221,6 +232,8 @@ fn levels(a: &[String], n: u64, seed: u64) {
                         let o = play(&mut w, 90.0, false);
                         let r = &mut rows[at];
                         r.tries += 1;
+                        r.slow += (w.t() >= 3600.0) as u32;
+                        r.longest = r.longest.max(w.t());
                         if r.tries == 1 {
                             r.first = (w.status == Status::Won) as u32;
                             r.lost = w.sides[0].tally.ships_lost as f32;
@@ -243,15 +256,15 @@ fn levels(a: &[String], n: u64, seed: u64) {
         for (m, spec) in campaign::missions().iter().enumerate() {
             let mut s = Row::default();
             for r in runs.iter().map(|r| &r[m]) {
-                s.first += r.first; s.tries += r.tries; s.lost += r.lost; s.t += r.t; s.battles += r.battles;
+                s.first += r.first; s.tries += r.tries; s.slow += r.slow; s.longest = s.longest.max(r.longest); s.lost += r.lost; s.t += r.t; s.battles += r.battles;
                 for i in 0..4 { s.dry[i] += r.dry[i]; s.times[i] += r.times[i]; }
             }
             let show = |name: &str, s: &Row, k: f32| {
                 let d: Vec<String> = (0..4).map(|i| format!("{:.1} ({:.0})", s.times[i] as f32 / k, s.dry[i] / k)).collect();
-                println!("  {name:<16} {:>4.0}%  tries {:.2}  lost {:>4.1}  {:>5.1} min  {:>4.1} battles   {}", 100.0 * s.first as f32 / k, s.tries as f32 / k, s.lost / k, s.t / k / 60.0, s.battles / k, d.join("  "));
+                println!("  {name:<16} {:>4.0}%  tries {:.2}  over {:>2}  longest {:>5}  lost {:>4.1}  {:>5.1} min  {:>4.1} battles   {}", 100.0 * s.first as f32 / k, s.tries as f32 / k, s.slow, clock_text(s.longest), s.lost / k, s.t / k / 60.0, s.battles / k, d.join("  "));
             };
             show(&spec.id, &s, n as f32);
-            sum.first += s.first; sum.tries += s.tries; sum.lost += s.lost; sum.t += s.t; sum.battles += s.battles;
+            sum.first += s.first; sum.tries += s.tries; sum.slow += s.slow; sum.longest = sum.longest.max(s.longest); sum.lost += s.lost; sum.t += s.t; sum.battles += s.battles;
             for i in 0..4 { sum.dry[i] += s.dry[i]; sum.times[i] += s.times[i]; }
             if m == 11 { show("ALL", &sum, n as f32 * 12.0); }
         }
