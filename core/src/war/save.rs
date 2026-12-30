@@ -60,6 +60,17 @@ fn fit(d: &mut Design, c: Option<&mut Condition>) -> bool {
     d.outside.retain(|_| { i += 1; known_out[i - 1] });
     true
 }
+/// A drawing from a saved library as this version can use it: parts it no longer has are left out. None when its hull is gone.
+pub fn design_today(mut d: Design) -> Option<Design> {
+    fit(&mut d, None).then_some(d)
+}
+/// A kept battle, checked so that a screen can show who fought. It keeps the rules it was fought under.
+pub fn setup_today(mut s: Setup) -> Option<Setup> {
+    let rules = s.rules;
+    let good = fit_setup(&mut s);
+    s.rules = rules;
+    good.then_some(s)
+}
 fn fit_ship(s: &mut Ship) -> bool {
     let good = fit(&mut s.design, Some(&mut s.condition));
     if good {

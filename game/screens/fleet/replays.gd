@@ -47,7 +47,7 @@ static func list() -> Array:
 ## The battle's setup, or {} when it cannot be read.
 static func setup(id: String) -> Dictionary:
 	var v: Variant = Saves.read(id)
-	return v if v is Dictionary else {}
+	return Core.setup_today(v) if v is Dictionary else {}
 
 
 static func change(id: String, with: Dictionary) -> void:

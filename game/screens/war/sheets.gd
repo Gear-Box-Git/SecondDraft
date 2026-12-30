@@ -186,7 +186,8 @@ static func pause(w: Node) -> void:
 		App.go("settings"))
 	add.call("Leave for now", func() -> void:
 		s.close()
-		WarGame.save_auto()
+		if not WarGame.save_auto() and not await UI.confirm("This war is not saved", Core.error, "Leave anyway", "Stay", true):
+			return
 		WarGame.live = false
 		App.home())
 	add.call("Start this mission again" if WarGame.kind == "campaign" else "Give up this war", func() -> void:
@@ -204,6 +205,40 @@ static func pause(w: Node) -> void:
 	s.show_up()
 
 
+## The war in the engine broke off half way through a change. Says so, and offers the last save.
+static func spoilt(w: Node) -> void:
+	UI.close_sheets()
+	var name := WarGame.last_save()
+	var when := ""
+	for x in Saves.list(name) if name != "" else []:
+		if x["name"] == name:
+			when = Saves._ago(x["time"])
+	var s := UI.sheet("Something went wrong", "", UI.EMBER, 620)
+	s.must_choose = true
+	s.body.add_child(UI.wrapped("The game made a mistake, and this war cannot go on from here. You did nothing wrong. " +
+		("Your last save is from %s, and it is untouched. Only what came after it is lost." % when if name != "" else "There is no save of it to go back to.")))
+	var gone := [false]
+	var leave := func(act: Callable) -> void:
+		gone[0] = true
+		WarGame.live = false
+		s.close()
+		act.call()
+	s.closed.connect(func() -> void:
+		if not gone[0]:
+			WarGame.live = false
+			App.home())
+	var row := UI.hbox()
+	row.alignment = BoxContainer.ALIGNMENT_END
+	row.add_child(UI.button("Main menu", leave.bind(func() -> void: App.home())))
+	var go: Button = null
+	if name != "":
+		go = UI.button("Load the last save", leave.bind(func() -> void: App.go("war", {"load": name}, true)), "Go")
+		row.add_child(go)
+	s.body.add_child(UI.spacer(6))
+	s.body.add_child(row)
+	s.show_up(go)
+
+
 static func slots(w: Node) -> void:
 	var s := UI.sheet("Save", "The game also saves by itself, after every battle and when you leave.", w.ours, 640)
 	var have := {}
@@ -214,7 +249,7 @@ static func slots(w: Node) -> void:
 		var x: Dictionary = have.get(name, {})
 		var v := UI.vbox(-2)
 		v.add_child(UI.label(x["about"].get("title", "A war") if not x.is_empty() else "Empty", "Head"))
-		v.add_child(UI.label("Saved " + Saves._ago(x["time"]) if not x.is_empty() else "Save here", "Small", UI.DIM))
+		v.add_child(UI.label(_state(x) + "Saved " + Saves._ago(x["time"]) if not x.is_empty() else "Save here", "Small", UI.DIM))
 		var b := UI.card(v, func() -> void:
 			if x.is_empty() or await UI.confirm("Save over this one?", x["about"].get("title", "A war"), "Save here", "Pick another"):
 				s.close()
@@ -223,6 +258,13 @@ static func slots(w: Node) -> void:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		s.body.add_child(b)
 	s.show_up()
+
+
+## A word on a save that is not simply there to be opened.
+static func _state(x: Dictionary) -> String:
+	if x["newer"]:
+		return "From a newer version of the game. "
+	return "The newest file is missing; this is an older copy. " if x["older"] else ""
 
 
 ## `w` may be null (from the campaign or conquest screens).
@@ -235,7 +277,7 @@ static func loads(w: Node, kind := "") -> void:
 		n += 1
 		var v := UI.vbox(-2)
 		v.add_child(UI.label(x["about"].get("title", "A war"), "Head"))
-		v.add_child(UI.label("%s%s, %s" % ["Saved by the game, " if x["about"].get("auto", false) else "", Saves._ago(x["time"]), WarGame.level_name(x["about"].get("level", "journeyman"))], "Small", UI.DIM))
+		v.add_child(UI.label("%s%s%s, %s" % [_state(x), "Saved by the game, " if x["about"].get("auto", false) else "", Saves._ago(x["time"]), WarGame.level_name(x["about"].get("level", "journeyman"))], "Small", UI.DIM))
 		var b := UI.card(v, func() -> void:
 			s.close()
 			if w:

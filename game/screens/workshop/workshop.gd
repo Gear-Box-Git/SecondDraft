@@ -135,7 +135,7 @@ func _pick(x: Dictionary) -> void:
 	if x["kind"] == "setup" and not x.has("data"):
 		x["data"] = Replays.setup(x["id"])
 		if x["data"].is_empty():
-			UI.toast("That battle could not be read. It may be damaged; delete it to tidy up.", "bad")
+			UI.toast(Saves.error if Saves.newer(x["id"]) else "That battle could not be read. It may be damaged; delete it to tidy up.", "bad")
 	_show(x["kind"], x["data"], [])
 
 
@@ -191,6 +191,8 @@ func _show(kind: String, data: Dictionary, notes: Array) -> void:
 				line = Replays.line(data) + "."
 				var end: String = _picked.get("about", {}).get("end", "") if _incoming.is_empty() else ""
 				if end != "": line += " " + end + "."
+				var old := Core.cannot_watch(data)
+				if old != "": notes = [["warn", old]]
 	var p := UI.slab(tint)
 	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var v := UI.vbox(3)
@@ -223,9 +225,12 @@ func _foot_row() -> HFlowContainer:
 func _foot(kind: String, data: Dictionary) -> void:
 	var row := _foot_row()
 	var x := _picked
+	var old := Core.cannot_watch(data) if kind == "setup" and not data.is_empty() else ""
 	if kind == "setup" and not data.is_empty():
-		row.add_child(UI.button("Watch", func() -> void: Fights.watch(data, x["name"]), "Go"))
-	if not data.is_empty():
+		var see := UI.button("Watch", func() -> void: Fights.watch(data, x["name"]), "Go", old)
+		see.disabled = old != ""
+		row.add_child(see)
+	if not data.is_empty() and old == "":
 		row.add_child(UI.button("Copy the code", func() -> void: _give(kind, data, false), "Tab" if kind == "setup" else "Go", "Puts it on the clipboard, ready to paste to a friend."))
 		row.add_child(UI.button("Save as a file", func() -> void: _give(kind, data, true)))
 	match kind:

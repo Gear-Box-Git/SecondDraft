@@ -161,7 +161,7 @@ func _battle(row: Dictionary) -> bool:
 
 func campaign() -> void:
 	var count := int(env("COUNT", "3"))
-	var notes := "user://playthrough.json"
+	var notes := Saves.dir + "/playthrough.json"
 	var have := FileAccess.get_file_as_string(notes)
 	rows = JSON.parse_string(have) if have != "" else []
 	WarGame.live = false

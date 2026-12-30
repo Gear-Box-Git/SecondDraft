@@ -7,6 +7,8 @@ extends Node
 ##   --do "<steps>"                   steps run after the screen opens (and before the final picture), split by ;
 ##   --script-file <file>             the same steps, one per line
 ##   --smoke                          run res://tests/smoke.gd and quit with 0 or 1
+## All of these but --screen and --args use a save folder of their own, never the player's: a new one that is taken away
+## afterwards, or the one named in the environment variable SD_SAVES.
 ## Steps: wait <seconds> | frames <n> | click <x> <y> [right] | move <x> <y> | drag <x> <y> <x2> <y2> | wheel <x> <y> <n>
 ##   press <action> | hold <action> <seconds> | key <Ctrl+Z> | pad <a|dpad_up|ls:left..> | type <words> | shot <file>
 ##   demo (fills the profile with ships, fleets, medals and battles) | push <text on a button> | call <method> [json args] | print <method> | go <screen> [json] | device pad|mouse | quit
@@ -18,6 +20,10 @@ func start() -> void:
 	_args = OS.get_cmdline_user_args()
 	if not App.is_scripted():
 		await App.go(_after("--screen", "main_menu"), _json(_after("--args", "{}")))
+		return
+	if Saves.dir == "":
+		printerr("The game could not make a save folder of its own for this, so it stops here rather than touch the player's.")
+		await App.leave(2)
 		return
 	var sz := _after("--size", "")
 	if sz != "":

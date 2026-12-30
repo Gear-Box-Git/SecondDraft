@@ -123,6 +123,11 @@ impl SdCore {
     }
 
     // ---- designs ----
+    /// A design read from the player's own library, whole and in shape, without parts this version does not have.
+    #[func]
+    fn design_today(&self, design: GString) -> GString {
+        reply(|| war::design_today(parse::<Design>("drawing", &design)?).ok_or_else(|| "This version has no such hull.".into()))
+    }
     /// Numbers, problems, fed ammo stores, main computer, and whether it can be built.
     #[func]
     fn check(&self, design: GString) -> GString {
@@ -237,6 +242,11 @@ impl SdCore {
     }
 
     // ---- battles ----
+    /// A kept battle, whole and in shape, for a screen to show. `rules` in it still says which rules it was fought under.
+    #[func]
+    fn setup_today(&self, setup: GString) -> GString {
+        reply(|| war::setup_today(parse("battle", &setup)?).ok_or_else(|| "This battle is damaged.".into()))
+    }
     /// Runs a battle and waits for it. Returns null on failure; `last_error` then says why.
     #[func]
     fn run_battle(&mut self, setup: GString) -> Option<Gd<SdBattle>> {

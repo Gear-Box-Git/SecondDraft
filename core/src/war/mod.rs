@@ -30,6 +30,7 @@ pub(crate) use fog::showing;
 pub use fog::{base64, unbase64, BaseSeen, Ghost, GhostShip, Sight, FOG_H, FOG_W};
 pub use spec::*;
 pub use level::Terms;
+pub use save::{design_today, setup_today};
 pub use squads::unlock_name;
 pub use types::*;
 pub use view::*;

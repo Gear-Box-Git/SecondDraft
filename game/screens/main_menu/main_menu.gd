@@ -51,7 +51,7 @@ func open() -> void:
 	_list = UI.vbox(8)
 	var all := UI.scroll(_list)
 	left.add_child(all)
-	var last := Saves.list("war_")
+	var last := Saves.list("war_").filter(func(x: Dictionary) -> bool: return not x["newer"])
 	if not last.is_empty() and App.has_screen("war"):
 		var about: Dictionary = last[0]["about"]
 		_entry("Continue", about.get("title", "Your last war"), func() -> void: App.go("war", {"load": last[0]["name"]}), "Go")

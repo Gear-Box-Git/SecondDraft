@@ -56,6 +56,8 @@ func open() -> void:
 		_debrief(d)
 		return
 	if not WarGame.campaign_ready():
+		if Core.error != "":
+			UI.toast.call_deferred("Your campaign could not be opened. " + Core.error, "bad")
 		_begin_new()
 		return
 	_show_front()
@@ -166,7 +168,7 @@ func _show_front() -> void:
 	var row := UI.hbox(10)
 	row.name = "row"
 	_front.add_child(row)
-	if Saves.exists("war_campaign"):
+	if WarGame.campaign_settle() and Saves.exists("war_campaign"):
 		var go := UI.button("Back to the mission", func() -> void: App.go("war", {"load": "war_campaign"}), "Go")
 		row.add_child(go)
 		_first = go
@@ -239,7 +241,7 @@ func _draw_front() -> void:
 
 func _choose(i: int) -> void:
 	if i == view["next"]:
-		if Saves.exists("war_campaign") and not await UI.confirm("Start this mission again?", "You left it half done. Go back to it from the button below, or start it afresh.", "Start afresh", "Leave it"):
+		if Saves.exists("war_campaign") and not WarGame.owed and not await UI.confirm("Start this mission again?", "You left it half done. Go back to it from the button below, or start it afresh.", "Start afresh", "Leave it"):
 			return
 		_brief()
 	elif i < view["next"]:
@@ -344,6 +346,8 @@ func _debrief(d: Dictionary) -> void:
 	v.add_child(UI.label(spec.get("name", ""), "Big"))
 	if d["why"] != "":
 		v.add_child(UI.wrapped(d["why"], "Head"))
+	if WarGame.owed:
+		v.add_child(UI.wrapped("This result is not on the disk yet. The game tries again when you go on. Until it works, the mission's last save is kept.", "Body", UI.BAD))
 	var cols := UI.hbox(34)
 	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(cols)
