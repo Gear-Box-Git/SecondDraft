@@ -189,3 +189,15 @@ Newest last. One or two lines each: what, why.
 - **Squads in dock lie beside their base**, so they can be seen and picked. An order pointed at one means the dock.
 - **The opening view** has your base on the left and looks towards the first job, so the front and the dust are in it. Jobs off the picture get a yellow pointer at the edge. There is no minimap: the pointers and zooming out did the same work.
 - **The band of stone is scenery.** It lies under the plotting plane and slows nobody; only marked zones do.
+
+## Polish after review 3
+- **Help by level.** An Apprentice has one line on the map that always says what to do next (`guide.gd`, worked out from the player's own view). A Journeyman gets the small notes. Master and Foreman get only the three that nobody could guess. The guide never tells the way to something out of sight.
+- **Side marks** are a square for Halyard and a wedge for Ember, beside names and bars, and only while the setting is on.
+- **Mission times are a range** (`minutes` to `minutes_to`), worked out from map time in `PLAYTHROUGH.md` with an allowance for drawing and reading. Nobody has timed them, hence "roughly".
+- **The Foreman's question is asked in its room**, not in a sheet, and the answer is seen before the map comes back. There is no way out of it but to answer.
+- **Endings are played as four shots each** in one place: the yard with its lamps on, and the Crucible with a searchlight. They use the game's own models.
+- **Decks are lit white, not copper**, and every part stands on a dark plate with a lit line in the colour of its kind, a tenth smaller than its squares. In full decks the parts ran into each other before.
+- **Dust is darker behind menus and battles**, so that words, white hulls and tracers are the brightest things.
+- **Part sizes** is a page under More on the drawing board: all three sizes side by side.
+- **The gantry is as long as the real hull**, so no post stands before the prow.
+- `lift_car` and `wall_corner` are gone; `wall_tall` and `doorway` build the Foreman's room.

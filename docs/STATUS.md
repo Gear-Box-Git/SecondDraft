@@ -1,6 +1,7 @@
 # Status
 Updated by whoever finishes a piece of work. Newest first.
 
+- Review 3, war screens and pictures: R3, R4, R10, R11, R13, R15 to R17, R19, R20, R22 to R25 done; evidence retaken and `docs/CHECKLIST.md` ticked where a test or picture shows it. New smoke group `war_guide`. All judged from still pictures drawn in software.
 - Balance, second pass: hulls and styles even at equal scrap, light guns with a job, computers that differ to the eye, advice that can be taken as it stands and was tested by taking it. `docs/BALANCE.md` has the tables, sample sizes and soft spots. All 24 challenges can be won with gold; every mission was won at least 10 times in 12 by the computer.
 - Second review of battle, designer and menus: `docs/reviews/review-2.md` (what was found, fixed and still open, with owners), pictures in `docs/evidence/`. Judged from still pictures made in software: nobody has yet watched it move on a real graphics card, or listened to it.
 - Strategic game played through: a script finishes the campaign through the screens at all four levels, reaches both endings, and wins Conquest as either side (`tools/play.sh`, tables and soft spots in `docs/PLAYTHROUGH.md`). `SMOKE=war_tools` covers refit, merging, loading, melting, mines, drones, ambush and saves by hand. Mission files gained `if` and `after` (`core/src/war/spec.rs`), both optional. Not yet done: a person playing it.

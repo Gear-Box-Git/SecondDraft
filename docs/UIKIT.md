@@ -99,3 +99,8 @@ Keep the texts from `war_save()` and `campaign_save()` as text: parsing them in 
 All steps are listed at the top of `game/app/dev.gd`. Nothing is saved to disk while scripted. `tools/smoke.sh` opens every screen and builds a ship.
 
 `Sheet.foot` is a row under the scrolling part of a sheet. Put the buttons that finish the job there, so they are always in the picture.
+
+## Marks, keys in sentences, notes
+`SideMark.make(ember, px)`, `SideMark.beside(label, ember)` and `SideMark.paint(canvas, centre, px, ember, colour)` show whose a thing is by shape, while the setting is on.
+`UI.keyed("Press {map_order} for orders.")` draws the action's key or gamepad button in the sentence; `UI.note` does this by itself. Never write "Press A".
+`Hints.once` keeps quiet for Master and Foreman unless the note is in `Hints.FEW`. A note is solid, and `clear` gives what it must keep off; list a panel several times to make it matter more.

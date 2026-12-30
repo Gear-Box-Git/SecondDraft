@@ -105,7 +105,7 @@ A base whose supplies are cut gets less of everything, that help included.
 ## Modes
 Campaign (12 missions, two endings), Conquest (generated maps, either side), 24 Challenges with medals, Skirmish, Test range, Local duel,
 Workshop (share codes/files, replays). Four difficulties: Apprentice, Journeyman, Master, Foreman. Difficulty changes AI planning depth, starting stock and
-hint amount; in missions also how many ships a squad brings, how worn they are, how soon it comes and how well it answers what you flew last.
+hint amount (Apprentice: always the next step; Journeyman: short notes, once; Master and Foreman: very few); in missions also how many ships a squad brings, how worn they are, how soon it comes and how well it answers what you flew last.
 Never hidden stats, sight, or dice.
 
 ## Environments

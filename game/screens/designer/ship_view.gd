@@ -66,7 +66,7 @@ func rebuild() -> void:
 		ship.add_child(shell)
 		for m in h["mounts"]:
 			_make_mount(m)
-		gantry.setup(h)
+		gantry.setup(h, Models.mesh_box(shell))
 		_place_decks(true)
 		reset_camera(true)
 	refresh_parts()
