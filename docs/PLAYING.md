@@ -105,11 +105,11 @@ The first time you play, the game picks a quality from the kind of graphics card
 Press Windows+R, type `%APPDATA%\SecondDraft` and press Enter.
 
 - `saves`: your designs, medals, campaign and wars. Older copies are kept beside each file, and the game goes back to one if the newest is damaged. Copy this folder to back everything up or to move to another computer.
-- `settings.cfg`: your settings.
+- `settings.cfg`: your settings. One that could not be read is kept as `settings_damaged.cfg`.
 - `speed.txt`: the last result of Measure speed.
 - `logs`: what the program wrote as it ran. Useful in a report.
 
-The game saves by itself every few minutes, after every battle and when you leave the map.
+The game saves by itself every few minutes, after every battle and when you leave the map. If you open an old save of a mission, the campaign you were playing is put aside, and you find it again under Load on the campaign page.
 
 ## Known limits
 - The program is not signed, so Windows warns about it.

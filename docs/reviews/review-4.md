@@ -39,6 +39,8 @@ For F1 to F5, a new test was run against the old code, where it failed, and the 
 - **N5, low.** The Rust version is not pinned. The licence text is from 1.100.1; the machine that builds the release may use another.
 - **N6, low.** With `--bench --stay`, "Use Medium and measure again" is not kept. Only developers see it.
 
+**Since then:** N1, N3, N4, N5 and N6 are fixed, with tests in the groups `saves` (N1, N3, N4, N6); N5 is `rust-toolchain.toml`. N2 was closed in `release.yml`.
+
 ## Verdict
 **Merge:** yes, once the checks are green on the commit that holds these fixes.
 **Tag v0.9.0-beta.1:** yes, after the merge, on `main`. Nothing found here should stop a beta. Look at the `windows-pictures` artifact first: that step may fail without stopping a release, and nobody has yet reported seeing the game on a real Windows screen.

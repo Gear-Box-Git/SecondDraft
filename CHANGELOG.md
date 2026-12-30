@@ -1,6 +1,19 @@
 # What is new
 The newest version comes first.
 
+## Unreleased
+
+### Your progress is safer
+- Opening an old save of a mission no longer writes over a campaign that has gone further. The later one is put aside whole, with its half done mission, and can be had back under Load on the campaign page. The game asks first.
+- If the campaign's own file cannot be read, the copy inside a mission's save is offered. Starting a new campaign puts that copy aside instead of deleting it.
+- Between missions, "Continue" opens the campaign, not the last save of a mission already done.
+- A finished mission that could not be written yet is written before another save is opened.
+- A settings file that cannot be read is kept beside the new one, and the game says so.
+- Two drawings kept within the same second can no longer take each other's place.
+
+### Picture
+- The planet behind the front line shows its ring.
+
 ## 0.9.0-beta.1
 The first beta. The whole game is here; what it lacks is players.
 

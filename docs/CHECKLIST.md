@@ -3,10 +3,10 @@ From the owner's concept page (13 pictures) and brief. A box is ticked only with
 Pictures were drawn in software on 29 and 30 December 2026 with the build of that day. An open box says what is still to be shown.
 
 ## Pictures to match
-- [ ] hero: white fleet in cold starlight, blue engines; black fleet out of burning orange dust; the styles meet at the front line; dashed tracers, thin missile arcs, red beam, ringed planet edge
-  Open: nearly: [hero](evidence/hero.jpg). The planet shows no ring.
-- [ ] map: tilted 3D belt, blue-white fog edge line with hatched unknown, grid plane, labelled bases/squads/mines/drone/hauler, dashed course arrows, "Signal, unexplored", "3 ships, 0:25 away", hold to speed up
-  Open: nearly: [map](evidence/map.jpg). Missing from the picture: an enemy squad with "3 ships, 0:25 away".
+- [x] hero: white fleet in cold starlight, blue engines; black fleet out of burning orange dust; the styles meet at the front line; dashed tracers, thin missile arcs, red beam, ringed planet edge
+  Evidence: [hero](evidence/hero.jpg), taken from a running battle with the panels off. The ring is drawn by the sky shader.
+- [x] map: tilted 3D belt, blue-white fog edge line with hatched unknown, grid plane, labelled bases/squads/mines/drone/hauler, dashed course arrows, "Signal, unexplored", "3 ships, 0:25 away", hold to speed up
+  Evidence: [map](evidence/map.jpg). The enemy squad reads "3 ships, 0:16 away".
 - [x] home: base on an asteroid with tower, tanks, turrets, gantry dock and the ship under construction; walls/fuel bars; stock panel; launch timer; hauler label
   Evidence: [home](evidence/home.jpg).
 - [x] outside: hull in the gantry, ringed empty mounts, part hanging from a cable while carried, dashed line to its mount, category tabs, "4 of 8 mounts filled", see inside
@@ -32,21 +32,21 @@ Pictures were drawn in software on 29 and 30 December 2026 with the build of tha
 
 ## Rules
 - [ ] 12 hulls with the published decks/squares; S/M/L outputs as published
-  Open: outputs shown in [inside_sizes](evidence/inside_sizes.jpg); [hulls](evidence/hulls.jpg). Decks and squares have not been compared with the published ones one by one.
+  Open: outputs shown in [inside_sizes](evidence/inside_sizes.jpg); [hulls](evidence/hulls.jpg). Decks and squares have not been compared with the published ones one by one: the table they were published in is not in this repository.
 - [x] ammo to lift rule, shared power with shutdown order, core + emitter, mass, fuel fire, ammo explosion, repair drones
   Evidence: [battle tests](../core/src/battle/tests.rs): `ammo_chains_through_other_stores_to_the_lift`, `power_runs_off_batteries_then_shuts_groups_from_the_bottom_of_the_list`, `losing_the_emitter_drops_its_side`, `fires_spread_and_drones_put_them_out`, `ammo_explodes_into_its_neighbours_by_shots_left`; mass: `heavier_ships_burn_more_and_an_empty_squad_crawls_home` in [war tests](../core/src/war/tests.rs).
 - [ ] computer sizes visibly fly differently; backup takeover; drift; traits; salvage
-  Open: measured in [battle tests](../core/src/battle/tests.rs) (`each_size_of_computer_shows_in_how_the_ship_moves`, `backup_takes_over_after_a_second_and_a_half_or_the_ship_drifts`); nobody has watched it move.
+  Open: measured in [battle tests](../core/src/battle/tests.rs) (`each_size_of_computer_shows_in_how_the_ship_moves`, `backup_takes_over_after_a_second_and_a_half_or_the_ship_drifts`); salvage in [war tests](../core/src/war/tests.rs) (`salvage_brings_parts_drawings_and_what_the_computer_knew`). Missing: somebody who watches it move and sees the difference.
 - [x] orders by range and one condition for L
   Evidence: [battle tests](../core/src/battle/tests.rs): `orders_follow_the_range_and_the_computer`.
-- [ ] shield arc, armour, path damage; breaches; time-out; draw
-  Open: arcs, armour, path and breaches are tested in [battle tests](../core/src/battle/tests.rs); there is no test by name for time-out and draw.
+- [x] shield arc, armour, path damage; breaches; time-out; draw
+  Evidence: [battle tests](../core/src/battle/tests.rs): `shield_then_armour_then_rooms`, `piercing_shots_reach_the_far_side_and_bursts_spread`, `only_the_struck_deck_suffers_from_a_flat_shot`, `time_out_leaves_both_sides_with_their_damage_and_no_winner`, `both_sides_destroyed_is_a_draw`; holes to be seen in [breach](evidence/breach.jpg).
 - [ ] identical inputs give identical battles on Windows and Linux
-  Open: `golden_hashes` passes on Linux; no result from Windows has been seen here.
-- [ ] rewind, cutaway, key moments, cause chains, practice refit, Redraft tokens, no retry by quitting
-  Open: shown or tested: [aftermath](evidence/aftermath.jpg), [cutaway](evidence/cutaway.jpg), [smoke](../game/tests/smoke.gd) groups `battle_after`, `battle_practice`, `war_thoughts`. Not proven: no retry by quitting.
-- [ ] map: fog, drones, mines, ambush, rocks, dust, haulers, wrecks, 5 squads of 6, no stranding, bases, capture, comeback
-  Open: most are in [war tests](../core/src/war/tests.rs) and [smoke](../game/tests/smoke.gd) group `war_tools`; "comeback" has no evidence of its own.
+  Open: `golden_hashes` passes on Linux. The checks on GitHub run it on Windows too (`rules` in `ci.yml`), but no result from there has been seen here, and Wine on this machine cannot start the test program.
+- [x] rewind, cutaway, key moments, cause chains, practice refit, Redraft tokens, no retry by quitting
+  Evidence: [aftermath](evidence/aftermath.jpg), [cutaway](evidence/cutaway.jpg), [smoke](../game/tests/smoke.gd) groups `battle_screen` (rewind), `battle_after`, `battle_practice`, `war_thoughts` (tokens), `no_retry` (the game is ended at the contact and again three seconds into the battle: the same battle, the same result, and a second try still costs a token).
+- [x] map: fog, drones, mines, ambush, rocks, dust, haulers, wrecks, 5 squads of 6, no stranding, bases, capture, comeback
+  Evidence: [war tests](../core/src/war/tests.rs): `the_fog_grid_keeps_what_was_explored`, `mines_hurt_but_never_kill`, `waiting_unseen_in_dust_is_an_ambush`, `rocks_slow_a_squad_unless_it_goes_over_them`, `dust_and_rocks_hide_and_what_was_seen_is_remembered_where_it_was`, `a_haul_route_moves_stock_until_told_otherwise`, `a_battle_leaves_wrecks_knowledge_conditions_and_a_breather`, `squads_are_formed_in_dock_and_have_limits`, `nobody_is_ever_stuck`, `a_hauler_takes_an_open_base_in_twenty_seconds_with_all_it_holds`; comeback: `a_side_that_was_nearly_beaten_can_still_win_the_war`, `a_lifeboat_alone_is_enough_to_take_a_slip_back`; drones and mines from the screen in [smoke](../game/tests/smoke.gd) group `war_tools`.
 - [x] AI uses the same view and commands as the player (tested)
   Evidence: [war tests](../core/src/war/tests.rs): `the_computer_cannot_see_hidden_things`, `difficulty_changes_thinking_and_stock_but_not_sight`.
 
@@ -57,8 +57,8 @@ Pictures were drawn in software on 29 and 30 December 2026 with the build of tha
   Evidence: [smoke](../game/tests/smoke.gd) groups `war_conquest`, `modes`, `test_range`; [playthrough](PLAYTHROUGH.md).
 - [x] share fleets and replays by code and file; hostile imports rejected
   Evidence: [smoke](../game/tests/smoke.gd) group `modes`; `thousands_of_mutated_codes_never_panic`, `a_zip_bomb_is_not_opened` in core.
-- [ ] unlocks; four difficulties; six environments
-  Open: each exists; hints by level are in [smoke](../game/tests/smoke.gd) group `war_guide`. Unlocks and all six environments have not been gone through one by one here.
+- [x] unlocks; four difficulties; six environments
+  Evidence: [smoke](../game/tests/smoke.gd) groups `unlocks` (each of the 14: shut before, open after, fits a ship, has its card), `places` (a battle in each of the six), `war_guide` (hints by level); [war tests](../core/src/war/tests.rs): `twelve_missions_won_give_every_unlock_one_after_the_other`, `the_setting_changes_what_comes_and_when_but_not_what_ships_are`, `difficulty_changes_thinking_and_stock_but_not_sight`; [battle tests](../core/src/battle/tests.rs): `places_change_the_fight` (dust, ice, giant), `rocks_stop_shots`, `hulks_with_live_ammo_go_up_and_hurt_those_close_by`.
 
 ## Experience
 - [ ] first battle within 3 minutes; taught through play
@@ -68,9 +68,9 @@ Pictures were drawn in software on 29 and 30 December 2026 with the build of tha
 - [ ] clunk, recoil, dimming, breach fires; distinct sounds; adaptive music
   Open: built; nobody has listened to it or watched it move.
 - [ ] mouse/keyboard and gamepad throughout, remapping, text scaling, colour-blind marks, captions, reduced flashing
-  Open: side marks now work (`war_guide`); no real gamepad has been tried.
+  Open: side marks now work (`war_guide`); gamepad events drive the drawing board (`designer_pad`) and the way into a campaign (`war_resume`), remapping and text size are in `settings`. Missing: a real gamepad, the whole game played with one, and a test of captions, colours and reduced flashing.
 - [ ] 60 fps target scene (12 ships + 40 fighters) measured; autosave, backups, recovery
-  Open: not measured on a real graphics card. Settings, Picture, "Measure speed" (or `--bench`) plays that very scene and gives the figures.
+  Open: autosave, copies and recovery are proven by [smoke](../game/tests/smoke.gd) group `saves`. The speed has not been measured on a real graphics card. Settings, Picture, "Measure speed" (or `--bench`) plays that very scene and gives the figures.
 
 ## Release
 - [ ] no design style above about 60%; every hull and size useful (simulation tables)

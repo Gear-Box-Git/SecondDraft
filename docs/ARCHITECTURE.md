@@ -84,6 +84,9 @@ One header line (format, checksum, time, rules, game version, words for lists), 
 read back and checked, then renamed over the old file. `.1`, `.2`, `.3` are older copies, at least 0, 5 and 60 minutes apart; a damaged file never becomes one.
 - `Saves.read` falls back to the copies when the newest is missing, torn, or refused by its reader, and always tells the player which copy was opened.
   `list` and `exists` count the copies. `Saves.error` is a sentence for the player. Nothing empty is ever written.
+- `peek` reads like `read` but tells nobody and changes nothing.
+- There is one campaign in use (`campaign`) and one mission in play (`war_campaign`). Before another takes their place, `WarGame._put_aside` keeps both
+  in `campaign_aside_<hash>`; `campaign_swap` brings them back; `campaign_found` and `campaign_rescue` take a lost campaign out of a mission's save.
 - `ProfileCheck.tidy` puts the profile in shape before any screen sees it. What cannot be used moves to `set_aside` in the same file.
 - A finished mission's save is deleted only once the campaign is on the disk (`WarGame.owed`, `campaign_settle`).
 - Driven by developer arguments (`--smoke`, `--shot`, `--do`, `--script-file`) the game uses a new temporary folder and removes it afterwards, or the
@@ -101,6 +104,7 @@ Fonts: Barlow (OFL). Colours: panel `#080a0f` at 88%, text `#f4eee4`, Halyard `#
 `cargo test --release` · `cargo run --release -p sdsim -- help` · `tools/build_ext.sh [linux|windows]` · `godot --path game`
 
 Speed: `godot --path game -- --bench` (or the exported program, with the same words after `--`) plays the fixed battle of Settings, "Measure speed", and prints average, slowest 1%, processor and graphics time and draw calls; `--size 1920x1080`, `--set video/quality=low` and `--stay` may follow. The last result is also in `speed.txt` beside the saves. The self-test group is `SMOKE=picture`.
+Rust: the version in `rust-toolchain.toml`, fetched by rustup itself. After raising it, run `tools/licences.sh`.
 Release: `tools/version.sh` (the version, its copies and its notes), `tools/licences.sh` (after changing Godot, Rust or a crate), `tools/export.sh`, `tools/package.sh`, then a tag; see the README.
 
 Balance: `sdsim balance <table>` measures hulls, styles, weapon families, part sizes, computers, orders, places, ambushes, raids and answers at equal scrap with margins; `sdsim balance report` prints all of them for `docs/BALANCE.md`. `sdsim balance tune --hull lark` looks for yard habits (`data/yard.json`, one JSON line each) that make a hull's styles even; `sdsim balance motion` measures how computers fly; `sdsim balance swap --from booster_m --to sensor_m` puts one part in place of another and compares. `sdsim reports --n 40` prints battle reports to read; `sdsim advice [--finished]` takes every piece of advice and counts what it was worth. `sdsim turns` counts how often each kind of turning point happens and is told, `sdsim turns place` compares a computer deep inside with one at the plating. To try a number without changing the catalogue, put a changed copy in a file and set `SD_NUMBERS=<file>`. `sdsim war missions --campaign --n 12` plays whole campaigns; `sdsim war conquest --flip` exchanges the two starting places; `sdsim war levels --n 12` puts one player through every mission at every setting and counts wins, losses and waits for supplies.

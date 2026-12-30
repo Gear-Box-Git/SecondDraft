@@ -238,3 +238,16 @@ Newest last. One or two lines each: what, why.
 - **The download carries the self-test** (`--smoke`), because the release runs it on the very zip that is published. The scripted campaign player, the demo filler and the interface sampler stay out.
 - **`CHANGELOG.md` is the release's notes**, so there is one text to write.
 - **Only one check may fail**: the pictures of the real window on GitHub's Windows machine, which has no graphics card. It says so in the run's summary when it does.
+
+## Last gaps before 1.0
+- **Put aside, not asked away.** A question alone still loses a campaign when somebody says yes too quickly. So a campaign that would be written over is kept whole under a name made from its contents (`campaign_aside_..`), and the question only says so. If it cannot be kept, the old save does not open.
+- **What counts as a loss:** missions done, or a mission half done, that the save being opened does not have. An older save of the very same mission is only asked about, as with any saved game.
+- **The disk follows at once** when an old save is opened, so that the campaign file and the mission's save never tell two stories.
+- **Campaigns put aside are never deleted by the game.** They are small, and only the player knows which one matters.
+- **"New campaign" still ends the one in use**, because its question says so in plain words.
+- **A lost campaign is looked for** in the mission's own save first, then in the player's, newest first. Looking changes no file.
+- **A bad settings file is moved, not copied**, to `settings_damaged.cfg`, then `_2` and so on. An empty file counts as bad: the game never writes one. `--bench` leaves it where it is.
+- **`--bench` lends its settings.** What `--set` and `--size` change goes back; what the player picks afterwards is kept.
+- **Rust is pinned in `rust-toolchain.toml`** to the version the licence text was made with. Both kinds of machine in the checks install exactly that.
+- **The comeback is proven by many wars, not one:** the test looks through up to sixty for one where the side nearly out of warships wins, so a change of numbers does not break it.
+- **The ring is narrow and faint** and tips towards the camera, because ships and tracers cross it.
