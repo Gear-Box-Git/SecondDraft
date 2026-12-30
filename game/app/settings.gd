@@ -194,6 +194,11 @@ static func simple_renderer() -> bool:
 	return RenderingServer.get_current_rendering_method() == "gl_compatibility"
 
 
+static func renderer_name() -> String:
+	var n := RenderingServer.get_current_rendering_driver_name()
+	return {"vulkan": "Vulkan", "d3d12": "Direct3D 12", "opengl3": "OpenGL", "opengl3_angle": "OpenGL over Direct3D 11", "opengl3_es": "OpenGL"}.get(n, n)
+
+
 ## [quality, sharpness] that should run well here, from the kind of graphics card and the size of the screen.
 ## Only a guess: "Measure speed" finds out.
 static func guess_quality(kind: int, simple: bool, screen: Vector2i) -> Array:

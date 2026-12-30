@@ -157,7 +157,7 @@ func _finish() -> void:
 	result = figures(_took, _cpu, _gpu, _calls)
 	var size := get_window().size
 	result.merge({"triangles_most": _triangles, "quality": Settings.get_v("video/quality"), "sharpness": Settings.get_v("video/render_scale"), "window": "%dx%d" % [size.x, size.y],
-		"card": RenderingServer.get_video_adapter_name(), "drawn_with": RenderingServer.get_current_rendering_driver_name(), "processor": OS.get_processor_name(),
+		"card": RenderingServer.get_video_adapter_name(), "drawn_with": Settings.renderer_name(), "processor": OS.get_processor_name(),
 		"system": OS.get_name() + " " + OS.get_version(), "game": Core.version["game"]})
 	var text := as_text(result)
 	print(text)
@@ -196,6 +196,8 @@ static func verdict(r: Dictionary) -> Array:
 		advice = " Try a lower Sharpness."
 	elif not card_slow:
 		advice = " Closing other programs may help."
+	else:
+		advice = " Playing in a window helps, as there is less to draw."
 	if r["fps"] >= TARGET:
 		return ["Nearly always fast enough", "Above 60 pictures a second on average, but it dips below in the busiest moments. %s%s" % [holds, advice], down]
 	return ["Too slow for 60", "The battle is drawn at fewer than 60 pictures a second. %s%s" % [holds, advice], down]
@@ -214,7 +216,7 @@ func _say() -> void:
 			["Drawn with", "%s, %s" % [result["card"], result["drawn_with"]]]]:
 		var h := UI.hbox(20)
 		var l := UI.label(row[0], "Body", UI.DIM)
-		l.custom_minimum_size.x = 250 * UI.text_scale()
+		l.custom_minimum_size.x = 280 * UI.text_scale()
 		h.add_child(l)
 		h.add_child(UI.label(row[1]))
 		v.add_child(h)

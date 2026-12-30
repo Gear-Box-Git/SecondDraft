@@ -110,7 +110,7 @@ func _show(tab: String) -> void:
 		_list.add_child(_line("Does it run well?", "Plays half a minute of battle and tells you.", both))
 		var card := RenderingServer.get_video_adapter_name()
 		if card != "":
-			_list.add_child(UI.wrapped("Drawn by %s, with %s." % [card, RenderingServer.get_current_rendering_driver_name()]
+			_list.add_child(UI.wrapped("Drawn by %s, with %s." % [card, Settings.renderer_name()]
 				+ (" This is the simpler way of drawing, used when the better one will not start. A newer driver for the graphics card may bring it back." if Settings.simple_renderer() else ""), "Small", UI.DIM))
 	elif tab == "play":
 		_list.add_child(_line("Teach me again", "Shows every teaching note once more.", UI.button("Forget what I have seen", func() -> void:

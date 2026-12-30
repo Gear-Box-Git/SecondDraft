@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 os="${1:-windows}"
-version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
+version="$(tools/version.sh)"
 name="SecondDraft-$version-$os-x64"
 rm -rf "dist/$name" "dist/$name.zip"
 cp -r "dist/$os" "dist/$name"
