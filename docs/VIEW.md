@@ -284,3 +284,14 @@ Conquest from `sdsim war view --minutes 6`, seed 1. Lists are cut short, and `â€
 - **The last look** (`_last_look`) holds the final instant, behind the result: the ship lost last and a foe, between the panels.
 - **Figures**: `SMOKE=battle_views tools/smoke.sh` prints and checks how often both sides are seen, how much of the hulls' length, how often from behind, and how many bombs are seen to land. Change the weights with these in view.
 - **See inside** names at most eight rooms, in columns beside the decks: first those on fire, then the last to be wrecked, then the worst damaged. The panel counts them all.
+
+# Where things on a ship are drawn
+The rules put decks 2.0 apart on squares of 1. Drawn like that, hulls came out tall and short beside the concept. So the picture draws every height on a ship at
+`RISE` = 0.72 of the rules' height. Length and width are unchanged, and the rules know nothing about it.
+- **From the rules' place to the drawn place** there is one step, `(x, y * RISE, z)` in the ship's own frame. Use `Models.drawn(p)` in the game, `Look::drawn` in the extension, `DRAWN` in `art/hulls.py`.
+  Mounts, muzzles, hits, holes, shields, call-outs and the rooms seen through a hole all go through it. A place that skips it sits too high on the upper decks and too low on the bottom.
+- **Squeezed**: the shell, and the decks and rooms while they are seen inside it. **Only moved, never squeezed**: guns, racks, emitters, mount rings, engine bells.
+- **The drawing board and See inside** lift the decks out of the hull, and show rooms at their full height.
+- **`RISE` stands in two places**, `art/hulls.py` and `game/world/models.gd`; the game hands it to the extension through `set_look`. Change both, then rebuild the hulls and the hulks.
+- **A hull stays inside the rules' `body` box**, which ships steer round and shots strike. The art build stops when one pokes out, so hulls cannot be drawn longer than that.
+- **Check**: `SMOKE=hulls tools/smoke.sh` compares sockets with parts, holes with rooms, and shots with the deck the record names.

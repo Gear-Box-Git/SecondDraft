@@ -1,6 +1,12 @@
 # What is new
 The newest version comes first.
 
+## Unreleased
+
+### Ships
+- All twelve hulls are longer and lower, in both liveries. Decks are drawn closer together, the tall part of the hull runs further forward, prows are fuller, and bridges and masts are lower.
+- Nothing about how ships fight has changed. Rooms, mounts, shields and holes are where they were on the ship, and drawings, saves and replays still open.
+
 ## 0.9.0-beta.2
 The first beta on GitHub. Beta 1 was only handed round as a zip.
 
