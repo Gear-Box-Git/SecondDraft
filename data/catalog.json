@@ -122,7 +122,7 @@
    "length": 9,
    "width": 4,
    "mass": 56,
-   "strength": 146,
+   "strength": 160,
    "evade": 2.2,
    "body": {"low": [-9.7, -2.9, -6.5], "high": [15.2, 4.4, 6.5]},
    "lift": {
@@ -337,7 +337,7 @@
     }
    ],
    "cost": {
-    "scrap": 285
+    "scrap": 320
    },
    "unlock": null
   },
@@ -350,7 +350,7 @@
    "length": 10,
    "width": 5,
    "mass": 72,
-   "strength": 345,
+   "strength": 385,
    "evade": 1.2,
    "body": {"low": [-9.9, -3.5, -9.2], "high": [11.7, 4.3, 9.2]},
    "lift": {
@@ -2563,7 +2563,7 @@
     "bottom"
    ],
    "barrels": 1,
-   "damage": 81.0,
+   "damage": 78.0,
    "pierce": 2.6,
    "reload": 4.2,
    "range": 300,
@@ -2588,7 +2588,7 @@
     "bottom"
    ],
    "barrels": 1,
-   "damage": 218.0,
+   "damage": 210.0,
    "pierce": 3.2,
    "reload": 6.5,
    "range": 350,

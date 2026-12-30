@@ -8,7 +8,7 @@ pub const MAX_TICKS: u32 = 120 * TICKS_PER_SEC;
 pub const FRAME_EVERY: u32 = 2;
 /// Raise it with every change that makes a battle play out differently: rules or numbers. The test `golden_hashes` says when
 /// and how. Replays of older rules are then refused; wars and campaigns go on (`war/save.rs`).
-pub const RULES_VERSION: u32 = 1;
+pub const RULES_VERSION: u32 = 2;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]

@@ -135,6 +135,15 @@ Newest last. One or two lines each: what, why.
 - **Three gold medals were eased**: Penny Wise allows 2,050 scrap and gives gold up to 2,000 with 40% of the hull left; No Shells gives gold up to 2,350 and 72 s; Big and Slow up to 32 s. Gold should be hard and findable.
 - **Enemy ships in challenges do not share names with the player's or with a challenge.**
 
+## Balance, fourth round: 1.0 (rules version 2)
+- **Beams harm fighters.** Small beams turned on fighters by themselves and did them no harm, against what DESIGN says. A mistake in the rules, so it was mended in the rules and not hidden behind a number.
+- **Five numbers, one step each:** Anvil hull 320 scrap (285), Dart strength 160 (146), Kestrel strength 385 (345), rail damage 78 (81) and great rail 210 (218). Chosen on seeds 11 to 71, confirmed on 9001 and 9002, and not touched again after that.
+- **Price for the Anvil, strength for the others.** Its thick plating is its character. A Kestrel hull already costs 12 scrap, so there was no price left to cut.
+- **Rails lost under 4%, not more.** Bastions would have liked 7%, but Gantries and Shrikes with rails were poor already.
+- **Left alone on purpose:** missiles alone on corvettes, beams alone on the Rookery, armour. Reasons and figures are in `docs/BALANCE.md`.
+- **`sdsim balance weapons`** draws every weapon family five ways and flies it against every class. The older table has one drawing a cell and only sister ships as enemies, so it exaggerates.
+- **`RULES_VERSION` is 2.** `golden.txt` has a second line (four of seven test battles are unchanged), and saves of both versions are kept and opened by a test. Kept battles and replay codes of version 1 are refused in plain words, as ARCHITECTURE says; wars and campaigns go on.
+
 ## Battle screen
 - **The picture is worked out in Rust, whole, for any `t`** (`ext/src/battle/fx.rs`): poses, turrets, tracers, sparks, smoke, debris, fighters and lights come back as MultiMesh rows. Nothing is remembered between pictures, so rewind, scrubbing and comparison need no special case, and each kind of effect is one draw.
 - **Ships are drawn 1.5 times their size in the rules**, and shots are bent to leave the drawn muzzles and end on the drawn plating. At true size a fight at range is a fight between specks.

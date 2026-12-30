@@ -10,6 +10,8 @@ use crate::math::*;
 pub const DEPRESS: f32 = 0.2618;
 /// Missile racks launch to their own side, up to this far off the beam.
 const RACK: f32 = 1.75;
+/// How near a shell or a beam must pass to harm a fighter.
+const CRAFT: f32 = 1.9;
 
 impl World<'_> {
     /// Can this mount point along a ship-local direction?
@@ -398,7 +400,7 @@ impl World<'_> {
                 let q = b.p0 + b.dir * along;
                 // Light shells are fused to burst close by.
                 let light = b.hit.kind == ShotKind::Gun && self.shots[b.shot].size == Size::S as u8;
-                if q.dist(p) > if light { 2.6 } else { 1.9 } {
+                if q.dist(p) > if light { 2.6 } else { CRAFT } {
                     return None;
                 }
                 self.hurt_craft(j, b.hit.damage * if light { self.n.swat } else { 1.0 }, b.hit.by);
@@ -470,6 +472,7 @@ impl World<'_> {
         let part = self.ships[i].mounts[m].part;
         let half = match aim {
             Aim::Ship(j) => self.ships[j].half,
+            Aim::Craft(_) => V3::ZERO,
             _ => v3(5.0, 1.0, 5.0),
         };
         let miss = v3(self.gauss(), self.gauss(), self.gauss()) * (sigma * 0.75);
@@ -532,6 +535,11 @@ impl World<'_> {
                                 self.hurt_base(to, &hit);
                                 (Outcome::Base, to)
                             })
+                        }
+                        // A fighter is hurt while the beam rests on it.
+                        Aim::Craft(j) if at.len() < CRAFT && self.aim_ok(aim) => {
+                            self.hurt_craft(j, hit.damage, hit.by);
+                            Some((Outcome::Fighter, to))
                         }
                         _ => None,
                     };
