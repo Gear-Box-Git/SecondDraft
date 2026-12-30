@@ -6,7 +6,9 @@ extends Node
 ## of the full range where the darker one is under 0.8. More than three a second, over more than a quarter of any tenth of
 ## the field of view, is not safe. The rule takes a third of the picture each way for that tenth, and so does this: of all such
 ## windows, the worst. It counts a place that flashes at any time in the film, not only together with its neighbours, which is stricter.
-## This is a measurement by the rule's yardstick, not a medical test.
+## This is a measurement by the rule's yardstick, not a medical test, and it leaves out two things. Light and dark from ships that
+## move is taken off before counting; the figures with it left in are printed as well, and they are higher. Red flashes, which
+## the rule treats apart, are not measured.
 
 const FPS := 30
 const SECS := 3
@@ -30,11 +32,12 @@ func run() -> void:
 		for on: bool in [false, true]:
 			Settings.set_v("access/reduced_flashing", on)
 			var film := await _film(shot)
+			var drawn: float = _figures(film)["worst_third"]
 			for i in film.size():
 				for k in film[i].size():
 					film[i][k] -= bare[i][k]
 			seen[on] = _figures(film)
-			print("%s, %s: %s" % [shot["name"], "less flashing" if on else "as usual", seen[on]])
+			print("%s, %s: %s. With the movement of ships left in, the worst third is %.3f" % [shot["name"], "less flashing" if on else "as usual", seen[on], drawn])
 			worst[on] = maxf(worst[on], seen[on]["worst_third"])
 		smoke.ok(seen[true]["swing"] < seen[false]["swing"] * 0.5, "%s: the light swings less than half as much: %.4f against %.4f" % [shot["name"], seen[true]["swing"], seen[false]["swing"]])
 		smoke.ok(seen[true]["area_at_once"] < seen[false]["area_at_once"] / 3.0, "%s: less than a third as much of the picture lights up at once: %.3f against %.3f" % [shot["name"], seen[true]["area_at_once"], seen[false]["area_at_once"]])
@@ -42,19 +45,22 @@ func run() -> void:
 	Settings.set_v("access/reduced_flashing", was)
 	Settings.set_v("video/quality", "high")
 	Settings.set_v("video/render_scale", 1.0)
-	print("In the worst third of the picture, the part that flashes more than three times a second: %.3f, and %.3f with less flashing (the limit is 0.25)" % [worst[false], worst[true]])
+	print("In the worst third of the picture, the part that flashes more than three times a second, without the movement of ships: %.3f, and %.3f with less flashing (the limit of the rule is 0.25)" % [worst[false], worst[true]])
 
 
-## The worst seconds there are: a ship going up seen from close by, and the thick of a large battle.
+## The worst seconds we know of: a ship going up seen from close by, over burning dust and over dark ice, and the thick of a large battle.
 func _shots() -> Array:
 	var out := []
-	var big := await Core.run_battle(load("res://screens/speed/speed.gd").fleet())
-	var info := Core.info(big)
-	for e: Dictionary in info["events"]:
-		if e["what"]["k"] == "ship_lost":
-			out.append({"name": "a ship lost, close by", "battle": big, "from": maxf(0.0, e["t"] - 1.5), "ship": int(e["ship"])})
-			break
-	out.append({"name": "twelve ships and forty fighters", "battle": big, "from": 14.0, "ship": -1})
+	for env: String in ["clear", "ice"]:
+		var set_up: Dictionary = load("res://screens/speed/speed.gd").fleet()
+		set_up["env"] = env
+		var big := await Core.run_battle(set_up)
+		for e: Dictionary in Core.info(big)["events"]:
+			if e["what"]["k"] == "ship_lost":
+				out.append({"name": "a ship lost, close by" + (", in ice" if env == "ice" else ""), "battle": big, "from": maxf(0.0, e["t"] - 1.5), "ship": int(e["ship"])})
+				break
+		if env == "clear":
+			out.append({"name": "twelve ships and forty fighters", "battle": big, "from": 14.0, "ship": -1})
 	return out
 
 
