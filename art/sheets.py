@@ -1,7 +1,9 @@
 """Writes shot lists for preview.sh. python3 sheets.py name [args] > shots.json"""
-import json, math, random, sys
+import json, math, random, re, sys
 CAT = json.load(open(__file__.rsplit("/", 1)[0] + "/../data/catalog.json"))
-OUT = "/tmp/art/"
+OUT = __import__("os").environ.get("ART_OUT", "/tmp/art/")
+RISE = float(re.search(r"^RISE = ([.\d]+)", open(__file__.rsplit("/", 1)[0] + "/hulls.py").read(), re.M)[1])  # how low decks are drawn
+LOW = [1, 0, 0, 0, RISE, 0, 0, 0, 1]
 
 
 def cross(a, b): return [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]]
@@ -43,7 +45,7 @@ def fitted(hid, pos=(0, 0, 0), yaw=0, ember=False, fit=None, **k):
         if f in ("top", "bottom"): pid = (fit or FIT)[f][m["size"]]
         else:
             l = (fit or FIT)["side"][m["size"]]; i = n.get(f, 0); n[f] = i + 1; pid = l[i % len(l)]
-        out.append({"m": "parts/" + pid, "b": sum((R(a) for a in cols), []), "p": P(m["pos"]), "ember": ember, "inst": k.get("inst", {})})
+        out.append({"m": "parts/" + pid, "b": sum((R(a) for a in cols), []), "p": P([m["pos"][0], m["pos"][1] * RISE, m["pos"][2]]), "ember": ember, "inst": k.get("inst", {})})
     return out
 
 
@@ -95,14 +97,14 @@ if __name__ == "__main__":
     if n == "breach":
         # the real rooms of a made-up Lark behind real holes
         X0, Z0 = 13 / 2, 6 / 2
-        def rm(pid, deck, x, z, w, d, **k): return {"m": "rooms/" + pid, "p": [x + w / 2 - X0, deck * 2 - 3, z + d / 2 - Z0], "inst": k}
+        def rm(pid, deck, x, z, w, d, **k): return {"m": "rooms/" + pid, "b": LOW, "p": [x + w / 2 - X0, (deck * 2 - 3) * RISE, z + d / 2 - Z0], "inst": k}
         lk = next(h for h in CAT["hulls"] if h["id"] == "destroyer_lark"); it = []
         for d, k in enumerate(lk["decks"]):
             for i, w in enumerate(k["widths"]):
                 for q in range(w):
                     x = i + k["offset"]; z = (6 - w) // 2 + q
-                    it.append({"m": "deck/" + ("floor_a" if (x + z) % 3 else "floor_b"), "p": [x + .5 - X0, d * 2 - 3, z + .5 - Z0]})
-            it.append({"m": "deck/lift_shaft", "p": [8.5 - X0, d * 2 - 3, 2.5 - Z0]})
+                    it.append({"m": "deck/" + ("floor_a" if (x + z) % 3 else "floor_b"), "b": LOW, "p": [x + .5 - X0, (d * 2 - 3) * RISE, z + .5 - Z0]})
+            it.append({"m": "deck/lift_shaft", "b": LOW, "p": [8.5 - X0, (d * 2 - 3) * RISE, 2.5 - Z0]})
         B = {"wreck": 1.0, "heat": 1.0}
         it += [rm("engine_l", 1, 0, 2, 3, 3), rm("generator_l", 1, 3, 3, 3, 3), rm("computer_l", 1, 6, 3, 3, 3, **B), rm("shield_core_m", 1, 9, 3, 2, 2), rm("fuel_m", 1, 4, 0, 2, 2),
                rm("ammo_m", 2, 6, 3, 2, 2), rm("battery_m", 2, 4, 4, 2, 2), rm("fuel_long", 2, 1, 4, 3, 2), rm("battery_l", 0, 2, 3, 3, 3), rm("fuel_m", 0, 5, 4, 2, 2, **B), rm("repair_m", 0, 7, 3, 2, 2)]

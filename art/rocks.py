@@ -185,7 +185,7 @@ def hulk(i):
         g.f.append((p, nrm, uv, c, e, rn, ao))
     for k in range(26):  # bent frames and pipes
         a = r.uniform(0, 2 * math.pi); b = s.bodies[0]; y = math.sin(a) * n * .85; z = np.sign(math.cos(a)) * max(.3, b.half(x0 + side * .8, y) - .3)
-        o = v(x0 + side * 1.6, y, z); m = o - X * side * r.uniform(.8, 1.6) + r.normal(0, .15, 3); e = m - X * side * r.uniform(.3, 1.0) + r.normal(0, .35, 3)
+        o = v(x0 + side * 1.6, y * H.RISE, z); m = o - X * side * r.uniform(.8, 1.6) + r.normal(0, .15, 3); e = m - X * side * r.uniform(.3, 1.0) + r.normal(0, .35, 3)
         g.pipe([o, m, e], r.uniform(.03, .07), 5, r.choice([STEEL, GUNMETAL, COPPER]))
     for f in range(len(g.f)):
         p, nrm, uv, c, e, rn, ao = g.f[f]; g.f[f] = (p - X * (x0 + side * 4), nrm, uv, c, e, rn, ao)
