@@ -223,11 +223,11 @@ impl War {
                 let road = 1.0 - self.sides[b.side as usize].cut;
                 b.stock.scrap += s * b.flow.min(road) * TICK;
                 // Tanks and magazines have a brim; scrap can always be piled higher.
-                if b.stock.fuel < BRIM.0 {
+                if b.stock.fuel < BRIM.0 && !b.dry {
                     // The emptier the tanks, the harder the pumps run: a fleet may have to wait, never for ever.
                     b.stock.fuel += f * road * TICK * if b.stock.fuel < DREGS.0 { 3.0 } else { 1.0 };
                 }
-                if b.stock.ammo < BRIM.1 {
+                if b.stock.ammo < BRIM.1 && !b.dry {
                     b.stock.ammo += a * road * TICK * if b.stock.ammo < DREGS.1 { 3.0 } else { 1.0 };
                 }
                 if t - b.raided > 120.0 {
@@ -481,7 +481,7 @@ impl War {
         let id = self.id();
         self.bases.push(Base {
             id, name: "The lifeboat".into(), kind: BaseKind::Lifeboat, side, pos, stock: Stock::new(700.0, 200.0, 400.0), walls: 1.0, guns: vec![], queue: vec![],
-            berth: vec![], capture: 0.0, capturer: None, raided: -999.0, flow: 1.0, gone: 0.0, saving: false, told: -999.0,
+            berth: vec![], capture: 0.0, capturer: None, raided: -999.0, flow: 1.0, dry: false, gone: 0.0, saving: false, told: -999.0,
         });
         self.tell(side, NoticeKind::Warning, "Nowhere left to build. The lifeboat has put its lights on: it can make corvettes and haulers. Take a slip or a yard with them.", Some(pos));
     }

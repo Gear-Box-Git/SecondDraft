@@ -1796,3 +1796,422 @@ fn sorrel_walks_out_to_be_met_and_is_not_left_standing_there() {
     sink(&mut w, "marshal");
     assert_eq!(state(&w, "sorrel"), GoalState::Done);
 }
+
+// ---- nobody says what is not so, however fast or slow the player is ------------------------------------
+fn said(w: &War, words: &str) -> usize {
+    w.story.iter().filter(|l| l.text.contains(words)).count()
+}
+fn left(w: &War) -> Option<f32> {
+    w.clock.as_ref().map(|c| c.1 - w.t())
+}
+fn yard_full(w: &mut War) {
+    let i = w.base_ix(id(w, "bell")).unwrap();
+    w.bases[i].stock.fuel = 2600.0;
+    w.bases[i].stock.ammo = 6100.0;
+    calm(w, 1.0);
+    assert!(fired(w, "full"));
+}
+/// Short Commons with the clock at `t`, Bell Yard not full yet, and the fleet (once it is there) standing still.
+fn commons(t: f32, level: Difficulty) -> War {
+    let mut w = quiet("short_commons", &[("shared", 1)], level);
+    let i = w.base_ix(id(&w, "bell")).unwrap();
+    w.bases[i].stock = Stock::new(500.0, 0.0, 0.0);
+    let gap = t - w.t();
+    later(&mut w, gap - 1.0);
+    if let Some(i) = w.squad_ix(w.keys.get("fleet").copied().unwrap_or(0)) {
+        w.squads[i].task = Task::Idle;
+    }
+    w
+}
+const LEVELS: [Difficulty; 4] = [Difficulty::Apprentice, Difficulty::Journeyman, Difficulty::Master, Difficulty::Foreman];
+#[test]
+fn bell_yard_filled_early_brings_the_fleet_in_five_minutes() {
+    for level in LEVELS {
+        for t in [60.0, 900.0, 1790.0] {
+            let mut w = commons(t, level);
+            yard_full(&mut w);
+            assert!(said(&w, "Five minutes") == 1 && (298.0..=300.0).contains(&left(&w).unwrap()), "{level:?} {t}: {:?}", w.clock);
+            let due = w.clock.as_ref().unwrap().1;
+            // The raiders on the road are not what this is about.
+            later(&mut w, 285.0);
+            w.pending = None;
+            w.squads.retain(|q| q.side == 0);
+            assert!(!fired(&w, "fleet") && w.clock.is_some());
+            calm(&mut w, 15.0);
+            assert!((w.fired["fleet"] - due).abs() <= 1.0 && w.clock.is_none(), "{level:?} {t}");
+            assert_eq!((said(&w, "last battle early"), said(&w, "not full yet")), (1, 0));
+        }
+    }
+}
+#[test]
+fn bell_yard_filled_after_thirty_minutes_leaves_the_clock_alone() {
+    for level in LEVELS {
+        for t in [1801.0, 2080.0] {
+            let mut w = commons(t, level);
+            let due = w.clock.as_ref().unwrap().1;
+            yard_full(&mut w);
+            assert!(w.clock.as_ref().unwrap().1 == due && due == 2100.0, "the fleet comes no sooner and no later");
+            assert_eq!((said(&w, "Five minutes"), said(&w, "That clock still stands")), (0, 1));
+            let wait = left(&w).unwrap();
+            later(&mut w, wait);
+            assert!((w.fired["fleet"] - due).abs() <= 1.0 && said(&w, "Five minutes") == 0 && w.clock.is_none(), "{level:?} {t}");
+        }
+    }
+}
+#[test]
+fn bell_yard_filled_with_the_fleet_there_starts_no_clock() {
+    let mut w = commons(2105.0, Difficulty::Journeyman);
+    assert!(fired(&w, "fleet") && said(&w, "not full yet") == 1 && said(&w, "last battle early") == 0);
+    yard_full(&mut w);
+    assert!(w.clock.is_none());
+    assert_eq!((said(&w, "Five minutes"), said(&w, "still out there"), state(&w, "spring")), (0, 1, GoalState::Open));
+    sink(&mut w, "fleet");
+    assert_eq!((w.status, state(&w, "spring"), said(&w, "fill the yard.")), (Status::Won, GoalState::Done, 1), "said once, when the fleet came");
+}
+#[test]
+fn bell_yard_filled_with_the_fleet_beaten_ends_it() {
+    let mut w = commons(2105.0, Difficulty::Journeyman);
+    sink(&mut w, "fleet");
+    assert_eq!((w.status, state(&w, "spring"), said(&w, "All we've got to do now is fill the yard")), (Status::Running, GoalState::Done, 1));
+    later(&mut w, 230.0);
+    assert!(fired(&w, "van") && said(&w, "behind them") == 0 && said(&w, "all on its own") == 1);
+    yard_full(&mut w);
+    assert_eq!((w.status, said(&w, "Five minutes"), said(&w, "still out there"), w.clock.is_none()), (Status::Won, 0, 0, true));
+}
+/// Every countdown to somebody's coming ends when they do come, at every setting.
+#[test]
+fn clocks_end_when_they_say() {
+    for level in LEVELS {
+        let ends = |w: &mut War, k: &str, by: f32| {
+            let due = w.clock.as_ref().unwrap_or_else(|| panic!("a clock before {k}")).1;
+            later(w, due - w.t() - 5.0);
+            assert!(!fired(w, k), "{level:?} {k} too soon");
+            calm(w, 6.0);
+            assert!((w.fired[k] - due).abs() <= by, "{level:?} {k}: {} for {due}", w.fired[k]);
+        };
+        let mut w = quiet("two_kettles", &[], level);
+        calm(&mut w, 30.0);
+        w.command(0, Command::Choose { choice: "shelter".into(), option: 0 }).unwrap();
+        for k in ["a1", "a2", "a3"] {
+            ends(&mut w, k, 1.0);
+        }
+        let mut w = quiet("dust_rules", &[], level);
+        ends(&mut w, "scouts", 1.0);
+    }
+}
+#[test]
+fn slip_fours_raid_is_there_when_the_clock_says_and_the_clock_goes_with_it() {
+    for level in LEVELS {
+        let mut w = quiet("slip_four", &[], level);
+        hold(&mut w, "slip4", 0);
+        w.squads.clear();
+        later(&mut w, 260.0);
+        let due = w.clock.as_ref().unwrap().1;
+        let raid = id(&w, "raid");
+        let p = w.base(id(&w, "slip4")).unwrap().pos;
+        while w.pending.is_none() && w.squad(raid).unwrap().pos.dist(p) > 16.0 {
+            w.step(TICK);
+        }
+        assert!((w.t() - due).abs() < 8.0, "{level:?}: there at {}, and the clock says {due}", w.t());
+        // Beaten on the way in, it takes the clock with it.
+        w.clock = Some(("Raid arrives".into(), w.t() + 30.0));
+        sink(&mut w, "raid");
+        assert!(fired(&w, "beaten") && w.clock.is_none());
+    }
+}
+/// A mission as it opens, with everybody on the map and nobody moving.
+fn opened(id: &str, flags: &[(&str, i32)]) -> War {
+    let flags: BTreeMap<String, i32> = flags.iter().map(|(k, n)| (k.to_string(), *n)).collect();
+    let mut w = War::with_past(&campaign::mission(id).unwrap().after(&flags), 3, Difficulty::Journeyman, Past { flags, ..Default::default() });
+    if let Some(a) = &mut w.sides[1].ai {
+        a.spec.stance = Stance::Hold;
+    }
+    calm(&mut w, 1.0);
+    w
+}
+fn cut_up(w: &mut War, name: &str, side: u8) {
+    let known: Vec<Id> = w.wrecks.iter().filter(|x| x.name == name).map(|x| x.id).collect();
+    w.wrecks.retain(|x| x.name != name);
+    known.iter().for_each(|k| { w.fetched.insert(*k, side); });
+    w.stripped[side as usize].push(name.into());
+    w.sides[side as usize].tally.salvaged += 1;
+    calm(w, 1.0);
+}
+#[test]
+fn clocking_off_told_as_it_happens() {
+    for late in [false, true] {
+        let mut w = opened("clocking_off", &[]);
+        if late {
+            later(&mut w, 140.0);
+            assert!(fired(&w, "late"));
+        }
+        let i = w.squad_ix(id(&w, "stubborn")).unwrap();
+        let d = ai::feed_guns(&w.squads[i].ships[0].design).unwrap();
+        w.squads[i].ships[0] = Ship::new(w.squads[i].ships[0].id, "Stubborn", d);
+        calm(&mut w, 1.0);
+        assert_eq!((said(&w, "Contact. One corvette"), said(&w, "still at the door")), (!late as usize, late as usize));
+        // The bailiffs first and the patrol after: the hauler is still told to go all the way.
+        put(&mut w, "stubborn", 185.0, 165.0);
+        sink(&mut w, "bailiffs");
+        assert!(fired(&w, "ahead") && !fired(&w, "won2"));
+        sink(&mut w, "clerks");
+        assert!(fired(&w, "won1") && fired(&w, "won2") && matches!(&squad(&w, "mule").task, Task::Go { path } if path.last().unwrap().x > 380.0));
+    }
+}
+#[test]
+fn slip_four_told_as_it_happens() {
+    let mut w = opened("slip_four", &[]);
+    cut_up(&mut w, "Somebody Else", 0);
+    hold(&mut w, "slip4", 0);
+    sink(&mut w, "gleaners");
+    assert!(fired(&w, "cleared") && said(&w, "Send the Mule in") == 0, "it is there already");
+    assert_eq!(state(&w, "barge"), GoalState::Open, "that was another wreck");
+    cut_up(&mut w, "Old crane barge", 0);
+    assert_eq!(state(&w, "barge"), GoalState::Done);
+    for way in ["asleep", "empty", "taken"] {
+        let mut w = w.clone();
+        if way == "taken" {
+            hold(&mut w, "shed", 0);
+        }
+        if way != "asleep" {
+            sink(&mut w, "shedders");
+        }
+        later(&mut w, 215.0);
+        sink(&mut w, "raid");
+        assert!(fired(&w, "beaten"));
+        assert_eq!((said(&w, "crew at home"), said(&w, "nobody at home")), ((way == "asleep") as usize, (way == "empty") as usize));
+        // Won without building anything: the job is dropped, and nobody says it was done.
+        hold(&mut w, "shed", 0);
+        later(&mut w, 175.0);
+        assert_eq!((w.status, state(&w, "build")), (Status::Won, GoalState::Hidden));
+    }
+}
+#[test]
+fn finders_told_as_it_happens() {
+    // The tenth wreck found and taken long before anybody mentions it does not end the night, and is not announced again.
+    let mut w = opened("finders", &[]);
+    sink(&mut w, "print");
+    cut_up(&mut w, "Quiet Partner", 0);
+    later(&mut w, 110.0);
+    assert!(said(&w, "Small Print's crossing") == 0 && state(&w, "print") == GoalState::Failed && w.status == Status::Running);
+    cut_up(&mut w, "Second Mortgage", 1);
+    assert_eq!(state(&w, "brain"), GoalState::Failed);
+    w.sides[0].tally.salvaged = 5;
+    calm(&mut w, 1.0);
+    later(&mut w, 10.0);
+    sink(&mut w, "weigh");
+    calm(&mut w, 5.0);
+    assert_eq!((w.status, said(&w, "There's a tenth"), w.flags.get("small_print")), (Status::Won, 0, None));
+    // Small Print shot down after the fifth wreck sends no thanks.
+    for spared in [true, false] {
+        let mut w = opened("finders", &[]);
+        later(&mut w, 110.0);
+        w.sides[0].tally.salvaged = 5;
+        calm(&mut w, 1.0);
+        later(&mut w, 10.0);
+        sink(&mut w, "weigh");
+        if !spared {
+            sink(&mut w, "print");
+        }
+        calm(&mut w, 4.0);
+        cut_up(&mut w, "Quiet Partner", 0);
+        calm(&mut w, 4.0);
+        assert_eq!((w.status, w.flags.contains_key("small_print"), state(&w, "print") == GoalState::Done), (Status::Won, spared, spared));
+    }
+}
+#[test]
+fn kilns_tanker_is_stopped_when_the_tanker_is() {
+    let mut w = quiet("kiln", &[], Difficulty::Journeyman);
+    later(&mut w, 285.0);
+    let i = w.squad_ix(id(&w, "tanker")).unwrap();
+    assert_eq!(state(&w, "tanker"), GoalState::Open);
+    w.squads[i].ships.retain(|s| !s.is_hauler());
+    put(&mut w, "tanker", 300.0, 352.0);
+    put(&mut w, "tanker", 10.0, 372.0);
+    assert_eq!((state(&w, "tanker"), said(&w, "Tanker Six has stopped"), said(&w, "Tanker's away")), (GoalState::Done, 0, 0), "its escort is not the tanker");
+}
+#[test]
+fn dust_rules_told_as_it_happens() {
+    let start = || {
+        let mut w = quiet("dust_rules", &[], Difficulty::Journeyman);
+        cut_up(&mut w, "Outrider", 0);
+        later(&mut w, 300.0);
+        w
+    };
+    let wages = |w: &mut War| {
+        let c = w.squad_ix(id(w, "convoy")).unwrap();
+        w.squads[c].ships.retain(|s| !s.is_hauler());
+        calm(w, 1.0);
+    };
+    for crates in [true, false] {
+        let mut w = start();
+        // Struck once: it stops to count, and the clock for that goes when it is beaten.
+        let c = w.squad_ix(id(&w, "convoy")).unwrap();
+        w.squads[c].ships[0].battles = 1;
+        put(&mut w, "convoy", 225.0, 255.0);
+        assert!(fired(&w, "rest") && w.clock.is_some());
+        wages(&mut w);
+        assert!(fired(&w, "won") && w.clock.is_none() && state(&w, "crates") == GoalState::Open, "an outrider carries no wages");
+        sink(&mut w, "convoy");
+        later(&mut w, 35.0);
+        sink(&mut w, "coll");
+        if crates {
+            cut_up(&mut w, "Wages, South", 0);
+            assert_eq!(state(&w, "crates"), GoalState::Done);
+        }
+        later(&mut w, 570.0);
+        assert!(fired(&w, "half"));
+        assert_eq!((said(&w, "Hang on. These crates"), said(&w, "Ember's pay list")), (crates as usize, !crates as usize));
+        assert!((left(&w).unwrap() - 100.0).abs() < 2.0);
+        later(&mut w, 100.0);
+        put(&mut w, "barge", 12.0, 350.0);
+        assert_eq!((said(&w, "half by us"), said(&w, "paid by Ember after all")), (crates as usize, !crates as usize));
+        let end = campaign::said(&w.spec.debrief, &w.flags);
+        assert_eq!(end.iter().filter(|l| l.text.starts_with("The pay was real")).count(), 1);
+        assert_eq!(end.iter().any(|l| l.text.contains("Crates of it")), crates);
+    }
+}
+#[test]
+fn the_ferry_can_be_helped_as_long_as_it_is_there() {
+    let mut w = opened("dead_weight", &[]);
+    later(&mut w, 340.0);
+    w.pending = None;
+    w.squads.retain(|q| q.side == 0);
+    put(&mut w, "patience", 690.0, 190.0);
+    assert!(fired(&w, "home") && state(&w, "ferry") == GoalState::Open);
+    put(&mut w, "lark", 430.0, 322.0);
+    assert_eq!((state(&w, "ferry"), w.flags["ferry_safe"]), (GoalState::Done, 1));
+}
+#[test]
+fn marked_drawings_told_as_it_happens() {
+    let mut w = opened("marked_drawings", &[]);
+    cut_up(&mut w, "Somebody Else", 0);
+    assert_eq!(state(&w, "evidence"), GoalState::Open);
+    let mut slow = w.clone();
+    sink(&mut slow, "red");
+    assert_eq!(said(&slow, "nobody home"), 1);
+    hold(&mut slow, "tanks", 0);
+    assert!(fired(&slow, "second"));
+    // The yard first, then the tanks: nobody comes out of a yard that is ours.
+    hold(&mut w, "assay", 0);
+    assert_eq!((state(&w, "first"), state(&w, "new")), (GoalState::Hidden, GoalState::Hidden), "not done, and not needed any more");
+    hold(&mut w, "tanks", 0);
+    sink(&mut w, "red");
+    assert!(fired(&w, "beat") && !fired(&w, "second") && said(&w, "nobody home") == 0);
+}
+#[test]
+fn two_kettles_told_as_it_happens() {
+    for held in [true, false] {
+        let mut w = quiet("two_kettles", &[], Difficulty::Journeyman);
+        calm(&mut w, 30.0);
+        w.command(0, Command::Choose { choice: "shelter".into(), option: 1 }).unwrap();
+        for _ in 0..3 {
+            later(&mut w, 180.0);
+        }
+        assert!(fired(&w, "a4"));
+        for k in ["a1", "a2", "a4", "a3"] {
+            if held || k != "a3" {
+                sink(&mut w, k);
+            }
+        }
+        assert_eq!((said(&w, "One left"), said(&w, "all four waves")), (0, held as usize));
+        if held {
+            continue;
+        }
+        hold(&mut w, "kiln", 1);
+        later(&mut w, 600.0);
+        assert!(fired(&w, "tired") && said(&w, "break off") == 0 && w.status == Status::Running, "the fight for Kiln goes on");
+        hold(&mut w, "kiln", 0);
+        calm(&mut w, 5.0);
+        assert_eq!((w.status, said(&w, "break off")), (Status::Won, 1));
+    }
+}
+#[test]
+fn the_spike_turns_barges_round_only_while_there_are_some() {
+    for t in [100.0, 1100.0] {
+        let mut w = quiet("foreman", &[], Difficulty::Journeyman);
+        later(&mut w, t);
+        hold(&mut w, "spike", 0);
+        assert!(state(&w, "spike") == GoalState::Done && said(&w, "just turned round") == (t < 1000.0) as usize);
+    }
+}
+#[test]
+fn night_shift_told_as_it_happens() {
+    for when in ["before", "in time", "too late"] {
+        let mut w = opened("night_shift", &[]);
+        w.squads.retain(|q| q.side == 0);
+        let i = w.base_ix(id(&w, "time")).unwrap();
+        w.bases[i].stock.fuel = 500.0;
+        calm(&mut w, 1.0);
+        assert!(!fired(&w, "lights"), "nobody has asked for it yet");
+        if when == "before" {
+            hold(&mut w, "office", 0);
+        }
+        put(&mut w, "lark", 310.0, 180.0);
+        w.command(0, Command::Choose { choice: "foreman".into(), option: 0 }).unwrap();
+        calm(&mut w, 1.0);
+        assert!(fired(&w, "lights"));
+        put(&mut w, "lark", 75.0, 190.0);
+        put(&mut w, "night", 75.0, 190.0);
+        for wait in [56.0, 13.0, 100.0, 130.0] {
+            if when == "in time" && wait == 100.0 {
+                hold(&mut w, "office", 0);
+            }
+            later(&mut w, wait);
+            w.pending = None;
+            w.squads.retain(|q| q.side == 0);
+        }
+        assert_eq!(said(&w, "I know where they're coming from"), (when != "before") as usize);
+        assert_eq!((fired(&w, "b3"), fired(&w, "b3s")), (when == "too late", when != "too late"));
+        if when == "too late" {
+            hold(&mut w, "office", 0);
+        }
+        assert_eq!((said(&w, "only wanted a signature"), said(&w, "Signed.")), ((when != "too late") as usize, (when == "too late") as usize));
+    }
+}
+#[test]
+fn the_larder_is_not_found_twice_and_tallow_is_lit_by_us() {
+    // Nobody lights a town by waiting.
+    let mut w = quiet("short_commons", &[("shared", 1)], Difficulty::Apprentice);
+    w.squads.clear();
+    calm(&mut w, 900.0);
+    let b = w.base(id(&w, "tallow")).unwrap();
+    assert!(b.stock.fuel == 0.0 && b.stock.scrap > 100.0 && state(&w, "tallow") == GoalState::Open);
+    let mut w = opened("short_commons", &[("shared", 1)]);
+    hold(&mut w, "larder", 0);
+    w.squads.retain(|q| q.side == 0);
+    hold(&mut w, "tallow", 1);
+    let i = w.base_ix(id(&w, "tallow")).unwrap();
+    w.bases[i].stock.fuel = 700.0;
+    later(&mut w, 290.0);
+    assert!(state(&w, "larder") == GoalState::Done && said(&w, "Found where they eat") == 0 && !fired(&w, "tallow"));
+    hold(&mut w, "tallow", 0);
+    assert!(fired(&w, "tallow"));
+}
+#[test]
+fn sorrel_goes_home_when_she_is_let_go() {
+    let mut w = opened("the_crucible", &[("shared", 1)]);
+    let m = id(&w, "marshal");
+    w.squads.retain(|q| q.side == 0 || q.id == m);
+    w.fired.insert("windows".into(), w.t() - 300.0);
+    calm(&mut w, 1.0);
+    assert_eq!(state(&w, "sorrel"), GoalState::Open);
+    let i = w.base_ix(id(&w, "crucible")).unwrap();
+    w.bases[i].walls = 0.0;
+    calm(&mut w, 1.0);
+    w.command(0, Command::Choose { choice: "terms".into(), option: 0 }).unwrap();
+    calm(&mut w, 1.0);
+    assert_eq!(state(&w, "sorrel"), GoalState::Hidden, "there is nobody left to meet");
+    later(&mut w, 300.0);
+    assert!(squad(&w, "marshal").locked, "nobody calls her back");
+    sink(&mut w, "marshal");
+    assert_eq!(said(&w, "a proper fight. Thank you"), 0);
+    // The other way round from the bellows: both held, then one lost and taken back.
+    let mut w = opened("the_crucible", &[("shared", 1)]);
+    w.squads.retain(|q| q.side == 0);
+    hold(&mut w, "coke", 0);
+    hold(&mut w, "bellows", 0);
+    assert!(fired(&w, "starved"));
+    hold(&mut w, "coke", 1);
+    assert_eq!(said(&w, "The Bellows is ours"), 0, "that is old news");
+}

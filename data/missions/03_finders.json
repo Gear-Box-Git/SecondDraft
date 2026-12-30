@@ -153,7 +153,7 @@
  "objectives": [
   {
    "id": "four",
-   "text": "Bring in five of the nine wrecks",
+   "text": "Bring in five wrecks before Ember does",
    "hint": "Scrap buys a second Mule. Two haulers lift twice as much as one.",
    "main": true,
    "shown": true,
@@ -207,7 +207,7 @@
   {"id": "eh2", "when": [{"k": "time", "s": 85}], "then": [{"a": "order", "squad": "eh2", "task": {"k": "salvage", "wreck": "w4"}}]},
   {
    "id": "print",
-   "when": [{"k": "time", "s": 100}],
+   "when": [{"k": "time", "s": 100}, {"k": "not", "of": {"k": "lost", "squad": "print"}}],
    "then": [
     {"a": "goal", "id": "print", "state": "open"},
     {"a": "order", "squad": "print", "task": {"k": "go", "path": [[240, 0, 60], [120, 0, 40], [20, 0, 30]]}},
@@ -251,14 +251,17 @@
   {
    "id": "e4",
    "when": [{"k": "salvaged", "side": 1, "n": 4}],
+   "then": [{"a": "order", "squad": "eh1", "task": {"k": "salvage", "wreck": "w9"}}, {"a": "order", "squad": "eh2", "task": {"k": "salvage", "wreck": "w8"}}]
+  },
+  {
+   "id": "e4s",
+   "when": [{"k": "after", "trigger": "e4", "s": 0}, {"k": "not", "of": {"k": "after", "trigger": "win", "s": 0}}],
    "then": [
-    {"a": "order", "squad": "eh1", "task": {"k": "salvage", "wreck": "w9"}},
-    {"a": "order", "squad": "eh2", "task": {"k": "salvage", "wreck": "w8"}},
-    {"a": "say", "who": "sefa", "text": "Four. If they get another, that's more than half."},
+    {"a": "say", "who": "sefa", "text": "Four. One more and they've had the pick of the Bank."},
     {"a": "say", "who": "tarrow", "text": "Then they don't get another."}
    ]
   },
-  {"id": "h1", "when": [{"k": "salvaged", "n": 1}], "then": [{"a": "say", "who": "kettle", "text": "One home! Straight back out, love, there's a good girl."}]},
+  {"id": "h1", "when": [{"k": "salvaged", "n": 1}], "then": [{"a": "say", "who": "kettle", "text": "One in the hold! Home with it, love, and straight back out. There's a good girl."}]},
   {
    "id": "h2",
    "when": [{"k": "salvaged", "n": 2}],
@@ -274,14 +277,18 @@
    "then": [
     {"a": "say", "who": "pask", "text": "Four. I have cleared the good bench."},
     {"a": "arrive", "squad": "tally2"},
-    {"a": "say", "who": "sefa", "text": "Two light ships, up by the dust. They're not looking at the wrecks. They're looking at Long Division."},
-    {"a": "say", "who": "kettle", "text": "Tell them she's spoken for."}
+    {"a": "say", "who": "sefa", "text": "Two light ships, up by the dust. They're not looking at the wrecks. They're looking at our haulers."},
+    {"a": "say", "who": "kettle", "text": "Tell them they're spoken for."}
    ]
   },
+  {"id": "guards", "when": [{"k": "lost", "squad": "guard"}], "then": [{"a": "say", "who": "sefa", "text": "Their escort's gone."}]},
   {
-   "id": "guards",
-   "when": [{"k": "lost", "squad": "guard"}],
-   "then": [{"a": "say", "who": "sefa", "text": "Their escort's gone. Haulers still working, though."}, {"a": "say", "who": "kettle", "text": "That's haulers for you."}]
+   "id": "guards2",
+   "when": [
+    {"k": "after", "trigger": "guards", "s": 0},
+    {"k": "any", "of": [{"k": "not", "of": {"k": "lost", "squad": "eh1"}}, {"k": "not", "of": {"k": "lost", "squad": "eh2"}}]}
+   ],
+   "then": [{"a": "say", "who": "sefa", "text": "Haulers still working, though."}, {"a": "say", "who": "kettle", "text": "That's haulers for you."}]
   },
   {
    "id": "printlost",
@@ -299,16 +306,16 @@
   },
   {
    "id": "brain",
-   "when": [{"k": "stock", "item": "computer_m", "n": 1}],
+   "when": [{"k": "fetched", "wreck": "w7"}],
    "then": [
     {"a": "goal", "id": "brain", "state": "done"},
     {"a": "say", "who": "pask", "text": "Eleven years in one machine. It has habits. Put it in a ship and it will bring them along."}
    ]
   },
   {
-   "id": "mercy",
-   "when": [{"k": "after", "trigger": "win", "s": 0}, {"k": "not", "of": {"k": "lost", "squad": "print"}}],
-   "then": [{"a": "goal", "id": "print", "state": "done"}, {"a": "flag", "flag": "small_print", "n": 1}, {"a": "flag", "flag": "conduct", "n": 1}]
+   "id": "brainlost",
+   "when": [{"k": "fetched", "wreck": "w7", "side": 1}],
+   "then": [{"a": "goal", "id": "brain", "state": "failed"}, {"a": "say", "who": "sefa", "text": "They've cut up Second Mortgage. Computer and all."}]
   },
   {
    "id": "weigh",
@@ -328,7 +335,11 @@
   {"id": "lost2", "when": [{"k": "held", "base": "slip4", "side": 1}], "then": [{"a": "lose", "text": "Slip Four is gone, with everything you carried home in it."}]},
   {
    "id": "partner",
-   "when": [{"k": "after", "trigger": "weighed", "s": 3}],
+   "when": [
+    {"k": "after", "trigger": "weighed", "s": 3},
+    {"k": "not", "of": {"k": "fetched", "wreck": "partner"}},
+    {"k": "not", "of": {"k": "fetched", "wreck": "partner", "side": 1}}
+   ],
    "then": [
     {"a": "reveal", "at": [430, 0, 48], "r": 30},
     {"a": "arrive", "squad": "auditors"},
@@ -350,7 +361,7 @@
   {
    "id": "partnerhome",
    "when": [{"k": "fetched", "wreck": "partner"}],
-   "then": [{"a": "goal", "id": "partner", "state": "done"}, {"a": "say", "who": "kettle", "text": "Quiet Partner's in the slip! She's not quiet at all. She rattles."}]
+   "then": [{"a": "goal", "id": "partner", "state": "done"}, {"a": "say", "who": "kettle", "text": "Quiet Partner's in the hold! She's not quiet at all. She rattles."}]
   },
   {
    "id": "partnergone",
@@ -375,8 +386,21 @@
    ]
   },
   {
+   "id": "mercy",
+   "when": [
+    {"k": "after", "trigger": "weighed", "s": 3},
+    {
+     "k": "any",
+     "of": [{"k": "after", "trigger": "partnerhome", "s": 3}, {"k": "after", "trigger": "partnergone", "s": 3}, {"k": "after", "trigger": "partnerleft", "s": 3}]
+    },
+    {"k": "not", "of": {"k": "lost", "squad": "print"}}
+   ],
+   "then": [{"a": "goal", "id": "print", "state": "done"}, {"a": "flag", "flag": "small_print", "n": 1}, {"a": "flag", "flag": "conduct", "n": 1}]
+  },
+  {
    "id": "winnow",
    "when": [
+    {"k": "after", "trigger": "weighed", "s": 3},
     {
      "k": "any",
      "of": [{"k": "after", "trigger": "partnerhome", "s": 3}, {"k": "after", "trigger": "partnergone", "s": 3}, {"k": "after", "trigger": "partnerleft", "s": 3}]

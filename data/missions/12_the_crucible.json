@@ -26,7 +26,7 @@
  ],
  "debrief": [
   {"who": "sefa", "text": "It's over. I keep listening. It's just quiet."},
-  {"who": "sorrel", "text": "My ships are in dock with the lights on. Somebody brought tea. I did not know what to say, so I drank it.", "if": "terms"},
+  {"who": "sorrel", "text": "The Guard has stood down, with its lights on. Somebody brought tea. I did not know what to say, so I drank it.", "if": "terms"},
   {"who": "tarrow", "text": "Somebody ring the bell for the end of the shift."},
   {"who": "kettle", "text": "Which shift?"},
   {"who": "tarrow", "text": "All of them."},
@@ -247,7 +247,7 @@
    "who": "sorrel",
    "text": "This is Marshal Sorrel. The walls are down and we both know the rest. I have a squad left and I would sooner nobody spent anything more tonight. Let them go home with their lights on, and I will order the Guard to stand down.",
    "options": [
-    ["Let them go", "Sorrel's squad leaves the Crucible. You will not get their parts."],
+    ["Let them go", "Sorrel's squad goes home. You will not get their parts."],
     ["Finish it", "They stay and fight. If you win, everything they carry is yours."]
    ]
   },
@@ -286,7 +286,11 @@
   },
   {
    "id": "bellows",
-   "when": [{"k": "held", "base": "bellows", "side": 0}, {"k": "not", "of": {"k": "held", "base": "coke", "side": 0}}],
+   "when": [
+    {"k": "held", "base": "bellows", "side": 0},
+    {"k": "not", "of": {"k": "held", "base": "coke", "side": 0}},
+    {"k": "not", "of": {"k": "after", "trigger": "starved", "s": 0}}
+   ],
    "then": [
     {"a": "goal", "id": "bellows", "state": "done"},
     {"a": "weaken", "base": "crucible", "flow": 0.4},
@@ -356,14 +360,19 @@
     {"k": "after", "trigger": "windows", "s": 300},
     {"k": "not", "of": {"k": "lost", "squad": "marshal"}},
     {"k": "not", "of": {"k": "after", "trigger": "down", "s": 0}},
-    {"k": "not", "of": {"k": "held", "base": "crucible", "side": 0}}
+    {"k": "not", "of": {"k": "held", "base": "crucible", "side": 0}},
+    {"k": "held", "base": "bell", "side": 0}
    ],
    "then": [
     {"a": "goal", "id": "sorrel", "state": "open"},
     {"a": "order", "squad": "marshal", "task": {"k": "raid", "base": "bell"}},
     {"a": "spot", "squad": "marshal"},
-    {"a": "say", "who": "sorrel", "text": "Halyard, this is Sorrel. These walls are not worth standing behind any more. I am coming out to Bell Yard, by the middle road. I would rather you met me on it."},
-    {"a": "say", "who": "tarrow", "text": "She's left the front door with nobody on it. Meet her, all together. Then go in."}
+    {
+     "a": "say",
+     "who": "sorrel",
+     "text": "Halyard, this is Sorrel. These walls are not worth standing behind any more. I am coming out to Bell Yard, by the middle road. I would rather you met me on it."
+    },
+    {"a": "say", "who": "tarrow", "text": "That's one squad fewer on the front door. Meet her, all together. Then go in."}
    ]
   },
   {
@@ -385,16 +394,17 @@
   },
   {
    "id": "sorrel_home",
-   "when": [{"k": "after", "trigger": "sorrel", "s": 240}, {"k": "not", "of": {"k": "lost", "squad": "marshal"}}],
+   "when": [
+    {"k": "after", "trigger": "sorrel", "s": 240},
+    {"k": "not", "of": {"k": "lost", "squad": "marshal"}},
+    {"k": "not", "of": {"k": "after", "trigger": "terms", "s": 0}}
+   ],
    "then": [{"a": "release", "squad": "marshal"}]
   },
   {
    "id": "met",
-   "when": [{"k": "after", "trigger": "sorrel", "s": 0}, {"k": "lost", "squad": "marshal"}],
-   "then": [
-    {"a": "goal", "id": "sorrel", "state": "done"},
-    {"a": "say", "who": "sorrel", "text": "That was a proper fight. Thank you. There is nobody at the gate now."}
-   ]
+   "when": [{"k": "after", "trigger": "sorrel", "s": 0}, {"k": "lost", "squad": "marshal"}, {"k": "not", "of": {"k": "after", "trigger": "terms", "s": 0}}],
+   "then": [{"a": "goal", "id": "sorrel", "state": "done"}, {"a": "say", "who": "sorrel", "text": "That was a proper fight. Thank you. You will find the gate easier without me."}]
   },
   {
    "id": "letter",
@@ -451,6 +461,7 @@
    "id": "terms",
    "when": [{"k": "chose", "choice": "terms", "option": 0}],
    "then": [
+    {"a": "goal", "id": "sorrel", "state": "hidden"},
     {"a": "flag", "flag": "terms", "n": 1},
     {"a": "flag", "flag": "conduct", "n": 1},
     {"a": "order", "squad": "marshal", "task": {"k": "go", "path": [[760, 0, 120], [795, 0, 20]]}},

@@ -163,7 +163,7 @@
   {
    "id": "assay",
    "text": "Take the Assay Yard",
-   "hint": "It builds ships as well as reading them. The sooner the better.",
+   "hint": "It has been building ships as well as reading them. The sooner the better.",
    "main": true,
    "shown": false,
    "goal": {"k": "capture", "base": "assay"}
@@ -174,7 +174,7 @@
    "hint": "They were halfway through taking it apart. It still has its torpedo racks.",
    "main": false,
    "shown": true,
-   "goal": {"k": "salvage", "n": 1}
+   "goal": {"k": "salvage", "n": 1, "from": ["Exhibit Nine"]}
   },
   {
    "id": "shelves",
@@ -225,7 +225,18 @@
      "who": "foreman",
      "text": "Assay note. The drafter has changed style. Previous conclusions withdrawn. New conclusions pending. This is the interesting part."
     },
-    {"a": "say", "who": "tarrow", "text": "Is it talking to US?"},
+    {"a": "say", "who": "tarrow", "text": "Is it talking to US?"}
+   ]
+  },
+  {
+   "id": "tanks",
+   "when": [
+    {"k": "after", "trigger": "beat", "s": 0},
+    {"k": "not", "of": {"k": "held", "base": "tanks", "side": 0}},
+    {"k": "not", "of": {"k": "after", "trigger": "second", "s": 0}},
+    {"k": "not", "of": {"k": "after", "trigger": "won", "s": 0}}
+   ],
+   "then": [
     {
      "a": "say",
      "who": "kettle",
@@ -245,13 +256,13 @@
   },
   {
    "id": "evid",
-   "when": [{"k": "salvaged", "n": 1}],
+   "when": [{"k": "stripped", "from": ["Exhibit Nine"]}],
    "then": [{"a": "goal", "id": "evidence", "state": "done"}, {"a": "say", "who": "kettle", "text": "Exhibit Nine's got a label on it. 'Do not touch.' I touched it."}]
   },
   {"id": "down", "when": [{"k": "open", "base": "assay"}], "then": [{"a": "say", "who": "kettle", "text": "Mule's ready. She's had her tower voice on all morning."}]},
   {
    "id": "second",
-   "when": [{"k": "held", "base": "tanks", "side": 0}],
+   "when": [{"k": "held", "base": "tanks", "side": 0}, {"k": "not", "of": {"k": "held", "base": "assay", "side": 0}}],
    "then": [
     {"a": "arrive", "squad": "second"},
     {"a": "say", "who": "sefa", "text": "{N:second} more, out of the Assay Yard, coming for the tanks. That was quick."},
@@ -325,8 +336,8 @@
    "id": "won",
    "when": [{"k": "held", "base": "assay", "side": 0}],
    "then": [
-    {"a": "goal", "id": "first", "state": "done"},
-    {"a": "goal", "id": "new", "state": "done"},
+    {"a": "goal", "id": "first", "state": "hidden"},
+    {"a": "goal", "id": "new", "state": "hidden"},
     {"a": "goal", "id": "assay", "state": "done"},
     {"a": "say", "who": "pask", "text": "Nobody is to tidy that office until I have been in it."},
     {"a": "goal", "id": "keep", "state": "open"},

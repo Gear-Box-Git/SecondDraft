@@ -98,6 +98,9 @@ pub struct War {
     /// Wrecks cut up to the last plate, and by which side.
     #[serde(default)]
     pub fetched: BTreeMap<Id, u8>,
+    /// The names of the wrecks each side has cut up, in order.
+    #[serde(default)]
+    pub stripped: [Vec<String>; 2],
     /// When each trigger fired.
     pub fired: BTreeMap<String, f32>,
     pub flags: BTreeMap<String, i32>,
@@ -472,6 +475,7 @@ impl War {
             last: None,
             keys: BTreeMap::new(),
             fetched: BTreeMap::new(),
+            stripped: Default::default(),
             fired: BTreeMap::new(),
             flags: past.flags,
             objectives: vec![],
@@ -542,6 +546,7 @@ impl War {
                 capturer: None,
                 raided: -999.0,
                 flow: b.flow,
+                dry: b.dry,
                 gone: 0.0,
                 saving: false,
                 told: -999.0,

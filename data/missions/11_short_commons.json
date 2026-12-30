@@ -75,7 +75,8 @@
    "walls": 0.5,
    "known": true,
    "stock": {"scrap": 100, "fuel": 0, "ammo": 0},
-   "guns": 0
+   "guns": 0,
+   "dry": true
   },
   {
    "key": "time",
@@ -216,7 +217,7 @@
   {
    "id": "spring",
    "text": "Beat the spring fleet at Bell Yard",
-   "hint": "It comes soon after you are full, or when the clock runs out. A cruiser, bombers and gunships: keep the bombers off the walls.",
+   "hint": "A cruiser, bombers and gunships: keep the bombers off the walls.",
    "main": true,
    "shown": false,
    "goal": {"k": "destroy", "squad": "fleet"}
@@ -287,7 +288,7 @@
   },
   {
    "id": "larder",
-   "when": [{"k": "time", "s": 280}],
+   "when": [{"k": "time", "s": 280}, {"k": "not", "of": {"k": "held", "base": "larder", "side": 0}}, {"k": "not", "of": {"k": "after", "trigger": "larderwon", "s": 0}}],
    "then": [
     {"a": "goal", "id": "larder", "state": "open"},
     {"a": "reveal", "at": [430, 0, 65], "r": 30},
@@ -300,7 +301,7 @@
    "then": [
     {"a": "goal", "id": "larder", "state": "done"},
     {"a": "cut", "side": 1, "flow": 0.2},
-    {"a": "say", "who": "kettle", "text": "It's full of tinned peaches! And two thousand shells. But PEACHES."},
+    {"a": "say", "who": "kettle", "text": "It's full of tinned peaches! There's other things as well. But PEACHES."},
     {"a": "say", "who": "pask", "text": "Then the Marshal's ships must fly on what is in their tanks. There will be less of them on the road."}
    ]
   },
@@ -320,7 +321,7 @@
   },
   {
    "id": "tallow",
-   "when": [{"k": "base_stock", "base": "tallow", "item": "fuel", "n": 400}],
+   "when": [{"k": "base_stock", "base": "tallow", "item": "fuel", "n": 400}, {"k": "held", "base": "tallow", "side": 0}],
    "then": [
     {"a": "goal", "id": "tallow", "state": "done"},
     {"a": "flag", "flag": "tallow", "n": 1},
@@ -331,7 +332,7 @@
   },
   {
    "id": "tallow_c",
-   "when": [{"k": "base_stock", "base": "tallow", "item": "fuel", "n": 600}],
+   "when": [{"k": "base_stock", "base": "tallow", "item": "fuel", "n": 600}, {"k": "held", "base": "tallow", "side": 0}],
    "then": [
     {"a": "goal", "id": "tallow", "state": "done"},
     {"a": "flag", "flag": "tallow", "n": 1},
@@ -369,13 +370,41 @@
    "when": [{"k": "base_stock", "base": "bell", "item": "ammo", "n": 6000}],
    "then": [{"a": "goal", "id": "ammo", "state": "done"}, {"a": "say", "who": "pask", "text": "Six thousand. Kindly nobody smoke."}]
   },
+  {"id": "full", "when": [{"k": "objective", "id": "fuel"}, {"k": "objective", "id": "ammo"}], "then": []},
   {
-   "id": "full",
-   "when": [{"k": "objective", "id": "fuel"}, {"k": "objective", "id": "ammo"}],
+   "id": "full_early",
+   "when": [{"k": "after", "trigger": "full", "s": 0}, {"k": "not", "of": {"k": "time", "s": 1800}}],
    "then": [
     {"a": "say", "who": "tarrow", "text": "That's it. That's enough. Everybody rest."},
     {"a": "say", "who": "sefa", "text": "Don't. Ember's seen the lights on at Bell. The fleet's stopped waiting for spring. Five minutes."},
     {"a": "clock", "text": "Spring fleet", "s": 300}
+   ]
+  },
+  {
+   "id": "full_late",
+   "when": [
+    {"k": "after", "trigger": "full", "s": 0},
+    {"k": "time", "s": 1800},
+    {"k": "not", "of": {"k": "after", "trigger": "full_early", "s": 0}},
+    {"k": "not", "of": {"k": "after", "trigger": "fleet", "s": 0}}
+   ],
+   "then": [
+    {"a": "say", "who": "tarrow", "text": "That's it. That's enough. Everybody rest."},
+    {"a": "say", "who": "sefa", "text": "Don't. Ember's fleet is nearly here, and it can see the lights on at Bell. That clock still stands."}
+   ]
+  },
+  {
+   "id": "full_met",
+   "when": [
+    {"k": "after", "trigger": "full", "s": 0},
+    {"k": "after", "trigger": "fleet", "s": 0},
+    {"k": "not", "of": {"k": "after", "trigger": "full_early", "s": 0}},
+    {"k": "not", "of": {"k": "after", "trigger": "full_late", "s": 0}},
+    {"k": "not", "of": {"k": "lost", "squad": "fleet"}}
+   ],
+   "then": [
+    {"a": "say", "who": "tarrow", "text": "That's it. That's enough. Everybody rest."},
+    {"a": "say", "who": "sefa", "text": "Not yet. The spring fleet's still out there, and it still wants Bell Yard."}
    ]
   },
   {
@@ -385,14 +414,33 @@
    "then": [
     {"a": "arrive", "squad": "fleet"},
     {"a": "goal", "id": "spring", "state": "open"},
-    {"a": "say", "who": "sefa", "text": "That's the spring fleet. Heading for Bell Yard."},
-    {"a": "say", "who": "tarrow", "text": "Then we're having the last battle early."}
+    {"a": "say", "who": "sefa", "text": "That's the spring fleet. Heading for Bell Yard."}
    ]
   },
   {
-   "id": "van",
-   "when": [{"k": "after", "trigger": "fleet", "s": 220}],
-   "then": [{"a": "arrive", "squad": "van"}, {"a": "say", "who": "kettle", "text": "There's a hauler behind them. Empty. They've brought a van. For OUR yard."}]
+   "id": "ready",
+   "when": [{"k": "after", "trigger": "fleet", "s": 0}, {"k": "after", "trigger": "full", "s": 0}, {"k": "not", "of": {"k": "after", "trigger": "unready", "s": 0}}],
+   "then": [{"a": "say", "who": "tarrow", "text": "Then we're having the last battle early."}]
+  },
+  {
+   "id": "unready",
+   "when": [
+    {"k": "after", "trigger": "fleet", "s": 0},
+    {"k": "not", "of": {"k": "after", "trigger": "full", "s": 0}},
+    {"k": "not", "of": {"k": "after", "trigger": "ready", "s": 0}}
+   ],
+   "then": [{"a": "say", "who": "tarrow", "text": "And we're not full yet. Beat it first. Then we fill the yard."}]
+  },
+  {"id": "van", "when": [{"k": "after", "trigger": "fleet", "s": 220}], "then": [{"a": "arrive", "squad": "van"}]},
+  {
+   "id": "van_behind",
+   "when": [{"k": "after", "trigger": "van", "s": 0}, {"k": "not", "of": {"k": "lost", "squad": "fleet"}}],
+   "then": [{"a": "say", "who": "kettle", "text": "There's a hauler behind them. Empty. They've brought a van. For OUR yard."}]
+  },
+  {
+   "id": "van_alone",
+   "when": [{"k": "after", "trigger": "van", "s": 0}, {"k": "lost", "squad": "fleet"}, {"k": "not", "of": {"k": "after", "trigger": "van_behind", "s": 0}}],
+   "then": [{"a": "say", "who": "kettle", "text": "There's a hauler coming, all on its own. Empty. Nobody's told it about the fleet. They've sent a van. For OUR yard."}]
   },
   {
    "id": "van2",
@@ -404,10 +452,16 @@
     {"a": "say", "who": "pask", "text": "Then stop the van. It is slow, and it has no guns worth the name."}
    ]
   },
+  {"id": "beaten", "when": [{"k": "after", "trigger": "fleet", "s": 0}, {"k": "lost", "squad": "fleet"}], "then": [{"a": "goal", "id": "spring", "state": "done"}]},
+  {
+   "id": "unfilled",
+   "when": [{"k": "after", "trigger": "beaten", "s": 0}, {"k": "not", "of": {"k": "after", "trigger": "full", "s": 0}}],
+   "then": [{"a": "say", "who": "sefa", "text": "That's the spring fleet gone. All we've got to do now is fill the yard."}]
+  },
   {
    "id": "win",
    "when": [{"k": "after", "trigger": "full", "s": 0}, {"k": "after", "trigger": "fleet", "s": 0}, {"k": "lost", "squad": "fleet"}],
-   "then": [{"a": "goal", "id": "spring", "state": "done"}, {"a": "say", "who": "tarrow", "text": "NOW everybody rest. Tomorrow's long."}, {"a": "win"}]
+   "then": [{"a": "say", "who": "tarrow", "text": "NOW everybody rest. Tomorrow's long."}, {"a": "win"}]
   },
   {"id": "lost", "when": [{"k": "held", "base": "bell", "side": 1}], "then": [{"a": "lose", "text": "Bell Yard is gone, and the siege with it."}]}
  ],

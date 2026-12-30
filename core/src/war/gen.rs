@@ -62,6 +62,7 @@ pub fn conquest(c: &ConquestSetup) -> MapSpec {
     for (i, at) in [home, turn(home)].into_iter().enumerate() {
         spec.bases.push(BaseSpec {
             flow: 1.0,
+            dry: false,
             key: format!("home{i}"), name: hn[i].clone(), kind: BaseKind::Yard, side: i as u8, at, stock: stock(2200.0, 300.0, 900.0), walls: 1.0, guns: None, berth: vec![], known: false, only_if: None,
         });
         spec.squads.push(SquadSpec {
@@ -85,6 +86,7 @@ pub fn conquest(c: &ConquestSetup) -> MapSpec {
         let n = name(r);
         spec.bases.push(BaseSpec {
             flow: 1.0,
+            dry: false,
             key, name: n, kind, side: 2, at, stock: stock(400.0, 160.0, 350.0), walls: if guarded { 0.6 } else { 0.0 }, guns: None, berth: vec![], known: false, only_if: None,
         });
     };

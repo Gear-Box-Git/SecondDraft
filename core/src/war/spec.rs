@@ -145,6 +145,9 @@ pub struct BaseSpec {
     /// Part of the usual scrap income that reaches it, until it changes hands.
     #[serde(default = "full")]
     pub flow: f32,
+    /// Makes no fuel and no shells of its own: what is there was brought.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub dry: bool,
     /// Only part of this mission if the campaign flag is above zero; "!flag" means only if it is not.
     #[serde(default, rename = "if", skip_serializing_if = "Option::is_none")]
     pub only_if: Option<String>,
@@ -284,7 +287,8 @@ pub enum GoalSpec {
     Reach { at: P, r: f32, #[serde(default)] squad: Option<String> },
     Capture { base: String },
     Destroy { squad: String },
-    Salvage { n: u32 },
+    /// With `from`: only wrecks of these names count.
+    Salvage { n: u32, #[serde(default, skip_serializing_if = "Vec::is_empty")] from: Vec<String> },
     Escort { squad: String },
     Hold { base: String },
     Build { class: String },
@@ -358,6 +362,8 @@ pub enum Cond {
     Salvaged { #[serde(default)] side: u8, n: u32 },
     /// This wreck has been cut up by `side`.
     Fetched { wreck: String, #[serde(default)] side: u8 },
+    /// `side` has cut up a wreck of one of these names: one from the map, or a ship lost in this mission.
+    Stripped { from: Vec<String>, #[serde(default)] side: u8 },
     /// Ships of a class (or "any") finished by `side`.
     Built { #[serde(default)] side: u8, class: String, n: u32 },
     Kills { #[serde(default)] side: u8, n: u32 },

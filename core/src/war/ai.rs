@@ -499,8 +499,9 @@ impl Ai {
             }
             let reach = if self.spec.stance == Stance::Guard { 95.0 } else { 100.0 + v.size[0] * 0.5 };
             let mut w: Vec<&SeenWreck> = v.wrecks.iter().filter(|w| !self.spec.no_salvage && w.worth > 20.0 && safe(w.pos) && !taken.contains(&w.id) && home.is_some_and(|h| flat(h.pos, w.pos) < reach)).collect();
-            let asked = |id: Id| v.objectives.iter().any(|o| o.state == GoalState::Open && matches!(o.goal, Goal::Fetch { wreck } if wreck == id)) as u32 as f32 * 900.0;
-            w.sort_by(|a, b| (flat(a.pos, q.pos) - a.worth * 0.15 - asked(a.id)).total_cmp(&(flat(b.pos, q.pos) - b.worth * 0.15 - asked(b.id))));
+            // A wreck that the mission named, or marked on the map.
+            let asked = |w: &SeenWreck| v.objectives.iter().any(|o| o.state == GoalState::Open && (matches!(o.goal, Goal::Fetch { wreck } if wreck == w.id) || matches!(o.goal, Goal::Salvage { .. }) && o.at == Some(w.pos))) as u32 as f32 * 900.0;
+            w.sort_by(|a, b| (flat(a.pos, q.pos) - a.worth * 0.15 - asked(a)).total_cmp(&(flat(b.pos, q.pos) - b.worth * 0.15 - asked(b))));
             if let Some(w) = w.first().filter(|_| home.is_some()) {
                 taken.push(w.id);
                 out.push(Command::Task { squad: q.id, task: Task::Salvage { wreck: w.id } });
