@@ -479,7 +479,7 @@ impl World<'_> {
                 _ => miss,
             };
         // Light spreads with distance, and burning dust eats it.
-        let mut force = 1.0 - 0.2 * (dist / part.range).min(1.0);
+        let mut force = 1.0 - 0.28 * (dist / part.range).min(1.0);
         if self.setup.env == Env::Dust {
             force *= 0.92;
         }

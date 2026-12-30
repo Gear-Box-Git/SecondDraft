@@ -296,7 +296,7 @@ fn tune(o: &Opt) {
             chance((p / (1.0 - p)).ln() - SLOPE * x.iter().sum::<f64>() / n_ as f64)
         };
         let mut calm = vec![false; st.len()];
-        for turn in 0..3 * st.len() {
+        for turn in 0..if o.n > 0 { o.n } else { 3 * st.len() } {
             // The style furthest from fair goes next.
             let marks: Vec<f64> = (0..st.len()).map(|i| play(&field, &field[i], i, 200, 9 + turn as u64)).collect();
             let i = (0..st.len()).filter(|i| !calm[*i]).max_by(|a, b| (marks[*a] - FAIR).abs().total_cmp(&(marks[*b] - FAIR).abs()));

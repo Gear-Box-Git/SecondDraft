@@ -221,7 +221,7 @@
     }
    ],
    "cost": {
-    "scrap": 125
+    "scrap": 112
    },
    "unlock": "dart"
   },
@@ -349,8 +349,8 @@
    "squares": 70,
    "length": 10,
    "width": 5,
-   "mass": 76,
-   "strength": 365,
+   "mass": 72,
+   "strength": 345,
    "evade": 1.2,
    "body": {"low": [-9.9, -3.5, -9.2], "high": [11.7, 4.3, 9.2]},
    "lift": {
@@ -442,7 +442,7 @@
     }
    ],
    "cost": {
-    "scrap": 30
+    "scrap": 12
    },
    "unlock": "kestrel"
   },
