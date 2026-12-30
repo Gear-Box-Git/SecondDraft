@@ -13,8 +13,15 @@ const DEFAULTS := {
 	"video/mode": "borderless", # window, borderless, exclusive
 	"video/vsync": true,
 	"video/fps_limit": 0, # 0 = no limit
-	"video/quality": "high", # low, medium, high
+	"video/screen": -1, # which monitor; -1 = the main one
+	"video/quality": "high", # low, medium, high, own. Choosing one of the first three sets the five below
+	"video/shadows": "full", # off, simple, full
+	"video/smoothing": "best", # off, light, good, best
+	"video/glow": true,
+	"video/detail": "high", # models: low, medium, high
+	"video/effects": "high", # sparks, smoke, fragments, lights: low, medium, high
 	"video/render_scale": 1.0,
+	"video/readout": false,
 	"video/brightness": 1.0,
 	"audio/master": 0.8,
 	"audio/music": 0.6,
@@ -38,6 +45,13 @@ const DEFAULTS := {
 	"control/invert_y": false,
 	"control/pad_glyphs": "auto", # auto, xbox, playstation, switch
 	"control/vibration": true,
+}
+
+## What each quality means. Anything else the player picks makes the quality "own".
+const QUALITY := {
+	"low": {"video/shadows": "off", "video/smoothing": "light", "video/glow": false, "video/detail": "low", "video/effects": "low"},
+	"medium": {"video/shadows": "simple", "video/smoothing": "good", "video/glow": true, "video/detail": "medium", "video/effects": "medium"},
+	"high": {"video/shadows": "full", "video/smoothing": "best", "video/glow": true, "video/detail": "high", "video/effects": "high"},
 }
 
 ## Actions the player can remap: name, plain words, group, default keys, default pad events.
@@ -111,6 +125,7 @@ var binds := {}
 const ANY_PAD := -1
 const NO_PAD := 99
 var _save_soon := false
+var _readout: CanvasLayer
 
 
 func _ready() -> void:
@@ -119,7 +134,8 @@ func _ready() -> void:
 	if DisplayServer.get_name() != "headless" and DisplayServer.screen_get_size().y <= 800:
 		values["access/text_scale"] = 1.15 # small hand-held screens
 	reset_binds(false)
-	_load()
+	if not _load() and not App.is_scripted():
+		_first_quality()
 	for a in ACTIONS:
 		if not InputMap.has_action(a[0]):
 			InputMap.add_action(a[0], 0.35)
@@ -135,6 +151,17 @@ func set_v(key: String, v: Variant) -> void:
 	if values.get(key) == v:
 		return
 	values[key] = v
+	if key == "video/quality" and QUALITY.has(v):
+		for k: String in QUALITY[v]:
+			if values[k] != QUALITY[v][k]:
+				values[k] = QUALITY[v][k]
+				_apply(k)
+				changed.emit(k)
+	elif QUALITY["high"].has(key):
+		var q := _quality_of()
+		if values["video/quality"] != q:
+			values["video/quality"] = q
+			changed.emit("video/quality")
 	_apply(key)
 	changed.emit(key)
 	_queue_save()
@@ -142,8 +169,91 @@ func set_v(key: String, v: Variant) -> void:
 
 func reset_group(group: String) -> void:
 	for k: String in DEFAULTS:
-		if k.begins_with(group + "/"):
+		if k.begins_with(group + "/") and not QUALITY["high"].has(k):
 			set_v(k, DEFAULTS[k])
+	if group == "video":
+		choose_quality()
+
+
+# ---- the picture ----
+
+## 0 low, 1 medium, 2 high, for "video/detail" and "video/effects".
+func rank(key: String) -> int:
+	return maxi(0, ["low", "medium", "high"].find(get_v(key)))
+
+
+func _quality_of() -> String:
+	for q: String in QUALITY:
+		if QUALITY[q].keys().all(func(k: String) -> bool: return values[k] == QUALITY[q][k]):
+			return q
+	return "own"
+
+
+## True when the game had to fall back to OpenGL.
+static func simple_renderer() -> bool:
+	return RenderingServer.get_current_rendering_method() == "gl_compatibility"
+
+
+static func renderer_name() -> String:
+	var n := RenderingServer.get_current_rendering_driver_name()
+	return {"vulkan": "Vulkan", "d3d12": "Direct3D 12", "opengl3": "OpenGL", "opengl3_angle": "OpenGL over Direct3D 11", "opengl3_es": "OpenGL"}.get(n, n)
+
+
+## [quality, sharpness] that should run well here, from the kind of graphics card and the size of the screen.
+## Only a guess: "Measure speed" finds out.
+static func guess_quality(kind: int, simple: bool, screen: Vector2i) -> Array:
+	var big := screen.x * screen.y > 2600 * 1500
+	match kind:
+		RenderingDevice.DEVICE_TYPE_DISCRETE_GPU:
+			return ["medium" if simple else "high", 0.75 if big else 1.0]
+		RenderingDevice.DEVICE_TYPE_CPU:
+			return ["low", 0.5]
+		RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU:
+			return ["low" if simple else "medium", 0.5 if big else (0.75 if screen.y > 1100 else 1.0)]
+	return ["low" if simple else "medium", 0.75 if big else 1.0]
+
+
+static func _guess_here() -> Array:
+	if DisplayServer.get_name() == "headless":
+		return [DEFAULTS["video/quality"], 1.0]
+	return guess_quality(RenderingServer.get_video_adapter_type(), simple_renderer(), DisplayServer.screen_get_size())
+
+
+## Picks a quality for this machine. Settings calls it "Choose for me".
+func choose_quality() -> void:
+	var g := _guess_here()
+	set_v("video/quality", g[0])
+	set_v("video/render_scale", g[1])
+
+
+## The first start, before anything is drawn.
+func _first_quality() -> void:
+	var g := _guess_here()
+	values["video/quality"] = g[0]
+	values["video/render_scale"] = g[1]
+	values.merge(QUALITY[g[0]], true)
+	_queue_save()
+
+
+## Puts the window on the chosen monitor, in the chosen way.
+func _place_window() -> void:
+	if DisplayServer.get_name() == "headless" or App.is_scripted():
+		return
+	var on: int = values["video/screen"]
+	if on < 0 or on >= DisplayServer.get_screen_count():
+		on = DisplayServer.get_primary_screen()
+	var windowed: bool = values["video/mode"] == "window"
+	if DisplayServer.window_get_current_screen() != on or windowed:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+		var room := DisplayServer.screen_get_usable_rect(on)
+		var size := Vector2i(1600, 900)
+		if size.x > room.size.x * 0.92 or size.y > room.size.y * 0.92:
+			var k := minf(room.size.x * 0.92 / 1600.0, room.size.y * 0.92 / 900.0)
+			size = Vector2i(roundi(1600 * k), roundi(900 * k))
+		DisplayServer.window_set_size(size)
+		DisplayServer.window_set_position(room.position + (room.size - size) / 2)
+	if not windowed:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN if values["video/mode"] == "exclusive" else DisplayServer.WINDOW_MODE_FULLSCREEN)
 
 
 # ---- controls ----
@@ -277,7 +387,8 @@ func _input(e: InputEvent) -> void:
 
 func _apply_all() -> void:
 	for k in values:
-		_apply(k)
+		if k != "video/screen": # the window is placed once, by "video/mode"
+			_apply(k)
 
 
 func _apply(key: String) -> void:
@@ -285,24 +396,32 @@ func _apply(key: String) -> void:
 	var root := get_tree().root
 	var screen := DisplayServer.get_name() != "headless"
 	match key:
-		"video/mode":
-			if screen and not App.is_scripted():
-				match v:
-					"window": DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
-					"borderless": DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
-					"exclusive": DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN)
+		"video/mode", "video/screen": _place_window()
 		"video/vsync":
 			if screen:
 				DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if v else DisplayServer.VSYNC_DISABLED)
 		"video/fps_limit": Engine.max_fps = int(v)
 		"video/render_scale":
 			root.scaling_3d_scale = clampf(v, 0.5, 1.0)
-			root.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2 if v < 0.99 else Viewport.SCALING_3D_MODE_BILINEAR
-		"video/quality":
-			var q: int = ["low", "medium", "high"].find(v)
-			root.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][q]
-			RenderingServer.directional_shadow_atlas_set_size([1024, 2048, 4096][q], true)
-			root.positional_shadow_atlas_size = [1024, 2048, 4096][q]
+			# FSR 2 would leave ghosts behind tracers and fragments, which tell it nothing of how they move.
+			root.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if v < 0.99 and not simple_renderer() else Viewport.SCALING_3D_MODE_BILINEAR
+		"video/smoothing":
+			root.msaa_3d = {"good": Viewport.MSAA_2X, "best": Viewport.MSAA_4X}.get(v, Viewport.MSAA_DISABLED)
+			root.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if v == "light" and not simple_renderer() else Viewport.SCREEN_SPACE_AA_DISABLED
+		"video/shadows":
+			var px := 4096 if v == "full" else 2048
+			RenderingServer.directional_shadow_atlas_set_size(px, true)
+			root.positional_shadow_atlas_size = px
+			RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM if v == "full" else RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW)
+		"video/detail":
+			root.mesh_lod_threshold = [4.0, 2.0, 1.0][rank(key)]
+		"video/readout":
+			if v and _readout == null:
+				_readout = load("res://app/readout.gd").new()
+				add_child(_readout)
+			elif not v and _readout:
+				_readout.queue_free()
+				_readout = null
 		"audio/master", "audio/music", "audio/effects", "audio/interface":
 			Buses.set_volume({"audio/master": "Master", "audio/music": "Music", "audio/effects": "Effects", "audio/interface": "Interface"}[key], v)
 			if key == "audio/effects":
@@ -333,11 +452,12 @@ func _queue_save() -> void:
 
 func flush() -> void:
 	_save_soon = false
-	if App.is_scripted():
+	if App.is_scripted() or "--bench" in OS.get_cmdline_user_args():
 		return
 	var f := ConfigFile.new()
 	for k: String in values:
-		if values[k] != DEFAULTS[k]:
+		# The quality is always written, so that a choice is never taken for a first start.
+		if values[k] != DEFAULTS[k] or k == "video/quality":
 			f.set_value(k.get_slice("/", 0), k.get_slice("/", 1), values[k])
 	for a in ACTIONS:
 		if binds[a[0]]["keys"] != a[3] or binds[a[0]]["pad"] != a[4]:
@@ -346,20 +466,27 @@ func flush() -> void:
 		DirAccess.rename_absolute(PATH + ".tmp", PATH)
 
 
-func _load() -> void:
+## False when no quality has been chosen yet, by the player or for them.
+func _load() -> bool:
 	var f := ConfigFile.new()
 	if f.load(PATH) != OK:
-		return
+		return false
 	for k: String in DEFAULTS:
 		var v: Variant = f.get_value(k.get_slice("/", 0), k.get_slice("/", 1), values[k])
 		var want := typeof(DEFAULTS[k])
 		if typeof(v) == want or (want == TYPE_FLOAT and typeof(v) == TYPE_INT):
 			values[k] = v
 	values["access/text_scale"] = clampf(values["access/text_scale"], 0.8, 1.6)
+	var q: Variant = f.get_value("video", "quality", "")
+	if q is String and QUALITY.has(q):
+		values.merge(QUALITY[q], true)
+	else:
+		values["video/quality"] = _quality_of()
 	for a in ACTIONS:
 		var b: Variant = f.get_value("binds", a[0], null)
 		if b is Dictionary and b.get("keys") is Array and b.get("pad") is Array:
 			binds[a[0]] = {"keys": b["keys"].filter(func(c: Variant) -> bool: return c is String), "pad": b["pad"].filter(func(c: Variant) -> bool: return c is String)}
+	return f.has_section_key("video", "quality")
 
 
 func _notification(what: int) -> void:

@@ -1,0 +1,25 @@
+# What is new
+Each version has a part of its own, headed with exactly its number. `tools/version.sh notes` prints the one for the version in `Cargo.toml`, and a release uses it as its notes.
+
+## 0.9.0-beta.1
+The first beta. The whole game is here; what it lacks is players.
+
+### What there is
+- A drawing board for twelve hulls, inside and out, with undo, a way to fill in the rest, older versions of each drawing and plain warnings that say what to do.
+- Battles that fly themselves and always play out the same way, with rewind, a look inside any ship, and a report that explains what decided the fight and offers changes to the drawing.
+- A campaign of twelve missions with a choice that lasts and two endings. Four levels of difficulty.
+- Conquest on a new map every time, from either side.
+- Twenty-four challenges with medals, skirmish, a test range and a duel for two at one computer.
+- Ships, fleets and replays can be shared as a code or a file.
+- Mouse and keyboard or gamepad, with every control changeable. Text size, colour choices, captions, less flashing and less movement.
+
+### Picture
+- Low, Medium and High quality, or your own mix of shadows, smooth edges, glow, models and sparks. The first start picks one to suit your graphics card.
+- A choice of monitor, window, sharpness, smooth frames and frame limit.
+- "Measure speed" plays a fixed battle of 12 ships and 40 fighters and says whether your computer keeps up with 60 pictures a second.
+- If Vulkan will not start, the game tries Direct3D 12, then OpenGL.
+
+### Good to know
+- The program is not signed, so Windows shows a warning the first time. "How to play" says what that means and how to check your download.
+- Most testing so far was done by scripts. Speed on real graphics cards, real gamepads and the length of missions still need people to try them.
+- Saves and replays from this beta may not work in later versions.

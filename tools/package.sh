@@ -3,10 +3,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 os="${1:-windows}"
-version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
+version="$(tools/version.sh)"
 name="SecondDraft-$version-$os-x64"
-rm -rf "dist/$name" "dist/$name.zip"
-cp -r "dist/$os" "dist/$name"
-(cd dist && zip -qr9 "$name.zip" "$name" && sha256sum "$name.zip" >"$name.zip.sha256")
-rm -rf "dist/$name"
+rm -f "dist/$name.zip"
+# The game sits at the top of the zip, so nobody has to dig for it.
+(cd "dist/$os" && zip -qr9 "../$name.zip" .)
+(cd dist && sha256sum "$name.zip" >"$name.zip.sha256")
 cat "dist/$name.zip.sha256"

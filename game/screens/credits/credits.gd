@@ -11,13 +11,14 @@ func open() -> void:
 	var v := UI.vbox(10)
 	p.add_child(v)
 	v.add_child(UI.label("Credits", "Big"))
+	v.add_child(UI.label("Version %s" % Core.version["game"], "Small", UI.DIM))
 	var list := UI.vbox(16)
 	v.add_child(UI.scroll(list))
 	for c in [
 		["Second Draft", "Rules, ships, sounds and pictures were made for this game. The models are drawn by scripts in Blender, the sounds by scripts in Python. Nothing was taken from other games."],
 		["Godot Engine", "Draws the picture and plays the sound. Copyright 2014 to present Godot Engine contributors, and 2007 to 2014 Juan Linietsky and Ariel Manzur. MIT licence."],
 		["godot-rust", "Joins the engine to the rules. Copyright Bromeon and contributors. Mozilla Public License 2.0; the source is at github.com/godot-rust/gdext."],
-		["serde, serde_json, libm, miniz_oxide", "Small Rust libraries used by the rules. MIT or Apache 2.0 licence."],
+		["Rust", "The rules are written in it, with the small libraries serde, serde_json, libm, miniz_oxide and glam. MIT or Apache 2.0 licence."],
 		["Barlow", "The typeface. Copyright 2017 The Barlow Project Authors, github.com/jpt/barlow. SIL Open Font License 1.1."],
 	]:
 		var b := UI.vbox(0)
@@ -33,15 +34,10 @@ func open() -> void:
 func _licences() -> void:
 	var s := UI.sheet("Licences", "", UI.HALYARD, 1100)
 	var t := UI.wrapped("", "Small")
-	var text := "GODOT ENGINE\n\n" + Engine.get_license_text()
+	var text := "The licences of the Rust standard library and of the Windows runtime are long. They are in the licences folder beside the game."
 	for f in DirAccess.get_files_at("res://licences"):
 		if f.ends_with(".txt"):
 			text += "\n\n" + f.trim_suffix(".txt").to_upper() + "\n\n" + FileAccess.get_file_as_string("res://licences/" + f)
-	text += "\n\nPARTS OF GODOT\n\n"
-	for c in Engine.get_copyright_info():
-		text += c["name"] + "\n"
-		for q in c["parts"]:
-			text += "  " + ", ".join(q["copyright"]) + "  (" + q["license"] + ")\n"
 	t.text = text
 	s.body.add_child(t)
 	var ok := UI.button("Close", s.close, "Go")
