@@ -6,6 +6,18 @@ The newest version comes first.
 ### Ships
 - All twelve hulls are longer and lower, in both liveries. Decks are drawn closer together, the tall part of the hull runs further forward, prows are fuller, and bridges and masts are lower.
 - Nothing about how ships fight has changed. Rooms, mounts, shields and holes are where they were on the ship, and drawings, saves and replays still open.
+### Missions that dragged on
+A few missions could go on for more than an hour when both sides were worn out. Each of them now has a last push, with something to go and do. No mission is won by waiting. Your saves from the beta still open, and a mission you have half done goes on as it was when you began it.
+
+- **Dust Rules:** once you have the wages, the convoy's escort can no longer lose you the mission by getting away. A convoy that has been attacked stops in the Short Burn for three minutes to count what is left, so there is time to mend and go again.
+- **Marked Drawings:** when the Assay Yard's day shift walks off, nothing more is built there and its walls stay down. Then Ember comes out to fight, and Kettle goes round to the back door with a Mule.
+- **The Foreman:** after 18 minutes its haulers stop cutting up wrecks. Three apprentices leave Bell Yard and want to be met at the Mooring Spike. Meet them, and Bell Yard builds no more ships. Later Patience comes to help.
+- **Short Commons:** Patience is out of the slip in time for the spring fleet. The clock says when the fleet comes. Take the Larder, and Ember's ships run short of fuel. If the first removal van is lost, a second one comes.
+- **The Crucible:** after half an hour four ships and more fuel arrive. Take warships where the foundry's day shift can see you, and it walks out: no more ships are built there. After that Marshal Sorrel comes out to meet you, and a last Mule waits at the goods entrance.
+
+### The other side on the map
+- Its haulers, once on the way to an open base, no longer turn back as soon as the walls begin to mend.
+- A base that Ember wins back late in a mission brings it less than before.
 
 ## 0.9.0-beta.2
 The first beta on GitHub. Beta 1 was only handed round as a zip.

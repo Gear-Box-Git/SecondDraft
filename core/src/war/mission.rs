@@ -207,12 +207,29 @@ impl War {
                     s.ammo = s.ammo.max(0.0);
                 }
             }
-            Act::Weaken { base, walls, flow } => {
+            Act::Weaken { base, walls, flow, stays } => {
                 if let Some(i) = self.base_ix(self.key(&base)) {
+                    if stays {
+                        self.bases[i].gone = self.bases[i].gone.max(1.0 - walls.clamp(0.0, 1.0));
+                    }
                     self.bases[i].walls = self.bases[i].walls.min(walls.clamp(0.0, 1.0));
                     if let Some(f) = flow {
                         self.bases[i].flow = f.max(0.0);
                     }
+                }
+            }
+            Act::Cut { side, flow } => {
+                let s = &mut self.sides[(side as usize).min(1)];
+                s.cut = s.cut.max(1.0 - flow.clamp(0.0, 1.0));
+            }
+            Act::NoBuilding { side } => {
+                if let Some(a) = &mut self.sides[(side as usize).min(1)].ai {
+                    a.spec.no_building = true;
+                }
+            }
+            Act::NoSalvage { side } => {
+                if let Some(a) = &mut self.sides[(side as usize).min(1)].ai {
+                    a.spec.no_salvage = true;
                 }
             }
             Act::Unlock { key } => {

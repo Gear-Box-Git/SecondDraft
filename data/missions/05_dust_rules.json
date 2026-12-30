@@ -116,7 +116,7 @@
   {
    "id": "stop",
    "text": "Stop the pay convoy",
-   "hint": "The wages are in the two haulers. If the first strike does not finish it, get ahead of it and hide again: the dust runs on to the south-west.",
+   "hint": "The wages are in the two haulers. If the first strike does not finish it, go again. It will stop in the Short Burn, to the south-west, to count what it has left.",
    "main": true,
    "shown": false,
    "goal": {"k": "destroy", "squad": "convoy"}
@@ -196,6 +196,29 @@
    "id": "through",
    "when": [{"k": "after", "trigger": "convoy", "s": 0}, {"k": "reach", "at": [225, 0, 255], "r": 45, "side": 0, "squad": "convoy"}],
    "then": [{"a": "say", "who": "sefa", "text": "They're out of the Long Burn and into the Short one. Same trick would work again. There's two lots of dust on that road."}]
+  },
+  {
+   "id": "rest",
+   "when": [
+    {"k": "met", "squad": "convoy"},
+    {"k": "reach", "at": [225, 0, 255], "r": 20, "side": 1, "squad": "convoy"},
+    {"k": "not", "of": {"k": "after", "trigger": "won", "s": 0}}
+   ],
+   "then": [
+    {"a": "order", "squad": "convoy", "task": {"k": "go", "path": [[205, 0, 270]]}},
+    {"a": "spot", "squad": "convoy"},
+    {"a": "clock", "text": "Convoy moves on", "s": 200},
+    {"a": "say", "who": "sefa", "text": "They've stopped in the Short Burn. Somebody's counting what they've got left. I make it three minutes."},
+    {"a": "say", "who": "tarrow", "text": "Then we've got three minutes too. Mend what you can, take what's in the dock, and go again."}
+   ]
+  },
+  {
+   "id": "onward",
+   "when": [{"k": "after", "trigger": "rest", "s": 200}, {"k": "not", "of": {"k": "after", "trigger": "won", "s": 0}}],
+   "then": [
+    {"a": "order", "squad": "convoy", "task": {"k": "go", "path": [[120, 0, 330], [12, 0, 350]]}},
+    {"a": "say", "who": "sefa", "text": "They've finished counting. They're off, and it's a straight road from there."}
+   ]
   },
   {
    "id": "clean",
@@ -289,7 +312,11 @@
   {"id": "win", "when": [{"k": "any", "of": [{"k": "after", "trigger": "bargewon", "s": 4}, {"k": "after", "trigger": "bargegone", "s": 4}]}], "then": [{"a": "win"}]},
   {
    "id": "lost",
-   "when": [{"k": "after", "trigger": "convoy", "s": 0}, {"k": "reach", "at": [12, 0, 350], "r": 16, "side": 0, "squad": "convoy"}],
+   "when": [
+    {"k": "after", "trigger": "convoy", "s": 0},
+    {"k": "reach", "at": [12, 0, 350], "r": 16, "side": 0, "squad": "convoy"},
+    {"k": "not", "of": {"k": "after", "trigger": "won", "s": 0}}
+   ],
    "then": [{"a": "lose", "text": "The convoy went through. Ember has paid for another month of loyalty."}]
   }
  ],

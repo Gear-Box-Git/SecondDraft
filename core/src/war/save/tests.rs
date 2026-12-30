@@ -239,3 +239,47 @@ fn keep_saves_of_this_version() {
         std::fs::write(to, miniz_oxide::deflate::compress_to_vec(text.as_bytes(), 9)).unwrap();
     }
 }
+/// Missions half done, as the beta (0.9.0-beta.2) kept them. A save carries its own script, so changing a mission must not end it.
+const BETA: [(&str, u32, bool); 5] = [("marked_drawings", 700, false), ("foreman", 600, false), ("short_commons", 500, true), ("the_crucible", 1600, true), ("the_crucible", 700, false)];
+fn beta(id: &str, shared: bool) -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(format!("old_saves/beta2_{id}{}.z", if shared { "_shared" } else { "" }))
+}
+#[test]
+#[ignore = "writes files: was run once, on the missions as the beta had them"]
+fn keep_missions_of_the_beta() {
+    for (id, secs, shared) in BETA {
+        let to = beta(id, shared);
+        assert!(!to.exists(), "{} is already kept, and stays as it is", to.display());
+        let flags = if shared { [("shared".to_string(), 1)].into() } else { Default::default() };
+        let map = campaign::mission(id).unwrap().after(&flags);
+        let played = |seed| {
+            let mut w = War::with_past(&map, seed, Difficulty::Journeyman, Past { flags: flags.clone(), ..Default::default() });
+            w.set_ai(0, Some(AiSpec::default()), Difficulty::Journeyman);
+            while w.t() < secs as f32 && w.status == Status::Running {
+                w.step(1.0);
+                w.autoplay();
+            }
+            w
+        };
+        let mut w = (5..40).map(played).find(|w| w.status == Status::Running).expect("one that is not over yet");
+        w.set_ai(0, None, Difficulty::Journeyman);
+        std::fs::write(to, miniz_oxide::deflate::compress_to_vec(w.to_save().unwrap().as_bytes(), 9)).unwrap();
+    }
+}
+#[test]
+fn a_beta_save_from_inside_a_mission_goes_on_by_its_own_script() {
+    for (id, _, shared) in BETA {
+        let b = std::fs::read(beta(id, shared)).unwrap();
+        let text = String::from_utf8(miniz_oxide::inflate::decompress_to_vec(&b).unwrap()).unwrap();
+        let mut w = War::from_save(&text).unwrap_or_else(|e| panic!("{id}: {e}"));
+        let (script, t) = (w.spec.clone(), w.t());
+        w.set_ai(0, Some(AiSpec::default()), Difficulty::Journeyman);
+        go_on(&mut w, 600);
+        assert!(w.t() > t && w.spec == script, "{id}: the mission it was saved in is the mission it goes on with");
+        // Finished today, it counts for a campaign from the beta.
+        let mut c = Campaign::new(5, Difficulty::Journeyman);
+        c.next = campaign::missions().iter().position(|m| m.id == id).unwrap();
+        w.status = Status::Won;
+        assert!(c.finish(&w).unwrap().won);
+    }
+}

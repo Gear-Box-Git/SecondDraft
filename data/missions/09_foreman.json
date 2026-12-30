@@ -98,6 +98,22 @@
    "locked": true,
    "task": {"k": "go", "path": [[300, 0, 215], [230, 0, 215]]}
   },
+  {
+   "key": "apprentices",
+   "side": 0,
+   "name": "Apprentices",
+   "ships": [{"stock": "lark_wall"}, {"stock": "lark_gunline"}, {"stock": "anvil_plated"}],
+   "at": [500, 0, 40],
+   "present": false
+  },
+  {
+   "key": "patience",
+   "side": 0,
+   "name": "Patience",
+   "ships": [{"stock": "halberd_side", "name": "Patience"}, {"stock": "lark_wall"}, {"stock": "lark_gunline"}, {"stock": "lark_escort"}],
+   "at": [20, 0, 230],
+   "present": false
+  },
   {"key": "bench", "side": 1, "name": "Bench crew", "ships": [{"stock": "lark_gunline", "seed": 1, "after": "copy"}, {"stock": "wren_racks"}], "dock": "bell"},
   {"key": "bmule", "side": 1, "name": "Bell haulers", "ships": [{"stock": "mule_pack"}], "dock": "bell"}
  ],
@@ -121,10 +137,18 @@
   {
    "id": "spike",
    "text": "Take Mooring Spike on the way",
-   "hint": "Fuel, half way across. The Foreman has thought of it too.",
+   "hint": "Fuel, half way across, and Bell Yard's scrap barges stop here. Take it and a good part of them turn round. The Foreman has thought of it too.",
    "main": false,
    "shown": true,
    "goal": {"k": "capture", "base": "spike"}
+  },
+  {
+   "id": "apprentices",
+   "text": "Meet the apprentices at Mooring Spike",
+   "hint": "Three ships have left Bell Yard to join you. Bring them, or any warships of yours, to the Spike. They built everything in that yard, and they know which gate does not close.",
+   "main": false,
+   "shown": false,
+   "goal": {"k": "reach", "at": [300, 0, 225], "r": 24}
   }
  ],
  "triggers": [
@@ -161,12 +185,59 @@
   {
    "id": "spike",
    "when": [{"k": "held", "base": "spike", "side": 0}],
-   "then": [{"a": "goal", "id": "spike", "state": "done"}, {"a": "say", "who": "kettle", "text": "The Spike's ours. There's a bench out front. You can see the whole belt."}]
+   "then": [
+    {"a": "goal", "id": "spike", "state": "done"},
+    {"a": "cut", "side": 1, "flow": 0.6},
+    {"a": "say", "who": "kettle", "text": "The Spike's ours. There's a bench out front. You can see the whole belt."},
+    {"a": "say", "who": "sefa", "text": "Scrap barges for Bell Yard used to stop here. Some of them have just turned round."}
+   ]
   },
   {
    "id": "spikelost",
    "when": [{"k": "held", "base": "spike", "side": 1}],
    "then": [{"a": "say", "who": "sefa", "text": "Foreman's got the Spike. It didn't even hurry."}]
+  },
+  {
+   "id": "tired",
+   "when": [{"k": "time", "s": 1080}, {"k": "not", "of": {"k": "held", "base": "bell", "side": 0}}],
+   "then": [
+    {"a": "no_salvage", "side": 1},
+    {"a": "cut", "side": 1, "flow": 0.4},
+    {"a": "say", "who": "foreman", "text": "Item: my haulers no longer wish to cut up your ships. They say they know the people who built them. I have looked for a reason to insist."},
+    {"a": "say", "who": "pask", "text": "Then every wreck out there is ours, if we fetch it. It must build from what is on the shelf."}
+   ]
+  },
+  {
+   "id": "apprentices",
+   "when": [{"k": "after", "trigger": "tired", "s": 240}, {"k": "not", "of": {"k": "held", "base": "bell", "side": 0}}],
+   "then": [
+    {"a": "arrive", "squad": "apprentices"},
+    {"a": "goal", "id": "apprentices", "state": "open"},
+    {"a": "say", "who": "sefa", "text": "Three ships just left Bell Yard by the north gate. It's the apprentices. They want to know where we'd like them."},
+    {"a": "say", "who": "tarrow", "text": "At the Spike, with a cup of tea. Bring them round by the ice."}
+   ]
+  },
+  {
+   "id": "gate",
+   "when": [{"k": "after", "trigger": "apprentices", "s": 0}, {"k": "reach", "at": [300, 0, 225], "r": 26, "side": 0}, {"k": "not", "of": {"k": "held", "base": "bell", "side": 0}}],
+   "then": [
+    {"a": "goal", "id": "apprentices", "state": "done"},
+    {"a": "weaken", "base": "bell", "walls": 0.4, "stays": true},
+    {"a": "no_building", "side": 1},
+    {"a": "say", "who": "kettle", "text": "They've brought the key to the north gate! It's on a ribbon."},
+    {"a": "say", "who": "foreman", "text": "Item: north gate, will not close. Item: nobody on the slips. I have the drawings for three more ships and no hands. I have been here before."}
+   ]
+  },
+  {
+   "id": "patience",
+   "when": [{"k": "after", "trigger": "apprentices", "s": 420}, {"k": "not", "of": {"k": "held", "base": "bell", "side": 0}}],
+   "then": [
+    {"a": "arrive", "squad": "patience"},
+    {"a": "cut", "side": 1, "flow": 0.2},
+    {"a": "say", "who": "pask", "text": "Patience has finished her list. She is out of the slip and on her way, with three ships to keep her company."},
+    {"a": "say", "who": "foreman", "text": "Item: one cruiser, no longer absent. Item: my last scrap barge has gone to look at her. I do not blame it."},
+    {"a": "say", "who": "tarrow", "text": "Wait for her. Then everybody goes in together."}
+   ]
   },
   {
    "id": "two",
@@ -177,6 +248,14 @@
    "id": "down",
    "when": [{"k": "open", "base": "bell"}],
    "then": [{"a": "say", "who": "foreman", "text": "The walls are down. I have moved the apprentices' drawings to the east store. Please do not put anything heavy on them."}]
+  },
+  {
+   "id": "open_up",
+   "when": [{"k": "after", "trigger": "gate", "s": 0}, {"k": "open", "base": "bell"}],
+   "then": [
+    {"a": "weaken", "base": "bell", "walls": 0.0, "stays": true},
+    {"a": "say", "who": "pask", "text": "The wall is down, and there is nobody left to put it up again. It wants a Mule now, and somebody to see the Mule across."}
+   ]
   },
   {
    "id": "won",

@@ -424,9 +424,11 @@ impl Ai {
             }
             let working = match &q.task {
                 // Only what was wrested from somebody: neutral ground does not run away.
+                Task::Salvage { .. } if self.spec.no_salvage => false,
                 Task::Salvage { .. } | Task::Haul { .. } => !open.iter().any(|s| s.owner != 2 && flat(s.pos, q.pos) < q.range),
                 // A lone ship fresh from the slip is no reason to turn back, if the warships are still there to see to it.
-                Task::Capture { base } => v.sites.iter().any(|s| s.id == *base && s.owner != v.side && s.walls <= 0.05 && !held(s)),
+                // Nor are walls that have begun to mend again, while there are guns there to knock them down: whoever turns back for that never arrives anywhere.
+                Task::Capture { base } => v.sites.iter().any(|s| s.id == *base && s.owner != v.side && (s.walls <= 0.05 || s.walls <= 0.3 && cover(s.pos) > 0.0) && !held(s)),
                 Task::Dock { .. } => q.docked.is_none(),
                 _ => false,
             };
@@ -436,13 +438,24 @@ impl Ai {
             if q.docked.is_some() && (q.fuel < 0.6 && home.is_some_and(|h| h.stock.fuel > 30.0) || q.ships.iter().any(|s| s.wear > 0.4)) {
                 continue;
             }
+            // A base that the mission wants and that stands open: twenty seconds, and nobody can mend there again.
+            let wanted = |s: &Site| v.objectives.iter().any(|o| o.state == GoalState::Open && o.goal == (Goal::Capture { base: s.id }));
+            let main = |s: &Site| v.objectives.iter().any(|o| o.main && o.goal == (Goal::Capture { base: s.id }));
+            if let Some(s) = open.iter().filter(|s| wanted(s) && flat(s.pos, q.pos) < q.range).max_by_key(|s| main(s)) {
+                taken.push(s.id);
+                out.push(Command::Task { squad: q.id, task: Task::Capture { base: s.id } });
+                continue;
+            }
             // Something the mission asked for comes first.
             let supply = v.objectives.iter().filter(|o| o.state == GoalState::Open).find_map(|o| match &o.goal {
                 Goal::Supply { base, item, amount } if v.bases.iter().any(|b| b.id == *base && b.stock.item(item) < *amount) => Some((*base, item.clone(), *amount)),
                 _ => None,
             });
             if let Some((to, item, amount)) = supply {
-                let from = v.bases.iter().filter(|b| b.id != to && b.stock.item(&item) > 60.0).max_by(|a, b| a.stock.item(&item).total_cmp(&b.stock.item(&item)));
+                // Where it stands, or where it is going, if there is a load to be had there: the fullest base changes from one minute to the next.
+                let has = |b: &OwnBase| b.id != to && b.stock.item(&item) > 60.0;
+                let here = |b: &OwnBase| q.docked == Some(b.id) || q.docked.is_none() && q.task == (Task::Dock { base: b.id });
+                let from = v.bases.iter().find(|b| has(b) && here(b) && b.stock.item(&item) > 400.0).or_else(|| v.bases.iter().filter(|b| has(b)).max_by(|a, b| a.stock.item(&item).total_cmp(&b.stock.item(&item))));
                 if let Some(f) = from {
                     if q.docked == Some(f.id) {
                         let n = amount;
@@ -485,7 +498,7 @@ impl Ai {
                 }
             }
             let reach = if self.spec.stance == Stance::Guard { 95.0 } else { 100.0 + v.size[0] * 0.5 };
-            let mut w: Vec<&SeenWreck> = v.wrecks.iter().filter(|w| w.worth > 20.0 && safe(w.pos) && !taken.contains(&w.id) && home.is_some_and(|h| flat(h.pos, w.pos) < reach)).collect();
+            let mut w: Vec<&SeenWreck> = v.wrecks.iter().filter(|w| !self.spec.no_salvage && w.worth > 20.0 && safe(w.pos) && !taken.contains(&w.id) && home.is_some_and(|h| flat(h.pos, w.pos) < reach)).collect();
             let asked = |id: Id| v.objectives.iter().any(|o| o.state == GoalState::Open && matches!(o.goal, Goal::Fetch { wreck } if wreck == id)) as u32 as f32 * 900.0;
             w.sort_by(|a, b| (flat(a.pos, q.pos) - a.worth * 0.15 - asked(a.id)).total_cmp(&(flat(b.pos, q.pos) - b.worth * 0.15 - asked(b.id))));
             if let Some(w) = w.first().filter(|_| home.is_some()) {

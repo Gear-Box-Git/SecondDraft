@@ -178,7 +178,23 @@
    "locked": true,
    "task": {"k": "raid", "base": "bell"}
   },
-  {"key": "van", "side": 1, "name": "Removal van", "ships": [{"stock": "mule_pack"}], "at": [756, 0, 310], "present": false}
+  {
+   "key": "patience",
+   "side": 0,
+   "name": "Patience",
+   "ships": [{"stock": "halberd_side", "name": "Patience"}, {"stock": "lark_wall"}, {"stock": "lark_gunline"}, {"stock": "lark_escort"}],
+   "dock": "bell",
+   "present": false
+  },
+  {"key": "van", "side": 1, "name": "Removal van", "ships": [{"stock": "mule_pack"}], "at": [756, 0, 310], "present": false},
+  {
+   "key": "van2",
+   "side": 1,
+   "name": "Second van",
+   "ships": [{"stock": "mule_pack", "n": 2}],
+   "at": [756, 0, 420],
+   "present": false
+  }
  ],
  "objectives": [
   {
@@ -235,7 +251,7 @@
   {
    "id": "larder",
    "text": "Take Ember's Larder",
-   "hint": "What they have stored there, they cannot eat at the Crucible.",
+   "hint": "Sorrel's raiders mend and fuel here. What they have stored there, they cannot eat at the Crucible either.",
    "main": false,
    "shown": false,
    "goal": {"k": "capture", "base": "larder"}
@@ -281,12 +297,26 @@
   {
    "id": "larderwon",
    "when": [{"k": "held", "base": "larder", "side": 0}],
-   "then": [{"a": "goal", "id": "larder", "state": "done"}, {"a": "say", "who": "kettle", "text": "It's full of tinned peaches! And two thousand shells. But PEACHES."}]
+   "then": [
+    {"a": "goal", "id": "larder", "state": "done"},
+    {"a": "cut", "side": 1, "flow": 0.2},
+    {"a": "say", "who": "kettle", "text": "It's full of tinned peaches! And two thousand shells. But PEACHES."},
+    {"a": "say", "who": "pask", "text": "Then the Marshal's ships must fly on what is in their tanks. There will be less of them on the road."}
+   ]
   },
   {
    "id": "r3",
    "when": [{"k": "time", "s": 870}],
    "then": [{"a": "arrive", "squad": "r3"}, {"a": "say", "who": "sorrel", "text": "Fair Warning, on station. That is the name of the ship, Halyard. It is also what this is."}]
+  },
+  {
+   "id": "patience",
+   "when": [{"k": "any", "of": [{"k": "time", "s": 1500}, {"k": "after", "trigger": "full", "s": 20}]}],
+   "then": [
+    {"a": "arrive", "squad": "patience"},
+    {"a": "say", "who": "pask", "text": "Patience is out of the slip at Bell Yard. She has read the plan, and would like to be in it."},
+    {"a": "say", "who": "kettle", "text": "A cruiser! Put her where it's worst, and I'll stand behind her with a Mule."}
+   ]
   },
   {
    "id": "tallow",
@@ -344,13 +374,14 @@
    "when": [{"k": "objective", "id": "fuel"}, {"k": "objective", "id": "ammo"}],
    "then": [
     {"a": "say", "who": "tarrow", "text": "That's it. That's enough. Everybody rest."},
-    {"a": "say", "who": "sefa", "text": "Don't. Ember's seen the lights on at Bell. The fleet's stopped waiting for spring."}
+    {"a": "say", "who": "sefa", "text": "Don't. Ember's seen the lights on at Bell. The fleet's stopped waiting for spring. Five minutes."},
+    {"a": "clock", "text": "Spring fleet", "s": 300}
    ]
   },
   {
    "id": "fleet",
    "steady": true,
-   "when": [{"k": "any", "of": [{"k": "time", "s": 2100}, {"k": "after", "trigger": "full", "s": 210}]}],
+   "when": [{"k": "any", "of": [{"k": "time", "s": 2100}, {"k": "after", "trigger": "full", "s": 300}]}],
    "then": [
     {"a": "arrive", "squad": "fleet"},
     {"a": "goal", "id": "spring", "state": "open"},
@@ -362,6 +393,16 @@
    "id": "van",
    "when": [{"k": "after", "trigger": "fleet", "s": 220}],
    "then": [{"a": "arrive", "squad": "van"}, {"a": "say", "who": "kettle", "text": "There's a hauler behind them. Empty. They've brought a van. For OUR yard."}]
+  },
+  {
+   "id": "van2",
+   "when": [{"k": "after", "trigger": "van", "s": 420}, {"k": "lost", "squad": "van"}],
+   "then": [
+    {"a": "arrive", "squad": "van2"},
+    {"a": "spot", "squad": "van2"},
+    {"a": "say", "who": "sefa", "text": "Another van, from the far corner, for Bell Yard. Two haulers this time. If Bell's walls are down when they get there, we lose it."},
+    {"a": "say", "who": "pask", "text": "Then stop the van. It is slow, and it has no guns worth the name."}
+   ]
   },
   {
    "id": "win",

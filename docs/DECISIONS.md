@@ -299,3 +299,22 @@ Newest last. One or two lines each: what, why.
 - **Hulls did not get longer overall.** The rules' flight box sets the length. The tall part runs further forward instead: about 17 of the Lark's 26.6, from 13.
 - **Hits are drawn at the lowered height too**, so a shot ends on the plating the record names. It is up to about one unit from the rules' own line at the top and bottom of a ship.
 - **A docked ship is let down** so that its keel still rests in the cradle.
+
+## Missions that never ended (before 1.0)
+- **What was wrong.** Both sides were worn out and neither could finish. Six causes, found in logs of the plays that took over an hour:
+  - Walls and guns grew back after the story said they had been taken apart.
+  - A base that Ember took back had its full supplies again, whatever had been cut before.
+  - Ember lived on wrecks: up to 110 of them in one play.
+  - Haulers turned back from an open base whenever its walls began to mend, or could not choose between two, and in Short Commons they flew between two depots without loading.
+  - A squad with standing orders (Sorrel's) ran dry beside Bell Yard and stayed there for good.
+  - Ember had no hauler left, so it could not win either.
+- **Every change is an event on the map** with somebody saying it, and nothing is won by waiting. A core test lets the time run out in Marked Drawings and The Crucible and finds the mission still going.
+- **New things a mission can do** (`war/spec.rs`, all additive): `weaken` with `stays`, `cut`, `no_salvage`, `no_building`. `cut` belongs to the side, not the base, so taking a base back does not mend the road.
+- **Stopping haulers altogether was tried and dropped.** Ember could then never take a base, and more wars stood still.
+- **A side that builds nothing gets no lifeboat.** For Ember in Short Commons it was only a dock that could never be taken.
+- **Last pushes help both sides end it.** In Short Commons a second van comes for Bell Yard: a player who has nothing left loses, instead of holding on for ever.
+- **Dust Rules could be lost after it was won**, when the escort reached the edge of the map after the wages were taken. That was a fault.
+- **The Marshal's own squad in Dead Weight is the same at every setting**, because it was one ship too many for Foreman.
+- **`level.rs` is unchanged.** What a setting means is the same as in the beta.
+- **RULES_VERSION stays at 2.** No battle plays out differently.
+- **Old saves:** a save holds its mission's own script, so a mission half done in the beta goes on by the old one. Five such saves are kept in `core/old_saves/` and played on in a test.

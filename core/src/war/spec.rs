@@ -110,6 +110,8 @@ pub struct AiSpec {
     pub no_building: bool,
     /// Builds no haulers: it neither salvages nor takes bases.
     pub no_haulers: bool,
+    /// Its haulers leave wrecks alone.
+    pub no_salvage: bool,
     /// Hulls it prefers, best first.
     pub likes: Vec<String>,
 }
@@ -389,8 +391,14 @@ pub enum Act {
     /// Hand a scripted squad to its side's commander.
     Release { squad: String },
     Give { base: String, stock: StockSpec },
-    /// Walls down to this much at most.
-    Weaken { base: String, #[serde(default = "full")] walls: f32, #[serde(default)] flow: Option<f32> },
+    /// Walls down to this much at most. If it `stays`, walls and guns are never mended beyond that while the same side holds it.
+    Weaken { base: String, #[serde(default = "full")] walls: f32, #[serde(default)] flow: Option<f32>, #[serde(default, skip_serializing_if = "std::ops::Not::not")] stays: bool },
+    /// The road is cut: from now on at most this part of the usual scrap, fuel and ammo reaches any base this side holds, or takes.
+    Cut { side: u8, flow: f32 },
+    /// This side's haulers cut up no more wrecks: it lives on what it has and what still reaches it. They will still take a base.
+    NoSalvage { side: u8 },
+    /// Nobody is left to build for this side: what it has now is all it will have. Mending goes on.
+    NoBuilding { side: u8 },
     Unlock { key: String },
     /// A computer that remembers something, for the next ship the player fits one like it in.
     Computer { part: String, traits: Vec<Trait> },
