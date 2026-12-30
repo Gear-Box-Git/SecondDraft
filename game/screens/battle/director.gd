@@ -10,6 +10,9 @@ var cam: Camera3D
 ## "director", "follow" (round a ship) or "free" (round a point).
 var mode := "director"
 var ship := 0
+## Of the shots between the moments: the last one, and how many since both lines were shown.
+var _last_fill := {}
+var _since_wide := 0
 var plan := [] # {t0, t1, kind: "pair"|"wide"|"close"|"base", a, b, tilt, dist, moment}
 
 var yaw := 0.6
@@ -51,6 +54,7 @@ func _make_plan() -> void:
 	# How busy each pair of ships is in each second, from the shots that landed.
 	var secs := ceili(end) + 1
 	var busy := {}
+	var bombs := [] # [when it struck the base, who let it go]
 	var h := world.battle.heard(0.0, end + 1.0)
 	for i in range(0, h.size(), 12):
 		if h[i] != 1.0:
@@ -59,6 +63,8 @@ func _make_plan() -> void:
 		var b := int(h[i + 5])
 		if a >= n or (b >= n and b != 254):
 			continue
+		if b == 254 and int(h[i + 1]) in [5, 6]:
+			bombs.append([h[i + 11], a])
 		var worth: float = [1.0, 6.0, 5.0, 0.1, 4.0, 9.0, 9.0, 0.3, 1.0][int(h[i + 1])] * (0.35 if h[i + 3] == 0.0 else 1.0)
 		var key := Vector2i(mini(a, b), maxi(a, b))
 		if not busy.has(key):
@@ -91,11 +97,17 @@ func _make_plan() -> void:
 			c["t0"] = maxf(c["t0"], keep.back()["t0"] + 1.4)
 			keep.back()["t1"] = c["t0"]
 			keep.append(c)
+	if not bombs.is_empty():
+		keep = _with_bombs(keep, bombs)
 	# Pairs and wide views fill the time between.
 	var t := 0.0
 	var k := 0
 	var used := {}
-	for c in keep + [{"t0": end + 0.01, "t1": end}]:
+	for c in keep + [{"t0": end, "t1": end}]:
+		# Too short a gap for a view of its own: the last one stays a little longer.
+		if not plan.is_empty() and c["t0"] - t < 2.0 and c["t0"] > t:
+			plan.back()["t1"] = c["t0"]
+			t = c["t0"]
 		while t < c["t0"] - 0.05:
 			var room: float = c["t0"] - t
 			var long := 8.5 if room > 13.0 else (room if room < 10.0 else room * 0.5)
@@ -108,7 +120,91 @@ func _make_plan() -> void:
 	if plan.is_empty():
 		plan.append({"t0": 0.0, "t1": end, "kind": "wide", "a": 0, "b": 0})
 	for i in plan.size():
-		_find_clear(plan[i], i)
+		if not plan[i].has("bad"):
+			_find_clear(plan[i])
+	plan.append(_last_look(end))
+	_known.clear()
+
+
+## The view that stays behind the result: whoever went down last and whoever stood against them, both whole and between the
+## panels, and no stranger's engines across the picture. It holds only the very last instant, so watching never cuts to it.
+func _last_look(end: float) -> Dictionary:
+	var now := _scene(end)
+	var lost := -1
+	var when := -1.0
+	for i in world.ships.size():
+		if now["state"][i] == 5 and world.ships[i]._lost_t > when and world.ships[i]._lost_t < end + 1.0:
+			when = world.ships[i]._lost_t
+			lost = i
+	if lost < 0:
+		lost = _leader(world.battle.ships_at(end), 0)
+	var foes := []
+	for i in world.ships.size():
+		if lost >= 0 and world.ships[i].side != world.ships[lost].side and now["state"][i] != 4:
+			foes.append(i)
+	foes.sort_custom(func(a: int, b: int) -> bool: return now["at"][a].distance_to(now["at"][lost]) + (150.0 if now["state"][a] > 2 else 0.0) < now["at"][b].distance_to(now["at"][lost]) + (150.0 if now["state"][b] > 2 else 0.0))
+	var offers := [{"kind": "wide", "a": 0, "b": 0}]
+	for i: int in foes.slice(0, 3):
+		offers.append({"kind": "pair", "a": lost, "b": i})
+		offers.append({"kind": "pair", "a": i, "b": lost})
+	if world.base:
+		offers.append({"kind": "base", "a": 254, "b": -1})
+	var was := margins
+	var size := cam.get_viewport().get_visible_rect().size
+	margins = Vector4(size.x * 0.115, 0, size.x * 0.25, size.y * 0.12)
+	var pick := {}
+	for o: Dictionary in offers:
+		o.merge({"t0": end, "t1": end, "end": true})
+		_find_clear(o)
+		if pick.is_empty() or o["bad"] < pick["bad"]:
+			pick = o
+	margins = was
+	return pick
+
+
+## A raid is about its bombs: whenever some strike, the camera is on the base. Only the loss of a ship may cut in, and it waits
+## until the last blast has been seen.
+func _with_bombs(moments: Array, bombs: Array) -> Array:
+	bombs.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	var runs := []
+	for b: Array in bombs:
+		if not runs.is_empty() and b[0] - runs.back()["last"] < 4.5 and b[0] - runs.back()["t0"] < 9.0:
+			runs.back()["last"] = b[0]
+			runs.back()["by"].append(b[1])
+		else:
+			runs.append({"t0": maxf(0.0, b[0] - 2.4), "last": b[0], "by": [b[1]]})
+	var out := []
+	for m: Dictionary in moments:
+		if m["kind"] != "close" or world.info["events"][m["moment"]["event"]]["what"]["k"] != "ship_lost":
+			if runs.any(func(q: Dictionary) -> bool: return q["t0"] < m["t1"] - 0.5 and q["last"] + 1.8 > m["t0"] + 0.5):
+				continue
+		else:
+			for q: Dictionary in runs:
+				if q["last"] < m["moment"]["t"] and q["last"] + 0.9 > m["t0"]:
+					m["t0"] = minf(q["last"] + 0.9, m["moment"]["t"] - 0.1)
+		out.append(m)
+	for q: Dictionary in runs:
+		var from: float = q["t0"]
+		var to := minf(q["last"] + 2.2, world.seconds)
+		for m: Dictionary in out:
+			if m["t0"] >= from and m["t0"] < to:
+				to = m["t0"]
+			elif m["t0"] < from and m["t1"] > from:
+				if m["kind"] == "pair" or m["t1"] - from < 1.6:
+					from = m["t1"]
+				else:
+					m["t1"] = from
+		if to - from < 1.5:
+			continue
+		var by: Array = q["by"]
+		by.sort_custom(func(a: int, b: int) -> bool: return by.count(a) > by.count(b))
+		var falls := []
+		for b: Array in bombs:
+			if b[0] >= from and b[0] <= to:
+				falls.append(b[0])
+		out.append({"t0": from, "t1": to, "kind": "pair", "a": by[0], "b": 254, "falls": falls})
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["t0"] < b["t0"])
+	return out
 
 
 func _fill(t0: float, t1: float, k: int, busy: Dictionary, used: Dictionary, n: int) -> void:
@@ -136,26 +232,41 @@ func _fill(t0: float, t1: float, k: int, busy: Dictionary, used: Dictionary, n: 
 		if sum > best:
 			best = sum
 			pair = key
-	var wide := n > 3 and k % 4 == 2
-	if best <= 0.0 or wide:
-		if t0 < 1.0 or best <= 0.0:
-			# Before the first shots: over the shoulder of one leader towards the other.
-			var a := _leader(rows, 0)
-			var b := _leader(rows, 1)
-			if a >= 0 and b >= 0:
-				plan.append({"t0": t0, "t1": t1, "kind": "pair", "a": a if k % 2 == 0 else b, "b": b if k % 2 == 0 else a, "u": k})
-				return
-			if a >= 0 and world.base:
-				plan.append({"t0": t0, "t1": t1, "kind": "pair", "a": a, "b": 254, "u": k})
-				return
-		plan.append({"t0": t0, "t1": t1, "kind": "wide", "a": 0, "b": 0, "u": k})
-		return
-	used[pair] = used.get(pair, 0) + 1
 	if pair.y >= n:
+		used[pair] = used.get(pair, 0) + 1
 		plan.append({"t0": t0, "t1": t1, "kind": "base" if k % 3 == 2 else "pair", "a": 254 if k % 3 == 2 else pair.x, "b": 254, "u": k})
 		return
-	var swap := (k % 3) == 1
-	plan.append({"t0": t0, "t1": t1, "kind": "pair", "a": pair.y if swap else pair.x, "b": pair.x if swap else pair.y, "u": k})
+	if best <= 0.0:
+		# Nobody has hit anybody yet: one leader and the other.
+		pair = Vector2i(_leader(rows, 0), _leader(rows, 1))
+		if pair.x >= 0 and world.base:
+			plan.append({"t0": t0, "t1": t1, "kind": "pair", "a": pair.x, "b": 254, "u": k})
+			return
+	var offers := []
+	if pair.x >= 0 and pair.y >= 0:
+		for two: Array in [[pair.x, pair.y], [pair.y, pair.x]]:
+			offers.append({"t0": t0, "t1": t1, "kind": "pair", "a": two[0], "b": two[1], "u": k})
+	if n > 3 or offers.is_empty():
+		offers.append({"t0": t0, "t1": t1, "kind": "wide", "a": 0, "b": 0, "u": k})
+	# The best looking of them, but not the same thing twice running, and both lines now and then.
+	var last: Dictionary = _last_fill
+	var least := 1e9
+	var pick: Dictionary = offers[0]
+	for o: Dictionary in offers:
+		_find_clear(o)
+		var bad: float = o["bad"]
+		if o["kind"] == "wide":
+			bad += 0.5 if last.get("kind") == "wide" else -0.12 * mini(3, _since_wide)
+		elif last.get("kind") == "pair" and last["a"] == o["a"]:
+			bad += 0.2
+		if bad < least:
+			least = bad
+			pick = o
+	_since_wide = 0 if pick["kind"] == "wide" else _since_wide + 1
+	_last_fill = pick
+	if pick["kind"] == "pair" and best > 0.0:
+		used[pair] = used.get(pair, 0) + 1
+	plan.append(pick)
 
 
 func _leader(rows: PackedFloat32Array, side: int) -> int:
@@ -167,35 +278,201 @@ func _leader(rows: PackedFloat32Array, side: int) -> int:
 	return best
 
 
-## Tries a few heights, and the other quarters if it must, until no rock, base or bystander stands between the camera and
-## what it should show, or crowds the lens.
-func _find_clear(p: Dictionary, i: int) -> void:
-	var h := hash(i * 101 + int(world.seconds * 10.0))
-	# From a little above: the near ship then lies low in the picture and the far one high, clear of the panels.
-	var tilts: Array = [0.30, 0.16, 0.5, -0.16, 0.8, -0.5] if h % 3 else [0.2, 0.36, -0.14, 0.6, 0.95, -0.5]
-	if world.base:
-		tilts = [0.34, 0.6, 0.9, 1.1, 0.2]
-	var swings: Array = {"close": [0.0, 0.55, -0.55, 1.1, -1.1], "pair": [0.0, 1.0]}.get(p["kind"], [0.0])
+## Tries many places to stand and keeps the best: both ships seen along their length rather than from behind, large, apart from
+## one another and inside the picture; nothing between them and the camera; and no whirling round.
+func _find_clear(p: Dictionary) -> void:
+	var tilts: Array = [0.34, 0.6, 0.9, 1.1, 0.2] if world.base else [0.26, 0.14, 0.42, 0.62, -0.12]
+	var tries := []
+	match p["kind"]:
+		"pair" when p["b"] == 254:
+			for swing: float in [0.0, 0.3, -0.3, 0.6, -0.6]:
+				for t: float in tilts:
+					tries.append({"swing": swing, "tilt": t})
+		"pair":
+			for turn: float in [1.60, 1.80, 2.0, 2.2, 1.40]:
+				for far: float in [5.4, 4.4, 7.0]:
+					for t: float in tilts:
+						tries.append({"turn": turn, "far": far, "tilt": t})
+		"close":
+			for swing: float in [0.0, 0.4, -0.4, 0.8, -0.8]:
+				for t: float in tilts:
+					tries.append({"swing": swing, "tilt": t})
+			# Or with whoever did it in the picture as well.
+			if p["b"] >= 0 and p["b"] < world.ships.size() and p["b"] != p["a"]:
+				for turn: float in [1.57, 1.30, 1.05, 1.85, 2.1]:
+					for far: float in [3.5, 4.3]:
+						for t: float in tilts:
+							tries.append({"over": true, "turn": turn, "far": far, "tilt": t})
+		"wide":
+			for few: int in [9, 3, 2]:
+				for swing: float in [0.0, 0.35, -0.35, 0.7, -0.7]:
+					for t: float in tilts:
+						if t > 0.0:
+							tries.append({"few": few, "swing": swing, "tilt": t})
+		_:
+			for t: float in tilts:
+				tries.append({"tilt": t})
+	var times := []
+	for k in (1 if p.has("end") else 5):
+		times.append(lerpf(p["t0"], p["t1"], 0.04 + 0.23 * k))
 	var best := 1e9
-	for swing: float in swings:
-		for t: float in tilts:
-			p["tilt"] = t
-			p["swing"] = swing
-			# The first choice is the best looking; a poorer angle has to earn its place.
-			var bad := absf(swing) * 0.12 + 0.05 * tilts.find(t) + (0.45 if t < 0.0 and p["kind"] == "pair" else 0.0)
-			for k in 5:
-				var at: float = lerpf(p["t0"], p["t1"], 0.04 + 0.23 * k)
-				var v := view(p, at)
-				bad += _blocked(v[0], v[3], at, p) * 0.6
-				if bad >= best:
-					break
-			if bad < best - 0.01:
-				best = bad
-				p["best"] = [t, swing]
-		if best <= 0.12:
-			break
-	p["tilt"] = p["best"][0]
-	p["swing"] = p["best"][1]
+	var keep := {}
+	for one: Dictionary in tries:
+		p.merge(one, true)
+		# The first choice is the best looking; a poorer angle has to earn its place.
+		var bad := 0.04 * tilts.find(one["tilt"]) + absf(one.get("swing", 0.0)) * 0.10 + (0.35 if one["tilt"] < 0.0 else 0.0)
+		var was := Vector3.ZERO
+		for at: float in times:
+			var v := view(p, at)
+			if p.has("end"):
+				v[0] = _stand_off(v)
+				bad += _strangers(p, v, at)
+			var way: Vector3 = (v[1] - v[0]).normalized()
+			bad += _judge(p, v, at) * 0.2
+			if was != Vector3.ZERO:
+				bad += maxf(0.0, way.angle_to(was) / maxf(times[1] - times[0], 0.1) - 0.10) * 1.2
+			was = way
+			if bad >= best:
+				break
+			bad += _blocked(v[0], v[3], at, p) * 0.6
+		if bad < best:
+			best = bad
+			keep = one
+		for k: String in one:
+			p.erase(k)
+	p.merge(keep, true)
+	p["bad"] = best
+
+
+## Where everyone is at `t`, for judging views. Kept while the plan is made.
+var _known := {}
+func _scene(t: float) -> Dictionary:
+	if not _known.has(t):
+		var q := world.battle.poses(t)
+		var rows := world.battle.ships_at(t)
+		var at := []
+		var ahead := []
+		var state := []
+		for i in world.ships.size():
+			at.append(Vector3(q[i * 12 + 3], q[i * 12 + 7], q[i * 12 + 11]))
+			ahead.append(Vector3(q[i * 12], q[i * 12 + 4], q[i * 12 + 8]))
+			state.append(int(rows[i * SdBattle.SHIP + 14]))
+		_known[t] = {"at": at, "ahead": ahead, "state": state}
+	return _known[t]
+
+
+## How poor the picture is at one moment: 0 is as good as it gets. Worked out for a wide screen, whatever the window.
+func _judge(p: Dictionary, v: Array, t: float) -> float:
+	if p["kind"] == "base":
+		return 0.0
+	var now := _scene(t)
+	var f: Vector3 = (v[1] - v[0]).normalized()
+	var right := f.cross(Vector3.UP).normalized()
+	var up := right.cross(f)
+	var th := tan(deg_to_rad(FOV * 0.5))
+	# With panels at the sides only the open middle counts.
+	var broad := 1.78 * (1.0 - (margins.x + margins.z) / maxf(cam.get_viewport().get_visible_rect().size.x, 1.0)) if p.has("end") else 1.78
+	var who := {}
+	match p["kind"]:
+		"pair": who = {p["a"]: 1.0, p["b"]: 0.7} if p["b"] != 254 else {p["a"]: 0.8}
+		"close": who = {p["a"]: 1.0}
+		_:
+			for i: int in _crew(p, t):
+				who[i] = 1.0
+	var bad := 0.0
+	var all := 0.0
+	var spots := {}
+	for i: int in who:
+		var to: Vector3 = now["at"][i] - v[0]
+		var deep := to.dot(f)
+		if deep < 1.0:
+			bad += 4.0
+			continue
+		var x := to.dot(right) / (deep * th * broad)
+		var y := to.dot(up) / (deep * th)
+		var k := world.ships[i].reach / (deep * th * broad) # length as a share of the picture's width
+		spots[i] = Vector3(x, y, k)
+		var out := maxf(0.0, absf(x) + k * 0.7 - 0.95) + maxf(0.0, absf(y - 0.06) + k * 0.8 - 0.92)
+		var to1 := to.normalized()
+		var ahead: Vector3 = now["ahead"][i]
+		bad += who[i] * (out * 3.0 + (1.0 - ahead.cross(to1).length()) * 1.1 + maxf(0.0, ahead.dot(to1) - 0.55) * 1.8)
+		all += who[i]
+	bad /= maxf(all, 1.0)
+	match p["kind"]:
+		"pair" when p["b"] == 254:
+			# The bomber hangs over the base, clear of the panels, and what it drops can be seen to land.
+			if spots.has(p["a"]):
+				var s: Vector3 = spots[p["a"]]
+				bad += maxf(0.0, s.y + s.z * 0.5 - 0.75) * 2.0 + maxf(0.0, -0.45 - s.y + s.z * 0.5) * 2.0 + maxf(0.0, 0.2 - s.z) * 2.0
+		"pair":
+			if spots.size() == 2:
+				var a: Vector3 = spots[p["a"]]
+				var b: Vector3 = spots[p["b"]]
+				bad += maxf(0.0, 0.30 - a.z) * 3.0 + maxf(0.0, a.z - 0.50) * 3.0 + maxf(0.0, 0.19 - b.z) * 3.5
+				bad += maxf(0.0, (a.z + b.z) * 0.8 - Vector2(a.x - b.x, (a.y - b.y) * 0.56).length()) * 2.0
+		"close":
+			# The other in sight is worth something, the hurt side in sight a good deal.
+			if p.has("over"):
+				bad -= 0.12
+				var hurt := _hurt_way(p)
+				bad += maxf(0.0, 0.25 - hurt.dot((v[0] - v[3]).normalized())) * 1.3
+		"wide":
+			var sum := [0.0, 0.0]
+			var n := [0, 0]
+			var size := 0.0
+			for i: int in spots:
+				for j: int in spots:
+					if i < j: # nobody hides behind anybody
+						var apart := Vector2(spots[i].x - spots[j].x, (spots[i].y - spots[j].y) * 0.75).length()
+						bad += maxf(0.0, (spots[i].z + spots[j].z) * 0.62 - apart) * 3.0 / spots.size()
+				sum[world.ships[i].side] += spots[i].x
+				n[world.ships[i].side] += 1
+				size += spots[i].z / spots.size()
+			bad += maxf(0.0, 0.20 - size) * 5.0 - 0.02 * spots.size()
+			if n[0] > 0 and n[1] > 0:
+				bad += maxf(0.0, 0.6 - (sum[1] / n[1] - sum[0] / n[0])) * 0.8
+	return bad
+
+
+## Ships the picture is not about, large in it: worst when cut by its edge or seen from behind.
+func _strangers(p: Dictionary, v: Array, t: float) -> float:
+	var now := _scene(t)
+	var f: Vector3 = (v[1] - v[0]).normalized()
+	var right := f.cross(Vector3.UP).normalized()
+	var th := tan(deg_to_rad(FOV * 0.5))
+	var bad := 0.0
+	for i in world.ships.size():
+		if now["state"][i] == 4 or (p["kind"] == "pair" and i in [p["a"], p["b"]]):
+			continue
+		var to: Vector3 = now["at"][i] - v[0]
+		var deep := to.dot(f)
+		if deep < 1.0:
+			continue
+		var k := world.ships[i].reach / (deep * th * 1.78)
+		var x := absf(to.dot(right)) / (deep * th * 1.78)
+		var y := absf(to.dot(right.cross(f))) / (deep * th)
+		if k < 0.10 or x - k > 1.0 or y - k * 1.2 > 1.0:
+			continue
+		bad += k * (1.0 + 3.0 * maxf(0.0, now["ahead"][i].dot(to.normalized()))) + (k * 4.0 if x + k * 0.7 > 1.0 or y + k * 0.7 > 1.0 else 0.0)
+	return bad
+
+
+## Which way the harm of a moment came from, in the world.
+func _hurt_way(p: Dictionary) -> Vector3:
+	if not p.has("hurt"):
+		var i: int = p["a"]
+		var tm: float = p["moment"]["t"]
+		var q := world.battle.poses(tm)
+		var o := i * 12
+		var basis := Basis(Vector3(q[o], q[o + 4], q[o + 8]), Vector3(q[o + 1], q[o + 5], q[o + 9]), Vector3(q[o + 2], q[o + 6], q[o + 10]))
+		var way := Vector3.ZERO
+		var near := 2.5
+		for b in world.ships[i]._breaches:
+			if b["t"] <= tm + 0.05 and tm - b["t"] < near:
+				near = tm - b["t"]
+				way = basis * -b["dir"]
+		p["hurt"] = way if way != Vector3.ZERO else (_calm_pos(p["b"], tm) - _calm_pos(i, tm)).normalized()
+	return p["hurt"]
 
 
 func _blocked(from: Vector3, to: Vector3, t: float, p: Dictionary) -> float:
@@ -228,6 +505,8 @@ func _blocked(from: Vector3, to: Vector3, t: float, p: Dictionary) -> float:
 				sum += maxf(0.0, wide - 0.15) * 3.0
 		return sum
 	for o: Dictionary in world.info["obstacles"]:
+		if o["kind"] == 100 and (p["b"] == 254 or p["a"] == 254):
+			continue # the base itself is what one came to see
 		var c := Vector3(o["pos"]["x"], o["pos"]["y"], o["pos"]["z"])
 		bad += hit.call(c, o["radius"] * (1.25 if o["kind"] != 100 else 0.9) + 3.0) * 1.6
 	for i in world.ships.size():
@@ -287,18 +566,17 @@ func _pair(p: Dictionary, t: float, u: float) -> Array:
 	var w := (side * cos(tilt) + Vector3.UP * sin(tilt)).normalized()
 	w = (w - ab * w.dot(ab)).normalized()
 	var ra := _reach(p["a"])
-	var away: float = ra * lerpf(4.7, 4.1, u) * (1.0 + 0.45 * p.get("swing", 0.0))
-	# The two sit a fixed angle apart in the picture; the triangle follows from that.
+	# The two sit a set angle apart in the picture. `turn` is the corner at the near ship: a right angle shows ships that face one
+	# another along their whole length; the wider it is, the further one looks over the near ship's shoulder.
 	# Panels at the sides leave a narrower window: closer together then.
 	var open := 1.0 - (margins.x + margins.z) / maxf(cam.get_viewport().get_visible_rect().size.x, 1.0)
-	var wide := deg_to_rad(27.0) * clampf(open * 1.15, 0.5, 1.0)
-	var s := away * sin(wide) / d
-	var at: Vector3
-	if s < 0.95:
-		var alpha := PI - wide - asin(s)
-		at = a + (ab * cos(alpha) + w * sin(alpha)) * away
-	else:
-		at = a.lerp(b, 0.5) + w * (d * 0.5 / tan(wide * 0.5) + ra * 1.2)
+	var wide := deg_to_rad(33.0) * clampf(open * 1.15, 0.5, 1.0)
+	var turn: float = p.get("turn", 1.7) + lerpf(0.05, -0.05, u)
+	var far: float = ra * p.get("far", 5.4)
+	# Far apart, the camera would have to stand too far off to see much: then it goes round behind only as much as it must.
+	turn = maxf(turn, PI - wide - asin(minf(1.0, far * sin(wide) / d)))
+	var away := clampf(d * sin(maxf(PI - turn - wide, 0.0)) / sin(wide), ra * 3.0, far) * lerpf(1.03, 0.97, u)
+	var at := a + (ab * cos(turn) + w * sin(turn)) * away
 	var to_a := (a - at).normalized()
 	var to_b := (b - at).normalized()
 	var look := at + (to_a * 0.55 + to_b * 0.45).normalized() * 100.0
@@ -307,6 +585,8 @@ func _pair(p: Dictionary, t: float, u: float) -> Array:
 
 ## One ship filling the picture, seen from the side it was hurt on.
 func _close(p: Dictionary, t: float, u: float) -> Array:
+	if p.has("over"):
+		return _pair(p, t, u)
 	var i: int = p["a"]
 	var a := _calm_pos(i, t)
 	var s := world.ships[i]
@@ -349,6 +629,7 @@ func _raid(p: Dictionary, t: float, u: float) -> Array:
 	var mid := _calm_pos(p["a"], (p["t0"] + p["t1"]) * 0.5) - c
 	var w := Vector3(-0.30, 0.0, 1.0 if mid.z > -25.0 else -1.0).rotated(Vector3.UP, lerpf(-0.07, 0.07, u)).normalized()
 	w = (w + Vector3.UP * (0.10 + 0.4 * p.get("tilt", 0.3))).normalized()
+	w = w.rotated(Vector3.UP, p.get("swing", 0.0))
 	var right := (-w).cross(Vector3.UP).normalized()
 	var up := right.cross(-w).normalized()
 	# As much of the base as matters, and all of the ship. The base may run out of the picture at its far end.
@@ -369,7 +650,8 @@ func _raid(p: Dictionary, t: float, u: float) -> Array:
 		var q := c + from - (look + w * away)
 		var deep := maxf(-q.dot(w), 1.0)
 		var out := Vector2(q.dot(right) / (deep * th * 1.78), q.dot(up) / (deep * th))
-		var over := Vector2(out.x - clampf(out.x, -0.66, 0.66), out.y - clampf(out.y, -0.50, 0.62))
+		var tall := minf(r * 0.35 / (deep * th), 0.3)
+		var over := Vector2(out.x - clampf(out.x, -0.66, 0.66), out.y - clampf(out.y, -0.50 + tall, 0.72 - tall))
 		if over.length() < 0.01:
 			break
 		look += (right * over.x * 1.78 + up * over.y) * deep * th * 0.55
@@ -384,25 +666,55 @@ func _round_base(p: Dictionary, t: float, u: float) -> Array:
 	return [at + Vector3(sin(w) * 88.0, 22.0 + 20.0 * p.get("tilt", 0.3), cos(w) * 88.0) * k, at, FOV, at]
 
 
-## Everyone still in it.
+## Who a wide view is of: everyone still in it, or the `few` of each side nearest the fighting. Chosen once, so that nobody
+## drops in or out during a shot.
+func _crew(p: Dictionary, _t: float) -> Array:
+	var few: int = p.get("few", 9)
+	if not p.has("crew"):
+		p["crew"] = {}
+	if p["crew"].has(few):
+		return p["crew"][few]
+	var at: float = (p["t0"] + p["t1"]) * 0.5
+	var now := _scene(at)
+	var on: Array = range(world.ships.size()).filter(func(i: int) -> bool: return now["state"][i] < 4)
+	if few < 9:
+		# Where the two sides are closest to one another.
+		var mid := Vector3.ZERO
+		var best := 1e9
+		for i: int in on:
+			for k: int in on:
+				if world.ships[i].side < world.ships[k].side and now["at"][i].distance_to(now["at"][k]) < best:
+					best = now["at"][i].distance_to(now["at"][k])
+					mid = (now["at"][i] + now["at"][k]) * 0.5
+		var some := []
+		for side in 2:
+			var own: Array = on.filter(func(i: int) -> bool: return world.ships[i].side == side)
+			own.sort_custom(func(i: int, k: int) -> bool: return now["at"][i].distance_to(mid) < now["at"][k].distance_to(mid))
+			some.append_array(own.slice(0, few))
+		on = some
+	p["crew"][few] = on
+	return on
+
+
+## Two lines facing one another: everyone still in it, or the thick of it.
 func _wide(p: Dictionary, t: float, u: float) -> Array:
-	var rows := world.battle.ships_at(t)
 	var c := Vector3.ZERO
 	var n := 0.0
 	var sides := [Vector3.ZERO, Vector3.ZERO]
 	var count := [0.0, 0.0]
 	var who := []
-	for i in world.ships.size():
-		if rows[i * SdBattle.SHIP + 14] >= 4.0:
-			continue
+	var room := []
+	for i: int in _crew(p, t):
 		var q := _calm_pos(i, t)
 		who.append(q)
+		room.append(_reach(i))
 		c += q
 		n += 1.0
 		sides[world.ships[i].side] += q
 		count[world.ships[i].side] += 1.0
 	if world.base:
 		who.append(world.base.position)
+		room.append(12.0)
 		c += world.base.position
 		n += 1.0
 		sides[1] += world.base.position
@@ -419,26 +731,35 @@ func _wide(p: Dictionary, t: float, u: float) -> Array:
 	var side := ab.cross(Vector3.UP)
 	var tilt := maxf(p.get("tilt", 0.3), 0.22)
 	var w := side * cos(tilt) + Vector3.UP * sin(tilt)
-	w = w.rotated(Vector3.UP, lerpf(-0.12, 0.12, u))
+	w = w.rotated(Vector3.UP, lerpf(-0.10, 0.10, u) + p.get("swing", 0.0))
 	var right := (-w).cross(Vector3.UP).normalized()
 	var up := right.cross(-w).normalized()
 	var th := tan(deg_to_rad(FOV * 0.5))
 	# Centred on the space they take up, not on where most of them are: nobody ends up under a panel.
 	var lo := Vector2.INF
 	var hi := -Vector2.INF
-	for q: Vector3 in who:
-		var at2 := Vector2((q - c).dot(right), (q - c).dot(up))
-		lo = lo.min(at2)
-		hi = hi.max(at2)
+	for i in who.size():
+		var at2 := Vector2((who[i] - c).dot(right), (who[i] - c).dot(up))
+		var own: Vector2 = Vector2(1.0, 0.45) * room[i]
+		lo = lo.min(at2 - own)
+		hi = hi.max(at2 + own)
 	c += right * (lo.x + hi.x) * 0.5 + up * (lo.y + hi.y) * 0.5
 	var need := 60.0
-	for q: Vector3 in who:
-		var r := q - c
-		need = maxf(need, maxf(absf(r.dot(right)) / (th * 1.5), absf(r.dot(up)) / (th * 0.72)) + r.dot(w) + 12.0)
+	for i in who.size():
+		var r: Vector3 = who[i] - c
+		need = maxf(need, maxf((absf(r.dot(right)) + room[i]) / (th * 1.66), (absf(r.dot(up)) + room[i] * 0.45) / (th * 0.80)) + r.dot(w))
 	return [c + w * minf(need, 330.0), c, FOV, c]
 
 
+## Panels at the sides leave less room: further back from what must be seen.
+func _stand_off(v: Array) -> Vector3:
+	var wide := cam.get_viewport().get_visible_rect().size.x
+	return v[3] + (v[0] - v[3]) * clampf(1.0 / maxf(1.0 - (margins.x + margins.z) / maxf(wide, 1.0), 0.45), 1.0, 2.1)
+
+
 func shot_at(t: float) -> int:
+	if t >= world.seconds:
+		return plan.size() - 1
 	for i in plan.size():
 		if t < plan[i]["t1"]:
 			return i
@@ -550,13 +871,13 @@ func place(t: float, dt: float) -> void:
 	var reach := dist
 	if mode == "director":
 		var i := shot_at(t)
+		if plan[i].has("end") and _last_cut >= 0 and _last_cut != i and dt > 0.0:
+			_start_blend() # the result opens: glide there
 		_last_cut = i
 		var v := view(plan[i], t)
 		at = Transform3D(Basis.IDENTITY, v[0]).looking_at(v[1], Vector3.UP)
 		# Panels at the sides leave less room: stand further off, so that both ships still fit between them.
-		var wide := cam.get_viewport().get_visible_rect().size.x
-		var back := clampf(1.0 / maxf(1.0 - (margins.x + margins.z) / maxf(wide, 1.0), 0.45), 1.0, 2.1)
-		at.origin = v[3] + (v[0] - v[3]) * back
+		at.origin = _stand_off(v)
 		reach = at.origin.distance_to(v[3])
 		var right := at.basis.x
 		_lamps = lerp_angle(atan2(-right.z, right.x), _from_lamps, smoothstep(0.0, 1.0, _blend))

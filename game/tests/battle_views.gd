@@ -1,0 +1,74 @@
+extends RefCounted
+## What the automatic camera really shows, in figures. Walks through a battle as it would be watched and asks at each half second:
+## are both sides in the picture, are the hulls seen along their length or from behind, how large are they, does a raid show its bombs.
+
+
+## Averages over a battle, 0..1 unless said. `both`: ships of both sides (or the base) in the picture. `length`: how much of the
+## large hulls' length faces the lens. `astern`: share of the time that the largest ship shows its engines. `big`: width of the
+## largest ship, as a share of the picture. `bombs`: share of the bombs that hit the base and are seen to.
+static func measure(b: Screen, from := 0.0, to := 1e9) -> Dictionary:
+	var d: Director = b.director
+	var w: BattleWorld = b.world
+	var size: Vector2 = d.cam.get_viewport().get_visible_rect().size
+	var n := 0
+	var sum := {"both": 0.0, "length": 0.0, "astern": 0.0, "big": 0.0}
+	var t := from + 0.25
+	while t < minf(to, w.seconds):
+		d.place(t, 0.0)
+		var poses := w.battle.poses(t)
+		var rows := w.battle.ships_at(t)
+		var eye := d.cam.global_position
+		var sides := [false, false]
+		var most := 0.0
+		var seen := []
+		for i in w.ships.size():
+			if rows[i * SdBattle.SHIP + 14] == 4.0: # gone
+				continue
+			var at := Vector3(poses[i * 12 + 3], poses[i * 12 + 7], poses[i * 12 + 11])
+			var ahead := Vector3(poses[i * 12], poses[i * 12 + 4], poses[i * 12 + 8])
+			if not _within(d.cam, at, size):
+				continue
+			sides[w.ships[i].side] = true
+			var look := (at - eye).normalized()
+			var wide := _width(d.cam, at, ahead * w.ships[i].reach, size)
+			most = maxf(most, wide)
+			seen.append([wide, ahead.cross(look).length(), ahead.dot(look), w.ships[i].reach / eye.distance_to(at)])
+		if w.base and _within(d.cam, w.base.position, size):
+			sides[1] = true
+		seen.sort_custom(func(x: Array, y: Array) -> bool: return x[3] > y[3])
+		if sides[0] and sides[1]: sum["both"] += 1.0
+		sum["big"] += most
+		if not seen.is_empty():
+			var a := 0.0
+			var k := 0.0
+			for x: Array in seen.slice(0, 4):
+				a += x[1] * x[3]
+				k += x[3]
+			sum["length"] += a / k
+			if seen[0][2] > 0.72: sum["astern"] += 1.0
+		n += 1
+		t += 0.5
+	for k: String in sum:
+		sum[k] = snappedf(sum[k] / maxi(1, n), 0.01)
+	if w.base:
+		var all := 0
+		var shown := 0
+		var h := w.battle.heard(from, minf(to, w.seconds))
+		for i in range(0, h.size(), 12):
+			if h[i] == 1.0 and h[i + 1] in [5.0, 6.0] and h[i + 5] == 254.0:
+				all += 1
+				d.place(h[i + 11], 0.0)
+				if _within(d.cam, Vector3(h[i + 6], h[i + 7], h[i + 8]), size): shown += 1
+		sum["bombs"] = snappedf(float(shown) / maxi(1, all), 0.01)
+		sum["fell"] = all
+	return sum
+
+
+static func _within(cam: Camera3D, at: Vector3, size: Vector2) -> bool:
+	return not cam.is_position_behind(at) and Rect2(Vector2.ZERO, size).grow(-0.02 * size.x).has_point(cam.unproject_position(at))
+
+
+static func _width(cam: Camera3D, at: Vector3, half: Vector3, size: Vector2) -> float:
+	if cam.is_position_behind(at + half) or cam.is_position_behind(at - half):
+		return 1.0
+	return minf(1.0, cam.unproject_position(at + half).distance_to(cam.unproject_position(at - half)) / size.x)
