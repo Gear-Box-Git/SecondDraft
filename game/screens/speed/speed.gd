@@ -104,6 +104,12 @@ func hints() -> Array:
 	return [["go_back", "Back" if not result.is_empty() else "Stop"]]
 
 
+## For pictures: stands still, with nothing over the battle.
+func hold(on := true) -> void:
+	super(on)
+	_card.visible = not on
+
+
 func _teach() -> void:
 	pass
 
@@ -121,14 +127,16 @@ func _process(dt: float) -> void:
 		return
 	super(dt)
 	var now := Time.get_ticks_usec()
-	if _counting:
+	if not playing:
+		pass # held for a picture
+	elif _counting:
 		var port := get_viewport().get_viewport_rid()
 		_took.append((now - _was) / 1000.0)
 		_cpu.append(_work + RenderingServer.get_frame_setup_time_cpu() + RenderingServer.viewport_get_measured_render_time_cpu(port))
 		_gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(port))
 		_calls.append(int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)))
 		_triangles = maxi(_triangles, int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)))
-		if t >= minf(FROM + LASTS, world.seconds) or not playing or now - _began > PATIENCE * 1.0e6:
+		if t >= minf(FROM + LASTS, world.seconds) or now - _began > PATIENCE * 1.0e6:
 			_finish()
 	elif t >= FROM:
 		_counting = true
@@ -154,6 +162,7 @@ static func figures(took: PackedFloat32Array, cpu: PackedFloat32Array, gpu: Pack
 
 func _finish() -> void:
 	playing = false
+	_card.visible = true
 	result = figures(_took, _cpu, _gpu, _calls)
 	var size := get_window().size
 	result.merge({"triangles_most": _triangles, "quality": Settings.get_v("video/quality"), "sharpness": Settings.get_v("video/render_scale"), "window": "%dx%d" % [size.x, size.y],

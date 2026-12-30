@@ -3,6 +3,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_call: # release.yml runs all of this before it publishes
 permissions:
   contents: read
 env:
@@ -16,8 +17,8 @@ jobs:
     timeout-minutes: 45
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/cache@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
             ~/.cargo/registry
@@ -29,8 +30,8 @@ jobs:
     timeout-minutes: 45
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/cache@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
             ~/.cargo/registry
@@ -56,17 +57,20 @@ jobs:
         run: SMOKE_TIMEOUT=900 tools/smoke.sh
       - name: Export the Windows game
         run: tools/export.sh windows && tools/package.sh windows
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: windows-build
-          path: dist/*.zip
+          path: |
+            dist/*.zip
+            dist/*.zip.sha256
+          if-no-files-found: error
           retention-days: 7
   windows-download:
     needs: game
     timeout-minutes: 45
     runs-on: windows-2022
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: windows-build
       - name: Unpack on a machine that has never seen the project, and play it
@@ -77,3 +81,67 @@ jobs:
           if (-not $exe) { $exe = Get-ChildItem g -Recurse -Filter *.exe | Select-Object -First 1 }
           & $exe.FullName --headless --audio-driver Dummy -- --smoke 2>&1 | Tee-Object out.txt
           if (-not (Select-String -Path out.txt -Pattern ', 0 failed')) { exit 1 }
+      # The only step that may fail without failing the job: this machine has no graphics card, so everything is drawn in software.
+      - name: Open the real window and take pictures (may fail, and says so)
+        id: window
+        continue-on-error: true
+        timeout-minutes: 25
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          $exe = (Get-ChildItem g -Recurse -Filter SecondDraft.exe | Select-Object -First 1).FullName
+          New-Item -ItemType Directory -Force pictures | Out-Null
+          $here = (Get-Location).Path
+          # True when the program saved a picture with something in it.
+          function Take($way, $flags, $name, $screen, $more, $minutes) {
+            $file = Join-Path $here "pictures/$name-$way.png"
+            $log = Join-Path $here "pictures/$name-$way.txt"
+            $line = "--audio-driver Dummy --resolution 1280x720 --fixed-fps 60 $flags -- --shot $screen `"$file`" $more"
+            $p = Start-Process -FilePath $exe -ArgumentList $line -PassThru -RedirectStandardOutput $log -RedirectStandardError "$log.errors.txt"
+            $null = $p.Handle # so that the exit code is kept
+            if (-not $p.WaitForExit($minutes * 60000)) {
+              Stop-Process -Id $p.Id -Force
+              Write-Host "$name, ${way}: still not done after $minutes minutes"
+              return $false
+            }
+            Get-Content $log | Select-String -Pattern "Vulkan|D3D12|Direct3D|OpenGL|saved" | ForEach-Object { Write-Host "  $_" }
+            if (-not (Test-Path $file)) { Write-Host "$name, ${way}: no picture (exit code $($p.ExitCode))"; return $false }
+            $im = [System.Drawing.Bitmap]::new($file)
+            $seen = @{}
+            for ($x = 8; $x -lt $im.Width; $x += 37) { for ($y = 8; $y -lt $im.Height; $y += 29) { $seen[$im.GetPixel($x, $y).ToArgb()] = 1 } }
+            $im.Dispose()
+            Write-Host "$name, ${way}: $($seen.Count) different colours"
+            return $seen.Count -gt 60
+          }
+          # First as a player would start it, so Godot's own way down from Vulkan is tried too.
+          $ways = [ordered]@{
+            "as-it-comes" = ""
+            "d3d12" = "--rendering-driver d3d12"
+            "angle" = "--rendering-method gl_compatibility --rendering-driver opengl3_angle"
+          }
+          $done = @()
+          $works = $null
+          foreach ($w in $ways.Keys) {
+            if (Take $w $ways[$w] "menu" "main_menu" "" 4) { $works = $w; $done += "menu"; break }
+          }
+          if ($works) {
+            if (Take $works $ways[$works] "designer" "designer" "" 4) { $done += "designer" }
+            if (Take $works $ways[$works] "battle" "speed" '--do "call hold; call seek [16]"' 6) { $done += "battle" }
+          }
+          $words = if ($works) { "Drawn $works in a real window: $($done -join ', ') (of menu, designer, battle)." } else { "No way of drawing worked in a real window on this machine." }
+          Write-Host $words
+          "### The real window on Windows`n$words Pictures and logs: artifact ``windows-pictures``." | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+          if ($done.Count -lt 3) { exit 1 }
+          exit 0
+      - name: Say so when the window pictures failed
+        if: steps.window.outcome != 'success'
+        shell: bash
+        run: |
+          echo "::warning title=Window pictures failed::The real window did not give all three pictures on this machine. The self-test of the download passed. See the step before this one and the windows-pictures artifact."
+          echo "**The window pictures failed.** This step is allowed to fail; every other check passed or the job would have stopped." >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: windows-pictures
+          path: pictures/
+          if-no-files-found: warn
+          retention-days: 7

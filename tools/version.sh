@@ -34,7 +34,8 @@ check)
 			exit 1
 		}
 	done
-	grep -q "^name = \"sd_core\"" Cargo.lock && grep -A1 '^name = "sd_core"' Cargo.lock | grep -qF "version = \"$version\"" || {
+locked="$(sed -n '/^name = "sd_core"$/{n;s/^version = "\(.*\)"$/\1/p}' Cargo.lock)"
+	[ "$locked" = "$version" ] || {
 		echo "error: Cargo.lock does not say version $version. Run cargo check and commit it." >&2
 		exit 1
 	}

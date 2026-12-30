@@ -5,7 +5,7 @@ Each version has a part of its own, headed with exactly its number. `tools/versi
 The first beta. The whole game is here; what it lacks is players.
 
 ### What there is
-- A drawing board for twelve hulls, inside and out, with undo, auto-fill, older versions of each drawing and plain warnings that say what to do.
+- A drawing board for twelve hulls, inside and out, with undo, a way to fill in the rest, older versions of each drawing and plain warnings that say what to do.
 - Battles that fly themselves and always play out the same way, with rewind, a look inside any ship, and a report that explains what decided the fight and offers changes to the drawing.
 - A campaign of twelve missions with a choice that lasts and two endings. Four levels of difficulty.
 - Conquest on a new map every time, from either side.

@@ -81,7 +81,7 @@ All of these can be changed in Settings, Controls.
 - Weight matters. A ship that turns quickly is hit less, and heavy guns turn slowly.
 - Light guns are for corvettes and fighters. Heavy guns are for cruisers.
 - A ship with one kind of weapon serves it faster.
-- "Auto-fill" keeps what you have placed and finishes the rest. It is a fair start, and a good way to see what a hull can hold.
+- "Fill the rest" keeps what you have placed and finishes the ship. It is a fair start, and a good way to see what a hull can hold.
 - Keep a hauler safe. Wrecks are where new parts come from.
 - A dry squad crawls, but it always gets home.
 - A squad lying still in dust, rocks or ice is hard to see, and strikes first.
