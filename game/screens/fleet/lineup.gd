@@ -359,7 +359,7 @@ func _pose(dt: float) -> void:
 		var i := int(k.get_slice(":", 1))
 		if not m.has("at"):
 			m["at"] = m["goal"]
-		var near := 1.0 if dt == 0.0 and UI.still() else 1.0 - exp(-5.0 * dt)
+		var near := 1.0 if UI.still() else 1.0 - exp(-5.0 * dt)
 		m["at"] = m["at"].lerp(m["goal"], near)
 		m["hot"] = lerpf(m.get("hot", 0.0), 1.0 if _hot == k else 0.0, 1.0 if UI.still() else 1.0 - exp(-9.0 * dt))
 		var sway := Vector3.ZERO if UI.still() else Vector3(sin(_t * 0.31 + i * 1.7) * 0.02, sin(_t * 0.23 + i * 2.3 + s) * 0.05, sin(_t * 0.37 + i) * 0.02)

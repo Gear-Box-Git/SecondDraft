@@ -287,7 +287,7 @@ func face(normal: Vector3) -> void:
 
 
 func shake(amount: float) -> void:
-	_shake = maxf(_shake, amount * Settings.get_v("access/screen_shake"))
+	_shake = maxf(_shake, amount * Settings.get_v("access/screen_shake") * (0.0 if UI.still() else 1.0))
 
 
 ## How far the hull reaches towards the camera from its middle, along the view direction `n`.

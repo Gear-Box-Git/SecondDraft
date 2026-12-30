@@ -29,6 +29,7 @@ func run() -> void:
 	await _good_and_bad()
 	await _marks()
 	await _flashing()
+	await _movement()
 	for k: String in was:
 		Settings.set_v(k, was[k])
 	await App.home()
@@ -208,3 +209,72 @@ func _flashing() -> void:
 	for i in 30: steady[BattleWorld.soft_light(2.2 + 0.7 * sin(i * 0.6) + 0.4 * sin(i), 13.0)] = true
 	ok(steady.size() == 1, "a fire glows and does not flicker")
 	Settings.set_v("access/reduced_flashing", false)
+
+
+# ---- less movement ----
+
+func _movement() -> void:
+	for on: bool in [false, true]:
+		Settings.set_v("access/reduced_motion", on)
+		var said := "with less movement" if on else "as usual"
+		# The front page's ship drifts.
+		await App.home()
+		var rig: Node3D = App.screen._rig
+		var at := rig.transform
+		for i in 20: App.screen._process(0.1)
+		ok(rig.transform.is_equal_approx(at) == on, "%s the ship on the front page %s" % [said, "stands still" if on else "drifts"])
+		# Ships in a line-up breathe, and glide when they change places.
+		await App.go("skirmish")
+		var line: FleetLineup = App.screen.desk.lineup
+		if line._models.is_empty():
+			App.screen.desk.draw_new([0])
+			await get_tree().process_frame
+			await get_tree().process_frame
+		ok(not line._models.is_empty(), "there are ships in the line-up")
+		if line._models.is_empty():
+			continue
+		for i in 60: line._pose(0.1) # everyone in place
+		var m: Dictionary = line._models.values()[0]
+		at = m["node"].transform
+		line._t += 2.0
+		line._pose(0.02)
+		ok(m["node"].transform.is_equal_approx(at) == on, "%s ships in a line-up %s" % [said, "stand still" if on else "breathe"])
+		var home: Vector3 = m["goal"]
+		m["goal"] = home + Vector3(5, 0, 0)
+		line._pose(0.02)
+		ok((m["at"].distance_to(m["goal"]) < 0.001) == on, "%s a ship %s to its new place" % [said, "goes straight" if on else "glides"])
+		m["goal"] = home
+		# A button dips.
+		var b := UI.button("Try", func() -> void: pass)
+		App.screen.add_child(b)
+		b.button_down.emit()
+		await get_tree().create_timer(0.12).timeout
+		ok((b.scale == Vector2.ONE) == on, "%s a button %s" % [said, "stays put" if on else "dips"])
+		b.button_up.emit()
+		var most := 0.0
+		for i in 10:
+			await get_tree().process_frame
+			most = maxf(most, absf(b.scale.x - 1.0))
+		ok((most == 0.0) == on, "%s a button let go %s" % [said, "stays put" if on else "springs back"])
+		b.queue_free()
+		# Putting in a heavy part shakes the drawing board.
+		await App.go("designer", {"hull": "corvette_wren", "view": 0})
+		var v: Node = App.screen.view
+		v._shake = 0.0
+		v.shake(1.0)
+		ok((v._shake == 0.0) == on, "%s the drawing board %s" % [said, "does not shake" if on else "shakes"])
+		# The battle's camera shakes and glides.
+		var f := await Core.run_battle(load("res://screens/speed/speed.gd").fleet())
+		await App.go("battle", {"setup": Core.info(f)["setup"], "battle": f, "purpose": "replay"})
+		App.screen.hold()
+		var d: Object = App.screen.director
+		d._shake = 0.0
+		d.shake(1.0)
+		ok((d._shake == 0.0) == on, "%s the camera %s" % [said, "does not shake" if on else "shakes"])
+		d._shake = 0.0
+		d.take("free")
+		for i in 60: d.place(12.0, 0.1)
+		d.orbit(Vector2(1.0, 0.0))
+		d.place(12.0, 0.02)
+		ok(is_equal_approx(d.yaw, d._want["yaw"]) == on, "%s the camera %s" % [said, "turns at once" if on else "glides round"])
+	Settings.set_v("access/reduced_motion", false)

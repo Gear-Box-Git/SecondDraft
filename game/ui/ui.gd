@@ -493,7 +493,7 @@ func alive(b: BaseButton) -> void:
 		if not still():
 			create_tween().tween_property(b, "scale", Vector2.ONE * 0.965, 0.05))
 	b.button_up.connect(func() -> void:
-		if is_instance_valid(b) and b.is_inside_tree():
+		if is_instance_valid(b) and b.is_inside_tree() and b.scale != Vector2.ONE:
 			b.create_tween().tween_property(b, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT))
 	b.pressed.connect(func() -> void: sound("click"))
 	b.mouse_entered.connect(func() -> void:
