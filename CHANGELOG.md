@@ -1,15 +1,16 @@
 # What is new
 The newest version comes first.
 
-## Unreleased
+## 0.9.0-beta.2
+The first beta on GitHub. Beta 1 was only handed round as a zip.
 
 ### Ships
 - All twelve hulls are longer and lower, in both liveries. Decks are drawn closer together, the tall part of the hull runs further forward, prows are fuller, and bridges and masts are lower.
-- Nothing about how ships fight has changed. Rooms, mounts and shields are where they were on the ship, and drawings, saves and replays still open.
+- This is the look only: rooms, mounts and shields are where they were on the ship.
 - Holes open in the plating you see. On some hulls, most of all the big ones and the Lark, many were lost inside.
 
 ### Missions that dragged on
-A few missions could go on for more than an hour when both sides were worn out. Each of them now has a last push, with something to go and do. No mission is won by waiting. Your saves from the beta still open, and a mission you have half done goes on as it was when you began it.
+A few missions could go on for more than an hour when both sides were worn out. Each of them now has a last push, with something to go and do. No mission is won by waiting. Your saves from beta 1 still open, and a mission you have half done goes on as it was when you began it.
 
 - **Dust Rules:** once you have the wages, the convoy's escort can no longer lose you the mission by getting away. A convoy that has been attacked stops in the Short Burn for three minutes to count what is left, so there is time to mend and go again.
 - **Marked Drawings:** when the Assay Yard's day shift walks off, nothing more is built there and its walls stay down. Then Ember comes out to fight, and Kettle goes round to the back door with a Mule.
@@ -33,13 +34,16 @@ Some lines and clocks were only true for a player of the usual speed. They now f
 - **Short Commons:** fill Bell Yard after 30:00 and the clock stays as it is. Fill it with the spring fleet already there and no clock starts. Beat the fleet first and that job is done; then fill the yard. Tallow makes no fuel of its own any more, so its lamps are lit only if you send some.
 - **Slip Four:** the clock for the raid was 40 seconds too long. It now ends as the raid arrives. Only the old crane barge counts as the old crane barge.
 - **Finders:** finding the tenth wreck early no longer ends the mission early. Small Print sends its thanks only if you leave it alone to the end. If Ember takes the tenth wreck before anybody has spoken of it, nobody mentions it.
-- **Dust Rules:** only the two wage haulers have crates in them. The end says whether you brought any home, also in a mission saved in the beta.
+- **Dust Rules:** only the two wage haulers have crates in them. The end says whether you brought any home, also in a mission saved in beta 1.
 - **Dead Weight:** the ferry can still be helped after Patience is home.
 - **Clocking Off:** beating the second patrol before the first no longer leaves Long Division waiting for ever.
 - **The Crucible:** if you let Marshal Sorrel go home, she goes home.
 - Smaller things of the same kind in the other missions. A job you did not do is no longer marked as done.
 
 ### The other side on the map
+- A war that is won now ends. Before, Ember or Halyard could send one small ship after another at a last yard with one good ship in its dock, and lose them all for ever.
+- The computer now saves up for ships that can beat what guards a base, gathers its squads and sends them together. A lone picket no longer turns a raid back.
+- Its haulers come as soon as a base stands open. If your walls are down, drive off what stands outside or get a ship into the dock.
 - Its haulers, once on the way to an open base, no longer turn back as soon as the walls begin to mend.
 - A base that Ember wins back late in a mission brings it less than before.
 
@@ -63,7 +67,7 @@ Some lines and clocks were only true for a player of the usual speed. They now f
 - The result of a challenge has "See the battle again", which comes back to the same result. It is judged only once.
 - After a lost challenge only the loss is crossed out, not a limit you kept.
 - "Try it on" stands only under advice that a change to the ship can follow, not under "Nothing here has to change".
-- The first view of a battle holds every ship from end to end, up to six a side, in raids and ambushes too, and in wide and squarer windows. In a raid it also holds the side of the base that faces the fight; the rest of the base may run out of the picture. It lasts at least 2.4 seconds. Later views follow the action, and ships may leave the picture in them.
+- The first view of a battle holds every ship from end to end, up to six a side, in raids and ambushes too, and in wide and squarer windows; now and then the tip of a mast touches the edge. In a raid it also holds the side of the base that faces the fight; the rest of the base may run out of the picture. It lasts at least 2.4 seconds. Later views follow the action, and ships may leave the picture in them.
 - Losing a challenge you have already won says that your medal stays.
 - In a duel, a message about the first player's fleet can no longer stay on screen for the second.
 - "Change ship" on the test range tests the ship as you changed it, not the old drawing, and leaves no second copy in your designs.
@@ -79,9 +83,6 @@ Some lines and clocks were only true for a player of the usual speed. They now f
 - In a battle the directions go to the next moment or ship, as the hints say, and the left stick moves between the buttons.
 - On the test range X rolls new dice. The hint used to name a direction that changed the ship instead.
 - The hints under a battle's result name what the buttons really do.
-
-## 0.9.0-beta.2
-The first beta on GitHub. Beta 1 was only handed round as a zip.
 
 ### Your progress is safer
 - Opening an old save of a mission no longer writes over a campaign that has gone further. The later one is put aside whole, with its half done mission, and can be had back under Load on the campaign page. The game asks first.
@@ -99,16 +100,11 @@ The first beta on GitHub. Beta 1 was only handed round as a zip.
 ### Balance
 - Small beams now harm the fighters they aim at. Before, they fired at them and did nothing.
 - The Anvil costs more. The Dart and the Kestrel are stronger. Rails and great rails do a little less damage.
-- Battles play out differently from the beta, so replays shared from the beta no longer open. Campaigns, wars and drawings from the beta do.
+- Battles play out differently from beta 1, so replays shared from it no longer open. Campaigns, wars and drawings do.
 
 ### Learning the game
 - In the first lesson "Next" says to slide the ammo store that is there, and carries it for you, instead of offering another. The lesson is no longer given twice.
 - Notes about a deck go away when you look at the outside. Notes on the map keep clear of the edge and of the panels.
-
-### The other side on the map
-- A war that is won now ends. Before, Ember or Halyard could send one small ship after another at a last yard with one good ship in its dock, and lose them all for ever.
-- The computer now saves up for ships that can beat what guards a base, gathers its squads and sends them together. A lone picket no longer turns a raid back.
-- Its haulers come as soon as a base stands open. If your walls are down, drive off what stands outside or get a ship into the dock.
 
 ### Picture
 - The planet behind the front line shows its ring.
