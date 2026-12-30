@@ -60,7 +60,7 @@ func load_profile() -> void:
 	var had := exists("profile")
 	var p: Variant = read("profile") if had else null
 	if p == null and had:
-		recovered.emit.call_deferred("Your designs and medals were saved by a newer version of the game. Update the game to use them. Until then nothing new is kept." if newer("profile") else error)
+		recovered.emit.call_deferred("Your designs and medals were saved by a newer version of the game. Update the game to use them. Until then nothing new is kept." if newer("profile") else "Your designs and medals could not be opened. " + error)
 	profile = p if p is Dictionary else {}
 	var aside := ProfileCheck.tidy(profile)
 	if aside > 0:

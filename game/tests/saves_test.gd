@@ -262,6 +262,13 @@ func profile() -> void:
 	ok(Saves.flush() and bytes("profile") == was, "a newer profile is not touched")
 	await dev.frames(1)
 	plain("" if said.is_empty() else said[0], "a newer profile")
+	# One past saving says what is lost, and is kept aside.
+	Saves.remove("profile")
+	put(Saves.path_of("profile"), "rubbish".to_utf8_buffer())
+	said.clear()
+	Saves.load_profile()
+	await dev.frames(1)
+	ok(said.size() == 1 and said[0].begins_with("Your designs and medals") and FileAccess.file_exists(Saves.path_of("profile") + ".damaged"), "a lost profile is named, and its file kept: %s" % [said])
 	Saves.remove("profile")
 	Saves._dirty = false
 	Saves.profile = good
