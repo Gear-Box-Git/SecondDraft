@@ -70,10 +70,11 @@ Hit resolution: did it hit (aim, range, target size, target dodge, crossing spee
 working emitter hold shared-core strength) -> **armour** on that face -> **the squares along the shot's path** on the deck it struck,
 each room soaking damage until it is spent. Empty squares soak little and reduce hull strength. Beams go deep and narrow, guns are balanced,
 missiles burst over several squares, bombs only hurt slow or static targets well (`bomb_dodge`: how far a weaving hull throws them off).
-After 75 s shields are tired: an arc that fails stays down, and repair bays work at under a third of their speed; plates have worked loose and stop half as much. Over the next 30 s frames tire as well, until each hit costs the hull three times as much (`strain`). So battles end.
+After 75 s shields are tired: an arc that fails stays down, and repair bays work at under a third of their speed; plates have worked loose and stop half as much. Over the next 30 s frames tire as well, until each hit costs the hull four times as much (`strain`). So battles end.
 **Room to fly**: every hull has its true outline (`body` in the catalogue, taken from its model, at the size battles draw it). Ships look ahead and steer round one another, over or under if that is shorter. Those that come too close slide past each other, and only a fast collision does harm.
 **Fighters** fly from hangars. A hull can look after only so many: Rookery 40, Gantry 24, and 120 on one side. The design check warns when hangars hold more than that.
 In burning dust they need longer between attacks.
+**Thick plating**: a hull may stop part of every shot before it reaches a room (`skin` in the catalogue; the Anvil has 0.35). The frame still feels all of it.
 **Ambush**: the hidden side starts close, a little above and on the other's quarter, and fires first. Good computers and sensors answer sooner. At equal strength it wins about six or seven times in ten.
 A ship is lost when hull strength reaches 0, or it breaks up through an explosion. Dead ships become wrecks holding their surviving parts.
 Ends when a side has no ship able to fight, all of a side has withdrawn, or time runs out: both sides then disengage and keep
@@ -109,6 +110,6 @@ hint amount; in missions also how many ships a squad brings, how worn they are, 
 Never hidden stats, sight, or dice.
 
 ## Environments
-1 **Clear space**: none. 2 **Burning dust**: sensors and aim down past middle range, beams weaker, fires last longer. 3 **Dense rocks**: cover blocks shots, collisions matter.
+1 **Clear space**: none. 2 **Burning dust**: sensors and aim down past middle range, beams a little weaker and less sure (still a poor place for them), fires last longer. 3 **Dense rocks**: cover blocks shots, collisions matter.
 4 **Ice ring**: hides emissions (ambush), missiles lose lock easily. 5 **Gas giant's edge**: pull toward the planet, low altitude burns extra fuel; getting above pays.
 6 **Wreckfield**: drifting hulks as cover, live ammo in some of them explodes.

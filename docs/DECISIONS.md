@@ -121,6 +121,20 @@ Newest last. One or two lines each: what, why.
 - **The van in Short Commons comes two minutes later.** The scripted player lost Bell Yard with its fleet still on the road home.
 - **`RULES_VERSION` stays at 1**: nothing has been released, so there are no old recordings to keep. The golden battles were renewed on purpose.
 
+## Balance, third round: reports and outliers
+- **One word pair for sides: bow and stern, port and starboard.** "Front" and "rear" stay only in the names of mounts and guns. A summary names a side only when every shield and hole in its chain is on it.
+- **A summary gives the last hole its due**: "X and Y did most of the harm, and Z finished it".
+- **A power cut is a key moment only if it lasted**: 4 s for guns or the computer, 8 s for the rest. Told every time, it was the commonest line in the reports and seldom why anybody lost.
+- **A change is advised only if it adds a tenth or more** to shields, power, ammo or repairs. If there is no such change, the next cure is tried.
+- **A narrow win is called one.** A ship with little hull left used to be told that nothing had to change.
+- **Anvils have thick plating** (`skin`, an additive field, 0 for every other hull) instead of tougher computers. Their rooms lie close under the skin, so moving the computer never helped. They have less hull strength and a higher price in return.
+- **Hull prices moved** so that mixed squads come out even: Halberd, Rookery, Lark, Gantry, Kestrel and Dart cheaper, Wren and Anvil dearer.
+- **The yard fits sensors on some hulls** where it used to fit boosters: side by side at equal scrap (`sdsim balance swap`), sensors won on the Lark, Shrike and Gantry.
+- **Beams lose less with distance and to dust, small plates carry more, medium and large rails turn faster.** Each had a use on paper and none in the tables.
+- **Frames tire to four times the harm** (was three), which ended most of the Kestrel fights that ran out of time.
+- **Three gold medals were eased**: Penny Wise allows 2,050 scrap and gives gold up to 2,000 with 40% of the hull left; No Shells gives gold up to 2,350 and 72 s; Big and Slow up to 32 s. Gold should be hard and findable.
+- **Enemy ships in challenges do not share names with the player's or with a challenge.**
+
 ## Battle screen
 - **The picture is worked out in Rust, whole, for any `t`** (`ext/src/battle/fx.rs`): poses, turrets, tracers, sparks, smoke, debris, fighters and lights come back as MultiMesh rows. Nothing is remembered between pictures, so rewind, scrubbing and comparison need no special case, and each kind of effect is one draw.
 - **Ships are drawn 1.5 times their size in the rules**, and shots are bent to leave the drawn muzzles and end on the drawn plating. At true size a fight at range is a fight between specks.
