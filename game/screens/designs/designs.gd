@@ -12,7 +12,7 @@ var _t := 0.0
 
 
 func open() -> void:
-	add_child(Space.make({"sky": "clear", "dust_energy": 1.4, "rim": 1.8, "key": 2.0, "shadow_far": 90.0}))
+	add_child(Space.make({"sky": "clear", "dust_energy": 1.0, "rim": 1.8, "key": 2.0, "shadow_far": 90.0}))
 	var cam := Camera3D.new()
 	cam.fov = 30
 	cam.position = Vector3(0, 7, 46)

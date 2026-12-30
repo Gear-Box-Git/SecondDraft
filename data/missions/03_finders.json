@@ -2,7 +2,8 @@
  "id": "finders",
  "name": "Finders",
  "act": 1,
- "minutes": 45,
+ "minutes": 30,
+ "minutes_to": 60,
  "blurb": "Nine old wrecks, two sides, and no polite way to share.",
  "teaches": "Haulers win wars. A wreck belongs to whoever cuts it up first.",
  "brief": [

@@ -2,7 +2,8 @@
  "id": "the_crucible",
  "name": "The Crucible",
  "act": 3,
- "minutes": 75,
+ "minutes": 95,
+ "minutes_to": 175,
  "blurb": "The foundry everything came out of.",
  "teaches": "All of it.",
  "brief": [

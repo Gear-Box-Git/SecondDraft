@@ -150,7 +150,7 @@ func _battle(row: Dictionary) -> bool:
 		await press("Spend a token")
 	else:
 		await press("Carry on")
-	if await until(func() -> bool: return App.screen != null and (App.screen_name != "war" or not App.screen.busy or (App.screen.view["battle"] != null or App.screen.view["choice"] != null) and UI.top_sheet() != null), 20.0):
+	if await until(func() -> bool: return App.screen != null and (App.screen_name != "war" or not App.screen.busy or (App.screen.view["battle"] != null or App.screen.view["choice"] != null) and (UI.top_sheet() != null or App.screen.room != null)), 20.0):
 		return true
 	var w := App.screen
 	print("     after the report: screen %s, busy %s, battle %s, choice %s, status %s, sheet %s, core %s" % [App.screen_name, w.busy, w.view["battle"], w.view["choice"], w.view["status"], UI.top_sheet(), Core.war_view(0)["battle"]])
@@ -213,7 +213,7 @@ func campaign() -> void:
 			var e: String = Core.campaign_view()["ending"]
 			await press("How it ends")
 			var n := 0
-			while App.screen_name == "campaign" and n < 40:
+			while App.screen_name in ["campaign", "ending"] and n < 40:
 				dev.find_button("Next line" if dev.find_button("Next line") != null else "Credits").pressed.emit()
 				await dev.frames(2)
 				n += 1

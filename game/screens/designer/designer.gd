@@ -179,7 +179,7 @@ func _show_hover() -> void:
 		var a: Vector2 = aim.call()
 		var s := hover_note.panel.size
 		var y := a.y - s.y - 90
-		if y < 130:
+		if y < view.margins.y + 60.0:
 			y = a.y + 90
 		return Vector2(clampf(a.x - s.x - 30, UI.MARGIN, _right_scroll.position.x - s.x - 20), y)
 	hover_note.visible = true
@@ -514,10 +514,10 @@ func _teach() -> void:
 		# The first lesson of the campaign: one drag, and nothing else to read.
 		Hints.mark("designer")
 		Hints.once("feed_guns", "Slide the ammo to the lift", "Shells reach the guns by the lift shaft. Drag the ammo store towards it until they touch%s." % (", then press " + args["done"]["text"] if args.has("done") else "") if not Settings.pad
-			else "Shells reach the guns by the lift shaft. Move to the ammo store, press A to pick it up, carry it until it touches the lift, and press A again.", picker)
+			else "Shells reach the guns by the lift shaft. Move to the ammo store, press {pick} to pick it up, carry it until it touches the lift, and press {pick} again.", picker)
 	elif held == null:
 		Hints.once("designer", "Your drawing board", "Pick a part from the shelf below and carry it to the ship. The numbers on the right show what it would change before you put it down." if not Settings.pad
-			else "Press X for parts, carry one to the ship and press A. The numbers on the right show what it would change before you put it down.", picker)
+			else "Press {parts} for parts, carry one to the ship and press {pick}. The numbers on the right show what it would change before you put it down.", picker)
 
 
 ## An ammo store that feeds nothing, or -1.

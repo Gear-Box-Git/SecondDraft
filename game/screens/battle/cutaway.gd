@@ -380,6 +380,10 @@ func _draw_notes() -> void:
 		var names: Array = {2: ["Lower deck", "Upper deck"], 3: ["Lower deck", "Middle deck", "Upper deck"]}.get(view.decks.size(), [])
 		for k in names.size():
 			var q := view.screen(view.decks[k].global_position + Vector3(-view.model.hull()["length"] * 0.5 - 0.6, 0.3, view.model.hull()["width"] * 0.5 + 0.8))
+			# A room's news matters more than a deck's name.
+			var spot := Rect2(q - Vector2(4, fs + 2), font.get_string_size(names[k], HORIZONTAL_ALIGNMENT_LEFT, -1, fs) + Vector2(8, 4))
+			if _left.get_global_rect().intersects(spot) or taken.any(func(r: Rect2) -> bool: return r.grow(4).intersects(spot)):
+				continue
 			_ink.draw_string_outline(font, q, names[k], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 5, Color(UI.PANEL, 0.8))
 			_ink.draw_string(font, q, names[k], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UI.DIM)
 

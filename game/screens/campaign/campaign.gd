@@ -13,10 +13,11 @@ var _first: Control
 var _speech: Speech
 var _t := 0.0
 var _rocks: Node3D
+var _ships: Node3D
 
 
 func open() -> void:
-	add_child(Space.make({"sky": "front", "dust_energy": 1.25, "ambient": 0.4, "key": 2.0, "rim": 2.0, "planet_size": 0.0, "dust_turn": 0.1,
+	add_child(Space.make({"sky": "front", "dust_energy": 0.62, "dust_tint": Vector3(1.12, 0.86, 0.72), "ambient": 0.34, "key": 2.0, "rim": 2.2, "planet_size": 0.0, "dust_turn": -0.22,
 		"sun_dir": Vector3(0.5, -0.6, -0.6), "rim_dir": Vector3(-0.9, 0.0, -0.1)}))
 	var cam := Camera3D.new()
 	cam.fov = 36
@@ -33,6 +34,21 @@ func open() -> void:
 		n.scale = Vector3.ONE * r.randf_range(0.3, 1.5)
 		n.rotation = Vector3(r.randf(), r.randf(), r.randf()) * TAU
 		_rocks.add_child(n)
+	# White ships on the dark side, black ones out of the dust: the line runs between them.
+	_ships = Node3D.new()
+	_ships.visible = false
+	add_child(_ships)
+	for f in [["destroyer_lark", 5, Vector3(-23, 5.2, -12), 0.62, 1.0], ["corvette_wren", 3, Vector3(-15.5, 8.4, -20), 0.5, 1.0], ["cruiser_halberd", 7, Vector3(24, -8.6, -12), PI + 0.55, 0.9], ["destroyer_shrike", 11, Vector3(14.5, -10.6, -20), PI + 0.7, 1.0]]:
+		var design: Variant = Core.draft(f[0], "balanced", [], f[1])
+		if design == null:
+			continue
+		var ember: bool = f[2].x > 0.0
+		var ship := Models.ship(design, ember)
+		Models.plumes(ship, 0.8, ember)
+		ship.position = f[2]
+		ship.rotation = Vector3(0.12, f[3], 0)
+		ship.scale = Vector3.ONE * f[4] * 0.55
+		_ships.add_child(ship)
 	var d: Variant = args.get("debrief")
 	if d != null:
 		args.erase("debrief")
@@ -68,6 +84,7 @@ func _wipe() -> void:
 	for c in [_front, _panel]:
 		if is_instance_valid(c):
 			c.queue_free()
+	_ships.visible = false
 	_nodes.clear()
 	_front = null
 	_panel = null
@@ -88,7 +105,7 @@ func _begin_new() -> void:
 	for l in WarGame.LEVELS:
 		var b := UI.vbox(-2)
 		b.add_child(UI.label(l[1], "Title"))
-		b.add_child(UI.wrapped(l[2] if l[0] != "apprentice" else l[2], "Small", UI.DIM, 520 * UI.text_scale()))
+		b.add_child(UI.wrapped(l[2], "Small", UI.DIM, 520 * UI.text_scale()))
 		var c := UI.card(b, func() -> void:
 			if WarGame.campaign_new(l[0]):
 				view = Core.campaign_view()
@@ -110,15 +127,19 @@ func _begin_new() -> void:
 
 func _show_front() -> void:
 	_wipe()
+	_ships.visible = true
 	view = Core.campaign_view()
 	_front = Control.new()
 	_front.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_front.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_front.draw.connect(_draw_front)
 	add_child(_front)
+	# On a panel: the dust behind is too bright for words.
+	var plate := UI.slab()
+	plate.position = Vector2(UI.MARGIN + 24, 36)
+	_front.add_child(plate)
 	var head := UI.vbox(0)
-	head.position = Vector2(UI.MARGIN + 24, 36)
-	_front.add_child(head)
+	plate.add_child(head)
 	head.add_child(UI.label("The front line", "Big"))
 	var over: bool = view["next"] >= view["count"]
 	var act: int = clampi(_act(mini(view["next"], 11)), 0, 2)
@@ -281,7 +302,7 @@ func _brief() -> void:
 			h.add_child(UI.icon("dot", 16, UI.YELLOW if o["main"] else UI.DIM))
 			h.add_child(UI.wrapped(o["text"], "Body"))
 			side.add_child(h)
-	side.add_child(UI.label("About %d minutes. %s." % [m["minutes"], WarGame.level_name(view["difficulty"])], "Small", UI.DIM))
+	side.add_child(UI.label("Roughly %d to %d minutes. %s." % [m["minutes"], m["minutes_to"], WarGame.level_name(view["difficulty"])], "Small", UI.DIM))
 	var row := UI.hbox(12)
 	row.alignment = BoxContainer.ALIGNMENT_END
 	row.add_child(UI.button("Not now", _show_front))
@@ -389,36 +410,7 @@ static func _unlock_cards(key: String) -> Array:
 
 
 func _ending(e: Dictionary) -> void:
-	_wipe()
-	Music.play("ending_mend" if e["id"] == "open_yard" else "ending_forge", "menu")
-	var v := UI.vbox(16)
-	_panel = v
-	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	v.offset_left = 180; v.offset_right = -180; v.offset_top = 70; v.offset_bottom = -60
-	add_child(v)
-	v.add_child(UI.label(e["title"], "Huge"))
-	var p := UI.slab()
-	p.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_speech = Speech.make(e["lines"], 96)
-	p.add_child(_speech)
-	v.add_child(p)
-	var row := UI.hbox(12)
-	row.alignment = BoxContainer.ALIGNMENT_END
-	var go: Button
-	go = UI.button("Next line", func() -> void:
-		if _speech.finished():
-			App.go("credits")
-		else:
-			_speech.next(), "Go")
-	_speech.done.connect(func() -> void: go.text = "Credits")
-	row.add_child(go)
-	v.add_child(row)
-	_first = go
-	go.grab_focus()
-	if not Saves.profile["campaign"].has("endings"):
-		Saves.profile["campaign"]["endings"] = {}
-	Saves.profile["campaign"]["endings"][e["id"]] = true
-	Saves.touch()
+	App.go("ending", {"ending": e}, true)
 
 
 func on_back() -> bool:
@@ -436,10 +428,3 @@ func dev_debrief(won := true) -> void:
 	var spec := Core.mission_map("kiln")
 	_debrief({"won": won, "mission": "kiln", "why": "" if won else "Slip Four is lost, and there is nowhere left to go.", "lines": spec["debrief"], "objectives": spec["objectives"].map(func(o: Dictionary) -> Dictionary: return {"text": o["text"], "state": "done" if o["main"] and won else "failed"}),
 		"tally": {"won": 3, "fought": 4, "kills": 6, "ships_lost": 2, "salvaged": 3}, "veterans": ["Stubborn", "Second Watch"], "unlocked": spec["rewards"] if won else [], "ending": null})
-
-
-func dev_ending(i := 0) -> void:
-	WarGame.campaign_new("journeyman")
-	_ending(Core.book()["endings"][i])
-	for k in 3:
-		_speech.next()

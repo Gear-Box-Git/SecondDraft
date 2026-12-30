@@ -44,7 +44,7 @@ func build() -> void:
 	var env := WarOrders.zone_at(war.view, WarBelt.v3(b["pos"]))
 	var sky: String = {"dust": "dust", "ice": "ice", "rocks": "front", "giant": "giant", "wreckfield": "wrecks"}.get(env, "front")
 	var look := {"sky": sky if not war.we_ember else "dust", "dust_turn": -0.55, "ambient": 0.34, "key": 2.2, "rim": 1.3,
-		"sun_dir": Vector3(0.42, -0.62, -0.62), "rim_dir": Vector3(-0.9, 0.05, -0.12), "shadow_far": 130.0, "glow": 0.7, "star_amount": 0.4, "dust_energy": 1.35}
+		"sun_dir": Vector3(0.42, -0.62, -0.62), "rim_dir": Vector3(-0.9, 0.05, -0.12), "shadow_far": 130.0, "glow": 0.7, "star_amount": 0.4, "dust_energy": 1.0, "dust_tint": Vector3(1.1, 0.9, 0.78)}
 	if sky == "front":
 		look["planet_size"] = 0.42
 		look["planet_dir"] = Vector3(0.32, 0.37, -1.0)
@@ -127,22 +127,30 @@ func build() -> void:
 
 
 func _teach() -> void:
+	# The call-outs need a moment to find their places, so that the note can keep off them.
+	for i in 6:
+		await get_tree().process_frame
+	if not is_inside_tree() or is_queued_for_deletion() or b.is_empty() or UI.top_sheet() != null:
+		return
 	if b["kind"] in ["slip", "yard", "foundry"] and b["queue"].is_empty():
-		Hints.once("base_build", "Building", "Ships are built from your own drawings, or the yard's. Parts on the shelf cost nothing; the rest is made from scrap. Once you have read this, time goes on while you are here.", _bar, _in_sight)
+		Hints.once("base_build", "Building", "Ships are built from drawings, yours or the yard's. Parts on the shelf cost nothing; scrap makes the rest. Time goes on while you are here.", _bar, _in_sight)
 
 
 ## What a note here should not lie on: the platform and its ships, and every panel.
 func _in_sight() -> Array:
 	var v := get_viewport_rect().size
-	var out := [Rect2(v * Vector2(0.24, 0.24), v * Vector2(0.54, 0.50))]
+	var out := [Rect2(v * Vector2(0.285, 0.27), v * Vector2(0.52, 0.47))]
 	for x in _visitors:
 		var c: Variant = _screen(x["node"].global_position)
 		if c != null:
-			out.append(Rect2(c - v * Vector2(0.08, 0.05), v * Vector2(0.16, 0.10)))
-		out.append(x["note"].panel.get_global_rect())
+			out.append(Rect2(c - v * Vector2(0.10, 0.08), v * Vector2(0.20, 0.16)))
+		# Words count many times over: a ship half hidden is still a ship, a line half hidden is nothing.
+		for i in 8:
+			out.append(x["note"].panel.get_global_rect())
 	for c: Control in [_home, _stock, _bar, _queue, _build_note.panel]:
 		if c.is_visible_in_tree():
-			out.append(c.get_global_rect())
+			for i in 8:
+				out.append(c.get_global_rect())
 	return out
 
 

@@ -23,7 +23,7 @@ const ROWS := {
 	"access": [
 		["access/text_scale", "Text size", "From 80% to 160%. Panels grow to fit.", "percent", [0.8, 1.6, 0.05]],
 		["access/palette", "Good and bad colours", "Marks and words always say the same thing as the colour.", "pick", [["standard", "Green and orange"], ["blue_yellow", "Blue and yellow"], ["high_contrast", "High contrast"]]],
-		["access/marks", "Side marks", "A shape beside each side's ships, so colour is never the only clue.", "toggle", []],
+		["access/marks", "Side marks", "A square for Halyard and a wedge for Ember beside every name, so colour is never the only clue.", "toggle", []],
 		["play/captions", "Captions", "Says in words what the sounds tell you.", "toggle", []],
 		["access/reduced_flashing", "Less flashing", "Softer explosions and muzzle flashes.", "toggle", []],
 		["access/reduced_motion", "Less movement", "Panels and cameras move straight to where they are going.", "toggle", []],
@@ -32,7 +32,7 @@ const ROWS := {
 	"play": [
 		["play/hints", "Teaching notes", "Short notes the first time something comes up.", "toggle", []],
 		["play/tooltips", "Explanations appear", "When you rest on something.", "pick", [["quick", "At once"], ["normal", "After a moment"], ["slow", "Slowly"]]],
-		["play/autosave_minutes", "Save the war every", "It also saves before and after every battle.", "pick", [[1, "Minute"], [3, "3 minutes"], [5, "5 minutes"], [10, "10 minutes"]]],
+		["play/autosave_minutes", "Save the war every", "It also saves after every battle, and when you leave the map.", "pick", [[1, "Minute"], [3, "3 minutes"], [5, "5 minutes"], [10, "10 minutes"]]],
 		["play/edge_pan", "Move the map at the screen's edge", "", "toggle", []],
 	],
 	"control": [

@@ -30,7 +30,7 @@ var _hull_id := ""
 
 func setup(m: DesignModel) -> void:
 	model = m
-	space = Space.make({"sky": "clear", "dust_energy": 1.7, "ambient": 0.45, "key": 1.9, "rim": 1.5,
+	space = Space.make({"sky": "clear", "dust_energy": 1.7, "star_amount": 0.5, "ambient": 0.45, "key": 1.9, "rim": 1.5,
 		"sun_dir": Vector3(0.35, -0.75, -0.6), "rim_dir": Vector3(-0.9, -0.1, 0.25)})
 	add_child(space)
 	cam = Camera3D.new()
@@ -66,7 +66,7 @@ func rebuild() -> void:
 		ship.add_child(shell)
 		for m in h["mounts"]:
 			_make_mount(m)
-		gantry.setup(h)
+		gantry.setup(h, Models.mesh_box(shell))
 		_place_decks(true)
 		reset_camera(true)
 	refresh_parts()
@@ -161,6 +161,10 @@ func deck_y(k: int) -> float:
 func _place_decks(at_once: bool) -> void:
 	var out := is_outside()
 	at_once = at_once or UI.still()
+	# Inside, clean white light: warm light from the side would turn every part the same copper.
+	space.rim.light_energy = 1.5 if out else 0.22
+	space.sun.light_energy = 1.9 if out else 2.1
+	space.env.ambient_light_energy = 0.45 if out else 0.8
 	gantry.visible = out
 	for k in decks.size():
 		var d := decks[k]
@@ -243,7 +247,7 @@ func _frame(at_once := false) -> void:
 	for i in 8:
 		var p := Vector3(half.x if i & 1 else -half.x, half.y if i & 2 else -half.y, half.z if i & 4 else -half.z) * b
 		need = maxf(need, maxf(absf(p.x) / fx, absf(p.y) / fy) + p.z)
-	_want["dist"] = need * (1.02 if is_outside() else 0.88)
+	_want["dist"] = need * (1.02 if is_outside() else (0.71 if mode is int else 0.86))
 	_want["pivot"] = c
 	if at_once:
 		yaw = _want["yaw"]; pitch = _want["pitch"]; dist = _want["dist"]; pivot = _want["pivot"]
@@ -319,7 +323,9 @@ func _apply_camera() -> void:
 	cam.position = pivot + b.z * dist
 	# Slide the picture so the ship sits in the middle of the space the panels leave.
 	var tv := tan(deg_to_rad(FOV / 2.0))
-	cam.h_offset = (margins.z - margins.x) / view.y * tv * dist
+	# With all decks shown, the call-outs on the right need some of the room.
+	var words := 60.0 if mode is String and mode == "all" else 0.0
+	cam.h_offset = (margins.z + words - margins.x) / view.y * tv * dist
 	cam.v_offset = (margins.y - margins.w) / view.y * tv * dist
 	if _shake > 0.0:
 		cam.h_offset += randf_range(-1, 1) * _shake * 0.07

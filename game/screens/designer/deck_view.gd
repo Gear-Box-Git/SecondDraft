@@ -5,7 +5,13 @@ extends Node3D
 
 const WALL := 1.12
 const LOW := 0.12
-const YELLOW := Color("e6a93a")
+const YELLOW := Color("e89a1c")
+## The colour of the line round each kind of part, so that one can be told from its neighbour on a full deck.
+const EDGE := {"generator": Color("0aa2ff"), "battery": Color("0aa2ff"), "engine": Color("ff6a10"), "fuel": Color("ff2f16"), "shield_core": Color("5a50ff"),
+	"ammo": Color("ffb000"), "computer": Color("00e890"), "repair": Color("e8e2d0"), "bomb_bay": Color("ffb000"), "cargo": Color("b08a5a"), "hangar": Color("9ab4d8")}
+## Parts are drawn a little small, to leave a lane between them.
+const SNUG := 0.9
+static var _edges := {} # "kind size" -> [mesh, material]
 
 var hull := {}
 var deck := 0
@@ -74,7 +80,7 @@ func _build_walls() -> void:
 		root.add_child(Models.many(Models.mesh_of("deck/wall_low_a.glb"), plain))
 		if not lamps.is_empty():
 			root.add_child(Models.many(Models.mesh_of("deck/wall_low_b.glb"), lamps))
-		var cm := Models.mesh(cap.commit(), Models.glow_mat(YELLOW, 0.5))
+		var cm := Models.mesh(cap.commit(), Models.glow_mat(YELLOW, 0.3))
 		add_child(root)
 		add_child(cm)
 		_walls.append({"normal": normal, "body": root, "cap": cm, "h": WALL})
@@ -104,8 +110,41 @@ func set_part(index: int, p: Dictionary) -> Node3D:
 	add_child(n)
 	n.position = DesignModel.part_pos(hull, p) * Vector3(1, 0, 1)
 	n.rotation.y = -PI / 2.0 if p["rot"] else 0.0
+	n.body.scale = Vector3.ONE
+	n.scale = Vector3.ONE * SNUG
+	var e := DesignModel.extent({"part": p["part"], "rot": false})
+	n.add_child(_edge(Core.part(p["part"]).get("kind", ""), Vector2(e)))
 	parts[index] = n
 	return n
+
+
+## A dark plate with a lit line round it, the size of the squares a part takes.
+static func _edge(kind: String, size: Vector2) -> Node3D:
+	var key := "%s %s" % [kind, size]
+	if not _edges.has(key):
+		var half := size * 0.5 - Vector2.ONE * 0.05
+		var line := SurfaceTool.new()
+		line.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for s: float in [-1.0, 1.0]:
+			Models.box(line, Vector3(0, 0.05, half.y * s), Vector3(half.x * 2.0 + 0.075, 0.05, 0.075))
+			Models.box(line, Vector3(half.x * s, 0.045, 0), Vector3(0.075, 0.05, half.y * 2.0))
+		var plate := SurfaceTool.new()
+		plate.begin(Mesh.PRIMITIVE_TRIANGLES)
+		Models.box(plate, Vector3(0, 0.012, 0), Vector3(half.x * 2.0, 0.02, half.y * 2.0))
+		var c: Color = EDGE.get(kind, Color("cfe4ff"))
+		_edges[key] = [line.commit(), Models.glow_mat(c, 0.9), plate.commit(), Models.flat_mat(Color("0b0e14").lerp(c, 0.10), 0.8, 0.0)]
+	var made: Array = _edges[key]
+	var n := Node3D.new()
+	n.scale = Vector3.ONE / SNUG
+	for k in 2:
+		var m := Models.mesh(made[k * 2], made[k * 2 + 1])
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		n.add_child(m)
+	return n
+
+
+static func forget() -> void:
+	_edges.clear()
 
 
 func clear_parts() -> void:

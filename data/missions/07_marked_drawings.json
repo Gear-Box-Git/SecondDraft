@@ -2,7 +2,8 @@
  "id": "marked_drawings",
  "name": "Marked Drawings",
  "act": 2,
- "minutes": 50,
+ "minutes": 35,
+ "minutes_to": 70,
  "blurb": "Somebody at Ember has been reading your work, with a red pencil.",
  "teaches": "The enemy draws against what it has seen. Draw something it has not.",
  "brief": [

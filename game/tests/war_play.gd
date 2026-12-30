@@ -234,9 +234,12 @@ func screens() -> void:
 		await App.go("campaign")
 		await dev.frames(2)
 		App.screen._ending(e)
+		await dev.frames(4)
+		ok(App.screen_name == "ending", "%s has a place of its own" % e["title"])
+		dev.find_button("Next line").pressed.emit() # past the title
 		await dev.frames(2)
 		var n := 0
-		while App.screen_name == "campaign" and n < 40:
+		while App.screen_name == "ending" and n < 40:
 			dev.find_button("Next line" if has_button("Next line") else "Credits").pressed.emit()
 			await dev.frames(2)
 			n += 1

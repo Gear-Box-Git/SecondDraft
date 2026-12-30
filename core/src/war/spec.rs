@@ -42,8 +42,10 @@ pub struct MapSpec {
     pub blurb: String,
     /// What this mission teaches or twists.
     pub teaches: String,
-    /// Expected minutes, all in.
+    /// How long a person might take, all in: from (`minutes`) and to. An estimate, worked out in docs/PLAYTHROUGH.md.
     pub minutes: u32,
+    #[serde(default)]
+    pub minutes_to: u32,
     /// Said over the briefing screen, before the clock starts.
     pub brief: Vec<LineSpec>,
     /// Said over the report, after a win.

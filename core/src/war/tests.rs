@@ -664,7 +664,7 @@ fn every_name_in_every_mission_exists() {
         }
         given.extend(m.rewards.iter().cloned());
         assert!(m.triggers.iter().any(|t| t.then.contains(&Act::Win)) && m.triggers.iter().any(|t| t.then.iter().any(|a| matches!(a, Act::Lose { .. }))), "{}: can be won and lost", m.id);
-        assert!(m.squads.iter().filter(|s| s.side == 0 && s.present && !s.locked).count() <= MAX_SQUADS && (20..=75).contains(&m.minutes), "mission {}", n + 1);
+        assert!(m.squads.iter().filter(|s| s.side == 0 && s.present && !s.locked).count() <= MAX_SQUADS && m.minutes >= 10 && m.minutes < m.minutes_to && m.minutes_to <= 180, "mission {}", n + 1);
         assert!(!m.brief.is_empty() && !m.debrief.is_empty() && !m.teaches.is_empty());
     }
     let missing: Vec<_> = keys.iter().filter(|k| !given.contains(**k)).collect();

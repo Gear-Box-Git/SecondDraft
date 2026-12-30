@@ -201,7 +201,7 @@ func _fill_moments() -> void:
 		words.add_child(UI.wrapped(m["title"], "Head"))
 		var who := _who(m["ship"])
 		var named: bool = m["title"].contains(who) or m["detail"].contains(who)
-		words.add_child(UI.wrapped(m["detail"] if named and m["detail"] != "" else (who + ". " + m["detail"] if m["detail"] != "" else who), "Small"))
+		words.add_child(UI.wrapped(BattleWords.stop(m["detail"] if named and m["detail"] != "" else (who + ". " + m["detail"] if m["detail"] != "" else who)), "Small"))
 		h.add_child(words)
 		var c := UI.label(UI.clock(m["t"]), "Num")
 		h.add_child(c)
@@ -247,7 +247,7 @@ func _chain(m: Dictionary) -> Control:
 		var at := UI.label(UI.clock(s[1]["t"]) if s[1] != null else "", "Num")
 		at.custom_minimum_size.x = 46 * UI.text_scale()
 		h.add_child(at)
-		h.add_child(UI.wrapped(s[0], "Body"))
+		h.add_child(UI.wrapped(BattleWords.stop(s[0]), "Body"))
 		var t: float = s[1]["t"] if s[1] != null else m["t"]
 		var ship: int = s[1]["ship"] if s[1] != null else m["ship"]
 		var b := UI.card(h, func() -> void: _go_step(t, ship), "Row", "Go to this moment")
@@ -282,7 +282,7 @@ func _fill_ships() -> void:
 		if not any:
 			continue
 		var ember: bool = info["setup"]["sides"][side]["faction"] == "ember"
-		_box.add_child(UI.label(BattleWords.side_name(info, side), "Head", BattleMarks.side_colour(ember)))
+		_box.add_child(SideMark.beside(UI.label(BattleWords.side_name(info, side), "Head", BattleMarks.side_colour(ember)), ember))
 		for i in world.ships.size():
 			if world.ships[i].side == side:
 				_box.add_child(_ship_card(i))
@@ -308,6 +308,7 @@ func _ship_card(i: int) -> Button:
 	var r := _result(i)
 	var v := UI.vbox(2)
 	var h := UI.hbox()
+	h.add_child(SideMark.make(s.ember, 15))
 	h.add_child(UI.label(s.ship_name, "Head"))
 	h.add_child(UI.spacer())
 	h.add_child(UI.label(ENDS.get(r["state"], "") + ("" if r["state"] == "wreck" else ", hull %d%%" % ceili(r["condition"]["hull"] * 100.0)), "Body"))

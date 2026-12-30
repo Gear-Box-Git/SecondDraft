@@ -10,6 +10,8 @@ var _suffix := ""
 var _left: VBoxContainer
 var _jobs: PanelContainer
 var _jobs_box: VBoxContainer
+var _next: VBoxContainer
+var _step := {}
 var _squads: VBoxContainer
 var _right: VBoxContainer
 var _time: HBoxContainer
@@ -40,6 +42,10 @@ func build() -> void:
 	_jobs.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_left.add_child(_jobs)
 	_squads = UI.vbox(6)
+	_next = UI.vbox(0)
+	_next.visible = false
+	_next.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_left.add_child(_next)
 	_left.add_child(_squads)
 
 	_right = UI.vbox(10)
@@ -107,7 +113,7 @@ func _to_map() -> void:
 
 
 func solid() -> Array[Control]:
-	return [_jobs, _squads, _time, _bases, _hold, talk, _deadline, _news, _paused]
+	return [_jobs, _next, _squads, _time, _bases, _hold, talk, _deadline, _news, _paused]
 
 
 func next_panel() -> void:
@@ -169,7 +175,7 @@ func _process(_dt: float) -> void:
 	_paused.get_meta("body").text = "The clock waits while you read." if reading else "Orders can still be given."
 	_paused.reset_size()
 	_paused.position = Vector2((v.x - _paused.size.x) / 2.0, 26)
-	talk.place(v, _left.position.x + _squads.get_combined_minimum_size().x if _left.position.y + _left.get_combined_minimum_size().y > v.y - 60 - talk.size.y else 0.0, _hold.get_rect())
+	talk.place(v, Rect2(_left.position, Vector2(_squads.get_combined_minimum_size().x, _left.get_combined_minimum_size().y)), _hold.get_rect())
 
 
 func sync() -> void:
@@ -187,6 +193,7 @@ func sync() -> void:
 		_deadline.get_meta("body").visible = true
 	else:
 		_deadline.visible = false
+	_sync_next()
 	_sync_jobs(v)
 	_sync_squads(v)
 	_sync_bases(v)
@@ -232,7 +239,7 @@ func _sync_jobs(v: Dictionary) -> void:
 			words += "  %s of %s" % [UI.num(floorf(o["count"][0])), UI.num(o["count"][1])]
 		var l := UI.wrapped(words, "Small", UI.DIM if done or bad else UI.TEXT, 300 * UI.text_scale())
 		# The job in hand carries its advice with it.
-		if o["state"] == "open" and o["main"] and not told and o["hint"] != "":
+		if o["state"] == "open" and o["main"] and not told and o["hint"] != "" and not WarGuide.wanted():
 			told = true
 			var both := UI.vbox(0)
 			both.add_child(l)
@@ -250,6 +257,29 @@ func _sync_jobs(v: Dictionary) -> void:
 		_jobs_box.add_child(b)
 	if had >= 0:
 		_refocus(_jobs_box, had)
+
+
+## The Apprentice's line: what to do next. It gives way to nothing but talk of a battle.
+func _sync_next() -> void:
+	var s := WarGuide.next(war)
+	if not _new("next", [s.get("text", ""), Settings.pad, UI.text_scale()]):
+		_step = s
+		return
+	_step = s
+	var had := _focused_in(_next)
+	_next.visible = not s.is_empty()
+	_clear(_next)
+	if s.is_empty():
+		return
+	var v := UI.vbox(0)
+	v.add_child(UI.label("What to do next", "Small", UI.COMPUTER))
+	v.add_child(UI.keyed(s["text"], "Small", 318 * UI.text_scale()))
+	_next.add_child(UI.card(v, func() -> void:
+		if not _step.is_empty():
+			WarGuide.follow(war, _step)
+		_to_map(), "TabComputer", "Goes to the place"))
+	if had >= 0:
+		_refocus(_next, had)
 
 
 func _focused_in(b: Node) -> int:

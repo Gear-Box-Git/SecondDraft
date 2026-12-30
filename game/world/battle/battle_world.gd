@@ -90,6 +90,9 @@ func _make_place(env: String, a: String, b: String) -> void:
 		# Cold black on the left, fire on the right, and the edge between them inside the picture.
 		look["dust_turn"] = -0.06 if env == "dust" else -0.17
 		look["dust_tint"] = Vector3(1.22, 0.84, 0.62)
+		# Deep enough that tracers and white hulls are the brightest things in the picture.
+		if env != "dust":
+			look["dust_energy"] = 0.74
 	if a == "ember" and b != "ember":
 		look["rim_dir"] = look["rim_dir"] * Vector3(-1, 1, 1)
 		look["dust_turn"] = PI

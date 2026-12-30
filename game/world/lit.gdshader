@@ -9,6 +9,6 @@ void fragment() {
 	float edge = 1.0 - smoothstep(0.02, 0.045, min(e.x, e.y));
 	float bars = smoothstep(0.42, 0.5, abs(fract((UV.x + UV.y) * 2.5) - 0.5) * 2.0 * 0.9);
 	float a = strength * mix(0.75, 0.28 + 0.6 * bars, cross_bars) + edge * 0.5 * strength;
-	ALBEDO = tint.rgb * 1.15;
+	ALBEDO = pow(tint.rgb, vec3(1.9)) * 1.1; // the tone mapper pales it again
 	ALPHA = clamp(a, 0.0, 0.95) * tint.a;
 }

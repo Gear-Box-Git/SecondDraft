@@ -8,6 +8,11 @@ const ENVS := {"clear": "Clear space", "dust": "Burning dust", "rocks": "Dense r
 const TIERS := ["depot", "yard base", "foundry base"]
 
 
+## A whole sentence: ends in a full stop, whatever the record left out.
+static func stop(s: String) -> String:
+	return s if s == "" or s[-1] in [".", "!", "?"] else s + "."
+
+
 static func order_now(s: ShipBody) -> Dictionary:
 	var o: Dictionary = s.design["orders"]
 	match s.frame["band"]:
@@ -44,7 +49,7 @@ static func condition(s: ShipBody, t: float) -> String:
 		var up := 0
 		for x in s.frame["shield"]:
 			if x > 0.02: up += 1
-		words += ", shields up" if up == 4 else (", shields down" if up == 0 else ", %s of 4 shields up" % ["", "one", "two", "three"][up])
+		words += ", shields up" if up == 4 else (", shields down" if up == 0 else ", %d of 4 shields up" % up)
 	if s.frame["ammo"] <= 0.0 and _carries(s, "ammo"):
 		words += ", out of ammo"
 	elif s.frame["power"] < 0.6:
