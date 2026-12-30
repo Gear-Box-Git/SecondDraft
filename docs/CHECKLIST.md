@@ -68,7 +68,7 @@ Pictures were drawn in software on 29 and 30 December 2026 with the build of tha
 - [ ] clunk, recoil, dimming, breach fires; distinct sounds; adaptive music
   Open: built; nobody has listened to it or watched it move.
 - [ ] mouse/keyboard and gamepad throughout, remapping, text scaling, colour-blind marks, captions, reduced flashing
-  Open: side marks now work (`war_guide`); gamepad events drive the drawing board (`designer_pad`) and the way into a campaign (`war_resume`), remapping and text size are in `settings`. Missing: a real gamepad, the whole game played with one, and a test of captions, colours and reduced flashing.
+  Open: side marks now work (`war_guide`); gamepad events drive the drawing board (`designer_pad`) and the way into a campaign (`war_resume`), remapping and text size are in `settings`. captions stay clear of the hints (`modes`). Missing: a real gamepad, the whole game played with one, and a test of colours and reduced flashing.
 - [ ] 60 fps target scene (12 ships + 40 fighters) measured; autosave, backups, recovery
   Open: autosave, copies and recovery are proven by [smoke](../game/tests/smoke.gd) group `saves`. The speed has not been measured on a real graphics card. Settings, Picture, "Measure speed" (or `--bench`) plays that very scene and gives the figures.
 
