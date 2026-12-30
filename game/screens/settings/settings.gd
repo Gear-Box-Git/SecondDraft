@@ -6,10 +6,17 @@ const TABS := [["video", "Picture"], ["audio", "Sound"], ["control", "Controls"]
 const ROWS := {
 	"video": [
 		["video/mode", "Window", "Borderless switches to other programs fastest.", "pick", [["borderless", "Borderless"], ["exclusive", "Full screen"], ["window", "In a window"]]],
-		["video/quality", "Quality", "Lower settings turn off glow, soft shadows and smooth edges.", "pick", [["low", "Low"], ["medium", "Medium"], ["high", "High"]]],
+		["video/screen", "Monitor", "Which screen the game opens on.", "monitor", []],
+		["video/quality", "Quality", "Sets the five lines below in one go.", "quality", [["low", "Low"], ["medium", "Medium"], ["high", "High"]]],
+		["video/shadows", "Shadows", "", "pick", [["off", "None"], ["simple", "Simple"], ["full", "Full"]]],
+		["video/smoothing", "Smooth edges", "", "pick", [["off", "None"], ["light", "A little"], ["good", "Good"], ["best", "Best"]]],
+		["video/glow", "Glow", "Round engines, beams and explosions.", "toggle", []],
+		["video/detail", "Models", "How many ships and rocks are drawn in full.", "pick", [["low", "Few"], ["medium", "Some"], ["high", "Most"]]],
+		["video/effects", "Sparks and fragments", "Changes with the next battle, as Models does.", "pick", [["low", "Few"], ["medium", "Some"], ["high", "All"]]],
 		["video/render_scale", "Sharpness", "Draws fewer pixels and fills in the rest. Lower it if the picture stutters.", "percent", [0.5, 1.0, 0.05]],
 		["video/vsync", "Smooth frames", "Stops the picture tearing.", "toggle", []],
 		["video/fps_limit", "Frame limit", "Saves power and noise.", "pick", [[0, "None"], [30, "30"], [60, "60"], [90, "90"], [120, "120"], [144, "144"]]],
+		["video/readout", "Show the speed", "Pictures a second, in the top right corner.", "toggle", []],
 		["video/brightness", "Brightness", "", "percent", [0.6, 1.6, 0.05]],
 	],
 	"audio": [
@@ -93,11 +100,40 @@ func _show(tab: String) -> void:
 		_list.add_child(_row(r))
 	if tab == "control":
 		_binds()
+	elif tab == "video":
+		var both := UI.hbox()
+		both.add_child(UI.button("Measure speed", func() -> void: App.go("speed"), "Chip"))
+		both.add_child(UI.button("Choose for me", func() -> void:
+			Settings.choose_quality()
+			_show(_tab)
+			UI.toast("Set to what should suit this computer.", "good"), "Chip"))
+		_list.add_child(_line("Does it run well?", "Plays half a minute of battle and tells you.", both))
+		var card := RenderingServer.get_video_adapter_name()
+		if card != "":
+			_list.add_child(UI.wrapped("Drawn by %s, with %s." % [card, RenderingServer.get_current_rendering_driver_name()]
+				+ (" This is the simpler way of drawing, used when the better one will not start. A newer driver for the graphics card may bring it back." if Settings.simple_renderer() else ""), "Small", UI.DIM))
 	elif tab == "play":
 		_list.add_child(_line("Teach me again", "Shows every teaching note once more.", UI.button("Forget what I have seen", func() -> void:
 			Hints.forget()
 			UI.toast("Notes will show again.", "good"), "Chip")))
 	_scroll.scroll_vertical = 0
+
+
+## The quality and the lines under it changed one another: show them anew, in the same place.
+func _again() -> void:
+	var at := _scroll.scroll_vertical
+	var f := get_viewport().gui_get_focus_owner()
+	var row := -1
+	for i in _list.get_child_count():
+		if f and _list.get_child(i).is_ancestor_of(f):
+			row = i
+	_show(_tab)
+	await get_tree().process_frame
+	_scroll.scroll_vertical = at
+	if row >= 0 and row < _list.get_child_count():
+		var to := App.first_focus_in(_list.get_child(row))
+		if to:
+			to.grab_focus()
 
 
 func _line(words: String, about: String, control: Control) -> Control:
@@ -118,9 +154,23 @@ func _line(words: String, about: String, control: Control) -> Control:
 func _row(r: Array) -> Control:
 	var now: Variant = Settings.get_v(r[0])
 	var c: Control
-	var act := func(v: Variant) -> void: Settings.set_v(r[0], v)
+	var act := func(v: Variant) -> void:
+		var was: String = Settings.get_v("video/quality")
+		Settings.set_v(r[0], v)
+		if Settings.get_v("video/quality") != was:
+			_again.call_deferred()
 	match r[3]:
 		"pick": c = UI.stepper(r[4], now, act, 330)
+		"monitor":
+			var on := [[-1, "The main one"]]
+			for i in DisplayServer.get_screen_count():
+				var px := DisplayServer.screen_get_size(i)
+				on.append([i, "%d: %d x %d" % [i + 1, px.x, px.y]])
+			c = UI.stepper(on, now if now < DisplayServer.get_screen_count() else -1, act, 330)
+		"quality":
+			c = UI.stepper(r[4] + ([["own", "Your own mix"]] if now == "own" else []), now, func(v: Variant) -> void:
+				Settings.set_v(r[0], v)
+				_again.call_deferred(), 330)
 		"toggle": c = UI.stepper([[false, "Off"], [true, "On"]], now, act, 330)
 		"percent":
 			if r[0] == "access/text_scale":
@@ -216,7 +266,10 @@ func _input(e: InputEvent) -> void:
 
 func _reset() -> void:
 	for r in ROWS[_tab]:
-		Settings.set_v(r[0], Settings.DEFAULTS[r[0]])
+		if _tab != "video" or not (r[0] in Settings.QUALITY["high"] or r[0] in ["video/quality", "video/render_scale"]):
+			Settings.set_v(r[0], Settings.DEFAULTS[r[0]])
+	if _tab == "video":
+		Settings.choose_quality()
 	if _tab == "control":
 		Settings.reset_binds()
 	_show(_tab)

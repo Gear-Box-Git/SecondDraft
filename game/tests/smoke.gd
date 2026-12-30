@@ -18,7 +18,7 @@ func run() -> int:
 	OS.add_logger(_ears)
 	dev = get_parent()
 	var only := OS.get_environment("SMOKE")
-	for t in ["bridge", "codes", "battle", "war", "saves", "screens", "designer_mouse", "designer_pad", "designer_edits", "settings", "modes", "war_screens", "war_tools", "war_guide", "war_mission", "war_thoughts", "war_resume", "war_missions", "war_conquest"]:
+	for t in ["bridge", "codes", "battle", "war", "saves", "screens", "designer_mouse", "designer_pad", "designer_edits", "settings", "picture", "modes", "war_screens", "war_tools", "war_guide", "war_mission", "war_thoughts", "war_resume", "war_missions", "war_conquest"]:
 		if only == "" or t in only.split(","):
 			var before := _failed
 			var start := Time.get_ticks_msec()
@@ -388,6 +388,10 @@ func test_designer_edits() -> void:
 	ok(e["main"] == 0, "the main computer is still the same one")
 	ok(DesignModel.bill(e, {"parts": {}})["short"] == {"computer_s": 1}, "stock knows what is short")
 	ok(DesignModel.bill(e, {"parts": {}}, e)["short"] == {}, "a refit does not count what is already aboard")
+
+
+func test_picture() -> void:
+	await load("res://tests/picture.gd").new().run(self)
 
 
 func test_modes() -> void:

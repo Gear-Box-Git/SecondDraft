@@ -25,7 +25,9 @@ var rows := PackedFloat32Array()
 var fighters_out := [0, 0]
 var base: Node3D
 var base_guns: Array[Node3D] = []
-var level := 2 # 0 low, 1 medium, 2 high
+## 0 low, 1 medium, 2 high: how much is drawn of the models, and of sparks, smoke, fragments and lights.
+var detail := 2
+var effects := 2
 ## Set for a ship that must be drawn in full whatever its size on screen.
 var fussy := -1
 
@@ -47,7 +49,8 @@ func setup(b: SdBattle, record: Dictionary) -> void:
 	battle = b
 	info = record
 	seconds = record["seconds"]
-	level = {"low": 0, "medium": 1, "high": 2}[Settings.get_v("video/quality")]
+	detail = Settings.rank("video/detail")
+	effects = Settings.rank("video/effects")
 	var sides: Array = info["setup"]["sides"]
 	_make_place(info["setup"]["env"], sides[0]["faction"], sides[1]["faction"])
 	for i in info["ships"].size():
@@ -115,7 +118,7 @@ func _make_place(env: String, a: String, b: String) -> void:
 		if sky == "front":
 			space.sky_mat.set_shader_parameter("planet_size", 0.5)
 			space.sky_mat.set_shader_parameter("planet_dir", Vector3(-0.62, -0.62, -0.62))
-	space.sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if level < 2 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	space.sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if Settings.get_v("video/shadows") != "full" else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	space.env.ssao_radius = 1.6
 	_sun_was = space.sun.basis
 	_rim_was = space.rim.basis
@@ -154,7 +157,7 @@ func _make_obstacles() -> void:
 			add_child(n)
 			_hulks[i] = [n, INF]
 			continue
-		var id := ("rocks/ice_%d.glb" % (kind % 4 + 1)) if kind >= 16 else "rocks/asteroid_%d.glb" % (kind % 8 + 1)
+		var id := ("rocks/ice_%d.glb" % (kind % 4 + 1)) if kind >= 16 else "rocks/asteroid_%d%s.glb" % [kind % 8 + 1, "" if detail > 0 else "_low"]
 		if not rocks.has(id):
 			rocks[id] = [] as Array[Transform3D]
 		rocks[id].append(Transform3D(turn.scaled(Vector3.ONE * o["radius"] * (0.95 if kind < 16 else 0.8)), at))
@@ -264,7 +267,7 @@ func _make_effects() -> void:
 	for k in ["missile", "torpedo", "bomb"]:
 		_multi(k, Models.mesh_of("craft/%s.glb" % k), null, false, false)
 	_make_exhausts()
-	for i in LIGHTS:
+	for i in [2, 4, LIGHTS][effects]:
 		var l := OmniLight3D.new()
 		l.shadow_enabled = false
 		l.visible = false
@@ -348,6 +351,17 @@ static func _used(rows_: PackedFloat32Array, stride: int, n: int) -> int:
 	return lo
 
 
+## One row in `every`, evenly, so that each wreck keeps some of its fragments.
+static func _thin(rows_: PackedFloat32Array, stride: int, every: int) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(rows_.size() / stride / every * stride)
+	out.fill(0.0)
+	for i in mini(ceili(float(_used(rows_, stride, rows_.size() / stride)) / every), out.size() / stride):
+		for k in stride:
+			out[i * stride + k] = rows_[i * every * stride + k]
+	return out
+
+
 # ---- each moment ----
 
 func cam() -> Camera3D:
@@ -373,7 +387,7 @@ func show_at(t: float) -> void:
 		size.append([big + (10.0 if i == fussy else 0.0), i])
 	size.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
 	var full := {}
-	for k in mini([2, 3, NEAR_SHIPS][level], size.size()):
+	for k in mini([2, 3, NEAR_SHIPS][detail], size.size()):
 		if size[k][0] > 0.17:
 			full[size[k][1]] = true
 	var z := 0
@@ -388,18 +402,19 @@ func show_at(t: float) -> void:
 			_exhaust.set_instance_transform(z, s.transform * s.nozzles[k] if on > 0.0 else Transform3D(Basis.from_scale(Vector3.ONE * 0.001), Vector3(0, -9000, 0)))
 			_exhaust.set_instance_custom_data(z, Color(on, 1.0 if s.ember else 0.0, fmod(z * 0.37, 1.0), 0.0))
 			z += 1
-	_fill("streaks", battle.streaks(t, [1500, 3000, 5000][level]), 16)
-	_fill("puffs", battle.puffs(t, [350, 700, 1200][level]), 20)
+	_fill("streaks", battle.streaks(t, [1500, 3000, 5000][effects]), 16)
+	_fill("puffs", battle.puffs(t, [350, 700, 1200][effects]), 20)
 	_fill("shells", battle.shells(t), 20)
 	for s in 2:
-		_fill("bits%d" % s, battle.bits(t, s), 12)
+		var bits := battle.bits(t, s)
+		_fill("bits%d" % s, bits if effects == 2 else _thin(bits, 12, [4, 2][effects]), 12)
 		if not info["fighters"].is_empty():
 			_fill("wing%d" % s, battle.craft(t, s), 12)
 	_fill("missile", battle.craft(t, 2), 12)
 	_fill("torpedo", battle.craft(t, 3), 12)
 	_fill("bomb", battle.craft(t, 4), 12)
-	var l := battle.lights(t, here, LIGHTS)
-	for i in LIGHTS:
+	var l := battle.lights(t, here, _lights.size())
+	for i in _lights.size():
 		var on := i * 8 < l.size()
 		_lights[i].visible = on
 		if on:
