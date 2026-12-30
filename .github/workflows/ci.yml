@@ -23,7 +23,9 @@ jobs:
           path: |
             ~/.cargo/registry
             target
-          key: rules-${{ matrix.os }}-${{ hashFiles('Cargo.lock') }}
+          key: rules-${{ matrix.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+      - name: Get the Rust named in rust-toolchain.toml
+        run: rustup toolchain install
       - name: Rules tests (golden battles must match on both systems)
         run: cargo test --release -p sd_core -p sdsim
   game:
@@ -36,7 +38,7 @@ jobs:
           path: |
             ~/.cargo/registry
             target
-          key: game-${{ hashFiles('Cargo.lock') }}
+          key: game-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
       - name: Get Godot and its export templates
         run: |
           B=https://github.com/godotengine/godot/releases/download/$GODOT-stable
@@ -48,7 +50,7 @@ jobs:
           unzip -qoj Godot_v$GODOT-stable_export_templates.tpz 'templates/windows_*_x86_64*' 'templates/linux_*.x86_64' -d $T
           rm -f *.tpz *.zip
           sudo apt-get update -qq && sudo apt-get install -y -qq gcc-mingw-w64-x86-64
-          rustup target add x86_64-pc-windows-gnu
+          rustup toolchain install # the version and targets in rust-toolchain.toml
       - name: Build the bridge and import assets
         run: |
           tools/build_ext.sh linux

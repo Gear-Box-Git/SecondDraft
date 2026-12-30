@@ -1,0 +1,6 @@
+# The one Rust everybody builds with: this machine, the checks on GitHub and the release. rustup fetches it by itself.
+# After raising it, run tools/licences.sh, because the standard library's licence text names the version.
+[toolchain]
+channel = "1.100.1"
+profile = "minimal"
+targets = ["x86_64-unknown-linux-gnu", "x86_64-pc-windows-gnu"]
