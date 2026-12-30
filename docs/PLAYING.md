@@ -38,7 +38,7 @@ You draw warships. You do not fly them: the computers aboard do that. A good dra
 3. **At a base** you build ships from drawings, put them into squads, refuel, rearm and mend. Parts on the shelf cost nothing; scrap makes the rest.
 4. **When two squads meet**, there is a battle. Choose "To battle" to watch, or "Just tell me how it ends". Nobody steers. You may look round, slow down, and call the squad home.
 5. **Afterwards** the report shows the moments that mattered, what caused them, and up to three changes to the drawing. You can try a change against the same enemy, free.
-6. **The first result counts**, unless you spend a Redraft. You have two in each mission.
+6. **The first result counts**, unless you spend a Redraft. You have two in each mission, and three in the last.
 7. The mission ends when its main jobs are done. Lose, and you can play it again.
 
 ## Controls
@@ -68,6 +68,8 @@ All of these can be changed in Settings, Controls.
 | Next key moment, the one before | N, B | D-pad right, left |
 | Next ship, the one before | Right, Left | D-pad up, down |
 | **The map** | | |
+| Move over the map | A D W S, drag, or the edge of the screen | Right stick |
+| Faster, slower | . and , | LB |
 | Choose what is under the cursor | Click, or Enter | A |
 | Give an order | Right-click, or O for the list | X |
 | Pause or go on | Space | Y |

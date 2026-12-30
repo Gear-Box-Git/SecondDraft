@@ -1,5 +1,5 @@
 # What is new
-Each version has a part of its own, headed with exactly its number. `tools/version.sh notes` prints the one for the version in `Cargo.toml`, and a release uses it as its notes.
+The newest version comes first.
 
 ## 0.9.0-beta.1
 The first beta. The whole game is here; what it lacks is players.
