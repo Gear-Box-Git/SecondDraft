@@ -408,19 +408,54 @@ func _next_content() -> Control:
 	return h
 
 
+## An ammo store that feeds nothing, or -1.
+func _cut_off_store() -> int:
+	for i in model.design["inside"].size():
+		if Core.part(model.design["inside"][i]["part"])["kind"] == "ammo" and i not in model.check.get("fed", []):
+			return i
+	return -1
+
+
+## Where a cut-off ammo store could stand and feed the guns: the nearest place on its own deck. {} when there is none.
+func _slide(i: int) -> Dictionary:
+	var p: Dictionary = model.design["inside"][i]
+	var free := Core.places(model.design, p["part"], p["deck"], p["rot"], i)
+	var size := DesignModel.extent(p)
+	var lift: Dictionary = model.hull()["lift"]
+	var ends := [Rect2i(lift["x"], lift["z"], 1, 1)] # what a store has to touch
+	for k: int in model.check.get("fed", []):
+		var q: Dictionary = model.design["inside"][k]
+		if q["deck"] == p["deck"]:
+			ends.append(Rect2i(Vector2i(q["x"], q["z"]), DesignModel.extent(q)))
+	var spots := free.keys().filter(func(a: Vector2i) -> bool: return free[a] == "" and ends.any(func(e: Rect2i) -> bool: return e.grow(1).intersects(Rect2i(a, size))))
+	var from := Vector2i(p["x"], p["z"])
+	spots.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.distance_squared_to(from) < b.distance_squared_to(from))
+	for a: Vector2i in spots:
+		var d := model.design.duplicate(true)
+		d["inside"][i] = DesignModel.placed(p["part"], p["deck"], a.x, a.y, p["rot"])
+		if i in Core.check(d).get("fed", []): # corners do not count as touching
+			return d["inside"][i]
+	return {}
+
+
 func _suggest() -> void:
 	var s: Variant = Core.suggest(model.design)
 	_suggestion = s if s is Dictionary else {}
+	# A store that is there already is better moved than joined to the lift by another.
+	if _suggestion.get("inside") and Core.part(_suggestion["inside"]["part"])["kind"] == "ammo" and _cut_off_store() >= 0:
+		var to := _slide(_cut_off_store())
+		if not to.is_empty():
+			_suggestion = {"inside": to, "slide": _cut_off_store(), "why": "It does not reach the lift, so the guns get nothing. Press here to carry it there."}
 	var part := ""
 	if not _suggestion.is_empty():
 		part = (_suggestion["inside"] if _suggestion["inside"] else _suggestion["outside"])["part"]
-		if model.barred(Core.part(part)) != "":
+		if not _suggestion.has("slide") and model.barred(Core.part(part)) != "":
 			_suggestion = {}
 	next_card.visible = not _suggestion.is_empty() and held == null
 	if _suggestion.is_empty():
 		return
 	var l := next_card.find_children("*", "Label", true, false)
-	l[0].text = "Next: " + Core.part(part)["name"].to_lower()
+	l[0].text = "Next: slide the ammo store" if _suggestion.has("slide") else "Next: " + Core.part(part)["name"].to_lower()
 	l[1].text = _suggestion["why"]
 	l[1].visible = UI.text_scale() < 1.3
 	next_card.tooltip_text = "" if l[1].visible else _suggestion["why"]
@@ -437,7 +472,7 @@ func _take_suggestion() -> void:
 	if s["inside"]:
 		var p: Dictionary = s["inside"]
 		set_mode(int(p["deck"]))
-		pick_up(p["part"], p["rot"], null)
+		pick_up(p["part"], p["rot"], s.get("slide"))
 		_aim({"deck": p["deck"], "sq": Vector2i(p["x"], p["z"])})
 		_cursor = {"deck": p["deck"], "sq": Vector2i(p["x"], p["z"])}
 	else:
@@ -447,4 +482,5 @@ func _take_suggestion() -> void:
 		_cursor_mount = s["outside"]["mount"]
 		_aim({"mount": s["outside"]["mount"]})
 	_by_cursor = true
-	Hints.once("suggest", "Carried and ready", "The part is over the place that suits it. Put it down there, or carry it somewhere better.")
+	if not s.has("slide"): # the lesson beside it says enough
+		Hints.once("suggest", "Carried and ready", "The part is over the place that suits it. Put it down there, or carry it somewhere better.", picker)

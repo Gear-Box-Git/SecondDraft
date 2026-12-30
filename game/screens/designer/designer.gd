@@ -520,19 +520,12 @@ func _teach() -> void:
 			else "Press {parts} for parts, carry one to the ship and press {pick}. The numbers on the right show what it would change before you put it down.", picker)
 
 
-## An ammo store that feeds nothing, or -1.
-func _cut_off_store() -> int:
-	for i in model.design["inside"].size():
-		if Core.part(model.design["inside"][i]["part"])["kind"] == "ammo" and i not in model.check.get("fed", []):
-			return i
-	return -1
-
-
 func _first_steps(h: HeldPart) -> void:
 	var k: String = Core.part(h.part)["kind"]
 	if k == "ammo" and h.inside:
-		Hints.once("ammo", "Ammo and the lift", "Guns take their shots from the lift shaft. A store must touch the lift, or touch another store that does.")
+		if not Hints.seen("feed_guns"): # the first lesson of the campaign has said it already
+			Hints.once("ammo", "Ammo and the lift", "Guns take their shots from the lift shaft. A store must touch the lift, or touch another store that does.", picker)
 	elif k == "computer":
-		Hints.once("computer", "Nobody aboard", "The largest computer flies the ship. Add a small one far from it as a backup: one unlucky hit should not end the fight.")
+		Hints.once("computer", "Nobody aboard", "The largest computer flies the ship. Add a small one far from it as a backup: one unlucky hit should not end the fight.", picker)
 	elif k == "shield_core":
-		Hints.once("core", "Half a shield", "A core makes the strength. An emitter on each side carries it outside. You need both.")
+		Hints.once("core", "Half a shield", "A core makes the strength. An emitter on each side carries it outside. You need both.", picker)
