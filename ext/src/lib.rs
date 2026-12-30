@@ -473,6 +473,11 @@ impl SdCore {
     fn war_view_light(&self, side: i64) -> GString {
         reply(|| Ok(self.w()?.view_light(side as u8)))
     }
+    /// "What to do next" for the player: a `Step` of `war::advice`, or null when there is nothing to say.
+    #[func]
+    fn war_advice(&self) -> GString {
+        reply(|| Ok(war::advice::next(&self.w()?.view_light(0))))
+    }
     /// What a build would take, or a refit when `ship` is not -1: `{scrap, have, seconds, from_stock, made, back, problem}`.
     #[func]
     fn war_quote(&self, side: i64, base: i64, design: GString, ship: i64) -> GString {

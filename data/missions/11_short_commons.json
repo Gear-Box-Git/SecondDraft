@@ -201,7 +201,7 @@
   {
    "id": "fuel",
    "text": "Bring Bell Yard's fuel to 2,500",
-   "hint": "Kiln has plenty. Send the Mules, and send something with guns along with them.",
+   "hint": "Kiln has the most. Give Mule squad the order \"Keep bringing stock from Kiln\" on Bell Yard, and send something with guns along.",
    "main": true,
    "shown": true,
    "goal": {"k": "supply", "base": "bell", "item": "fuel", "amount": 2500}
@@ -209,7 +209,7 @@
   {
    "id": "ammo",
    "text": "Bring Bell Yard's ammo to 6,000",
-   "hint": "Slip Four has been filling shells for a month.",
+   "hint": "Slip Four has been filling shells for a month. Packhorses can keep bringing them, the same way.",
    "main": true,
    "shown": true,
    "goal": {"k": "supply", "base": "bell", "item": "ammo", "amount": 6000}
@@ -225,7 +225,7 @@
   {
    "id": "tallow",
    "text": "Send 400 fuel to Tallow",
-   "hint": "It is a town, not a depot. It will not be sending any back.",
+   "hint": "Tallow makes no fuel. Kiln has it, but Bell Yard needs Kiln's fuel too. The orders to bring stock from Kiln take only what Tallow asked for. A town does not send any back.",
    "main": false,
    "shown": true,
    "goal": {"k": "supply", "base": "tallow", "item": "fuel", "amount": 400},
@@ -234,7 +234,7 @@
   {
    "id": "tallow",
    "text": "Send 600 fuel to Tallow",
-   "hint": "With nobody minding the boilers it burns more to stay as warm. It will not be sending any back.",
+   "hint": "Tallow makes no fuel. Kiln has it, but Bell Yard needs Kiln's fuel too. The orders to bring stock from Kiln take only what Tallow asked for. With nobody minding the boilers it burns more to stay as warm.",
    "main": false,
    "shown": true,
    "goal": {"k": "supply", "base": "tallow", "item": "fuel", "amount": 600},

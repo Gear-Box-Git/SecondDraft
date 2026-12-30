@@ -484,6 +484,10 @@ impl War {
                         want.parts.insert(k.clone(), d);
                     }
                 }
+                // For a player, one load to a base with a job is what that job wants, and no more.
+                if self.sides[side as usize].ai.is_none() && self.asks(side, to).iter().any(|a| !a.met) {
+                    want = self.standing_want(side, f, t);
+                }
                 // Fuel and shells go first: nobody ever lost a base for want of spare armour.
                 self.squads[i].load(&mut self.bases[f].stock, &Stock::new(0.0, want.fuel, want.ammo));
                 want.fuel = 0.0;
@@ -501,13 +505,19 @@ impl War {
             self.squads[i].docked = None;
             if self.go(i, self.bases[t].pos, 5.0) {
                 let short = |w: &War| w.asks(side, to).iter().any(|a| !a.met);
-                let was = short(self);
+                let job = short(self) && (repeat || self.sides[side as usize].ai.is_none());
                 self.unload(i, to);
+                if job {
+                    // Counted at once, before the ships in this dock drink from it.
+                    self.mission_tick();
+                }
                 self.squads[i].work = 0.0;
-                if repeat && was && !short(self) {
+                if repeat && job && !short(self) {
                     self.all_brought(side, to);
                 }
-                if !repeat {
+                if !repeat && job && self.bases[t].dry {
+                    self.squads[i].task = Task::Dock { base: from };
+                } else if !repeat {
                     self.squads[i].docked = Some(to);
                     self.squads[i].task = Task::Dock { base: to };
                 }
@@ -539,8 +549,8 @@ impl War {
         let mut want = Stock::default();
         if asks.iter().any(|a| !a.met) {
             for ask in asks.iter().filter(|a| !a.met) {
-                // A little over: ships in that dock go on drinking while the load is on its way.
-                let n = (ask.amount + SPILL - b.item(&ask.item)).min(self.spare(side, from.id, &ask.item)).max(0.0);
+                // A little over: ships in that dock go on drinking while the load is on its way. A town takes what it asked for.
+                let n = (ask.amount + if to.dry { 1.0 } else { SPILL } - b.item(&ask.item)).min(self.spare(side, from.id, &ask.item)).max(0.0);
                 match ask.item.as_str() {
                     "scrap" => want.scrap = n,
                     "fuel" => want.fuel = n,
@@ -645,11 +655,13 @@ impl War {
     }
     /// The jobs at a base have what they wanted: whoever was bringing it is free again.
     fn all_brought(&mut self, side: u8, to: Id) {
+        let dry = self.base(to).is_some_and(|b| b.dry);
         let mut free = vec![];
         for q in self.squads.iter_mut().filter(|q| q.side == side) {
             if let Task::Haul { from, to: x, repeat: true } = q.task {
                 if x == to {
-                    q.task = Task::Dock { base: if q.docked == Some(from) { from } else { to } };
+                    // A load on its way still arrives. A town keeps what it was sent: nobody fills up there.
+                    q.task = Task::Dock { base: if q.cargo().is_empty() && (q.docked == Some(from) || dry) { from } else { to } };
                     q.work = 0.0;
                     free.push(q.name.clone());
                 }

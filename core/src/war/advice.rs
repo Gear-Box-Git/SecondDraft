@@ -125,11 +125,16 @@ impl<'a> Guide<'a> {
     }
     /// Warships that can be sent now.
     fn idle(&self) -> Vec<&'a OwnSquad> {
-        self.guns.iter().copied().filter(|q| self.loose(q) && self.ready(q) && !self.taken.borrow().contains(&q.id)).collect()
+        // Whoever stands in a dock with the enemy at the gate stays there.
+        let needed = |q: &OwnSquad| q.docked.and_then(|b| self.base(b)).is_some_and(|b| b.besieged || b.threat.is_some());
+        self.guns.iter().copied().filter(|q| self.loose(q) && !needed(q) && self.ready(q) && !self.taken.borrow().contains(&q.id)).collect()
     }
     /// Lost, it would lose the war or a job with it.
     fn dear(&self, b: &OwnBase) -> bool {
         self.open_jobs().any(|o| o.main && matches!(o.goal, Goal::Supply { base, .. } if base == b.id)) || b.kind != BaseKind::Depot && self.v.bases.iter().filter(|x| x.kind != BaseKind::Depot).count() == 1
+    }
+    fn soon(&self) -> bool {
+        self.v.clock.as_ref().is_some_and(|c| c.1 < 240.0) && self.stand().is_some()
     }
     /// The base that the main jobs are about.
     fn stand(&self) -> Option<&'a OwnBase> {
@@ -178,6 +183,10 @@ impl<'a> Guide<'a> {
             }
         }
         for q in free.iter().filter(|q| q.docked.is_none() && !matches!(q.task, Task::Dock { .. } | Task::Capture { .. })) {
+            // The one ship that has to get through is not turned back at the door.
+            if self.open_jobs().any(|o| o.main && matches!(o.goal, Goal::Reach { squad: Some(id), .. } if id == q.id)) {
+                continue;
+            }
             // Haulers on a standing route fill their own tanks.
             let gun = fights(q);
             let low = if q.fuel < 0.2 && !matches!(q.task, Task::Haul { .. }) {
@@ -221,7 +230,7 @@ impl<'a> Guide<'a> {
             }
         }
         // Somebody is coming, and the clock says when.
-        if v.clock.as_ref().is_some_and(|c| c.1 < 240.0) {
+        if self.soon() {
             if let Some(b) = self.stand() {
                 if let Some(s) = self.gather(b, &format!("{} will be here soon.", v.clock.as_ref().map_or("Ember", |c| c.0.as_str()))) {
                     return Some(s);
@@ -247,6 +256,12 @@ impl<'a> Guide<'a> {
             }
             if let (Some(s), Some(q)) = (nearest(v.signals.iter().filter(|s| s.base), |s| s.pos, from), self.idle().first()) {
                 return Some(send("Nobody has looked at the signal nearby.", q, "it", "to look", s.pos, Task::Go { path: vec![flat(s.pos)] }));
+            }
+        }
+        // Nothing better to do for a hauler: scrap builds the next ship.
+        if v.conquest {
+            if let Some(s) = self.salvage(None).filter(|s| s.send.is_some()) {
+                return Some(s);
             }
         }
         // New ships are no use in a berth.
@@ -316,6 +331,10 @@ impl<'a> Guide<'a> {
                 if let Some(s) = self.mending() {
                     return Some(Step { text: format!("{} is too strong for one squad. {}", site.name, s.text), ..s });
                 }
+                // With no clock running there is time to wait for more.
+                if self.v.conquest {
+                    return Some(say(format!("{} is too strong for the ships you have. Keep them in dock while more are built. {FASTER}", site.name), Some(site.pos)));
+                }
             }
             // One strong group near by goes at once. Otherwise all meet at the base nearest to it, so that they arrive together.
             let first = near(&idle, site.pos).map_or(0.0, |q| q.pos.dist(site.pos));
@@ -357,11 +376,19 @@ impl<'a> Guide<'a> {
         if let Some(q) = self.on(&Task::Capture { base: site.id }).first() {
             return Some(wait(q, &format!("to take {}", site.name)));
         }
-        let Some(q) = near(&self.mules, site.pos) else { return self.build("hauler", "Only a hauler can take a base.") };
+        if self.mules.is_empty() {
+            return self.build("hauler", "Only a hauler can take a base.");
+        }
+        // One hauler, one base at a time.
+        let free: Vec<&OwnSquad> = self.mules.iter().copied().filter(|q| !matches!(q.task, Task::Capture { .. })).collect();
+        let Some(q) = near(&free, site.pos) else { return Some(wait(self.mules[0], "to take another base")) };
         Some(send(format!("The walls of {} are down.", site.name), q, &site.name, "to take it", site.pos, Task::Capture { base: site.id }))
     }
     /// Haulers out on the road want guns beside them.
     fn guard_the_road(&self) -> Option<Step> {
+        if self.soon() {
+            return None;
+        }
         let idle: Vec<&OwnSquad> = self.idle().into_iter().filter(|q| !matches!(q.task, Task::Escort { .. })).collect();
         let alone = |h: &&&OwnSquad| matches!(h.task, Task::Haul { .. } | Task::Salvage { .. } | Task::Capture { .. }) && !h.waiting && !self.v.squads.iter().any(|g| g.task == Task::Escort { squad: h.id });
         let h = self.mules.iter().find(alone)?;
@@ -488,7 +515,7 @@ impl<'a> Guide<'a> {
                 }
                 if on.is_empty() { self.mending() } else { Some(say(format!("{} is well guarded. {FASTER}", it.name), Some(it.pos))) }
             }
-            Goal::Salvage { .. } | Goal::Fetch { .. } => self.salvage(o),
+            Goal::Salvage { .. } | Goal::Fetch { .. } => self.salvage(Some(o)),
             Goal::Hold { base } => {
                 // Lost: a job to hold it is a job to get it back.
                 let Some(b) = self.base(*base) else {
@@ -537,12 +564,12 @@ impl<'a> Guide<'a> {
         Some(send(text, q, to, why, at, task))
     }
     /// Wrecks: every hauler has one of its own to fetch.
-    fn salvage(&self, o: &Objective) -> Option<Step> {
+    fn salvage(&self, o: Option<&Objective>) -> Option<Step> {
         let v = self.v;
         if self.mules.is_empty() {
             return self.build("hauler", "Only a hauler can bring wrecks home.");
         }
-        let (done, all) = o.count;
+        let (done, all) = o.map_or((0.0, 0.0), |o| o.count);
         let lifts: usize = v.squads.iter().filter(|q| !q.locked).flat_map(|q| &q.ships).chain(v.bases.iter().flat_map(|b| &b.berth)).filter(|s| s.class == "hauler").count();
         let coming = v.bases.iter().flat_map(|b| &b.queue).any(|q| q.class == "hauler");
         if all - done > 1.0 && lifts < 2 && !coming {
@@ -551,10 +578,12 @@ impl<'a> Guide<'a> {
             }
         }
         let after = |w: &SeenWreck| v.squads.iter().any(|q| q.task == Task::Salvage { wreck: w.id });
-        let named = |w: &&SeenWreck| match &o.goal {
-            Goal::Fetch { wreck } => w.id == *wreck,
+        let named = |w: &&SeenWreck| match o {
+            Some(Objective { goal: Goal::Fetch { wreck }, .. }) => w.id == *wreck,
             // A job about certain wrecks marks one of them.
-            _ => o.at.map_or(true, |at| w.pos.dist(at) < 1.0),
+            Some(o) => o.at.map_or(true, |at| w.pos.dist(at) < 1.0),
+            // Not under the other side's guns.
+            None => w.worth > 20.0 && !v.enemies.iter().any(|e| e.age < 60.0 && e.pos.dist(w.pos) < 75.0) && !v.sites.iter().any(|s| s.owner != 2 && s.owner != v.side && s.pos.dist(w.pos) < 60.0),
         };
         for q in self.mules.iter().filter(|q| matches!(q.task, Task::Idle | Task::Dock { .. }) && (q.docked.is_some() || q.cargo.is_empty()) && !q.waiting) {
             if let Some(w) = nearest(v.wrecks.iter().filter(named).filter(|w| !after(w)), |w| w.pos, q.pos) {

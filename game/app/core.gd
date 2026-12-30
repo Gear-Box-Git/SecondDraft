@@ -231,6 +231,12 @@ func war_view_light(side := 0) -> Dictionary:
 	return _or(ints(_read(sd.war_view_light(side))), {})
 
 
+## What the game would do next in the player's place: a `Step` of `core/src/war/advice.rs`, or {}.
+func war_advice() -> Dictionary:
+	var s: Variant = _or(ints(_read(sd.war_advice())), null)
+	return s if s is Dictionary else {}
+
+
 ## What building `design` at a base would take, or refitting `ship`. {} when it cannot be asked (see `error`).
 func war_quote(side: int, base: int, design: Dictionary, ship := -1) -> Dictionary:
 	return _or(ints(_read(sd.war_quote(side, base, JSON.stringify(design), ship))), {})

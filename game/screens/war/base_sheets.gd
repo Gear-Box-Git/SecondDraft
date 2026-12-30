@@ -275,5 +275,5 @@ static func _hauler(w: Node, id: int, q: Dictionary, st: Dictionary, body: Contr
 		if o["id"] != id:
 			row.add_child(UI.button("Run stock to %s, back and forth" % o["name"], func() -> void:
 				if w.give({"k": "haul", "from": id, "to": o["id"], "repeat": true}, null, q["id"]):
-					UI.toast("%s will keep the two stores even." % q["name"], "good"), _k(w, "Chip")))
+					UI.toast("%s will keep bringing stock to %s." % [q["name"], o["name"]], "good"), _k(w, "Chip")))
 	body.add_child(row)

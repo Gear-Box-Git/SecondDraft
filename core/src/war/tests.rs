@@ -615,6 +615,80 @@ fn a_haul_route_moves_stock_until_told_otherwise() {
     assert!(matches!(w.squad(q).unwrap().task, Task::Haul { .. }));
 }
 
+/// A depot with this much fuel and ammo, a yard with little, a hauler squad on a standing route, and maybe jobs at the yard.
+fn route(fuel: f32, ammo: f32, jobs: &[(&str, f32)]) -> War {
+    let (mut depot, mut yard) = (base("depot", "depot", 0, 100.0, 200.0), base("yard", "yard", 0, 200.0, 200.0));
+    depot["stock"] = serde_json::json!({"scrap": 0.0, "fuel": fuel, "ammo": ammo});
+    yard["stock"] = serde_json::json!({"scrap": 5000.0, "fuel": 100.0, "ammo": 100.0});
+    (depot["dry"], yard["dry"]) = (true.into(), true.into());
+    let jobs: Vec<_> = jobs.iter().map(|(item, n)| serde_json::json!({"id": item, "text": item, "shown": true, "goal": {"k": "supply", "base": "yard", "item": item, "amount": n}})).collect();
+    let mut w = board(serde_json::json!({"bases": [depot, yard], "squads": [docked(sq("mules", 0, 100.0, 200.0, &["mule_pack", "mule_pack"]), "depot")], "objectives": jobs}));
+    run(&mut w, 1.0);
+    let task = Task::Haul { from: id(&w, "depot"), to: id(&w, "yard"), repeat: true };
+    order(&mut w, "mules", task).unwrap();
+    w
+}
+fn has(w: &War, k: &str, item: &str) -> f32 {
+    w.base(id(w, k)).unwrap().stock.item(item)
+}
+fn told(w: &War, words: &str) -> usize {
+    w.sides[0].notices.iter().filter(|n| n.text.contains(words)).count()
+}
+#[test]
+fn a_standing_order_brings_what_the_job_asks_for_and_then_stops() {
+    let mut w = route(4000.0, 2000.0, &[("fuel", 2500.0)]);
+    run(&mut w, 600.0);
+    assert!((2500.0..2540.0).contains(&has(&w, "yard", "fuel")), "{}", has(&w, "yard", "fuel"));
+    assert_eq!(has(&w, "yard", "ammo"), 100.0, "nobody asked for ammo");
+    assert!(matches!(squad(&w, "mules").task, Task::Dock { .. }));
+    assert_eq!(told(&w, "has everything it was waiting for. mules is free"), 1);
+}
+#[test]
+fn a_standing_order_leaves_the_depot_its_own_and_says_why_it_waits() {
+    let mut w = route(1200.0, 1000.0, &[("fuel", 2500.0)]);
+    run(&mut w, 900.0);
+    // The haulers' own tanks are filled there too.
+    assert!((KEEP.0 - 220.0..=KEEP.0).contains(&has(&w, "depot", "fuel")), "{}", has(&w, "depot", "fuel"));
+    assert!(told(&w, "depot has no more fuel to spare for yard. It makes none.") >= 1 && told(&w, "no more fuel") <= 2, "said, but not over and over");
+    let q = w.view(0).squads[0].clone();
+    assert!(q.waiting && q.doing.starts_with("Waiting at depot"), "{}", q.doing);
+    let i = w.base_ix(id(&w, "depot")).unwrap();
+    w.bases[i].stock.fuel += 1500.0;
+    run(&mut w, 60.0);
+    assert!(has(&w, "yard", "fuel") > 1500.0, "it goes on by itself: {}", has(&w, "yard", "fuel"));
+}
+#[test]
+fn a_standing_order_without_a_job_fills_the_tanks_and_no_further() {
+    let mut w = route(4000.0, 9000.0, &[]);
+    run(&mut w, 1200.0);
+    // As far as pumps would, or level with the depot if that is more.
+    assert!(has(&w, "yard", "fuel") >= BRIM.0 * 0.9 && has(&w, "yard", "ammo") >= BRIM.1 * 0.9);
+    assert!(has(&w, "depot", "fuel") >= KEEP.0 && has(&w, "depot", "ammo") >= KEEP.1);
+    let mut w = route(700.0, 1500.0, &[]);
+    run(&mut w, 600.0);
+    assert!(has(&w, "depot", "fuel") <= 400.0 && has(&w, "depot", "fuel") > KEEP.0 - 220.0, "{}", has(&w, "depot", "fuel"));
+    assert_eq!(told(&w, "has nothing to bring to yard now"), 1);
+}
+#[test]
+fn a_base_with_a_job_of_its_own_gives_nothing_away() {
+    let mut w = route(100.0, 100.0, &[("fuel", 2500.0)]);
+    let (d, y) = (id(&w, "depot"), id(&w, "yard"));
+    let i = w.base_ix(y).unwrap();
+    w.bases[i].stock.fuel = 2000.0;
+    order(&mut w, "mules", Task::Haul { from: y, to: d, repeat: true }).unwrap();
+    run(&mut w, 200.0);
+    assert!(has(&w, "yard", "fuel") > 1750.0, "but for the haulers' own tanks: {}", has(&w, "yard", "fuel"));
+}
+#[test]
+fn one_load_for_a_job_is_what_the_job_wants() {
+    let mut w = route(4000.0, 4000.0, &[("fuel", 500.0)]);
+    let task = Task::Haul { from: id(&w, "depot"), to: id(&w, "yard"), repeat: false };
+    order(&mut w, "mules", task).unwrap();
+    run(&mut w, 120.0);
+    assert!((500.0..502.0).contains(&has(&w, "yard", "fuel")), "{}", has(&w, "yard", "fuel"));
+    assert!(matches!(squad(&w, "mules").task, Task::Dock { .. }));
+}
+
 // ---- missions ---------------------------------------------------------------------------------
 fn refs(v: &serde_json::Value, f: &mut dyn FnMut(&str, &serde_json::Value)) {
     match v {
