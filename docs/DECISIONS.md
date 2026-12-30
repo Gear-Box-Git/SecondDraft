@@ -260,3 +260,11 @@ Newest last. One or two lines each: what, why.
 - **Rust is pinned in `rust-toolchain.toml`** to the version the licence text was made with. Both kinds of machine in the checks install exactly that.
 - **The comeback is proven by many wars, not one:** the test looks through up to sixty for one where the side nearly out of warships wins, so a change of numbers does not break it.
 - **The ring is narrow and faint** and tips towards the camera, because ships and tracers cross it.
+
+## Battle camera against the concept (after review 5)
+- **Views are scored, not set.** The old camera kept the near ship at a fixed size and angle, which at range put it behind that ship. Now each view is the best of up to about 80, scored on what the concept shows: hulls side on, both sides in the picture, nothing cut.
+- **A battle of more than three ships opens on both lines** when that view scores best, and returns to it between closer views.
+- **In a raid bombs come before other moments.** A shot-away gun or a lost shield during a bombing run no longer takes the camera off the base. Losing a ship still does, after the last blast.
+- **A bomb or torpedo that strikes a base gets a larger blast** with a light, a ring, sparks and a pillar of smoke. One in the record is one on screen: nothing is added to make a raid look busier.
+- **The result has a view of its own** that is only used at the final instant, so watching never cuts to it. The words under it are about the ship that was lost.
+- **Names in See inside stand beside the decks.** Eight at most; stacking them over the rooms hid what they named.
