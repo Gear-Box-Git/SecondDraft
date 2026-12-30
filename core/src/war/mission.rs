@@ -153,7 +153,7 @@ impl War {
         let id = self.id();
         self.story.push(Line { id, t, who: who.into(), text });
     }
-    fn act(&mut self, a: Act) {
+    pub(super) fn act(&mut self, a: Act) {
         let t = self.t();
         match a {
             Act::Say { who, text, only_if } => {

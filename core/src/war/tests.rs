@@ -812,6 +812,27 @@ fn the_campaign_carries_ships_drawings_and_choices_forward() {
     assert!(w.flags["conduct"] == 1 && w.sides[0].unlocked.contains(&"dart".into()));
 }
 #[test]
+fn twelve_missions_won_give_every_unlock_one_after_the_other() {
+    let mut c = campaign::Campaign::new(5, Difficulty::Journeyman);
+    let mut have: Vec<String> = vec![];
+    for m in campaign::missions() {
+        let mut w = c.start().unwrap();
+        assert!(have.iter().all(|k| w.sides[0].unlocked.contains(k)), "{}: all that was earned is there", m.id);
+        w.act(Act::Win);
+        let d = c.finish(&w).unwrap();
+        assert!(m.rewards.iter().all(|k| d.unlocked.contains(k) && !have.contains(k)), "{}: {:?}", m.id, d.unlocked);
+        have.extend(d.unlocked);
+    }
+    let k = catalog();
+    let mut all: Vec<&String> = k.hulls.iter().filter_map(|h| h.unlock.as_ref()).chain(k.inside.iter().filter_map(|p| p.unlock.as_ref())).chain(k.outside.iter().filter_map(|p| p.unlock.as_ref())).collect();
+    all.sort();
+    all.dedup();
+    assert_eq!(all.len(), 14);
+    for u in all {
+        assert!(have.contains(u), "{u}");
+    }
+}
+#[test]
 fn both_endings_can_be_reached_and_depend_on_choice_and_conduct() {
     let f = |v: &[(&str, i32)]| campaign::ending(&v.iter().map(|(k, n)| (k.to_string(), *n)).collect());
     assert_eq!(f(&[("shared", 1), ("conduct", 4)]), "open_yard");
