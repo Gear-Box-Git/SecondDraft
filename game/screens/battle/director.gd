@@ -159,6 +159,7 @@ func _last_look(end: float) -> Dictionary:
 		if pick.is_empty() or o["bad"] < pick["bad"]:
 			pick = o
 	margins = was
+	pick["about"] = lost # the words under the result, and See inside, are about the one that was lost
 	return pick
 
 
@@ -428,7 +429,7 @@ func _judge(p: Dictionary, v: Array, t: float) -> float:
 				sum[world.ships[i].side] += spots[i].x
 				n[world.ships[i].side] += 1
 				size += spots[i].z / spots.size()
-			bad += maxf(0.0, 0.20 - size) * 5.0 - 0.02 * spots.size()
+			bad += maxf(0.0, 0.17 - size) * 6.0 - 0.05 * spots.size()
 			if n[0] > 0 and n[1] > 0:
 				bad += maxf(0.0, 0.6 - (sum[1] / n[1] - sum[0] / n[0])) * 0.8
 	return bad

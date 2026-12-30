@@ -72,3 +72,31 @@ static func _width(cam: Camera3D, at: Vector3, half: Vector3, size: Vector2) -> 
 	if cam.is_position_behind(at + half) or cam.is_position_behind(at - half):
 		return 1.0
 	return minf(1.0, cam.unproject_position(at + half).distance_to(cam.unproject_position(at - half)) / size.x)
+
+
+## Clouds, flashes and flames within reach of a place.
+static func puffs_at(b: Screen, t: float, at: Vector3) -> int:
+	var p: PackedFloat32Array = b.battle.puffs(t, 1200)
+	var n := 0
+	for i in range(0, p.size(), 20):
+		if p[i] > 0.0 and Vector3(p[i + 3], p[i + 7], p[i + 11]).distance_to(at) < 14.0:
+			n += 1
+	return n
+
+
+## Ships that spoil the view now: large and cut by the edge of the open part, or large with their engines towards us.
+static func crowders(b: Screen) -> Array:
+	var cam: Camera3D = b.director.cam
+	var size: Vector2 = cam.get_viewport().get_visible_rect().size
+	var out := []
+	for x: ShipBody in b.world.ships:
+		if not x.visible or cam.is_position_behind(x.position):
+			continue
+		var k := _width(cam, x.position, x.basis.x.normalized() * x.reach, size)
+		var q := cam.unproject_position(x.position) / size
+		if k < 0.25 or q.x + k * 0.5 < 0.0 or q.x - k * 0.5 > 1.0 or q.y < -0.2 or q.y > 1.2:
+			continue
+		var ahead := x.basis.x.normalized().dot((x.position - cam.global_position).normalized())
+		if q.x - k * 0.5 < -0.02 or q.x + k * 0.5 > 1.02 or q.y < 0.0 or q.y > 1.0 or ahead > 0.75:
+			out.append("%s at %s, %.2f wide, ahead %.1f" % [x.ship_name, q, k, ahead])
+	return out
