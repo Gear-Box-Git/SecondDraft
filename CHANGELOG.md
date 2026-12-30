@@ -11,6 +11,11 @@ The newest version comes first.
 - A settings file that cannot be read is kept beside the new one, and the game says so.
 - Two drawings kept within the same second can no longer take each other's place.
 
+### Balance
+- Small beams now harm the fighters they aim at. Before, they fired at them and did nothing.
+- The Anvil costs more. The Dart and the Kestrel are stronger. Rails and great rails do a little less damage.
+- Battles play out differently from the beta, so replays shared from the beta no longer open. Campaigns, wars and drawings from the beta do.
+
 ### Picture
 - The planet behind the front line shows its ring.
 
