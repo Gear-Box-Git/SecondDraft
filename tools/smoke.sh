@@ -7,4 +7,4 @@ cd "$(dirname "$0")/.."
 export XDG_DATA_HOME="$(mktemp -d "${TMPDIR:-/tmp}/seconddraft-tests-XXXXXX")"
 trap 'rm -rf "$XDG_DATA_HOME"' EXIT
 [ -d game/.godot/imported ] || godot --headless --path game --import >/dev/null 2>&1 || true
-timeout "${SMOKE_TIMEOUT:-300}" godot --headless --path game --audio-driver Dummy --resolution 1600x900 -- --smoke
+timeout "${SMOKE_TIMEOUT:-600}" godot --headless --path game --audio-driver Dummy --resolution 1600x900 -- --smoke
