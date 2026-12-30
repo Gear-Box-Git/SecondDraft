@@ -938,7 +938,7 @@ fn ship_tips(r: &Record, i: usize, h: &Harm, harms: &[Harm], tips: &mut Vec<Tip>
     } else if k.mounts_total > k.mounts_used {
         tip(0.12, "guns".into(), text, Some("Put something on its empty mounts."));
     } else if res.condition.hull < 0.35 {
-        tip(0.08, "close".into(), text, Some(if friends.is_empty() { "That was close. Give it company next time: a ship on its own draws every gun." } else { "That was close. Let a tougher ship close in first, and tell this one to flank or hold its range." }));
+        tip(0.08, "narrow".into(), text, Some(if friends.is_empty() { "That was close. Give it company next time: a ship on its own draws every gun." } else { "That was close. Let a tougher ship close in first, and tell this one to flank or hold its range." }));
     } else {
         tip(0.08, "lead".into(), text, Some(if friends.is_empty() { "Nothing here has to change. Try it against something bigger." } else { "It could lead the line: put it first, and tell the others to fight the same target as the leader." }));
     }

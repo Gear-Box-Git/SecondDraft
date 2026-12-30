@@ -1050,7 +1050,7 @@ fn a_summary_names_the_ship_that_finished_it_and_owns_up_to_a_close_thing() {
         for a in &r.advice {
             let Some(p) = a.text.split("came through with ").nth(1).and_then(|s| s.split('%').next()).and_then(|s| s.parse::<f32>().ok()) else { continue };
             close += (p < 34.0) as i32;
-            assert!(p > 34.0 || !a.fix.contains("Nothing here has to change") && !a.fix.contains("lead the line"), "{} {}", a.text, a.fix);
+            assert!(p > 34.0 || !a.fix.contains("Nothing here has to change") && !a.fix.contains("lead the line") && (a.code != "narrow" || a.fix.starts_with("That was close.")), "{} {}", a.text, a.fix);
         }
     }
     assert!(pairs > 10 && close > 0, "{pairs} {close}");
