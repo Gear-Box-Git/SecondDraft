@@ -41,13 +41,13 @@ func _ready() -> void:
 
 
 ## Low in the middle; above the button on the right and the news on the left when it would reach them, and to the right of the
-## jobs and squads when it would reach those.
-func place(view: Vector2, left: Array[Rect2], news: Rect2, hold: Rect2) -> void:
+## jobs and squads when it would reach those. `room` ends where the keys begin.
+func place(room: Vector2, left: Array[Rect2], news: Rect2, hold: Rect2) -> void:
 	if not visible:
 		return
 	reset_size()
-	var x := (view.x - size.x) / 2.0 + 60.0
-	var y := view.y - 50 - size.y
+	var x := (room.x - size.x) / 2.0 + 60.0
+	var y := room.y - size.y
 	for pass_ in 2:
 		if x + size.x > hold.position.x - 8.0:
 			y = minf(y, hold.position.y - 10.0 - size.y)
@@ -56,7 +56,7 @@ func place(view: Vector2, left: Array[Rect2], news: Rect2, hold: Rect2) -> void:
 		for r in left:
 			if r.end.y > y - 8.0:
 				x = maxf(x, r.end.x + 12.0)
-	position = Vector2(clampf(x, 8, maxf(8.0, view.x - size.x - 8)), y)
+	position = Vector2(clampf(x, 8, maxf(8.0, room.x - size.x - 8)), y)
 
 
 func sync(lines: Array) -> void:

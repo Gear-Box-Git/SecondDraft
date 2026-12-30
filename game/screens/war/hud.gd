@@ -7,8 +7,6 @@ var war: Node
 var held := false
 var accent := UI.HALYARD
 var _suffix := ""
-## Kept free above the strip of keys.
-const FOOT := 58
 var _left: VBoxContainer
 var _jobs: PanelContainer
 var _jobs_head: VBoxContainer
@@ -175,9 +173,16 @@ func saved() -> void:
 	create_tween().tween_property(_clock, "modulate", Color.WHITE, 1.5)
 
 
+## Height kept free at the foot of the picture for the strip of keys, which takes two lines with a gamepad and large words.
+func foot() -> float:
+	var keys: Rect2 = App._strip.get_global_rect()
+	return maxf(50.0, get_viewport_rect().size.y - keys.position.y + 6.0) if App._strip.visible and keys.size.y > 0.0 else 50.0
+
+
 func _process(_dt: float) -> void:
 	var v := get_viewport_rect().size
-	_share(v)
+	var low := v.y - foot()
+	_share(low - 8.0)
 	_left.reset_size()
 	_left.position = Vector2(UI.MARGIN - WarList.AIR, 26)
 	_right.reset_size()
@@ -187,19 +192,19 @@ func _process(_dt: float) -> void:
 		war.belt._omat.set_shader_parameter("columns", PackedVector4Array([Vector4(UI.MARGIN, _left.position.y, minf(jobs.x, 380.0), _left.get_combined_minimum_size().y), Vector4(_right.position.x, _right.position.y, _right.size.x - WarList.AIR, _right.size.y)]))
 		war.belt._omat.set_shader_parameter("view", v)
 	# The news gives way to the squads: the oldest lines go first.
-	var free := v.y - FOOT - _left.position.y - _left.get_combined_minimum_size().y
+	var free := low - 8.0 - _left.position.y - _left.get_combined_minimum_size().y
 	for i in range(_news.get_child_count() - 1, -1, -1):
 		var c: Control = _news.get_child(i)
 		free -= c.get_combined_minimum_size().y + 3
 		c.visible = free > 0.0
 	_news.reset_size()
-	_news.position = Vector2(UI.MARGIN, v.y - 50 - _news.size.y)
-	_hold.position = Vector2(v.x - UI.MARGIN - _hold.size.x, v.y - 50 - _hold.size.y)
+	_news.position = Vector2(UI.MARGIN, low - _news.size.y)
+	_hold.position = Vector2(v.x - UI.MARGIN - _hold.size.x, low - _hold.size.y)
 	_wait.position = Vector2((v.x - _wait.size.x) / 2.0, v.y * 0.42)
 	var reading := UI.noted()
 	_paused.visible = (war.paused or reading) and UI.top_sheet() == null
 	_place_paused(v, "The clock waits while you read." if reading else "Orders can still be given.")
-	talk.place(v, [_in_hud(_jobs), _in_hud(_next), _in_hud(_squads)], _news.get_rect() if _news.size.y > 1.0 else Rect2(), _hold.get_rect())
+	talk.place(Vector2(v.x, low), [_in_hud(_jobs), _in_hud(_next), _in_hud(_squads)], _news.get_rect() if _news.size.y > 1.0 else Rect2(), _hold.get_rect())
 
 
 func _in_hud(c: Control) -> Rect2:
@@ -223,8 +228,8 @@ func _place_paused(v: Vector2, words: String) -> void:
 
 
 ## Shares out the height between the lists. What does not fit scrolls; the squads, which are used most, get the larger part.
-func _share(v: Vector2) -> void:
-	var room := v.y - FOOT - 26 - _left.get_combined_minimum_size().y + _job_list.custom_minimum_size.y + _squads.custom_minimum_size.y
+func _share(bottom: float) -> void:
+	var room := bottom - 26 - _left.get_combined_minimum_size().y + _job_list.custom_minimum_size.y + _squads.custom_minimum_size.y
 	var jobs := _job_list.natural()
 	var squads := _squads.natural()
 	if jobs + squads > room:
