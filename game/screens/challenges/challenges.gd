@@ -352,7 +352,7 @@ func _report(j: Dictionary) -> void:
 		row.add_child(Medal.make(l[0], 24, not l[2]))
 		row.add_child(UI.wrapped(commas(l[1]), "Body", UI.TEXT, 200))
 		v.add_child(row)
-	v.add_child(UI.wrapped("%s, %s scrap, %s, %d%% of your hulls whole." % [UI.clock(j["secs"]), UI.num(j["scrap"]), "no ships lost" if j["lost"] == 0 else UI.count(j["lost"], "ship") + " lost", roundi(j["hull"] * 100)], "Small", UI.DIM))
+	v.add_child(UI.wrapped("%s, %s scrap, %s, hulls %d%% whole." % [UI.clock(j["secs"]), UI.num(j["scrap"]), "no ships lost" if j["lost"] == 0 else UI.count(j["lost"], "ship") + " lost", roundi(j["hull"] * 100)], "Small", UI.DIM))
 	s.body.add_child(UI.wrapped(next_goal(j), "Body"))
 	var foot := UI.flow()
 	foot.alignment = FlowContainer.ALIGNMENT_END
