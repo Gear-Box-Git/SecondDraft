@@ -3,7 +3,7 @@ use sd_core::war::gen::{conquest, ConquestSetup, MapSize};
 use sd_core::war::*;
 
 pub const HELP: &str = "sdsim war conquest [--n 10] [--size small|medium|large] [--density 0.5] [--level journeyman] [--minutes 90] [--seed 1] [--log] [--flip: places exchanged] [--swap: factions exchanged] [--idle: nobody plays side 0]
-sdsim war missions [id] [--n 1] [--level journeyman] [--minutes 60] [--seed 1] [--log]
+sdsim war missions [id] [--n 1] [--level journeyman] [--player journeyman] [--minutes 60] [--seed 1] [--log]
 sdsim war levels [--n 10] [--player journeyman] [--level foreman]   one player, every setting: wins, losses and shortages
 sdsim war view [mission id | conquest]      print a View as JSON
 sdsim war ships                             what the map makes of the ready-made designs
@@ -210,6 +210,7 @@ fn levels(a: &[String], n: u64, seed: u64) {
         /// Plays that went past an hour, and the longest, in seconds. Every try counts here; the rest is about the first.
         slow: u32,
         longest: f32,
+        seed: u64,
         lost: f32,
         t: f32,
         battles: f32,
@@ -232,6 +233,7 @@ fn levels(a: &[String], n: u64, seed: u64) {
                         let o = play(&mut w, 90.0, false);
                         let r = &mut rows[at];
                         r.tries += 1;
+                        r.seed = i;
                         r.slow += (w.t() >= 3600.0) as u32;
                         r.longest = r.longest.max(w.t());
                         if r.tries == 1 {
@@ -252,6 +254,12 @@ fn levels(a: &[String], n: u64, seed: u64) {
             hands.into_iter().flat_map(|h| h.join().unwrap()).collect()
         });
         println!("{level:?}");
+        for (m, spec) in campaign::missions().iter().enumerate() {
+            let long: Vec<String> = runs.iter().filter(|r| r[m].slow > 0).map(|r| format!("{} ({})", r[m].seed, clock_text(r[m].longest))).collect();
+            if !long.is_empty() {
+                println!("  over an hour in {}: seeds {}", spec.id, long.join(", "));
+            }
+        }
         let mut sum = Row::default();
         for (m, spec) in campaign::missions().iter().enumerate() {
             let mut s = Row::default();
@@ -275,11 +283,12 @@ fn missions(a: &[String], level: Difficulty, n: u64, seed: u64, log: bool) {
     let only = a.get(1).filter(|x| !x.starts_with("--"));
     let limit = num(a, "--minutes", 60.0);
     let pick = num(a, "--option", 0.0) as usize;
+    let player = opt(a, "--player").and_then(|l| serde_json::from_value(serde_json::json!(l)).ok()).unwrap_or(level);
     if a.iter().any(|x| x == "--campaign") {
         for i in seed..seed + n {
             let mut c = campaign::Campaign::new(i, level);
             while let Some(mut w) = c.start() {
-                w.set_ai(0, Some(AiSpec::default()), level);
+                w.set_ai(0, Some(AiSpec::default()), player);
                 w.sides[0].ai.as_mut().unwrap().option = pick;
                 let o = play(&mut w, limit, log);
                 line(&w.spec.id.clone(), &w, &o);
@@ -297,7 +306,7 @@ fn missions(a: &[String], level: Difficulty, n: u64, seed: u64, log: bool) {
         let mut won = 0;
         for i in seed..seed + n {
             let mut w = War::new(m, i, level);
-            w.set_ai(0, Some(AiSpec::default()), level);
+            w.set_ai(0, Some(AiSpec::default()), player);
             w.sides[0].ai.as_mut().unwrap().option = pick;
             let o = play(&mut w, limit, log);
             line(&m.id, &w, &o);
