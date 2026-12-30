@@ -135,6 +135,15 @@ Newest last. One or two lines each: what, why.
 - **Three gold medals were eased**: Penny Wise allows 2,050 scrap and gives gold up to 2,000 with 40% of the hull left; No Shells gives gold up to 2,350 and 72 s; Big and Slow up to 32 s. Gold should be hard and findable.
 - **Enemy ships in challenges do not share names with the player's or with a challenge.**
 
+## Balance, fourth round: 1.0 (rules version 2)
+- **Beams harm fighters.** Small beams turned on fighters by themselves and did them no harm, against what DESIGN says. A mistake in the rules, so it was mended in the rules and not hidden behind a number.
+- **Five numbers, one step each:** Anvil hull 320 scrap (285), Dart strength 160 (146), Kestrel strength 385 (345), rail damage 78 (81) and great rail 210 (218). Chosen on seeds 11 to 71, confirmed on 9001 and 9002, and not touched again after that.
+- **Price for the Anvil, strength for the others.** Its thick plating is its character. A Kestrel hull already costs 12 scrap, so there was no price left to cut.
+- **Rails lost under 4%, not more.** Bastions would have liked 7%, but Gantries and Shrikes with rails were poor already.
+- **Left alone on purpose:** missiles alone on corvettes, beams alone on the Rookery, armour. Reasons and figures are in `docs/BALANCE.md`.
+- **`sdsim balance weapons`** draws every weapon family five ways and flies it against every class. The older table has one drawing a cell and only sister ships as enemies, so it exaggerates.
+- **`RULES_VERSION` is 2.** `golden.txt` has a second line (four of seven test battles are unchanged), and saves of both versions are kept and opened by a test. Kept battles and replay codes of version 1 are refused in plain words, as ARCHITECTURE says; wars and campaigns go on.
+
 ## Battle screen
 - **The picture is worked out in Rust, whole, for any `t`** (`ext/src/battle/fx.rs`): poses, turrets, tracers, sparks, smoke, debris, fighters and lights come back as MultiMesh rows. Nothing is remembered between pictures, so rewind, scrubbing and comparison need no special case, and each kind of effect is one draw.
 - **Ships are drawn 1.5 times their size in the rules**, and shots are bent to leave the drawn muzzles and end on the drawn plating. At true size a fight at range is a fight between specks.
@@ -238,3 +247,16 @@ Newest last. One or two lines each: what, why.
 - **The download carries the self-test** (`--smoke`), because the release runs it on the very zip that is published. The scripted campaign player, the demo filler and the interface sampler stay out.
 - **`CHANGELOG.md` is the release's notes**, so there is one text to write.
 - **Only one check may fail**: the pictures of the real window on GitHub's Windows machine, which has no graphics card. It says so in the run's summary when it does.
+
+## Last gaps before 1.0
+- **Put aside, not asked away.** A question alone still loses a campaign when somebody says yes too quickly. So a campaign that would be written over is kept whole under a name made from its contents (`campaign_aside_..`), and the question only says so. If it cannot be kept, the old save does not open.
+- **What counts as a loss:** missions done, or a mission half done, that the save being opened does not have. An older save of the very same mission is only asked about, as with any saved game.
+- **The disk follows at once** when an old save is opened, so that the campaign file and the mission's save never tell two stories.
+- **Campaigns put aside are never deleted by the game.** They are small, and only the player knows which one matters.
+- **"New campaign" still ends the one in use**, because its question says so in plain words.
+- **A lost campaign is looked for** in the mission's own save first, then in the player's, newest first. Looking changes no file.
+- **A bad settings file is moved, not copied**, to `settings_damaged.cfg`, then `_2` and so on. An empty file counts as bad: the game never writes one. `--bench` leaves it where it is.
+- **`--bench` lends its settings.** What `--set` and `--size` change goes back; what the player picks afterwards is kept.
+- **Rust is pinned in `rust-toolchain.toml`** to the version the licence text was made with. Both kinds of machine in the checks install exactly that.
+- **The comeback is proven by many wars, not one:** the test looks through up to sixty for one where the side nearly out of warships wins, so a change of numbers does not break it.
+- **The ring is narrow and faint** and tips towards the camera, because ships and tracers cross it.

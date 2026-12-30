@@ -58,7 +58,10 @@ func open() -> void:
 	if not WarGame.campaign_ready():
 		if Core.error != "":
 			UI.toast.call_deferred("Your campaign could not be opened. " + Core.error, "bad")
-		_begin_new()
+		if WarGame.campaign_found() != "":
+			_offer_back()
+		else:
+			_begin_new()
 		return
 	_show_front()
 
@@ -91,6 +94,36 @@ func _wipe() -> void:
 	_front = null
 	_panel = null
 	_speech = null
+
+
+# ---- a lost campaign ----
+
+## The campaign's own file is gone, but a save of a mission still holds all of it.
+func _offer_back() -> void:
+	_wipe()
+	var v := UI.vbox(14)
+	_panel = v
+	v.position = Vector2(UI.MARGIN + 24, 60)
+	add_child(v)
+	v.add_child(UI.label("Your campaign can be saved", "Huge"))
+	v.add_child(UI.wrapped("Its own file cannot be read, but a save of your mission holds a sound copy of everything up to there. Get it back, and go on.", "Title", UI.HALYARD, 760))
+	v.add_child(UI.spacer(8))
+	var go := UI.button("Get my campaign back", func() -> void:
+		if WarGame.campaign_rescue():
+			UI.toast("Your campaign is back.", "good")
+			_show_front()
+		else:
+			UI.toast(Core.error, "bad"), "Go")
+	go.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	v.add_child(go)
+	var fresh := UI.button("Start a new one", _begin_new)
+	fresh.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	v.add_child(fresh)
+	v.add_child(UI.wrapped("If you start a new one, the old one is put aside. It stays under Load on this page.", "Small", UI.DIM, 760))
+	_first = go
+	await get_tree().process_frame
+	if is_instance_valid(go) and _panel == v:
+		go.grab_focus()
 
 
 # ---- a new campaign ----

@@ -28,6 +28,11 @@ fn wars_repeat_exactly_and_survive_saving() {
     assert_eq!(a.to_save().unwrap(), b.to_save().unwrap());
 }
 
+/// Fighting worth of everything a side has afloat, in scrap.
+fn might(w: &War, side: u8) -> f32 {
+    w.squads.iter().filter(|q| q.side == side).flat_map(|q| &q.ships).chain(w.bases.iter().filter(|b| b.side == side).flat_map(|b| &b.berth)).filter(|s| !s.is_hauler()).map(Ship::worth).sum()
+}
+
 // ---- a small board to try single rules on ---------------------------------------------------
 fn board(j: serde_json::Value) -> War {
     let mut base = serde_json::json!({"id": "board", "name": "Board", "size": [600.0, 400.0], "sides": [{"name": "Halyard"}, {"name": "Ember", "faction": "ember"}]});
@@ -807,6 +812,27 @@ fn the_campaign_carries_ships_drawings_and_choices_forward() {
     assert!(w.flags["conduct"] == 1 && w.sides[0].unlocked.contains(&"dart".into()));
 }
 #[test]
+fn twelve_missions_won_give_every_unlock_one_after_the_other() {
+    let mut c = campaign::Campaign::new(5, Difficulty::Journeyman);
+    let mut have: Vec<String> = vec![];
+    for m in campaign::missions() {
+        let mut w = c.start().unwrap();
+        assert!(have.iter().all(|k| w.sides[0].unlocked.contains(k)), "{}: all that was earned is there", m.id);
+        w.act(Act::Win);
+        let d = c.finish(&w).unwrap();
+        assert!(m.rewards.iter().all(|k| d.unlocked.contains(k) && !have.contains(k)), "{}: {:?}", m.id, d.unlocked);
+        have.extend(d.unlocked);
+    }
+    let k = catalog();
+    let mut all: Vec<&String> = k.hulls.iter().filter_map(|h| h.unlock.as_ref()).chain(k.inside.iter().filter_map(|p| p.unlock.as_ref())).chain(k.outside.iter().filter_map(|p| p.unlock.as_ref())).collect();
+    all.sort();
+    all.dedup();
+    assert_eq!(all.len(), 14);
+    for u in all {
+        assert!(have.contains(u), "{u}");
+    }
+}
+#[test]
 fn both_endings_can_be_reached_and_depend_on_choice_and_conduct() {
     let f = |v: &[(&str, i32)]| campaign::ending(&v.iter().map(|(k, n)| (k.to_string(), *n)).collect());
     assert_eq!(f(&[("shared", 1), ("conduct", 4)]), "open_yard");
@@ -1206,4 +1232,66 @@ fn no_two_ships_share_a_name() {
         w.command(0, Command::Build { base: b, design: stock("wren_picket"), name: "Umbrella".into() }).unwrap();
     }
     assert_eq!(w.bases[0].queue.iter().map(|q| q.name.as_str()).collect::<Vec<_>>(), ["Umbrella", "Umbrella II", "Umbrella III"]);
+}
+
+/// A war can be turned: a side that was nearly out of warships, against a strong enemy with as many bases or more, wins in the end.
+#[test]
+fn a_side_that_was_nearly_beaten_can_still_win_the_war() {
+    let mut told = vec![];
+    for seed in 0..60 {
+        let mut w = small(seed);
+        w.set_ai(0, Some(AiSpec::default()), Difficulty::Journeyman);
+        let mut worst = None;
+        while w.t() < 9000.0 && w.status == Status::Running {
+            play(&mut w, 30.0);
+            let held = |s: u8| w.bases.iter().filter(|b| b.side == s && b.kind != BaseKind::Lifeboat).count();
+            let (us, them) = (might(&w, 0), might(&w, 1));
+            if them > 1500.0 && us < them * 0.2 && held(0) <= held(1) {
+                worst.get_or_insert((w.t(), us, them));
+            }
+        }
+        told.push((seed, w.status, worst));
+        if w.status == Status::Won && worst.is_some() {
+            return;
+        }
+    }
+    panic!("nobody ever came back: {told:?}");
+}
+/// The comeback rule, all the way: no base, no ships, and still a slip is taken with what the lifeboat builds.
+#[test]
+fn a_lifeboat_alone_is_enough_to_take_a_slip_back() {
+    let mut w = board(serde_json::json!({"bases": [base("home", "slip", 0, 60.0, 200.0), base("far", "slip", 1, 540.0, 200.0)]}));
+    w.hand_over(0, 1);
+    w.bases[0].walls = 0.0;
+    w.bases[0].guns.clear();
+    w.bases[0].berth.clear();
+    let home = w.bases[0].id;
+    run(&mut w, 5.0);
+    let boat = w.bases.iter().find(|b| b.side == 0).unwrap().id;
+    assert!(w.squads.iter().all(|q| q.side != 0) && w.base(boat).unwrap().kind == BaseKind::Lifeboat);
+    let mut wait = 0;
+    for d in ["wren_picket", "mule_quick"] {
+        while w.command(0, Command::Build { base: boat, design: stock(d), name: String::new() }).is_err() {
+            run(&mut w, 5.0);
+            wait += 1;
+            assert!(wait < 200, "the lifeboat never finds the scrap for {d}");
+        }
+        run(&mut w, 200.0);
+    }
+    let ships: Vec<Id> = w.base(boat).unwrap().berth.iter().map(|s| s.id).collect();
+    assert_eq!(ships.len(), 2);
+    w.command(0, Command::FormSquad { base: boat, ships, name: "Again".into(), into: None }).unwrap();
+    let q = w.squads.iter().find(|q| q.side == 0).unwrap().id;
+    // The walls have been mended a little since; a raid is another test's business.
+    let k = w.base_ix(home).unwrap();
+    w.bases[k].walls = 0.0;
+    w.bases[k].guns.clear();
+    w.command(0, Command::Task { squad: q, task: Task::Capture { base: home } }).unwrap();
+    for _ in 0..60 {
+        let (k, t) = (w.base_ix(home).unwrap(), w.t());
+        w.bases[k].raided = t;
+        run(&mut w, 10.0);
+    }
+    assert_eq!(w.base(home).unwrap().side, 0, "{:?}", w.squads.iter().map(|q| (&q.name, q.pos)).collect::<Vec<_>>());
+    assert!(w.bases.iter().all(|b| b.kind != BaseKind::Lifeboat));
 }

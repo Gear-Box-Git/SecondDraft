@@ -51,8 +51,13 @@ func open() -> void:
 	_list = UI.vbox(8)
 	var all := UI.scroll(_list)
 	left.add_child(all)
+	WarGame.campaign_settle()
 	var last := Saves.list("war_").filter(func(x: Dictionary) -> bool: return not x["newer"])
-	if not last.is_empty() and App.has_screen("war"):
+	# Between missions the newest thing is the campaign itself. An older save of a mission must not pass for it.
+	var story := Saves.list("campaign").filter(func(x: Dictionary) -> bool: return x["name"] == "campaign" and not x["newer"])
+	if not story.is_empty() and not Saves.exists("war_campaign") and (last.is_empty() or story[0]["time"] >= last[0]["time"]):
+		_entry("Continue", story[0]["about"].get("title", "Your campaign"), func() -> void: App.go("campaign"), "Go")
+	elif not last.is_empty() and App.has_screen("war"):
 		var about: Dictionary = last[0]["about"]
 		_entry("Continue", about.get("title", "Your last war"), func() -> void: App.go("war", {"load": last[0]["name"]}), "Go")
 	# The campaign teaches the game, so a newcomer is shown to it. The rest stand two by two and all fit in the picture.
@@ -62,7 +67,7 @@ func open() -> void:
 	pairs.add_theme_constant_override("v_separation", 8)
 	for p in PLACES:
 		if App.has_screen(p[0]):
-			var first: bool = p[0] == "campaign" and last.is_empty()
+			var first: bool = p[0] == "campaign" and last.is_empty() and story.is_empty()
 			_entry(p[1], p[2] if not first else "Start here. Your first battle is three minutes away.", func() -> void: App.go(p[0]), "Go" if first else "Tab", null if p[0] in ["campaign", "conquest"] else pairs)
 	_list.add_child(pairs)
 	var row := UI.hbox()

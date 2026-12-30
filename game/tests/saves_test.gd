@@ -32,7 +32,7 @@ func run() -> void:
 	await profile()
 	await wars()
 	await replays()
-	settings()
+	await settings()
 	Saves.recovered.disconnect(hear)
 	UI.clear_toasts()
 	App.allow_saves = false
@@ -239,6 +239,13 @@ func profile() -> void:
 		for e: String in smoke._ears.errors.slice(0, 2):
 			ok(false, "round %d, %s: %s" % [round, place, e])
 		smoke._ears.errors.clear()
+	# Two drawings kept in the same second, with the same dice, are still two drawings.
+	var had: int = Saves.profile["designs"].size()
+	for i in 2:
+		seed(1)
+		Saves.put_design(Core.new_design("Twin", "corvette_wren"))
+	randomize()
+	ok(Saves.profile["designs"].size() == had + 2, "no drawing takes another's place")
 	# A drawing with a part nobody has heard of keeps the rest; one without a hull is put aside, not thrown away.
 	var q := good.duplicate(true)
 	var ids: Array = q["designs"].keys()
@@ -336,6 +343,8 @@ func wars() -> void:
 	ok(not WarGame.load_from("war_slot_1") and "newer version" in Core.error, "one from newer rules does not: " + Core.error)
 	Saves.remove("war_slot_1")
 	campaigns(good)
+	await two_campaigns()
+	await lost_campaign()
 	await spoilt()
 
 
@@ -363,6 +372,156 @@ func campaigns(conquest: Dictionary) -> void:
 	WarGame.live = false
 	said.clear()
 	UI.clear_toasts()
+
+
+func files(prefix: String) -> Array:
+	return Saves.list(prefix).map(func(x: Dictionary) -> String: return x["name"])
+
+
+## Ends the mission in hand as won, through the same door as the map screen.
+func win() -> void:
+	ok(Core.war_load(Core.war_save().replace("\"status\":\"running\"", "\"status\":\"won\"")), "a finished mission: " + Core.error)
+	ok(WarGame.finish_mission().get("won", false), "is counted")
+
+
+func clean() -> void:
+	for n: String in files("war_") + files("campaign"): Saves.remove(n)
+	Core.sd = SdCore.new() # as after a new start of the game
+	WarGame.live = false
+	WarGame.owed = false
+	WarGame.kept = ""
+	UI.clear_toasts()
+
+
+func says(words: String) -> bool:
+	return UI.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return words in l.text and not l.is_queued_for_deletion())
+
+
+## An old save of a mission never costs what was done after it: the later campaign is put aside whole, and comes back whole.
+func two_campaigns() -> void:
+	clean()
+	WarGame.next_seed = 3
+	ok(WarGame.campaign_new("journeyman") and WarGame.start_mission() and WarGame.save_as("war_slot_2"), "an early save: " + Core.error)
+	for i in 3:
+		win()
+		if i < 2: ok(WarGame.start_mission(), "the next one: " + Core.error)
+	# Between missions, Continue means the campaign, although the early save is the newest war there is.
+	await App.home()
+	await dev.step("push Continue")
+	await dev.frames(4)
+	ok(App.screen_name == "campaign" and Core.campaign_view()["next"] == 3, "Continue between missions opens the campaign, not an old save")
+	ok(WarGame.start_mission(), "a fourth one, left half done: " + Core.error)
+	for i in 20: Core.war_step(1.0)
+	ok(WarGame.save_auto(), "and kept")
+	var later: String = Saves.read("campaign")["campaign"]
+	var half: String = Saves.read("war_campaign")["war"]
+	# Asked first, and no means no.
+	await App.go("campaign")
+	var was := [bytes("campaign"), bytes("war_campaign")]
+	WarSheets.loads(null, "campaign")
+	await dev.frames(2)
+	UI.top_sheet().find_children("*", "BaseButton", true, false).filter(func(b: BaseButton) -> bool: return b.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text.begins_with(Core.mission_map("clocking_off")["name"])))[0].pressed.emit()
+	await dev.frames(3)
+	ok(UI.top_sheet() != null and UI.top_sheet().title_label.text == "Load this one?" and UI.top_sheet().find_children("*", "Label", true, false).any(func(l: Label) -> bool: return "3 of 12" in l.text and "put aside" in l.text), "an old save asks first, and says what happens to the later campaign")
+	await dev.step("push Leave it")
+	ok([bytes("campaign"), bytes("war_campaign")] == was and files("campaign_aside_").is_empty(), "saying no changes nothing")
+	# Yes, and the early mission is finished.
+	ok(WarGame.load_from("war_slot_2"), "it opens: " + Core.error)
+	await dev.frames(1)
+	ok(says("put aside"), "the player is told where the later one went")
+	var aside := files("campaign_aside_")
+	ok(aside.size() == 1, "the later campaign is put aside")
+	ok(Saves.read("campaign")["campaign"] == JSON.parse_string(JSON.stringify(Saves.read("war_slot_2")))["campaign"], "and the disk follows the one in hand")
+	win()
+	ok(Core.campaign_view()["next"] == 1 and Saves.exists(aside[0]), "finishing the old mission leaves the later campaign alone")
+	ok(WarGame.load_from("war_slot_2") and files("campaign_aside_").size() == 2, "whatever is new is put aside each time")
+	ok(WarGame.load_from("war_slot_2") and files("campaign_aside_").size() == 2, "and nothing is put aside twice")
+	# A folder that cannot be written: rather no old save than a lost campaign.
+	ok(WarGame.campaign_swap(aside[0]), "back to the later one: " + Core.error)
+	ok(Core.campaign_view()["next"] == 3 and Saves.read("campaign")["campaign"] == later and Saves.read("war_campaign")["war"] == half, "with every mission, and the fourth as it was left")
+	ok(not Saves.exists(aside[0]), "it is in use again, not put aside")
+	var real := Saves.dir
+	var copy := OS.get_temp_dir() + "/seconddraft-locked-%d" % OS.get_process_id()
+	DirAccess.make_dir_recursive_absolute(copy)
+	for n in ["campaign", "war_campaign", "war_slot_2"]: DirAccess.copy_absolute(Saves.path_of(n), "%s/%s.sd" % [copy, n])
+	Saves.dir = copy
+	var blocked := WarGame.ASIDE + JSON.stringify(WarGame._would_lose(Saves.peek("war_slot_2")["campaign"], "war_slot_2"), "", true, true).sha256_text().left(12)
+	DirAccess.make_dir_recursive_absolute(Saves.path_of(blocked) + ".tmp") # nothing can be written under that name
+	was = [bytes("campaign"), bytes("war_campaign")]
+	ok(not WarGame.load_from("war_slot_2") and "put aside" in Core.error and [bytes("campaign"), bytes("war_campaign")] == was, "when it cannot be put aside the old save stays shut: " + Core.error)
+	DirAccess.remove_absolute(Saves.path_of(blocked) + ".tmp")
+	for f in DirAccess.get_files_at(copy): DirAccess.remove_absolute(copy + "/" + f)
+	DirAccess.remove_absolute(copy)
+	Saves.dir = real
+	# Through the page: the list shows it, and it can be opened again.
+	ok(WarGame.load_from("war_slot_2"), "once more: " + Core.error)
+	WarGame.live = false
+	await App.go("campaign")
+	await dev.frames(2)
+	await dev.step("push Load")
+	await dev.step("push Your campaign, 3 of 12 missions done, and one half done")
+	await dev.step("push Go back to it")
+	await dev.frames(6)
+	ok(App.screen_name == "campaign" and Core.campaign_view()["next"] == 3 and dev.find_button("Back to the mission") != null, "a campaign put aside comes back from the Load list")
+	# An older save of the very same mission: nothing to put aside, but the player is asked.
+	ok(WarGame.load_from("war_campaign") and WarGame.save_as("war_slot_3"), "a save of the same mission")
+	var n := files("campaign_aside_").size()
+	ok(WarGame.moves_aside("war_slot_3") == "" and WarGame.goes_back("war_slot_3"), "going back within a mission is asked about in other words")
+	ok(WarGame.load_from("war_slot_3") and files("campaign_aside_").size() == n, "and puts nothing aside")
+	# A finished mission that is still owed to the disk is written before anything else is opened.
+	Saves.dir = "/proc/nowhere" if OS.get_name() != "Windows" else "?:/nowhere"
+	win()
+	Saves.dir = real
+	ok(WarGame.owed and WarGame.load_from("war_slot_2"), "an old save, with a mission's end still owed: " + Core.error)
+	ok(files("campaign_aside_").any(func(x: String) -> bool: return Saves.peek(x)["campaign"].count("\"optional\"") == 4), "the end that was owed is in what was put aside")
+	clean()
+	await App.home()
+	said.clear()
+
+
+## Every copy of the campaign is past reading, but the mission's own save holds one.
+func lost_campaign() -> void:
+	for answer in ["Get my campaign back", "Start a new one"]:
+		clean()
+		WarGame.next_seed = 3
+		ok(WarGame.campaign_new("master") and WarGame.start_mission(), "a campaign: " + Core.error)
+		win()
+		ok(WarGame.start_mission() and WarGame.campaign_keep() and WarGame.campaign_keep() and WarGame.campaign_keep(), "in its second mission, with all its copies")
+		var whole: String = Saves.read("campaign")["campaign"]
+		var mission := bytes("war_campaign")
+		for i in 4: put(Saves.path_of("campaign", i), "rubbish".to_utf8_buffer())
+		Core.sd = SdCore.new()
+		WarGame.live = false
+		await App.go("campaign")
+		await dev.frames(3)
+		ok(dev.find_button("Get my campaign back") != null and bytes("war_campaign") == mission, "the copy in the mission's save is offered, and still there")
+		await App.home()
+		await App.go("campaign")
+		await dev.frames(3)
+		ok(dev.find_button("Get my campaign back") != null, "also the next time, when the damaged files are out of the way")
+		await dev.step("push " + answer)
+		await dev.frames(4)
+		if answer == "Get my campaign back":
+			ok(Core.campaign_view().get("next") == 1 and Saves.read("campaign")["campaign"] == whole and bytes("war_campaign") == mission, "the campaign is back as it was, and so is the mission")
+			ok(dev.find_button("Back to the mission") != null, "which can be gone on with")
+		else:
+			ok(bytes("war_campaign") == mission, "asking for a new one deletes nothing yet")
+			await dev.step("push Journeyman")
+			await dev.frames(4)
+			var aside := files("campaign_aside_")
+			ok(Core.campaign_view().get("next") == 0 and aside.size() == 1 and Saves.peek(aside[0])["campaign"] == whole and Saves.peek(aside[0])["mission"]["war"].length() > 1000, "a new one begins, and the old one is put aside with its mission")
+			ok(WarGame.campaign_swap(aside[0]) and Core.campaign_view()["next"] == 1, "from where it can be had back: " + Core.error)
+	# Only a save the player made is left.
+	clean()
+	WarGame.next_seed = 3
+	ok(WarGame.campaign_new("journeyman") and WarGame.start_mission() and WarGame.save_as("war_slot_4"), "a save of one's own")
+	Saves.remove("campaign")
+	Saves.remove("war_campaign")
+	ok(WarGame.campaign_found() == "war_slot_4" and WarGame.campaign_rescue() and WarGame.campaign_found() == "", "does as well")
+	clean()
+	await App.home()
+	smoke._ears.errors.clear()
+	said.clear()
 
 
 ## The rules engine breaks off half way: the war is never saved again, and the last save is offered.
@@ -478,6 +637,39 @@ func settings() -> void:
 		Settings.values = was[0].duplicate()
 		Settings.binds = was[1].duplicate(true)
 	smoke._ears.errors.clear()
+	# One past reading is kept aside before a new one is written, each under its own name, and the player is told.
+	for i in 2:
+		var bad := ("[binds]\nrotate={\"keys\": [\"E\" and then %d" % i).to_utf8_buffer()
+		put(Settings.PATH, bad)
+		said.clear()
+		ok(not Settings._load() and Settings._unreadable, "a torn settings file is noticed")
+		Settings.write()
+		await dev.frames(1)
+		var to := "user://settings_damaged%s.cfg" % ("" if i == 0 else "_2")
+		ok(FileAccess.get_file_as_bytes(to) == bad, "and kept as it was: " + to)
+		ok(said.size() == 1 and to.get_file() in said[0] and "Settings" in said[0], "and the player is told: %s" % [said])
+		ok(Settings._load() and not Settings._unreadable, "the new file is sound")
+	smoke._ears.errors.clear() # the engine mentions the torn file in the log, which is fair
+	for f in ["user://settings_damaged.cfg", "user://settings_damaged_2.cfg"]: DirAccess.remove_absolute(f)
+	DirAccess.remove_absolute(Settings.PATH)
+	said.clear()
+	ok(not Settings._load() and not Settings._unreadable, "no file at all is only a first start")
+	# "--bench --set video/quality=high --stay": what was lent goes back, what the player then chooses stays.
+	Settings.values = was[0].duplicate()
+	Settings.set_v("video/quality", "low")
+	Settings.set_v("play/captions", true)
+	var own := Settings.values.duplicate()
+	Settings.set_v("video/quality", "high")
+	Settings.set_v("video/mode", "window")
+	Settings.lend(own)
+	ok(Settings.to_keep() == own and not Settings._chosen, "what a measurement borrows is not kept")
+	Settings.set_v("video/quality", "medium")
+	Settings.write()
+	Settings.lend({})
+	Settings.values = was[0].duplicate()
+	ok(Settings._load() and Settings.values["video/quality"] == "medium" and Settings.values["video/shadows"] == "simple" and Settings.values["play/captions"] and Settings.values["video/mode"] == own["video/mode"], "the quality chosen after it is, with everything else as the player had it")
+	Settings.values = was[0].duplicate()
+	Settings.binds = was[1].duplicate(true)
 	DirAccess.remove_absolute(Settings.PATH)
 	Settings.apply_binds()
 	Settings._apply_all()

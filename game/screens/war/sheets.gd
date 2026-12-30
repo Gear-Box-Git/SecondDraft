@@ -280,12 +280,34 @@ static func loads(w: Node, kind := "") -> void:
 		v.add_child(UI.label("%s%s%s, %s" % [_state(x), "Saved by the game, " if x["about"].get("auto", false) else "", Saves._ago(x["time"]), WarGame.level_name(x["about"].get("level", "journeyman"))], "Small", UI.DIM))
 		var b := UI.card(v, func() -> void:
 			s.close()
+			var other := WarGame.moves_aside(x["name"])
+			var words := "The war in hand is left where its last save was." if w else ""
+			if other != "":
+				words = "This save belongs to another point of the story. %s, will be put aside, and stays under Load on the campaign page." % other
+			elif WarGame.goes_back(x["name"]):
+				words = "Your mission goes on from this save. What you did after it is lost."
+			if words != "" and not await UI.confirm("Load this one?", words, "Load", "Go on here" if w else "Leave it"):
+				return
 			if w:
-				if not await UI.confirm("Load this one?", "The war in hand is left where its last save was.", "Load", "Go on here"):
-					return
 				w._opened = false
 			WarGame.live = false
 			App.go("war", {"load": x["name"]}, w != null), "Tab" + ("Ember" if w and w.we_ember else ""))
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		s.body.add_child(b)
+	# Whole campaigns that made way for another. They open on the campaign page, where no war is in hand.
+	for x in Saves.list(WarGame.ASIDE) if kind == "campaign" else []:
+		n += 1
+		var v := UI.vbox(-2)
+		v.add_child(UI.label(x["about"].get("title", "A campaign"), "Head"))
+		v.add_child(UI.label("%sPut aside %s, %s" % [_state(x), Saves._ago(x["time"]), WarGame.level_name(x["about"].get("level", "journeyman"))], "Small", UI.DIM))
+		var b := UI.card(v, func() -> void:
+			s.close()
+			if not await UI.confirm("Go back to this campaign?", "The one you are playing now is put aside in its place.", "Go back to it", "Leave it"):
+				return
+			if WarGame.campaign_swap(x["name"]):
+				App.go("campaign", {}, true)
+			else:
+				UI.toast(Core.error, "bad"))
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		s.body.add_child(b)
 	if n == 0:

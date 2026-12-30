@@ -150,6 +150,17 @@ func read(name: String, accept := Callable()) -> Variant:
 	return null
 
 
+## What `read` would give, without a word to the player and without touching any file. null when there is nothing sound.
+func peek(name: String, accept := Callable()) -> Variant:
+	for path: String in [path_of(name)] + range(1, SPACING.size() + 1).map(func(i: int) -> String: return path_of(name, i)) + [path_of(name) + ".tmp"]:
+		var r := _parse(path)
+		if r.get("newer", false) and path == path_of(name):
+			return null
+		if r.has("data") and (not accept.is_valid() or accept.call(r["data"])):
+			return r["data"]
+	return null
+
+
 ## [{name, time, about, older, newer, rules}] newest first, for names starting with `prefix`. `older`: only a copy is left.
 func list(prefix := "") -> Array:
 	var names := {}
@@ -352,7 +363,8 @@ func design_entry(id: String) -> Dictionary:
 
 ## Saves a design; a new id is made when `id` is "". Returns the id.
 func put_design(design: Dictionary, id := "") -> String:
-	if id == "":
+	var fresh := id == ""
+	while id == "" or (fresh and profile["designs"].has(id)): # two kept in one second must not share a name
 		id = "d%x%03x" % [int(Time.get_unix_time_from_system()), randi() % 4096]
 	var e: Dictionary = profile["designs"].get(id, {"versions": []})
 	e["design"] = design.duplicate(true)

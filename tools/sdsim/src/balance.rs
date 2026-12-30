@@ -13,7 +13,7 @@ use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
 pub const HELP: &str = "sdsim balance <table> [--n battles] [--seed 1] [--threads 2] [--hull id]   tables of what wins, at equal scrap, with margins
-    tables: styles hulls mixed families sizes parts computers motion orders places ambush raids length sides counters foreman drafts | all | report (every table, as docs/BALANCE.md)
+    tables: styles hulls mixed families weapons sizes parts computers motion orders places ambush raids length sides counters foreman drafts | all | report (every table, as docs/BALANCE.md)
 sdsim balance swap --from booster_m --to sensor_m [--n 300] [--hull lark]   the yard's drafts against themselves with one part, or pair, changed for another";
 
 pub const ENVS: [(&str, Env); 6] = [("clear", Env::Clear), ("dust", Env::Dust), ("rocks", Env::Rocks), ("ice", Env::Ice), ("giant", Env::Giant), ("wreckfield", Env::Wreckfield)];
@@ -525,26 +525,81 @@ fn sized(kind: &str, m: &Mount, most: Size) -> Option<String> {
     if catalog().outside(&id).is_some() { Some(id) } else { None }
 }
 const SMALL: [&str; 10] = ["corvette_wren", "corvette_dart", "bomber_anvil", "bomber_kestrel", "destroyer_lark", "destroyer_shrike", "cruiser_bastion", "cruiser_halberd", "carrier_rookery", "carrier_gantry"];
+/// The weapon families: every mount that takes one is given to it, the others carry plates, emitters and boosters.
+const KINDS: [&str; 6] = ["guns", "rails", "beams", "missiles", "torpedoes", "mixed"];
+fn armed(h: &str, k: usize, seed: u64, style: Style) -> Design {
+    made(h, seed, style, |m, i| {
+        let side = matches!(m.face, Face::Port | Face::Starboard);
+        let gun = sized("gun", m, Size::L);
+        match (side, KINDS[k]) {
+            (true, "missiles") if i != 1 => sized("missile", m, Size::L),
+            (true, "torpedoes") if i != 1 && m.size >= Size::M => Some("torpedo_m".into()),
+            (true, "torpedoes") if i != 1 => sized("missile", m, Size::L),
+            (true, "mixed") if i == 2 => sized("missile", m, Size::L),
+            (true, _) if i == 1 => sized("emitter", m, Size::L),
+            (true, _) => sized(if i == 0 { "armour" } else { "booster" }, m, Size::L),
+            (false, "rails") if m.size >= Size::M => sized("rail", m, Size::L),
+            (false, "beams") => sized("beam", m, Size::L),
+            (false, "mixed") if i % 2 == 1 => sized("beam", m, Size::L),
+            _ => gun,
+        }
+    })
+}
+/// The weapon families again, but each drawn by the yard in five styles, so that one lucky drawing does not speak for a weapon,
+/// and flown against every class: a weapon that loses to its own sister ships may still be the one to bring against a cruiser.
+fn weapons(o: &Opt) {
+    let styles = [Style::Balanced, Style::Gunline, Style::Brawler, Style::Bulwark, Style::Skirmisher];
+    let foes: [(&str, &[&str]); 5] = [
+        ("own hull", &[]),
+        ("corvettes, bombers", &["corvette_wren", "corvette_dart", "bomber_anvil", "bomber_kestrel"]),
+        ("destroyers", &["destroyer_lark", "destroyer_shrike"]),
+        ("cruisers", &["cruiser_bastion", "cruiser_halberd"]),
+        ("carriers", &["carrier_rookery", "carrier_gantry"]),
+    ];
+    let mut rows = vec![];
+    for h in SMALL.iter().filter(|h| o.hull.as_ref().map_or(true, |x| h.contains(x.as_str()))) {
+        let ds: Vec<Vec<Design>> = (0..6).map(|k| (0..15).map(|s| armed(h, k, s / 5, styles[s as usize % 5])).collect()).collect();
+        // A hull without a mount for it carries something else under that name.
+        let outside = |k: usize| ds[k][0].outside.iter().map(|x| (&x.mount, &x.part)).collect::<BTreeMap<_, _>>();
+        let ok: Vec<usize> = (0..6).filter(|k| !(0..*k).any(|j| outside(j) == outside(*k))).collect();
+        let all: Vec<usize> = ok.iter().map(|k| k + 1).collect();
+        let mut cols = vec![];
+        for (q, (_, set)) in foes.iter().enumerate() {
+            let (f, out, xs) = trial(o.n, 7, o.seed, |_| Env::Clear, |k| {
+                let own = |i: usize, r: &mut Rng, n: usize| (0..n).map(|_| r.pick(&ds[i]).clone()).collect::<Vec<_>>();
+                if q == 0 {
+                    let mut r = rng(o, 20, k);
+                    let i = r.below(ok.len());
+                    let (i, j) = (ok[i], ok[(i + 1 + r.below(ok.len() - 1)) % ok.len()]);
+                    let n = count_of(h);
+                    return Bout { a: own(i, &mut r, n), b: own(j, &mut r, n), x: vec![(i + 1, 1.0), (j + 1, -1.0)] };
+                }
+                // The same enemy for every family.
+                let mut r = rng(o, 20 + q as u64, k / ok.len());
+                let i = ok[k % ok.len()];
+                let foe = *r.pick(set);
+                let st = styles_of(foe);
+                let foes: Vec<Design> = (0..6).map(|_| pick(foe, *r.pick(&st), &mut r)).collect();
+                let one = scrap(&ds[0][..5]) / 5.0;
+                let (n, m) = (1..=6).flat_map(|n| (1..=6).map(move |m| (n, m))).filter(|(n, m)| (*n as f64 * one).max(scrap(&foes[..*m])) < 13_000.0).min_by(|a, b| {
+                    let far = |(n, m): &(usize, usize)| { let (x, y) = (*n as f64 * one, scrap(&foes[..*m])); (x / y).ln().abs() * 10.0 + ((x + y) / 14000.0 - 1.0).abs() };
+                    far(a).total_cmp(&far(b))
+                }).unwrap();
+                Bout { a: own(i, &mut r, n), b: foes[..m].to_vec(), x: vec![(i + 1, 1.0)] }
+            });
+            let won = |k: usize| share(&xs.iter().zip(&out).filter(|(x, _)| x.contains(&(k + 1, 1.0))).map(|(_, o)| o.y).collect::<Vec<_>>()).0;
+            cols.push(ok.iter().map(|k| if q == 0 { pm(f.against(k + 1, &all)) } else { format!("{} ({:.0})", pm(f.against(k + 1, &all)), won(*k)) }).collect::<Vec<_>>());
+        }
+        for (a, k) in ok.iter().enumerate() {
+            rows.push([if a == 0 { short(h).to_string() } else { String::new() }, KINDS[*k].to_string()].into_iter().chain(cols.iter().map(|c| c[a].clone())).collect());
+        }
+    }
+    println!("**Weapons, by who they meet.** One family of weapon on every mount that takes it, each drawn in five styles, corrected to equal scrap; {} battles a cell group. 50 = as good as that hull's other weapons against the same enemy; in brackets, the plain share of battles won.\n", o.n);
+    show(&["hull", "weapon"].into_iter().chain(foes.iter().map(|f| f.0)).collect::<Vec<_>>(), &rows);
+}
 fn families(o: &Opt) {
-    let kinds = ["guns", "rails", "beams", "missiles", "torpedoes", "mixed"];
-    let build = |h: &str, k: usize, seed: u64| {
-        made(h, seed, Style::Balanced, |m, i| {
-            let side = matches!(m.face, Face::Port | Face::Starboard);
-            let gun = sized("gun", m, Size::L);
-            match (side, kinds[k]) {
-                (true, "missiles") if i != 1 => sized("missile", m, Size::L),
-                (true, "torpedoes") if i != 1 && m.size >= Size::M => Some("torpedo_m".into()),
-                (true, "torpedoes") if i != 1 => sized("missile", m, Size::L),
-                (true, "mixed") if i == 2 => sized("missile", m, Size::L),
-                (true, _) if i == 1 => sized("emitter", m, Size::L),
-                (true, _) => sized(if i == 0 { "armour" } else { "booster" }, m, Size::L),
-                (false, "rails") if m.size >= Size::M => sized("rail", m, Size::L),
-                (false, "beams") => sized("beam", m, Size::L),
-                (false, "mixed") if i % 2 == 1 => sized("beam", m, Size::L),
-                _ => gun,
-            }
-        })
-    };
+    let kinds = KINDS;
+    let build = |h: &str, k: usize, seed: u64| armed(h, k, seed, Style::Balanced);
     let mut rows = vec![];
     for h in SMALL.iter().filter(|h| o.hull.as_ref().map_or(true, |x| h.contains(x.as_str()))) {
         let ds: Vec<Vec<Design>> = (0..6).map(|k| (0..3).map(|s| build(h, k, s)).collect()).collect();
@@ -1036,6 +1091,7 @@ pub fn run(a: &[String]) {
             "hulls" => (900, hulls),
             "mixed" => (1200, mixed),
             "families" => (240, families),
+            "weapons" => (360, weapons),
             "sizes" => (150, sizes),
             "parts" => (60, parts),
             "computers" => (240, computers),
@@ -1056,7 +1112,7 @@ pub fn run(a: &[String]) {
     };
     match what {
         "swap" => swap(&Opt { n: num("--n").unwrap_or(300) as usize, seed: num("--seed").unwrap_or(1), hull: word("--hull") }, &word("--from").unwrap_or("booster_m".into()), &word("--to").unwrap_or("sensor_m".into())),
-        "all" | "report" => ["mixed", "hulls", "styles", "families", "sizes", "parts", "computers", "motion", "orders", "places", "ambush", "raids", "length", "sides", "counters", "foreman"].into_iter().for_each(table),
+        "all" | "report" => ["mixed", "hulls", "styles", "families", "weapons", "sizes", "parts", "computers", "motion", "orders", "places", "ambush", "raids", "length", "sides", "counters", "foreman"].into_iter().for_each(table),
         x => table(x),
     }
 }

@@ -93,5 +93,5 @@ Computer against computer (`sdsim war conquest --n 6`): all six finished, three 
 
 ## What is still soft
 - Short Commons and The Crucible are much the hardest. At Foreman the computer's player needs two to three tries at each.
-- In Conquest the settings change only the other side's stock and planning, and the scripted player won at all of them.
+- In Conquest the settings change only the other side's stock and planning, and the scripted player won the four wars above, played with rules version 1. Over more maps it does lose: with rules version 2 it won 6 of 12 (8 of 12 before; see `BALANCE.md`).
 - Losses jump most between Master and Foreman; the first three settings lie closer together.
