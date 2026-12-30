@@ -62,14 +62,14 @@ impl Reader {
                 }
                 self.tell(w, Command::Task { squad: x.squad, task: x.task });
             } else if let Some(b) = s.base.and_then(|b| v.bases.iter().find(|x| x.id == b)) {
-                if !b.berth.is_empty() {
-                    if s.build.is_some() || !self.launch(w, b, s.into) {
-                        return;
+                if let Some(squad) = s.part {
+                    self.tell(w, Command::Disband { squad });
+                } else if let Some(class) = s.build {
+                    if b.queue.is_empty() {
+                        self.build(w, b, &class);
                     }
-                } else if let Some(class) = s.build.filter(|_| b.queue.is_empty()) {
-                    self.build(w, b, &class);
                     return;
-                } else {
+                } else if !s.launch || !self.launch(w, b, s.into) {
                     return;
                 }
             } else {
@@ -103,7 +103,7 @@ impl Reader {
         }
     }
     fn launch(&mut self, w: &mut War, b: &OwnBase, into: Option<Id>) -> bool {
-        let hauler = b.berth[0].class == "hauler";
+        let hauler = b.berth.iter().any(|s| s.class == "hauler") && into.and_then(|q| w.squad(q)).is_none_or(|q| q.cargo_room() > 0.0);
         let room = SQUAD_SIZE - into.and_then(|q| w.squad(q)).map_or(0, |q| q.ships.len());
         let ships = b.berth.iter().filter(|s| (s.class == "hauler") == hauler).map(|s| s.id).take(room).collect();
         self.tell(w, Command::FormSquad { base: b.id, ships, name: String::new(), into });
@@ -196,6 +196,7 @@ fn wins(id: &str, way: (&str, i32), level: Difficulty, seeds: std::ops::RangeInc
             let mut r = Reader::new((way.0 == "cut") as usize);
             follow(&mut w, &mut r, 90.0);
             assert!(r.refused.is_empty(), "{id} {level:?} {seed}: the game advised what cannot be done: {:?}", r.refused);
+            assert!(r.dither() <= 5, "{id} {level:?} {seed}: {} orders to one squad within ten seconds", r.dither());
             w.status == Status::Won
         })
         .count()
@@ -215,9 +216,9 @@ fn short_commons_is_won_by_the_advice_alone() {
 fn every_main_job_can_be_done_by_the_advice_alone() {
     for m in campaign::missions().iter().filter(|m| m.id != "short_commons") {
         for way in ways(&m.id) {
-            for (level, least) in [(Difficulty::Apprentice, 2), (Difficulty::Journeyman, 2), (Difficulty::Foreman, 1)] {
-                let won = wins(&m.id, way, level, 1..=2);
-                assert!(won >= least, "{} {level:?} {}: won {won} of 2", m.id, way.0);
+            for (level, least) in [(Difficulty::Apprentice, 3), (Difficulty::Journeyman, 2), (Difficulty::Foreman, 2)] {
+                let won = wins(&m.id, way, level, 1..=3);
+                assert!(won >= least, "{} {level:?} {}: won {won} of 3", m.id, way.0);
             }
         }
     }

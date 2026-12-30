@@ -28,11 +28,14 @@ pub struct Step {
     pub send: Option<Send>,
     /// The place it is about.
     pub at: Option<V3>,
-    /// The base to open, and what to have built there: a class, or "warship". Without a class, ships wait in its berth.
+    /// The base to open, and what to have built there: a class, or "warship".
     pub base: Option<Id>,
     pub build: Option<String>,
-    /// The squad that ships in the berth should join. Without one they form a squad of their own.
+    /// Ships wait in its berth. They should join the squad `into`, or form one of their own.
+    pub launch: bool,
     pub into: Option<Id>,
+    /// The squad to take apart: its ships go into the berth.
+    pub part: Option<Id>,
     /// To the drawing board: a gun cannot be fed.
     pub fix: bool,
 }
@@ -141,6 +144,12 @@ impl<'a> Guide<'a> {
         let known = self.v.objectives.iter().filter(|o| o.main && matches!(o.state, GoalState::Open | GoalState::Done));
         known.filter_map(|o| match o.goal { Goal::Hold { base } | Goal::Supply { base, .. } => self.base(base), _ => None }).last()
     }
+    /// The fleet a job is about, when it is near the base that the main jobs are about and no squad can meet it alone.
+    fn too_strong(&self) -> Option<&'a EnemySquad> {
+        let (b, best) = (self.stand()?, self.guns.iter().map(|q| q.worth).fold(0.0, f32::max));
+        let jobs: Vec<Id> = self.open_jobs().filter_map(|o| match o.goal { Goal::Destroy { squad } => Some(squad), _ => None }).collect();
+        self.v.enemies.iter().find(|e| jobs.contains(&e.id) && best < ai::danger(e) * 2.0 && e.pos.dist(b.pos) < 300.0)
+    }
     /// Everybody to one dock: the best six of all who are in it come out to fight, beside its guns.
     fn gather(&self, b: &OwnBase, why: &str) -> Option<Step> {
         let away: Vec<&OwnSquad> = self.guns.iter().copied().filter(|q| self.loose(q) && q.docked != Some(b.id)).collect();
@@ -165,12 +174,17 @@ impl<'a> Guide<'a> {
         if self.open_jobs().any(|o| o.goal == Goal::FeedGuns) {
             return Some(Step { fix: true, ..say("Your guns are empty, because the ammo does not touch the lift. Press here, and slide it over.", None) });
         }
+        let coming = self.stand().filter(|b| self.too_strong().is_some_and(|e| e.pos.dist(b.pos) < 200.0));
         for b in v.bases.iter().filter(|b| b.besieged || b.threat.is_some()) {
             if self.guns.iter().any(|q| q.docked == Some(b.id) || q.task == (Task::Dock { base: b.id }) && q.ammo > 0.15) {
                 continue;
             }
             let safe_there = |q: &OwnSquad| !v.bases.iter().any(|x| x.id != b.id && (x.besieged || x.threat.is_some()) && (q.docked == Some(x.id) || q.task == Task::Dock { base: x.id }));
             let mut can: Vec<&OwnSquad> = self.guns.iter().copied().filter(|q| q.ammo > 0.3 && q.fuel > 0.1 && whole(q) > 0.4 && safe_there(q)).collect();
+            // With the big fleet on its way, whoever is where it is going stays there.
+            if let Some(s) = coming.filter(|s| s.id != b.id) {
+                can.retain(|q| q.docked != Some(s.id) && q.task != Task::Dock { base: s.id });
+            }
             // A hauler's guard, a raid or a hunt is called back only for a base with its walls down, or one that a job is about.
             let dear = self.open_jobs().any(|o| o.main && o.goal == Goal::Hold { base: b.id }) || b.besieged && self.dear(b);
             if can.iter().any(|q| self.loose(q) && !matches!(q.task, Task::Escort { .. })) || !(dear || b.besieged) {
@@ -259,7 +273,8 @@ impl<'a> Guide<'a> {
             }
         }
         // Nothing better to do for a hauler: scrap builds the next ship.
-        if v.conquest {
+        let poor = || !self.open_jobs().any(|o| matches!(o.goal, Goal::Supply { .. })) && v.bases.iter().any(|b| b.kind != BaseKind::Depot) && !v.bases.iter().any(|b| b.kind != BaseKind::Depot && b.stock.scrap >= 2400.0);
+        if v.conquest || meanwhile.is_some() && poor() {
             if let Some(s) = self.salvage(None).filter(|s| s.send.is_some()) {
                 return Some(s);
             }
@@ -272,18 +287,36 @@ impl<'a> Guide<'a> {
     }
     /// Ships in a berth, and the squad they should join. Five squads is the most there can be, so two places are kept for haulers.
     fn launch(&self, b: &OwnBase) -> Option<Step> {
-        let hauler = b.berth.first()?.class == "hauler";
+        // Without a hauler no base can be taken and no stock brought, so they go first.
+        self.launch_kind(b, true).or_else(|| self.launch_kind(b, false)).or_else(|| self.make_room(b))
+    }
+    /// A hauler waits, there is no other, and five squads are out: the smallest squad of warships gives up its place.
+    fn make_room(&self, b: &OwnBase) -> Option<Step> {
+        if !self.mules.is_empty() || !b.berth.iter().any(|s| s.class == "hauler") || b.berth.len() + SQUAD_SIZE > BERTHS {
+            return None;
+        }
+        let why = "Five squads is all we can direct, and a hauler has no place.";
+        let q = self.guns.iter().filter(|q| self.loose(q)).min_by_key(|q| (q.docked != Some(b.id), q.ships.len()))?;
+        if q.docked != Some(b.id) {
+            return Some(send(why, q, &b.name, "to make room", b.pos, Task::Dock { base: b.id }));
+        }
+        Some(Step { part: Some(q.id), ..open(format!("{why} Press here, then Ships and squads, and break up {}.", q.name), b, None) })
+    }
+    fn launch_kind(&self, b: &OwnBase, hauler: bool) -> Option<Step> {
         let n = b.berth.iter().filter(|s| (s.class == "hauler") == hauler).count();
+        if n == 0 {
+            return None;
+        }
         let (its, it) = if n == 1 { ("A new ship is waiting", "it") } else { ("New ships are waiting", "them") };
         let kin = if hauler { &self.mules } else { &self.guns };
         let most = if hauler { 2 } else { MAX_SQUADS - 2 };
         let into = kin.iter().filter(|q| q.docked == Some(b.id) && q.ships.len() < if hauler { 3 } else { SQUAD_SIZE }).max_by_key(|q| q.ships.len());
         let text = match into {
             Some(q) => format!("{its} in the berth at {}. Press here, then Ships and squads, and put {it} in {}.", b.name, q.name),
-            None if kin.len() < most && self.guns.len() + self.mules.len() < MAX_SQUADS => format!("{its} in the berth at {}. Press here, then Ships and squads, and make a squad of {it}.", b.name),
+            None if kin.len() < most && self.v.squads.iter().filter(|q| !q.locked).count() < MAX_SQUADS => format!("{its} in the berth at {}. Press here, then Ships and squads, and make a squad of {it}.", b.name),
             None => return None,
         };
-        Some(Step { into: into.map(|q| q.id), ..open(text, b, None) })
+        Some(Step { launch: true, into: into.map(|q| q.id), ..open(text, b, None) })
     }
     /// A slip that stands idle with scrap to spare.
     fn grow(&self) -> Option<Step> {
@@ -331,8 +364,9 @@ impl<'a> Guide<'a> {
                 if let Some(s) = self.mending() {
                     return Some(Step { text: format!("{} is too strong for one squad. {}", site.name, s.text), ..s });
                 }
-                // With no clock running there is time to wait for more.
-                if self.v.conquest {
+                // With no clock running there is time to wait for more, and one new ship at a time only feeds their yard.
+                let coming = self.v.bases.iter().any(|b| b.kind != BaseKind::Depot && (!b.queue.is_empty() || have < need * 0.5 && b.stock.scrap < 2400.0));
+                if self.v.conquest || coming {
                     return Some(say(format!("{} is too strong for the ships you have. Keep them in dock while more are built. {FASTER}", site.name), Some(site.pos)));
                 }
             }
@@ -362,7 +396,9 @@ impl<'a> Guide<'a> {
             return self.mending();
         }
         // Somebody has to be there when the hauler comes, or whatever is in the dock comes out.
-        if site.guards > 0 {
+        let turned_away = self.mules.iter().any(|q| q.task == Task::Idle && q.pos.dist(site.pos) < 10.0);
+        let looked = self.guns.iter().any(|q| q.pos.dist(site.pos) < 10.0 && !matches!(q.task, Task::Raid { .. }));
+        if site.guards > 0 || turned_away && !looked && !self.idle().is_empty() {
             let on = self.on(&Task::Raid { base: site.id });
             if on.is_empty() {
                 if let Some(q) = near(&self.idle(), site.pos) {
@@ -386,7 +422,7 @@ impl<'a> Guide<'a> {
     }
     /// Haulers out on the road want guns beside them.
     fn guard_the_road(&self) -> Option<Step> {
-        if self.soon() {
+        if self.soon() || self.too_strong().is_some() {
             return None;
         }
         let idle: Vec<&OwnSquad> = self.idle().into_iter().filter(|q| !matches!(q.task, Task::Escort { .. })).collect();
@@ -456,8 +492,7 @@ impl<'a> Guide<'a> {
                 }
                 let on = self.on(&Task::Attack { squad: *squad });
                 if let Some(e) = v.enemies.iter().find(|e| e.id == *squad) {
-                    let best = self.guns.iter().map(|q| q.worth).fold(0.0, f32::max);
-                    if let Some(b) = self.stand().filter(|b| best < ai::danger(e) && e.pos.dist(b.pos) < 300.0) {
+                    if let Some(b) = self.stand().filter(|_| self.too_strong().is_some_and(|x| x.id == e.id)) {
                         return self.gather(b, &format!("{} is too strong to meet alone.", e.name)).or_else(|| Some(say(format!("Keep your warships at {}, and fight beside its guns.", b.name), Some(b.pos))));
                     }
                     let sent: f32 = on.iter().map(|q| q.worth).sum();
@@ -583,9 +618,10 @@ impl<'a> Guide<'a> {
             // A job about certain wrecks marks one of them.
             Some(o) => o.at.map_or(true, |at| w.pos.dist(at) < 1.0),
             // Not under the other side's guns.
-            None => w.worth > 20.0 && !v.enemies.iter().any(|e| e.age < 60.0 && e.pos.dist(w.pos) < 75.0) && !v.sites.iter().any(|s| s.owner != 2 && s.owner != v.side && s.pos.dist(w.pos) < 60.0),
+            // In a mission the last hauler is worth more than any wreck, so only what lies close to home.
+            None => w.worth > 20.0 && (v.conquest || !self.guns.is_empty() && v.bases.iter().any(|b| b.pos.dist(w.pos) < 60.0)) && !v.enemies.iter().any(|e| e.age < 60.0 && e.pos.dist(w.pos) < 75.0) && !v.sites.iter().any(|s| s.owner != 2 && s.owner != v.side && s.pos.dist(w.pos) < 60.0),
         };
-        for q in self.mules.iter().filter(|q| matches!(q.task, Task::Idle | Task::Dock { .. }) && (q.docked.is_some() || q.cargo.is_empty()) && !q.waiting) {
+        for q in self.mules.iter().filter(|q| matches!(q.task, Task::Idle | Task::Dock { .. }) && (q.docked.is_some() || q.cargo.is_empty() && q.fuel > 0.25) && !q.waiting) {
             if let Some(w) = nearest(v.wrecks.iter().filter(named).filter(|w| !after(w)), |w| w.pos, q.pos) {
                 return Some(send("", q, &format!("the wreck of {}", w.name), "to bring it home", w.pos, Task::Salvage { wreck: w.id }));
             }
