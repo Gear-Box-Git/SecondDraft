@@ -658,6 +658,26 @@ fn light_guns_swat_fighters_without_being_told() {
     assert_eq!(w.mount_aim(0, big, Aim::Ship(1), 1.0), Aim::Ship(1));
 }
 #[test]
+fn a_beam_cutter_burns_the_fighter_it_turns_on() {
+    let s = one(bare(&[], &[("top1", "beam_s")]), samples::get("rookery").unwrap());
+    let mut w = run::begin(&s);
+    w.ships[1].pos = w.ships[0].pos + v3(130.0, 0.0, 0.0);
+    w.ships[1].seen = true;
+    let at = w.ships[0].pos + v3(20.0, 8.0, 0.0);
+    (w.craft[0].out, w.craft[0].pos) = (true, at);
+    let whole = w.craft[0].hp;
+    w.ships[0].wait = 0.0;
+    for _ in 0..200 {
+        w.ships[0].pestered = 5.0;
+        w.guns(0);
+        w.burn_beams();
+        w.tick += 1;
+        w.t += DT;
+    }
+    assert!(!w.craft[0].alive, "ten seconds under a cutter: {} of {whole} left", w.craft[0].hp);
+    assert!(w.shots.iter().any(|x| x.kind == ShotKind::Beam && x.outcome == Outcome::Fighter));
+}
+#[test]
 fn an_escort_shoots_whoever_is_nearest_its_leader() {
     let mut s = one(lark(), lark());
     s.sides[0].ships.push(ship(3, lark()));
