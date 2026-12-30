@@ -1031,6 +1031,31 @@ fn a_summary_never_names_another_side_than_its_chain() {
     assert!(named > 10, "{named}");
 }
 #[test]
+fn a_summary_names_the_ship_that_finished_it_and_owns_up_to_a_close_thing() {
+    let (mut pairs, mut close) = (0, 0);
+    let evens = (0..24).map(|k| {
+        let mut s = one(crate::drafting::draft("cruiser_bastion", crate::drafting::Style::Gunline, &[], k), crate::drafting::draft("cruiser_bastion", crate::drafting::Style::Gunline, &[], k + 50));
+        s.seed = k;
+        s
+    });
+    for s in (0..150).map(|k| random_setup(k * 5 + 2)).chain(evens) {
+        let r = run(&s);
+        for m in &r.moments {
+            let Some(names) = m.detail.split(". ").find(|s| s.contains(" and ") && s.contains(" broke it open")) else { continue };
+            let Some(hole) = m.chain.iter().rev().find(|c| c.contains("holed")) else { continue };
+            let by = hole.split(" by ").nth(1).and_then(|s| s.split(':').next()).unwrap_or("");
+            pairs += 1;
+            assert!(names.contains(by), "{} | {hole}", m.detail);
+        }
+        for a in &r.advice {
+            let Some(p) = a.text.split("came through with ").nth(1).and_then(|s| s.split('%').next()).and_then(|s| s.parse::<f32>().ok()) else { continue };
+            close += (p < 34.0) as i32;
+            assert!(p > 34.0 || !a.fix.contains("Nothing here has to change") && !a.fix.contains("lead the line"), "{} {}", a.text, a.fix);
+        }
+    }
+    assert!(pairs > 10 && close > 0, "{pairs} {close}");
+}
+#[test]
 fn power_is_a_key_moment_only_when_it_matters() {
     let (mut power, mut n) = (0, 0);
     for k in 0..60 {

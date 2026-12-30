@@ -137,7 +137,7 @@ fn say(r: &Record, e: &Event, named: bool) -> String {
     let cause = e.cause.and_then(|c| event(r, c)).map(|c| &c.what);
     match &e.what {
         What::ShieldArcDown { arc } => match cause {
-            Some(What::MountLost { .. }) => format!("{its} {} went down with the emitter.", arc_name(*arc)),
+            Some(What::MountLost { .. }) => format!("{its} {} went down with that emitter.", arc_name(*arc)),
             _ if e.by < 255 => format!("{its} {} failed under fire from {}.", arc_name(*arc), name_of(r, e.by)),
             _ => format!("{its} {} failed.", arc_name(*arc)),
         },
@@ -361,10 +361,12 @@ fn undone(r: &Record, h: &Harm, id: u32) -> Option<String> {
     } else if crowd >= 3 {
         format!("{} were on it at once, {name} above all", cap(&word(crowd)))
     } else {
-        format!("{name} and {} broke it open{from}, mostly with {with}", match (0..=n).filter(|k| *k != top).fold(None, |b: Option<usize>, k| if b.map_or(true, |b| h.by[k] > h.by[b]) { Some(k) } else { b }) {
-            Some(k) if k < n => name_of(r, k as u8),
-            _ => name_of(r, 254),
-        })
+        let next = (0..=n).filter(|k| *k != top).fold(None, |b: Option<usize>, k| if b.map_or(true, |b| h.by[k] > h.by[b]) { Some(k) } else { b });
+        let second = next.filter(|k| *k < n).map_or(name_of(r, 254), |k| name_of(r, k as u8));
+        match opened.filter(|b| next != Some(*b as usize)) {
+            Some(b) => format!("{name} and {second} did most of the harm, and {} finished it", name_of(r, b)),
+            None => format!("{name} and {second} broke it open{from}, mostly with {with}"),
+        }
     })
 }
 /// How the numbers stand once this ship is gone: "One left against three".
@@ -935,6 +937,8 @@ fn ship_tips(r: &Record, i: usize, h: &Harm, harms: &[Harm], tips: &mut Vec<Tip>
         tip(0.05, "guns".into(), format!("{who} was lost at {}.{}", clock(end), how.map_or(String::new(), |h| format!(" {h}."))), Some(if friends.is_empty() { "Give it company: a ship on its own draws every gun." } else { "Let a tougher ship close in first, and tell this one to flank or hold its range." }));
     } else if k.mounts_total > k.mounts_used {
         tip(0.12, "guns".into(), text, Some("Put something on its empty mounts."));
+    } else if res.condition.hull < 0.35 {
+        tip(0.08, "close".into(), text, Some(if friends.is_empty() { "That was close. Give it company next time: a ship on its own draws every gun." } else { "That was close. Let a tougher ship close in first, and tell this one to flank or hold its range." }));
     } else {
         tip(0.08, "lead".into(), text, Some(if friends.is_empty() { "Nothing here has to change. Try it against something bigger." } else { "It could lead the line: put it first, and tell the others to fight the same target as the leader." }));
     }
