@@ -247,8 +247,12 @@ func _fill(t0: float, t1: float, k: int, busy: Dictionary, used: Dictionary, n: 
 	if pair.x >= 0 and pair.y >= 0:
 		for two: Array in [[pair.x, pair.y], [pair.y, pair.x]]:
 			offers.append({"t0": t0, "t1": t1, "kind": "pair", "a": two[0], "b": two[1], "u": k})
-	if n > 3 or offers.is_empty():
-		offers.append({"t0": t0, "t1": t1, "kind": "wide", "a": 0, "b": 0, "u": k})
+	# Whoever is in the first view is met there, so nobody may be cut by its edge.
+	var opening := t0 == 0.0
+	if opening:
+		for o: Dictionary in offers: o["opening"] = true
+	if n > 3 or offers.is_empty() or (opening and n > 2):
+		offers.append({"opening": opening, "t0": t0, "t1": t1, "kind": "wide", "a": 0, "b": 0, "u": k})
 	# The best looking of them, but not the same thing twice running, and both lines now and then.
 	var last: Dictionary = _last_fill
 	var least := 1e9
@@ -328,6 +332,8 @@ func _find_clear(p: Dictionary) -> void:
 			if p.has("end"):
 				v[0] = _stand_off(v)
 				bad += _strangers(p, v, at)
+			elif p.get("opening", false):
+				bad += _cut(v, at) * 0.3
 			var way: Vector3 = (v[1] - v[0]).normalized()
 			bad += _judge(p, v, at) * 0.2
 			if was != Vector3.ZERO:
@@ -455,6 +461,29 @@ func _strangers(p: Dictionary, v: Array, t: float) -> float:
 		if k < 0.10 or x - k > 1.0 or y - k * 1.2 > 1.0:
 			continue
 		bad += k * (1.0 + 3.0 * maxf(0.0, now["ahead"][i].dot(to.normalized()))) + (k * 4.0 if x + k * 0.7 > 1.0 or y + k * 0.7 > 1.0 else 0.0)
+	return bad
+
+
+## Ships that the edge of the picture cuts, by how large they are in it.
+func _cut(v: Array, t: float) -> float:
+	var now := _scene(t)
+	var f: Vector3 = (v[1] - v[0]).normalized()
+	var right := f.cross(Vector3.UP).normalized()
+	var th := tan(deg_to_rad(FOV * 0.5))
+	var bad := 0.0
+	for i in world.ships.size():
+		var to: Vector3 = now["at"][i] - v[0]
+		var deep := to.dot(f)
+		if now["state"][i] == 4 or deep < 1.0:
+			continue
+		var ahead: Vector3 = now["ahead"][i]
+		var r := world.ships[i].reach
+		var kx := r * maxf(0.35, absf(ahead.dot(right))) / (deep * th * 1.78)
+		var ky := r * maxf(0.3, absf(ahead.dot(right.cross(f)))) / (deep * th)
+		var x := absf(to.dot(right)) / (deep * th * 1.78)
+		var y := absf(to.dot(right.cross(f))) / (deep * th)
+		if x - kx < 1.0 and y - ky < 1.0 and (x + kx > 1.0 or y + ky > 1.0):
+			bad += 0.5 + kx * 4.0
 	return bad
 
 
@@ -708,7 +737,8 @@ func _wide(p: Dictionary, t: float, u: float) -> Array:
 	for i: int in _crew(p, t):
 		var q := _calm_pos(i, t)
 		who.append(q)
-		room.append(_reach(i))
+		# At the very start a fast ship is a little behind its calm place.
+		room.append(_reach(i) + (q.distance_to(_row_pos(world.battle.ships_at(t), i)) if p.get("opening", false) else 0.0))
 		c += q
 		n += 1.0
 		sides[world.ships[i].side] += q
@@ -749,13 +779,14 @@ func _wide(p: Dictionary, t: float, u: float) -> Array:
 	for i in who.size():
 		var r: Vector3 = who[i] - c
 		need = maxf(need, maxf((absf(r.dot(right)) + room[i]) / (th * 1.66), (absf(r.dot(up)) + room[i] * 0.45) / (th * 0.80)) + r.dot(w))
-	return [c + w * minf(need, 330.0), c, FOV, c]
+	return [c + w * minf(need, 480.0 if p.get("opening", false) else 330.0), c, FOV, c]
 
 
-## Panels at the sides leave less room: further back from what must be seen.
+## Panels at the sides leave less room, and so does a window squarer than the views are made for: further back from what must be seen.
 func _stand_off(v: Array) -> Vector3:
-	var wide := cam.get_viewport().get_visible_rect().size.x
-	return v[3] + (v[0] - v[3]) * clampf(1.0 / maxf(1.0 - (margins.x + margins.z) / maxf(wide, 1.0), 0.45), 1.0, 2.1)
+	var size := cam.get_viewport().get_visible_rect().size
+	var open := (1.0 - (margins.x + margins.z) / maxf(size.x, 1.0)) * minf(1.0, size.x / maxf(size.y, 1.0) / 1.77)
+	return v[3] + (v[0] - v[3]) * clampf(1.0 / maxf(open, 0.45), 1.0, 2.1)
 
 
 func shot_at(t: float) -> int:

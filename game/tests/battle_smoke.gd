@@ -140,9 +140,36 @@ func _by_pad() -> void:
 	Settings.device_changed.emit(false)
 
 
+## The first view of every challenge: whoever is in it is in it whole, in a wide window and in a squarer one.
+func _first_views(views: GDScript) -> void:
+	var hulls := {"corvette": "corvette_dart", "carrier": "carrier_rookery", "destroyer": "destroyer_lark", "cruiser": "cruiser_bastion", "bomber": "bomber_anvil"}
+	var seen := 0
+	for c: Dictionary in Core.challenges():
+		var may: Array = c["limits"].get("classes", [])
+		var ship: Dictionary = FleetDraw.one(hulls.get(may[0], "destroyer_lark") if not may.is_empty() else "destroyer_lark", "balanced", 5, DraftRules.make(c["limits"]))
+		var set_up := {}
+		for n in range(mini(2, c["limits"]["ships"]), 0, -1): # two if they may go, else one
+			set_up = Core.challenge_setup(c["id"], range(n).map(func(_i: int) -> Dictionary: return ship))
+			if not set_up.is_empty(): break
+		if set_up.is_empty():
+			continue
+		seen += 1
+		for size: Vector2i in [Vector2i(1600, 900), Vector2i(1280, 800)]:
+			s.dev.get_window().size = size
+			var b := await _open(set_up, {"purpose": "challenge"})
+			b.hold()
+			b.seek(0.0)
+			await s.dev.frames(1)
+			var cut: Array = views.cut(b)
+			s.ok(cut.is_empty(), "%s on %s: nobody is cut by the edge of the first view: %s" % [c["name"], size, cut])
+	s.dev.get_window().size = Vector2i(1600, 900)
+	s.ok(seen >= 20, "the first view of %d challenges was looked at" % seen)
+
+
 ## The automatic camera, in figures: see battle_views.gd. Three battles like the concept's hero, duel and raid.
 func test_battle_views() -> void:
 	var views: GDScript = load("res://tests/battle_views.gd")
+	await _first_views(views)
 	var crucible := {"name": "The Crucible", "walls": 1.0, "guns": [1, 1, 1, 1, 1, 1], "tier": 3}
 	var fights := {
 		"two lines": _setup(["bastion_fort", "lark_lancer", "lark_racks", "wren_picket"], ["halberd_side", "bastion_racks", "shrike_hunter", "anvil_plated"], "clear", 5),
