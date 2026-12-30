@@ -222,13 +222,13 @@ impl SdBattle {
     }
 
     // ---- the picture: see `battle/fx.rs`. Each call is a pure function of `t`; most give MultiMesh rows. ----
-    /// Once, before the calls below. Ships are drawn `scale` times their size in the rules; `half` holds each hull's half extents,
+    /// Once, before the calls below. Ships are drawn `scale` times their size in the rules, their decks `rise` of that; `half` holds each hull's half extents,
     /// `muzzles` the drawn base guns, in the order of `base_guns`.
     #[func]
-    fn set_look(&mut self, scale: f64, half: PackedVector3Array, muzzles: PackedVector3Array, base_scale: f64) {
+    fn set_look(&mut self, scale: f64, rise: f64, half: PackedVector3Array, muzzles: PackedVector3Array, base_scale: f64) {
         let v = |a: &PackedVector3Array| a.as_slice().iter().map(|p| sd_core::math::v3(p.x, p.y, p.z)).collect::<Vec<_>>();
         if !self.rec.frames.is_empty() {
-            self.look = Some(fx::Look::new(&self.rec, scale as f32, v(&half), &v(&muzzles), base_scale as f32));
+            self.look = Some(fx::Look::new(&self.rec, scale as f32, rise as f32, v(&half), &v(&muzzles), base_scale as f32));
         }
     }
     /// 12 floats a ship: its drawn transform, row by row as in a MultiMesh, unscaled.
