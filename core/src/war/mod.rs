@@ -144,6 +144,9 @@ pub struct SideState {
     /// Where the lifeboat appears.
     pub home: V3,
     pub had_base: bool,
+    /// Part of the usual scrap, fuel and ammo that no longer reaches any base this side holds. A mission may cut its road.
+    #[serde(default)]
+    pub cut: f32,
     /// Map time since when this side has had no base.
     pub baseless: Option<f32>,
     #[serde(with = "fog::packed")]
@@ -539,6 +542,7 @@ impl War {
                 capturer: None,
                 raided: -999.0,
                 flow: b.flow,
+                gone: 0.0,
                 saving: false,
                 told: -999.0,
             });
