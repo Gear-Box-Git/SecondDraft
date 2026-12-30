@@ -474,6 +474,8 @@ func _load() -> bool:
 	for k: String in DEFAULTS:
 		var v: Variant = f.get_value(k.get_slice("/", 0), k.get_slice("/", 1), values[k])
 		var want := typeof(DEFAULTS[k])
+		if v is float and not is_finite(v):
+			continue # no clamp stops "nan"
 		if typeof(v) == want or (want == TYPE_FLOAT and typeof(v) == TYPE_INT):
 			values[k] = v
 	values["access/text_scale"] = clampf(values["access/text_scale"], 0.8, 1.6)
@@ -483,7 +485,7 @@ func _load() -> bool:
 	else:
 		values["video/quality"] = _quality_of()
 	for a in ACTIONS:
-		var b: Variant = f.get_value("binds", a[0], null)
+		var b: Variant = f.get_value("binds", a[0], {})
 		if b is Dictionary and b.get("keys") is Array and b.get("pad") is Array:
 			binds[a[0]] = {"keys": b["keys"].filter(func(c: Variant) -> bool: return c is String), "pad": b["pad"].filter(func(c: Variant) -> bool: return c is String)}
 	return f.has_section_key("video", "quality")

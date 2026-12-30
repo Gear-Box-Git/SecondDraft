@@ -419,8 +419,16 @@ func settings() -> void:
 		return
 	var was := [Settings.values.duplicate(), Settings.binds.duplicate(true)]
 	var good := "[video]\n\nmode=\"window\"\nquality=\"low\"\nfps_limit=60\nrender_scale=0.7\n\n[access]\n\ntext_scale=1.2\n\n[binds]\n\nrotate={\n\"keys\": [\"E\"],\n\"pad\": [\"y\"]\n}\n"
-	var tries := ["", "\u0000\u0001", "[", "[video]\nmode=5\nquality=\"ultra\"\nfps_limit=-9\nrender_scale=1e300\n", "[access]\ntext_scale=99999.0\n", "[binds]\nrotate={\"keys\": [5, \"\", \"mouse:99\", \"ls:sideways\", \"Ctrl+\"], \"pad\": [\"zz\"]}\n", "[audio]\nmaster=1e99\nmusic=-4.0\n"]
+	var tries := ["", "\u0000\u0001", "[", "[video]\nmode=5\nquality=\"ultra\"\nfps_limit=-9\nrender_scale=1e300\n", "[access]\ntext_scale=99999.0\n", "[binds]\nrotate={\"keys\": [5, \"\", \"mouse:99\", \"ls:sideways\", \"Ctrl+\"], \"pad\": [\"zz\"]}\n", "[audio]\nmaster=1e99\nmusic=-4.0\n",
+		"[video]\nrender_scale=nan\nbrightness=inf\n\n[access]\ntext_scale=nan\n\n[audio]\nmaster=nan\n"]
 	for i in rounds(30): tries.append(tear(good.to_utf8_buffer()).get_string_from_utf8())
+	# A sound file with one changed control loads without a word in the log.
+	put(Settings.PATH, good.to_utf8_buffer())
+	smoke._ears.errors.clear()
+	ok(Settings._load() and Settings.binds["rotate"]["keys"] == ["E"] and Settings.binds["undo"]["keys"] == ["Ctrl+Z"], "a sound file is read")
+	ok(smoke._ears.errors.is_empty(), "and nothing is said about controls left as they came: %s" % [smoke._ears.errors.slice(0, 1)])
+	Settings.values = was[0].duplicate()
+	Settings.binds = was[1].duplicate(true)
 	for t: String in tries:
 		put(Settings.PATH, t.to_utf8_buffer())
 		smoke._ears.errors.clear()
@@ -432,6 +440,7 @@ func settings() -> void:
 				ok(false, "settings %s: %s" % [t.left(60).c_escape(), e])
 		var k: float = Settings.values["access/text_scale"]
 		ok(k >= 0.8 and k <= 1.6, "text stays readable")
+		ok(Settings.values.values().all(func(v: Variant) -> bool: return not v is float or is_finite(v)), "every number is a number")
 		Settings.values = was[0].duplicate()
 		Settings.binds = was[1].duplicate(true)
 	smoke._ears.errors.clear()
