@@ -101,6 +101,7 @@
   },
   {
    "key": "h4",
+   "steady": true,
    "side": 1,
    "name": "Marshal's own",
    "ships": [{"stock": "shrike_hunter", "hurt": 0.45}, {"stock": "wren_racks", "hurt": 0.45}],
