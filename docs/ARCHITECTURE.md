@@ -87,6 +87,8 @@ read back and checked, then renamed over the old file. `.1`, `.2`, `.3` are olde
 - `peek` reads like `read` but tells nobody and changes nothing.
 - There is one campaign in use (`campaign`) and one mission in play (`war_campaign`). Before another takes their place, `WarGame._put_aside` keeps both
   in `campaign_aside_<hash>`; `campaign_swap` brings them back; `campaign_found` and `campaign_rescue` take a lost campaign out of a mission's save.
+- There is one conquest in play (`war_conquest`). `WarSheets.open_save` is the one door for every save: it saves the war in hand, asks, and
+  `WarGame.load_from` keeps what would be written over in `conquest_aside_<hash>`. An aside opens like any save, and is removed once it is in use again.
 - `ProfileCheck.tidy` puts the profile in shape before any screen sees it. What cannot be used moves to `set_aside` in the same file.
 - A finished mission's save is deleted only once the campaign is on the disk (`WarGame.owed`, `campaign_settle`).
 - Driven by developer arguments (`--smoke`, `--shot`, `--do`, `--script-file`) the game uses a new temporary folder and removes it afterwards, or the

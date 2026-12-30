@@ -5,6 +5,10 @@ The newest version comes first.
 
 ### Your progress is safer
 - Opening an old save of a mission no longer writes over a campaign that has gone further. The later one is put aside whole, with its half done mission, and can be had back under Load on the campaign page. The game asks first.
+- The same now goes for Conquest. Opening another save, from the Conquest page, from inside a war or with Continue, asks first and puts the war in progress aside. It is under Load on the Conquest page.
+- When you save by hand, the game's own save goes along, so it is never behind yours.
+- A damaged file can no longer stand in for a campaign that was to be put aside.
+- "New campaign" says plainly that the old one is deleted, and when.
 - If the campaign's own file cannot be read, the copy inside a mission's save is offered. Starting a new campaign puts that copy aside instead of deleting it.
 - Between missions, "Continue" opens the campaign, not the last save of a mission already done.
 - A finished mission that could not be written yet is written before another save is opened.
@@ -16,8 +20,14 @@ The newest version comes first.
 - The Anvil costs more. The Dart and the Kestrel are stronger. Rails and great rails do a little less damage.
 - Battles play out differently from the beta, so replays shared from the beta no longer open. Campaigns, wars and drawings from the beta do.
 
+### Learning the game
+- In the first lesson "Next" says to slide the ammo store that is there, and carries it for you, instead of offering another. The lesson is no longer given twice.
+- Notes about a deck go away when you look at the outside. Notes on the map keep clear of the edge and of the panels.
+
 ### Picture
 - The planet behind the front line shows its ring.
+- In "Your designs" the ship on show no longer turns behind the cards.
+- A slider at its end reaches the end.
 
 ## 0.9.0-beta.1
 The first beta. The whole game is here; what it lacks is players.

@@ -260,3 +260,14 @@ Newest last. One or two lines each: what, why.
 - **Rust is pinned in `rust-toolchain.toml`** to the version the licence text was made with. Both kinds of machine in the checks install exactly that.
 - **The comeback is proven by many wars, not one:** the test looks through up to sixty for one where the side nearly out of warships wins, so a change of numbers does not break it.
 - **The ring is narrow and faint** and tips towards the camera, because ships and tracers cross it.
+
+## After review 5: saves, first lesson, small faults
+- **A conquest is put aside like a campaign**, whenever the save being opened is not the very same war at the very same moment. Whether one is "older" cannot be told once somebody has gone back and played on differently, so nothing is guessed.
+- **The war in hand is saved before the question**, so that the question is about what is really on the disk. Only when its own last save is to be opened is it put aside straight from memory.
+- **Within one mission of a campaign** going back is still only asked about, as decided before. The words say that what came after is lost.
+- **Saving by hand also writes the game's own save.** Otherwise Continue, which takes the newest, could open a slot and find an older war in its way.
+- **Starting a new war or giving one up** still ends the one in progress, because the question says so.
+- **The other modes** keep nothing that opening a save could replace: each kept battle has its own file, and drawings and fleets their own entry.
+- **"Next" slides a store that is cut off** when there is a place for it on its deck, before the yard offers a second one. This is the drawing board's doing; `suggest` in the rules is unchanged.
+- **The ship on show is made to fit** the space beside the cards at every turn, from the size of its model and plume, rather than moved further right.
+- **A teaching note keeps 16 from panels and the usual margin from the edge.** It weighs this against covering things on the map, so in a very full picture it may still come nearer.
