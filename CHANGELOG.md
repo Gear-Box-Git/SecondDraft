@@ -7,7 +7,7 @@ The newest version comes first.
 - "Less flashing" now does what it says. Before, it changed almost nothing: blasts, shells and lamps are now dimmer and softer, and fires glow instead of flickering.
 - "Less movement" also stills ships changing places in a line-up, buttons, and the shake of the drawing board.
 - Captions go away with the page they belong to.
-- At the largest text the names of ships in the battle report are no longer cut, and the report no longer runs off the edge of the picture.
+- At the largest text the names of ships in the battle report have more room, and the report no longer runs off the edge of the picture.
 
 ### Challenges, duel, skirmish and test range
 - The result of a challenge has "See the battle again", which comes back to the same result. It is judged only once.

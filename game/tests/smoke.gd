@@ -401,6 +401,20 @@ func test_settings() -> void:
 	var lost := Settings.bind("rotate", "E", false)
 	ok("Open the parts list" in lost and Settings.binds["parts"]["keys"].is_empty(), "taking a key says who lost it")
 	Settings.reset_binds()
+	# A changed key and a changed gamepad button do the work, and the old ones no longer do.
+	Settings.bind("next_moment", "K", false)
+	Settings.bind("order", "rb", true)
+	await App.go("test_range")
+	await dev.frames(3)
+	for x in [["mouse", "key N", 0], ["mouse", "key K", 1], ["pad", "pad x", 0], ["pad", "pad rb", 1]]:
+		await dev.step("device " + x[0])
+		var luck: int = App.screen.luck
+		await dev.step(x[1])
+		await dev.frames(2)
+		ok(App.screen.luck - luck == x[2], "after a change of controls \"%s\" %s" % [x[1], "works" if x[2] else "does nothing"])
+	await dev.step("device mouse")
+	Settings.reset_binds()
+	await App.go("settings", {"tab": "control"})
 	for t in ["video", "audio", "access", "play", "control"]:
 		App.screen._show(t)
 		await dev.frames(1)
