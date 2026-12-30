@@ -1405,3 +1405,44 @@ fn a_shortage_of_power_names_the_generator_that_was_hit() {
     }
     assert!(seen > 0);
 }
+
+#[test]
+fn time_out_leaves_both_sides_with_their_damage_and_no_winner() {
+    // Two armed ships told to hold their fire: nobody falls, so the clock ends it.
+    let quiet = || {
+        let mut d = bare(&[put("ammo_m", 1, 6, 2)], &[("top1", "gun_m")]);
+        d.orders = Orders::all(Order { fire: Fire::HoldFire, ..Order::default() });
+        d
+    };
+    let mut s = one(quiet(), quiet());
+    let mut worn = Condition::fresh(&s.sides[1].ships[0].design);
+    worn.hull = 0.5;
+    s.sides[1].ships[0].condition = Some(worn);
+    let r = run(&s);
+    assert!(r.outcome.verdict == Verdict::Draw && r.outcome.how == "time", "{:?} {}", r.outcome.verdict, r.outcome.how);
+    assert_eq!(r.outcome.ticks, MAX_TICKS);
+    assert_eq!(MAX_TICKS as f32 * DT, 120.0);
+    assert_eq!(r.events.iter().filter(|e| matches!(e.what, What::TimeUp)).count(), 1);
+    assert!(r.outcome.ships.iter().all(|x| x.state == ShipState::Fighting));
+    assert!((r.outcome.ships[1].condition.hull - 0.5).abs() < 0.01, "what was broken stays broken");
+}
+#[test]
+fn both_sides_destroyed_is_a_draw() {
+    // Two ships that one shell would finish, muzzle to muzzle: sooner or later both fire before either falls.
+    let gunner = || bare(&[put("ammo_m", 1, 6, 2)], &[("top1", "gun_l")]);
+    let r = (0..400)
+        .map(|seed| {
+            let mut s = one(gunner(), gunner());
+            s.seed = seed;
+            for side in &mut s.sides {
+                let mut c = Condition::fresh(&side.ships[0].design);
+                c.hull = 0.01;
+                side.ships[0].condition = Some(c);
+            }
+            run(&s)
+        })
+        .find(|r| r.outcome.ships.iter().all(|x| x.state == ShipState::Wreck))
+        .expect("one of these ends with both gone");
+    assert!(r.outcome.verdict == Verdict::Draw && r.outcome.how == "mutual", "{:?} {}", r.outcome.verdict, r.outcome.how);
+    assert!(r.outcome.ticks < MAX_TICKS);
+}
