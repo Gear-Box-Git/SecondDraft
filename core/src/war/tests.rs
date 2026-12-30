@@ -1422,3 +1422,51 @@ fn the_computer_fills_up_before_a_raid_and_brings_fuel_to_a_dry_dock() {
     let (w, c) = at(0.33);
     assert!(raiders(&w, &c).is_empty(), "{:?} {}", squad(&w, "a").range(), tasks(&c));
 }
+#[test]
+fn a_raid_that_is_nearly_there_does_not_turn_back_for_fuel() {
+    let out = |x: f32| {
+        let mut ours = sq("a", 1, x, 200.0, &["lark_standard", "lark_gunline"]);
+        ours["fuel"] = 0.3.into();
+        ours["task"] = serde_json::json!({"k": "raid", "base": "home"});
+        let w = board(serde_json::json!({"bases": [base("home", "slip", 0, 100.0, 200.0), base("far", "yard", 1, 520.0, 200.0)], "squads": [ours, sq("eye", 1, 120.0, 230.0, &["mule_pack"])]}));
+        let c = ai::Ai::new(AiSpec::default(), Difficulty::Journeyman, 3).think(&w.view(1));
+        !c.iter().any(|c| matches!(c, Command::Task { squad, task: Task::Dock { .. } } if *squad == id(&w, "a")))
+    };
+    assert!(out(200.0));
+    assert!(!out(400.0));
+}
+/// A yard behind a stream of single pickets is still a yard: a raid that met one on the way goes on to the walls.
+#[test]
+fn a_picket_met_on_the_way_does_not_call_off_a_raid() {
+    let mut w = board(serde_json::json!({"bases": [base("home", "slip", 0, 100.0, 200.0), base("far", "yard", 1, 520.0, 200.0)], "squads": [
+        docked(sq("a", 1, 520.0, 200.0, &["lark_gunline"; 6]), "far"), sq("picket", 0, 330.0, 200.0, &["wren_picket"])]}));
+    let k = id(&w, "home");
+    w.sides[1].base_seen.insert(k, BaseSeen { name: "home".into(), kind: BaseKind::Slip, side: 0, walls: 1.0, guns: 3, guards: 0, t: 0.0, now: false });
+    let mut a = ai::Ai::new(AiSpec { no_building: true, ..Default::default() }, Difficulty::Journeyman, 3);
+    let mut met = false;
+    for _ in 0..200 {
+        for c in a.think(&w.view(1)) {
+            // It would sooner chase the picket; here it is on its way to the slip.
+            if !matches!(c, Command::Task { task: Task::Attack { .. }, .. }) {
+                let _ = w.command(1, c);
+            }
+        }
+        run(&mut w, 4.0);
+        if w.pending().is_some() {
+            settle(&mut w);
+            met = true;
+            break;
+        }
+    }
+    assert!(met && w.base(k).unwrap().walls == 1.0);
+    w.squads.retain(|q| q.side == 1);
+    w.sides[1].ghosts.clear();
+    run(&mut w, 1.0);
+    // Two thoughts: one to judge the raid, one to act on it.
+    for _ in 0..2 {
+        for c in a.think(&w.view(1)) {
+            let _ = w.command(1, c);
+        }
+    }
+    assert_eq!(squad(&w, "a").task, Task::Raid { base: k });
+}

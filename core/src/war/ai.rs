@@ -73,11 +73,15 @@ fn keepers(v: &View, s: &Site) -> f32 {
     all.resize(s.guards as usize, 1500.0);
     by + all.iter().take(SQUAD_SIZE).sum::<f32>()
 }
+/// Already on a raid there, with the fuel to arrive.
+fn on_course(q: &OwnSquad, s: &Site) -> bool {
+    q.task == (Task::Raid { base: s.id }) && q.range > flat(q.pos, s.pos)
+}
 /// The squads that would reach a base at about the same time, with those already on their way there. Whoever is out with too little
 /// in the tanks for the trip and the road home fills up first: it would only turn round halfway.
 fn party<'a>(v: &View, free: &[&'a OwnSquad], s: &Site) -> Vec<&'a OwnSquad> {
     let back = nearest(v, s.pos).map_or(0.0, |b| flat(b.pos, s.pos));
-    let able: Vec<&OwnSquad> = free.iter().filter(|q| q.docked.is_some() || v.bases.is_empty() || q.range > flat(q.pos, s.pos) + back).copied().collect();
+    let able: Vec<&OwnSquad> = free.iter().filter(|q| q.docked.is_some() || on_course(q, s) || v.bases.is_empty() || q.range > flat(q.pos, s.pos) + back).copied().collect();
     let near = able.iter().map(|q| flat(q.pos, s.pos)).fold(f32::MAX, f32::min);
     able.into_iter().filter(|q| q.task == (Task::Raid { base: s.id }) || flat(q.pos, s.pos) < near + 90.0).collect()
 }
@@ -547,7 +551,9 @@ impl Ai {
             let far = home.map_or(0.0, |h| flat(h.pos, q.pos));
             // A ship that is leaving for good does not turn back to be mended.
             let leaving = v.objectives.iter().any(|o| o.state == GoalState::Open && o.main && matches!(o.goal, Goal::Reach { squad: Some(s), .. } if s == q.id));
-            let low = !leaving && (q.range < far * 1.1 + 20.0 || q.ammo < 0.25 || wear > 0.4);
+            // Nor does a raid turn round when what it came for is nearer than home, and within reach.
+            let nearly = matches!(q.task, Task::Raid { base } if v.sites.iter().any(|s| s.id == base && flat(s.pos, q.pos) < far.min(q.range)));
+            let low = !leaving && (!nearly && q.range < far * 1.1 + 20.0 || q.ammo < 0.25 || wear > 0.4);
             if low && home.is_some() {
                 if !matches!(q.task, Task::Dock { .. }) {
                     out.push(Command::Task { squad: q.id, task: Task::Dock { base: haven(v, q).or(home).unwrap().id } });
@@ -620,7 +626,8 @@ impl Ai {
             let errand = v.squads.iter().find(|h| {
                 h.cargo_room > 0.0 && matches!(h.task, Task::Salvage { .. } | Task::Capture { .. }) && nearest(v, h.pos).map_or(true, |b| flat(b.pos, h.pos) > 40.0) && !v.squads.iter().any(|g| matches!(g.task, Task::Escort { squad } if squad == h.id))
             });
-            if let Some(h) = errand {
+            // The smallest squad does. A whole one has better things to do, unless the fleet has several.
+            if let Some(h) = errand.filter(|_| free.len() >= 3 || free.last().is_some_and(|q| q.ships.len() <= SQUAD_SIZE / 2)) {
                 let q = free.pop().unwrap();
                 go(out, q, Task::Escort { squad: h.id });
             }
@@ -658,7 +665,7 @@ impl Ai {
                 continue;
             }
             // 5. Lay mines on the way in, now and then.
-            if self.depth() >= 1 && q.mines >= 4 && v.mines.iter().filter(|m| m.side == v.side).count() < 18 && q.docked.is_some() && v.t - self.last_mines > 200.0 {
+            if self.depth() >= 1 && q.mines >= 4 && v.mines.iter().filter(|m| m.side == v.side).count() < 18 && q.docked.is_some() && v.t - self.last_mines > 200.0 && !v.enemies.iter().any(|e| e.now && flat(e.pos, q.pos) < 130.0 && danger(e) > q.worth) {
                 let home = nearest(v, q.pos).unwrap();
                 if let Some(foe) = v.enemies.iter().map(|e| e.pos).chain(v.sites.iter().filter(|s| s.owner != v.side && s.owner != 2).map(|s| s.pos)).min_by(|a, b| flat(*a, home.pos).total_cmp(&flat(*b, home.pos))) {
                     let d = flat(foe, home.pos).max(1.0);
@@ -730,13 +737,16 @@ impl Ai {
         let t = v.t;
         self.blunt.retain(|_, since| t - *since < 300.0);
         let mut done = vec![];
-        for (id, (base, walls, fought)) in &self.raids {
+        for (id, (base, walls, fought)) in &mut self.raids {
             let q = v.squads.iter().find(|q| q.id == *id);
             let site = v.sites.iter().find(|s| s.id == *base);
             match (q, site) {
                 (Some(q), Some(s)) if matches!(q.task, Task::Raid { base: b } if b == *base) || q.safe > 0.0 => {
-                    if q.safe > 0.0 && v.tally.fought > *fought {
-                        if s.walls > walls - 0.03 && s.guards == 0 {
+                    // A picket met on the way says nothing about the walls.
+                    if flat(q.pos, s.pos) > CONTACT + 4.0 {
+                        *fought = v.tally.fought;
+                    } else if q.safe > 0.0 && v.tally.fought > *fought {
+                        if s.walls > *walls - 0.03 && s.guards == 0 {
                             self.blunt.insert(*id, t);
                         }
                         done.push(*id);
@@ -760,7 +770,7 @@ impl Ai {
             let force: f32 = sent.iter().map(|q| siege(q)).sum();
             let worth: Vec<f32> = sent.iter().map(|q| q.worth).collect();
             let back = nearest(v, s.pos).map_or(0.0, |b| flat(b.pos, s.pos));
-            s.owner != v.side && s.kind != BaseKind::Lifeboat && (s.walls > 0.05 || s.guards > 0) && force > defence(s) * nerve && enough(&worth, keepers(v, s), firm) && (trip + back < lead.range || quiet > 150.0 && trip < lead.range || quiet > 400.0)
+            s.owner != v.side && s.kind != BaseKind::Lifeboat && (s.walls > 0.05 || s.guards > 0) && force > defence(s) * nerve && enough(&worth, keepers(v, s), firm) && (trip + back < lead.range || on_course(lead, s) || quiet > 150.0 && trip < lead.range || quiet > 400.0)
         };
         let cost = |s: &Site| defence(s) * 0.05 + flat(s.pos, lead.pos) * (0.5 + 0.5 * self.level as usize as f32) - s.kind.tier() as f32 * 60.0 - if s.owner == 2 { 40.0 } else { 0.0 };
         v.sites.iter().filter(fits).min_by(|a, b| cost(a).total_cmp(&cost(b)).then(a.id.cmp(&b.id))).map(|s| s.id)
