@@ -6,6 +6,7 @@ extends DesignerCarry
 ##           {"text": "Back to the fleet", "back": true} goes back instead.
 ##   `into`: a Dictionary that is given `design`, `id` and `touched` whenever the ship changes, for the screen that sent us here.
 ##   `rules`: what may be fitted, as in DraftRules.data(), plus `left`: scrap this one ship may cost.
+##   `range`: true when the test range sent us, which is then where "Test fire" goes back to.
 ##   `library`: false keeps the ship out of the player's designs (a duel's are secret). `until`: engine milliseconds when time is up.
 
 
@@ -305,7 +306,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e.is_action_pressed("deck_up"): _step_deck(1)
 	elif e.is_action_pressed("deck_down"): _step_deck(-1)
 	elif e.is_action_pressed("cam_reset"): view.reset_camera()
-	elif e.is_action_pressed("test_fire") and tools.has("test") and not tools["test"].disabled: _test_fire()
+	elif e.is_action_pressed("test_fire") and tools.has("test") and not tools["test"].disabled or e.is_action_pressed("test_fire") and args.get("range", false): _test_fire()
 	elif e.is_action_pressed("parts"): picker.focus_cards()
 	elif e.is_action_pressed("menu"): DesignSheets.more(self)
 	elif e.is_action_pressed("focus_panels"): _next_zone()
@@ -492,8 +493,11 @@ func _pick() -> void:
 # ---- leaving for other places ----
 
 func _test_fire() -> void:
+	if args.get("range", false):
+		_done() # the range is where we came from
+		return
 	_keep()
-	App.go("test_range", {"design": model.design.duplicate(true), "design_id": model.id})
+	App.go("test_range", {"design": model.design.duplicate(true), "design_id": model.id, "board": true})
 
 
 func _done() -> void:

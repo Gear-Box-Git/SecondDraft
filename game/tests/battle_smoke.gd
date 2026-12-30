@@ -95,6 +95,49 @@ func test_battle_screen() -> void:
 	s.ok(b.director.mode == "director" and App.screen == b, "back lets the camera go first")
 	await s.dev._action("go_back", 0.0)
 	s.ok(b.after != null, "and then goes to the result")
+	await _by_pad()
+
+
+## Every hint on the strip does what it says when the gamepad is used, whatever button has the focus.
+func _by_pad() -> void:
+	Settings.pad = true
+	Settings.device_changed.emit(true)
+	var b := await _open(_setup(["lark_standard", "rookery_wings"], ["shrike_hunter", "wren_cutter"]))
+	b.hold()
+	await s.dev.frames(3)
+	var focus: Control = b.first_focus()
+	focus.grab_focus()
+	await s.dev.step("pad dpad_right")
+	var first: float = b.t
+	b.hold()
+	await s.dev.step("pad dpad_right")
+	s.ok(first > 0.0 and b.t > first, "pad: right goes to the next key moment, and the next: %.1f, %.1f" % [first, b.t])
+	b.hold()
+	await s.dev.step("pad dpad_left")
+	s.ok(b.t < first + 1.0, "pad: left goes back one: %.1f" % b.t)
+	b.hold()
+	await s.dev.step("pad dpad_up")
+	var one: int = b.picked
+	await s.dev.step("pad dpad_up")
+	s.ok(one >= 0 and b.picked >= 0 and b.picked != one, "pad: up goes from ship to ship")
+	s.ok(focus.has_focus(), "pad: and none of it moves the focus")
+	await s.dev.step("pad ls:right")
+	s.ok(not focus.has_focus(), "pad: the left stick does")
+	await s.dev.step("pad y")
+	await s.dev.frames(3)
+	s.ok(b.inside != null, "pad: Y looks inside")
+	var shown: int = b.inside.ship
+	await s.dev.step("pad dpad_up")
+	s.ok(b.inside != null and b.inside.ship != shown, "pad: up shows the next ship's rooms")
+	await s.dev.step("pad y")
+	await s.dev.frames(3)
+	s.ok(b.inside == null, "pad: and Y goes back outside")
+	for i in 3:
+		if b.after == null: await s.dev.step("pad b")
+	await s.dev.frames(4)
+	s.ok(b.after != null and s.get_viewport().gui_get_focus_owner() != null, "pad: B goes to the result")
+	Settings.pad = false
+	Settings.device_changed.emit(false)
 
 
 ## The automatic camera, in figures: see battle_views.gd. Three battles like the concept's hero, duel and raid.

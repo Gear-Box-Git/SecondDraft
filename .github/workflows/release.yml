@@ -71,7 +71,7 @@ jobs:
           title="Second Draft $VERSION"
           # A tag made on GitHub's "New release" page already has a release: fill that one in.
           if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" "$zip" "$zip.sha256"
+            gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --clobber "$zip" "$zip.sha256"
             gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" "${kind[@]}" \
               --title "$title" --notes-file ../notes.md
           else

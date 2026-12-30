@@ -19,6 +19,7 @@ func run(smoke: Node) -> void:
 	await _skirmish()
 	await _challenges()
 	await _duel()
+	await _range()
 	await _workshop()
 	await _by_pad()
 	await _sizes()
@@ -244,6 +245,10 @@ func _challenges() -> void:
 	ok(s.shelf_open(1) and not s.shelf_open(2), "four wins open the second shelf")
 	for j in [{"won": true, "secs": 72.0, "scrap": 2300, "lost": 1, "hull": 0.4, "lines": [["bronze", "Win", true], ["silver", "Win within 1:05", false]]}]:
 		ok(s.next_goal(j).contains("1:05") and s.next_goal(j).contains("1:12"), "the next goal says how near it was: " + s.next_goal(j))
+	var lost := {"won": false, "secs": 29.0, "scrap": 601, "lost": 1, "hull": 0.0, "lines": [["bronze", "Win", false]]}
+	ok(s.next_goal(lost).begins_with("Win it first"), "a first loss says to win it first")
+	lost["before"] = "silver"
+	ok(s.next_goal(lost).begins_with("Your silver stays") and not s.next_goal(lost).contains("Win it first"), "a loss after a win says the medal stays: " + s.next_goal(lost))
 
 
 # ---- duel ----
@@ -281,6 +286,34 @@ func _duel() -> void:
 					s = App.screen
 					ok(s.desk.fleets[0].ships[0]["name"] == "Secret", "the ship comes back")
 					ok(Saves.design_list().is_empty(), "and nobody finds it in the library")
+				if rounds == 0 and s._turn() == 0:
+					# A ship sent home just before the clock runs out: the offer to bring it back names it.
+					var f: Fleet = s.desk.fleets[0]
+					var gone: Dictionary = f.ships[0]
+					var before := f.data()
+					s.desk.lineup.pressed.emit(0, 0)
+					await dev.frames(2)
+					await _push("Leave it at home")
+					ok(_seen_anywhere([gone["name"]]), "sending one home says its name")
+					f.become(Fleet.make(before))
+					s._put_away()
+					await dev.frames(3)
+					var names: Array = before["ships"].map(func(x: Dictionary) -> String: return x["name"])
+					ok(s.bout["stage"] == "hand" and not _seen_anywhere(names), "and the curtain takes that away too")
+					await _push("I am " + s._name(1))
+					ok(not _seen_anywhere(names), "nor does the second player see it at the table")
+					for tab in ["mine", "yard", "draw", "new"]:
+						FleetSheets.choose(s.desk, 0, -1, tab)
+						await dev.frames(2)
+						ok(not _seen_anywhere(["Secret"]), "nor in the chooser: " + tab)
+						UI.close_sheets()
+						await dev.frames(1)
+					FleetSheets.shelf(s.desk, 0)
+					await dev.frames(2)
+					ok(not _seen_anywhere(names), "nor among the kept fleets")
+					UI.close_sheets()
+					await dev.frames(1)
+					continue
 				await _push("My fleet is ready")
 				await _push("Ready")
 			"look": await _push("Show them")
@@ -324,6 +357,65 @@ func _duel() -> void:
 	# Counting.
 	var even := {"seconds": 120.0, "outcome": {"verdict": "draw", "ships": [{"side": 0, "state": "fighting", "condition": {"hull": 0.5}}, {"side": 1, "state": "wreck", "condition": {"hull": 0.0}}, {"side": 1, "state": "fighting", "condition": {"hull": 0.8}}]}}
 	ok(s.winner(even) == 0, "after a draw the fuller hulls win, lost ships counting as nothing")
+
+
+## Any of these words, or a sentence with one, anywhere in the picture: screen, sheets, toasts, notes and tips.
+func _seen_anywhere(words: Array) -> bool:
+	for l: Label in App.get_tree().root.find_children("*", "Label", true, false):
+		if l.is_visible_in_tree() and words.any(func(w: String) -> bool: return l.text == w or l.text.begins_with(w + " ")):
+			return true
+	return false
+
+
+# ---- test range ----
+
+func _range() -> void:
+	Saves.profile["designs"] = {}
+	Saves.profile["seen"] = {"designer": true, "ammo": true, "computer": true, "core": true, "suggest": true}
+	var id := Saves.put_design(Core.stock_designs()[0]["design"])
+	await App.go("test_range")
+	await dev.frames(3)
+	# On a gamepad the directions belong to the focus; the dice have their own button, and the hint shows it.
+	await dev.step("device pad")
+	App._focus_first()
+	var luck: int = App.screen.luck
+	await dev.step("pad dpad_right")
+	await dev.frames(2)
+	ok(App.screen.luck == luck, "a direction on the gamepad does not roll new dice")
+	ok(App.screen.hints()[0][0] == "order", "the hint shows the button that does")
+	luck = App.screen.luck
+	await dev.step("pad x")
+	await dev.frames(2)
+	ok(App.screen.luck == luck + 1, "and that button rolls them")
+	await dev.step("device mouse")
+	await dev.step("key N")
+	await dev.frames(2)
+	ok(App.screen.luck == luck + 2, "so does N on a keyboard")
+	await App.go("test_range", {"id": id})
+	await dev.frames(3)
+	var depth: int = App._stack.size()
+	await _push("Change ship")
+	await dev.frames(4)
+	ok(App.screen_name == "designer", "the range sends the ship to the board")
+	App.screen.model.rename("Changed Mind")
+	await dev.step("back")
+	await dev.frames(6)
+	ok(App.screen_name == "test_range" and App.screen.design["name"] == "Changed Mind" and App.screen.design_id == id, "and tests it as it was changed there: " + App.screen.design["name"])
+	ok(App.screen.info["setup"]["sides"][0]["ships"][0]["design"]["name"] == "Changed Mind", "also in the battle")
+	await _push("Change ship")
+	await dev.frames(4)
+	await _push("Back to the range")
+	await dev.frames(6)
+	ok(App.screen_name == "test_range" and App._stack.size() == depth, "going to and fro piles up no pages")
+	await App.go("designer", {"id": id})
+	await dev.frames(3)
+	depth = App._stack.size()
+	await _push("Test fire")
+	await dev.frames(4)
+	await _push("Change ship")
+	await dev.frames(4)
+	ok(App.screen_name == "designer" and App._stack.size() == depth, "nor from the board to the range and back")
+	await App.home()
 
 
 func _any_text(n: Node, words: Array) -> bool:
@@ -370,6 +462,23 @@ func _workshop() -> void:
 		var why: String = s.look_inside(bad)
 		ok(why.length() > 8 and why.ends_with(".") and not why.contains("json"), "refused in words: %s -> %s" % [bad.left(16), why])
 		ok(s._incoming.is_empty(), "and nothing is shown")
+	# From other versions of the game. Drawings outlive the rules; battles do not.
+	var rules := int(Core.version["rules"])
+	var cat := int(Core.catalog["version"])
+	ok(other_version("D", d, rules, cat).begins_with("SD1-D") and s.look_inside(other_version("D", d, rules, cat)) == "", "a code made here by hand is a real one: " + Core.error)
+	ok(s.look_inside(other_version("D", d, rules - 1, cat)) == "" and s.look_inside(other_version("F", Core.from_code("fleet", codes["fleet"]), rules - 1, cat)) == "", "a drawing and a fleet from older rules open")
+	s._incoming = {}
+	for x in [[other_version("R", b, rules - 1, cat), "older rules"], [other_version("R", b, rules + 1, cat), "newer version"], [other_version("D", d, rules, cat + 1), "newer version"], ["SD2-Dabcdefgh", "different version"]]:
+		var why: String = s.look_inside(x[0])
+		ok(why.contains(x[1]) and s._incoming.is_empty(), "and what cannot be opened says why: " + why)
+		if x[1] != "older rules":
+			ok(why.contains("Update the game") or why.contains("You have version"), "and what to do about it")
+	# Every single letter that goes missing or changes is noticed.
+	var let_in := 0
+	for i in range(0, codes["design"].length(), 7):
+		for bad: String in [codes["design"].erase(i), codes["design"].left(i) + ("x" if codes["design"][i] != "x" else "y") + codes["design"].substr(i + 1)]:
+			if s.look_inside(bad) == "": let_in += 1
+	ok(let_in == 0, "no code with one letter wrong gets in: %d did" % let_in)
 	var raw := FileAccess.open(path, FileAccess.WRITE)
 	raw.store_buffer(PackedByteArray([0, 255, 254, 13, 80, 75, 3, 4]))
 	raw.close()
@@ -397,6 +506,16 @@ func _workshop() -> void:
 	ok(last.get("purpose", "") == "replay", "a battle can be watched again")
 	await _play()
 	ok(App.screen_name == "workshop", "and back to the workshop")
+	# A shared fleet is there on the very first visit to the skirmish page as well.
+	Saves.profile.erase("skirmish")
+	s = App.screen
+	ok(s.look_inside(codes["fleet"]) == "", "a fleet's code opens")
+	await dev.frames(2)
+	await _push("Fight it")
+	await dev.frames(6)
+	ok(App.screen_name == "skirmish" and App.screen.theirs.ships.map(func(x: Dictionary) -> String: return x["name"]) == f.ships.map(func(x: Dictionary) -> String: return x["name"]) and not App.screen.mine.ships.is_empty(), "the shared fleet stands on the other side: " + App.screen.theirs.name)
+	await App.go("workshop", {"tab": "replays"})
+	await dev.frames(3)
 	# Taking a battle to the skirmish page keeps the line-ups that make way for it.
 	var mine := FleetDraw.fleet(3000, DraftRules.new(), 21)
 	var theirs := FleetDraw.fleet(3000, DraftRules.new(), 22, true)
@@ -426,6 +545,22 @@ func _workshop() -> void:
 	ok(Fights.makes_way({"mine": theirs.data()}).is_empty(), "nor is a fleet kept twice")
 	for r in Replays.list(): Replays.remove(r["id"])
 	App.allow_saves = false
+
+
+## A code as a version with these rules and this catalogue would have written it. The middle is packed without being pressed smaller.
+static func other_version(letter: String, data: Dictionary, rules: int, cat: int) -> String:
+	var json := JSON.stringify({"rules": rules, "catalog": cat, "data": data}).to_utf8_buffer()
+	var bytes := PackedByteArray([1, json.size() & 255, json.size() >> 8, ~json.size() & 255, (~json.size() >> 8) & 255]) + json
+	var body := letter + Marshalls.raw_to_base64(bytes).replace("+", "-").replace("/", "_").replace("=", "")
+	var crc := 0xFFFFFFFF
+	for x in body.to_ascii_buffer():
+		crc ^= x
+		for i in 8:
+			crc = (crc >> 1) ^ (0xEDB88320 if crc & 1 else 0)
+	crc ^= 0xFFFFFFFF
+	for i in 5:
+		body += "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"[(crc >> (i * 6)) & 63]
+	return "SD1-" + body
 
 
 # ---- by gamepad alone ----
@@ -502,7 +637,7 @@ func _sizes() -> void:
 	Saves.profile["designs"] = {}
 	for s in Core.stock_designs().slice(0, 4): Saves.put_design(s["design"])
 	Settings.set_v("play/captions", true)
-	for size in [Vector2i(1600, 900), Vector2i(1280, 800)]:
+	for size in [Vector2i(1600, 900), Vector2i(1280, 800), Vector2i(1280, 720), Vector2i(2560, 1080)]:
 		dev.get_window().size = size
 		for k: float in [0.8, 1.6]:
 			Settings.set_v("access/text_scale", k)
@@ -597,6 +732,19 @@ func _for_real() -> void:
 	await _push("Send them")
 	await _see_it_through("challenge")
 	ok(App.screen_name == "challenges" and UI.top_sheet() != null and Saves.profile["medals"]["first_coat"]["tries"] == 1, "the challenge is judged")
+	# The result sends the player back to the battle, not to a report that is gone.
+	await _push("See the battle again")
+	for i in 200:
+		if App.screen_name == "battle" and App.screen.after: break
+		await dev.frames(1)
+	ok(App.screen_name == "battle" and App.screen.after != null, "at its report")
+	await _push("Ships")
+	await dev.frames(3)
+	var side: Control = App.screen.after._side
+	ok(side.get_global_rect().end.x <= App.screen.size.x - UI.MARGIN + 1.0, "which keeps to its margin: %s" % side.get_global_rect())
+	await _push("Continue")
+	await dev.frames(8)
+	ok(UI.top_sheet() != null and Saves.profile["medals"]["first_coat"]["tries"] == 1, "and it comes back to the same result, judged once")
 	UI.close_sheets()
 	await App.home()
 	await App.go("duel")

@@ -185,6 +185,7 @@ func _open_tab(id: String) -> void:
 		"ships": _fill_ships()
 		"advice": _fill_advice()
 		"compare": _fill_compare()
+	_fit.call_deferred()
 
 
 func _fill_moments() -> void:
@@ -309,9 +310,17 @@ func _ship_card(i: int) -> Button:
 	var v := UI.vbox(2)
 	var h := UI.hbox()
 	h.add_child(SideMark.make(s.ember, 15))
-	h.add_child(UI.label(s.ship_name, "Head"))
-	h.add_child(UI.spacer())
-	h.add_child(UI.label(ENDS.get(r["state"], "") + ("" if r["state"] == "wreck" else ", hull %d%%" % ceili(r["condition"]["hull"] * 100.0)), "Body"))
+	# A long name is cut, so that how it ended is always there to read.
+	var name := UI.label(s.ship_name, "Head")
+	name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name.custom_minimum_size.x = 80
+	h.add_child(name)
+	var end: String = ENDS.get(r["state"], "")
+	if r["state"] != "wreck":
+		var left := "ull %d%%" % ceili(r["condition"]["hull"] * 100.0)
+		end = "H" + left if end == "Came through" and UI.big_text() else end + ", h" + left
+	h.add_child(UI.label(end, "Body"))
 	v.add_child(h)
 	var g := GridContainer.new()
 	g.columns = 4

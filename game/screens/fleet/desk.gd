@@ -67,6 +67,8 @@ func _ready() -> void:
 	for f: Fleet in fleets:
 		f.changed.connect(_on_fleet)
 	lineup.laid_out.connect(_link)
+	# Below the heads: a toast on top of "Draw me an opponent" puts its Undo where the next press lands.
+	lineup.laid_out.connect(func() -> void: UI.toasts_from(lineup.global_position.y + 8.0))
 	lineup.refresh()
 
 

@@ -6,6 +6,7 @@ The newest version comes first.
 ### Ships
 - All twelve hulls are longer and lower, in both liveries. Decks are drawn closer together, the tall part of the hull runs further forward, prows are fuller, and bridges and masts are lower.
 - Nothing about how ships fight has changed. Rooms, mounts, shields and holes are where they were on the ship, and drawings, saves and replays still open.
+
 ### Missions that dragged on
 A few missions could go on for more than an hour when both sides were worn out. Each of them now has a last push, with something to go and do. No mission is won by waiting. Your saves from the beta still open, and a mission you have half done goes on as it was when you began it.
 
@@ -18,6 +19,27 @@ A few missions could go on for more than an hour when both sides were worn out. 
 ### The other side on the map
 - Its haulers, once on the way to an open base, no longer turn back as soon as the walls begin to mend.
 - A base that Ember wins back late in a mission brings it less than before.
+
+### Easier on the eyes
+- "Less flashing" now does what it says. Before, it changed almost nothing: blasts, shells and lamps are now dimmer and softer, and fires glow instead of flickering.
+- "Less movement" also stills ships changing places in a line-up, buttons, and the shake of the drawing board.
+- Captions go away with the page they belong to.
+- At the largest text the names of ships in the battle report have more room, and the report no longer runs off the edge of the picture.
+
+### Challenges, duel, skirmish and test range
+- The result of a challenge has "See the battle again", which comes back to the same result. It is judged only once.
+- Losing a challenge you have already won says that your medal stays.
+- In a duel, a message about the first player's fleet can no longer stay on screen for the second.
+- "Change ship" on the test range tests the ship as you changed it, not the old drawing, and leaves no second copy in your designs.
+- A shared fleet opened with "Fight it" is no longer replaced by another the first time you visit the skirmish.
+- A battle no longer says that one side is ahead before anybody has been hit.
+- Messages no longer cover the buttons at the top of a line-up.
+- A code from another version of the game says what to do about it.
+
+### Gamepad
+- In a battle the directions go to the next moment or ship, as the hints say, and the left stick moves between the buttons.
+- On the test range X rolls new dice. The hint used to name a direction that changed the ship instead.
+- The hints under a battle's result name what the buttons really do.
 
 ## 0.9.0-beta.2
 The first beta on GitHub. Beta 1 was only handed round as a zip.

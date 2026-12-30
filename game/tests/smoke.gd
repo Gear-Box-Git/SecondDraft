@@ -18,7 +18,7 @@ func run() -> int:
 	OS.add_logger(_ears)
 	dev = get_parent()
 	var only := OS.get_environment("SMOKE")
-	for t in ["bridge", "codes", "battle", "war", "saves", "screens", "designer_mouse", "designer_pad", "designer_edits", "settings", "picture", "hulls", "modes", "war_screens", "war_tools", "war_guide", "war_mission", "war_thoughts", "war_resume", "no_retry", "unlocks", "places", "war_missions", "war_conquest"]:
+	for t in ["bridge", "codes", "battle", "war", "saves", "screens", "designer_mouse", "designer_pad", "designer_edits", "settings", "access", "picture", "hulls", "modes", "war_screens", "war_tools", "war_guide", "war_mission", "war_thoughts", "war_resume", "no_retry", "unlocks", "places", "war_missions", "war_conquest"]:
 		if only == "" or t in only.split(","):
 			var before := _failed
 			var start := Time.get_ticks_msec()
@@ -27,7 +27,7 @@ func run() -> int:
 			for e in _ears.errors.slice(0, 5):
 				ok(false, "error: " + e)
 			print("%s %s (%d ms)" % ["ok  " if _failed == before else "FAIL", t, Time.get_ticks_msec() - start])
-	for long: Array in [["play", "war_campaign"], ["long", "long_session"]]: # only when asked for: see tools/play.sh and long_session.gd
+	for long: Array in [["play", "war_campaign"], ["long", "long_session"], ["flashes", "flashes"]]: # only when asked for: see tools/play.sh, long_session.gd and tools/flashes.sh
 		if not long[0] in only.split(","):
 			continue
 		await _part(long[1])
@@ -398,11 +398,28 @@ func test_modes() -> void:
 	await load("res://tests/modes.gd").new().run(self)
 
 
+func test_access() -> void: await _part("access")
+
+
 func test_settings() -> void:
 	await App.go("settings", {"tab": "control"})
 	var lost := Settings.bind("rotate", "E", false)
 	ok("Open the parts list" in lost and Settings.binds["parts"]["keys"].is_empty(), "taking a key says who lost it")
 	Settings.reset_binds()
+	# A changed key and a changed gamepad button do the work, and the old ones no longer do.
+	Settings.bind("next_moment", "K", false)
+	Settings.bind("order", "rb", true)
+	await App.go("test_range")
+	await dev.frames(3)
+	for x in [["mouse", "key N", 0], ["mouse", "key K", 1], ["pad", "pad x", 0], ["pad", "pad rb", 1]]:
+		await dev.step("device " + x[0])
+		var luck: int = App.screen.luck
+		await dev.step(x[1])
+		await dev.frames(2)
+		ok(App.screen.luck - luck == x[2], "after a change of controls \"%s\" %s" % [x[1], "works" if x[2] else "does nothing"])
+	await dev.step("device mouse")
+	Settings.reset_binds()
+	await App.go("settings", {"tab": "control"})
 	for t in ["video", "audio", "access", "play", "control"]:
 		App.screen._show(t)
 		await dev.frames(1)

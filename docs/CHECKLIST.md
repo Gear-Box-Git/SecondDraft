@@ -67,8 +67,10 @@ Pictures were drawn in software on 29 and 30 December 2026 with the build of tha
   Evidence: [smoke](../game/tests/smoke.gd) groups `designer_edits`, `designer_mouse`, `bridge`; [edit](evidence/edit.jpg).
 - [ ] clunk, recoil, dimming, breach fires; distinct sounds; adaptive music
   Open: built; nobody has listened to it or watched it move.
-- [ ] mouse/keyboard and gamepad throughout, remapping, text scaling, colour-blind marks, captions, reduced flashing
-  Open: side marks now work (`war_guide`); gamepad events drive the drawing board (`designer_pad`) and the way into a campaign (`war_resume`), remapping and text size are in `settings`. captions stay clear of the hints (`modes`). Missing: a real gamepad, the whole game played with one, and a test of colours and reduced flashing.
+- [ ] mouse/keyboard and gamepad throughout
+  Open: gamepad events drive the drawing board (`designer_pad`), the way into a campaign (`war_resume`), a battle and its result (`battle_screen`) and the dice of the test range (`modes`). Missing: a real gamepad, and the whole game played with one.
+- [x] remapping, text scaling, colour-blind marks, captions, reduced flashing, less movement
+  Evidence: [smoke](../game/tests/smoke.gd) groups `settings` (remapping, text size), `modes` (every mode at the largest text, at 1280x720 and at 21:9; captions clear of the hints), `war_guide` (marks on the map), `access` (each choice of colours as four kinds of eyes see it, good and bad and the side marks told apart by shape, marks on and off, lamps with less flashing, what stands still with less movement); `tools/flashes.sh` films two scenes and counts flashes: in the worst third of the picture, the part that flashes more than three times a second falls from 72% to 18% where a ship blows up close by, and from 31% to 9% in a large battle (WCAG 2.3.1 allows 25%). [colours and medal](evidence/colours_and_medal.jpg). This is a measurement of two scenes, not a medical test, and nobody who sees colours differently has tried it.
 - [ ] 60 fps target scene (12 ships + 40 fighters) measured; autosave, backups, recovery
   Open: autosave, copies and recovery are proven by [smoke](../game/tests/smoke.gd) group `saves`. The speed has not been measured on a real graphics card. Settings, Picture, "Measure speed" (or `--bench`) plays that very scene and gives the figures.
 

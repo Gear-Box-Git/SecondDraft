@@ -41,5 +41,6 @@ void fragment() {
 	float spot = exp(-r * r * 9.0) * pow(1.0 - a, 3.0);
 	float face = 1.0 - abs(dot(normalize(NORMAL + vec3(1e-5)), normalize(VIEW)));
 	float k = (line * (0.35 + 1.3 * wave) + wave * 0.35 + spot * 1.7 + 0.10) * edge * pow(1.0 - a, 1.6) * (0.65 + 0.9 * face);
-	ALBEDO = tint.rgb * k * 1.7 * mix(0.35, 1.0, flash);
+	ALBEDO = tint.rgb * k * 1.7;
+	if (flash < 0.5) { ALBEDO *= 0.3; ALBEDO *= 0.05 / (0.05 + dot(ALBEDO, vec3(0.2126, 0.7152, 0.0722))); }
 }
