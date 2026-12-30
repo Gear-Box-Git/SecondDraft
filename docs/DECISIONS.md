@@ -352,3 +352,9 @@ Newest last. One or two lines each: what, why.
 - **After a lost challenge the other medals are left open**, with a grey dot. Met or not, they count for nothing without the win, and a cross beside a limit that was kept is untrue.
 - **Two sorts of advice have no "Try it on"**: a ship that did well, and one that went in hurt. No change to its drawing answers either. The ship can still be chosen from the row below.
 - **In the first view of a battle nobody is cut by the edge**, even if that means a wider and calmer view than two ships close by. Later views may still cut a ship that is not what they are about. A window squarer than 16:9 stands a little further off in every view.
+
+## First views that hold everybody (after review 8)
+- **Everybody, always.** The first view was the best looking of several, with a penalty for ships cut by its edge. A penalty can lose. Now the camera's direction is chosen by looks, and its place is worked out: the nearest from which every hull's box is in the open part of the window. No smaller promise for wide raids was needed: ships came out no smaller on average than before, because the fit wastes no room.
+- **Views of two ships are no longer offered at the start.** They cut ships off, and showed the foe as a speck. A fit seen from the side of one fleet gives the same picture, one ship near and large and the other beyond it.
+- **The base only by its near third.** The whole rock would push the camera far back, and the rest of it is scenery.
+- **At least 2.4 seconds.** In an ambush the first hit could cut in after less than one. A moment that falls in that time is seen from the first view, or its close view starts late.
