@@ -22,6 +22,7 @@ func run(smoke: Node) -> void:
 	await _range()
 	await _workshop()
 	await _by_pad()
+	await _tap()
 	await _sizes()
 	Fights.stand_in = Callable()
 	last = {}
@@ -236,6 +237,13 @@ func _challenges() -> void:
 		if won["medal"] != "none": break
 	ok(won["medal"] != "none", "first_coat can be won: " + str(won.get("medal")))
 	ok(won.has("fleet") and won["tries"] >= 1, "the winning fleet is kept")
+	# After a loss, a limit that was kept is not crossed out: the loss is.
+	s._report({"won": false, "medal": "none", "before": "none", "secs": 60.0, "scrap": 1146, "lost": 1, "hull": 0.0, "lines": [["bronze", "Win", false], ["silver", "Spend no more than 7900 scrap", false], ["gold", "Lose no ships", false]]})
+	await dev.frames(2)
+	var marks: Array = UI.top_sheet().body.find_children("*", "Control", true, false).filter(func(x: Node) -> bool: return x is Icon).map(func(x: Icon) -> String: return x.icon)
+	ok(marks == ["stop", "dot", "dot"], "a lost challenge marks the loss and leaves the medals open: %s" % [marks])
+	UI.close_sheets()
+	await dev.frames(1)
 	# A worse try never takes a medal away.
 	var kept: Dictionary = won.duplicate(true)
 	s.keep("first_coat", {"won": false, "medal": "none", "secs": 5.0, "scrap": 1, "lost": 1, "hull": 0.0, "lines": []}, {})
@@ -604,6 +612,31 @@ func _by_pad() -> void:
 	Settings.set_v("access/text_scale", 1.0)
 	Settings.pad = false
 	Settings.device_changed.emit(false)
+
+
+## A tap that is over within one frame leaves the button as large as it was; so does a long press.
+func _tap() -> void:
+	await App.home()
+	await dev.frames(3)
+	var presses := [0]
+	var b := UI.button("Tap", func() -> void: presses[0] += 1)
+	b.position = Vector2(700, 300)
+	App.screen.add_child(b)
+	await dev.frames(2)
+	var at := b.get_global_rect().get_center()
+	await dev._mouse(at)
+	for held: float in [0.0, 0.1]:
+		var least := 1.0
+		dev._button(at, MOUSE_BUTTON_LEFT, true)
+		if held > 0.0:
+			await dev.get_tree().create_timer(held).timeout
+			least = b.scale.x
+		dev._button(at, MOUSE_BUTTON_LEFT, false)
+		await dev.get_tree().create_timer(0.45).timeout
+		ok(b.scale.is_equal_approx(Vector2.ONE), "a button pressed for %.1f s is its own size again: %s" % [held, b.scale])
+		ok(held == 0.0 or least < 0.99, "and dips while it is held: %.3f" % least)
+	ok(presses[0] == 2, "both presses count: %d" % presses[0])
+	b.queue_free()
 
 
 func get_focus() -> Control:

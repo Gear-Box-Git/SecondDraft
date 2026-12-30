@@ -488,12 +488,19 @@ func icon(name: String, px := 22.0, tint := TEXT) -> Icon:
 
 ## Gives a button weight: it dips when pressed, springs back, and clicks.
 func alive(b: BaseButton) -> void:
+	var dip: Array[Tween] = [null]
 	b.button_down.connect(func() -> void:
 		b.pivot_offset = b.size / 2.0
 		if not still():
-			create_tween().tween_property(b, "scale", Vector2.ONE * 0.965, 0.05))
+			dip[0] = b.create_tween()
+			dip[0].tween_property(b, "scale", Vector2.ONE * 0.965, 0.05))
 	b.button_up.connect(func() -> void:
-		if is_instance_valid(b) and b.is_inside_tree() and b.scale != Vector2.ONE:
+		# A quick tap lets go before the dip has begun, and it must not begin then.
+		var dipped := dip[0] != null
+		if dipped:
+			dip[0].kill()
+			dip[0] = null
+		if (dipped or b.scale != Vector2.ONE) and is_instance_valid(b) and b.is_inside_tree():
 			b.create_tween().tween_property(b, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT))
 	b.pressed.connect(func() -> void: sound("click"))
 	b.mouse_entered.connect(func() -> void:

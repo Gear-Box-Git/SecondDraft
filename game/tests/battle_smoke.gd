@@ -250,6 +250,7 @@ func test_battle_after() -> void:
 		b.after._open_tab(tab)
 		await s.dev.frames(1)
 		s.ok(b.after._box.get_child_count() > 0, "%s has something in it" % tab)
+	await _advice_offers(b)
 	b.see_inside(1)
 	await s.dev.frames(2)
 	s.ok(b.inside != null and b.inside._rooms.size() == b.world.ships[1].design["inside"].size(), "a ship can be opened")
@@ -272,6 +273,27 @@ func test_battle_after() -> void:
 	s.ok(again != null and Core.info(await Core.run_battle(again))["hash"] == b.info["hash"], "the replay code plays the same battle")
 	b.leave()
 	s.ok(left[0], "leaving hands the result over")
+	# One that came through whole: nothing has to change, so nothing is offered to be tried on it but the plain choice of a ship.
+	b = await _open(_setup(["bastion_fort"], ["wren_cutter"]))
+	b.finish()
+	await s.dev.frames(2)
+	s.ok(b.info["advice"].any(func(a: Dictionary) -> bool: return a["fix"].begins_with("Nothing here has to change")), "an easy win is told that nothing has to change: %s" % [b.info["advice"]])
+	await _advice_offers(b)
+	s.ok(s.dev.find_button("Halyard 1") != null and s.dev.find_button("Try it on Halyard 1") == null, "and the ship can still be changed by choice")
+
+
+## "Try it on .." stands under each piece of advice that a change to that ship can follow, and under no other.
+func _advice_offers(b: Screen) -> void:
+	b.after._open_tab("advice")
+	await s.dev.frames(1)
+	var mine: int = b.my_side()
+	var want := []
+	for a: Dictionary in b.info["advice"]:
+		var x: ShipBody = b.world.ships[b.after._index_of(int(a["ship"]))]
+		if (mine < 0 or x.side == mine) and not a["code"] in ["lead", "worn"]:
+			want.append("Try it on " + x.ship_name)
+	var got: Array = b.after._box.find_children("*", "Button", true, false).map(func(x: Button) -> String: return x.text).filter(func(t: String) -> bool: return t.begins_with("Try it on"))
+	s.ok(got == want, "what can be tried is offered, and nothing else: %s, %s" % [got, want])
 
 
 func test_battle_withdraw() -> void:

@@ -349,9 +349,11 @@ func _report(j: Dictionary) -> void:
 	h.add_child(v)
 	for l in j["lines"]:
 		var row := UI.hbox(10)
-		row.add_child(UI.icon("ok" if l[2] else "stop", 20, UI.GOOD if l[2] else UI.BAD))
+		# After a loss only the loss is judged: what the other medals ask counts for nothing yet, met or not.
+		var open: bool = not j["won"] and l[0] != "bronze"
+		row.add_child(UI.icon("dot" if open else ("ok" if l[2] else "stop"), 20, UI.DIM if open else (UI.GOOD if l[2] else UI.BAD)))
 		row.add_child(Medal.make(l[0], 24, not l[2]))
-		row.add_child(UI.wrapped(commas(l[1]), "Body", UI.TEXT, 200))
+		row.add_child(UI.wrapped(commas(l[1]), "Body", UI.DIM if open else UI.TEXT, 200))
 		v.add_child(row)
 	v.add_child(UI.wrapped("%s, %s scrap, %s, hulls %d%% whole." % [UI.clock(j["secs"]), UI.num(j["scrap"]), "no ships lost" if j["lost"] == 0 else UI.count(j["lost"], "ship") + " lost", roundi(j["hull"] * 100)], "Small", UI.DIM))
 	s.body.add_child(UI.wrapped(next_goal(j), "Body"))

@@ -337,33 +337,38 @@ func _ship_card(i: int) -> Button:
 	return UI.card(v, func() -> void: screen.follow(i), "TabEmber" if s.ember else "Tab", "Follow this ship")
 
 
+## Advice that no change to the ship's own drawing can follow, so there is nothing to try on it: it did well, or it went in hurt.
+const NOT_DRAWN := ["lead", "worn"]
+
+
 func _fill_advice() -> void:
 	var mine := screen.my_side() as int
 	var n := 0
-	var told := []
+	var told := [] # ships with a button of their own
 	for a: Dictionary in info["advice"]:
 		var i := _index_of(int(a["ship"]))
 		if i < 0 or (mine >= 0 and world.ships[i].side != mine):
 			continue
 		n += 1
-		told.append(i)
 		var p := UI.slab(UI.COMPUTER)
 		var v := UI.vbox(6)
 		p.add_child(v)
 		v.add_child(UI.wrapped(a["text"], "Head"))
 		v.add_child(UI.wrapped(a["fix"]))
-		v.add_child(UI.button("Try it on %s" % world.ships[i].ship_name, func() -> void: _practise(i, a["text"]), "GoComputer", "Opens the drawing board on this ship. Then the same battle is fought again, for practice. It costs nothing and changes nothing."))
+		if a["code"] not in NOT_DRAWN:
+			told.append(i)
+			v.add_child(UI.button("Try it on %s" % world.ships[i].ship_name, func() -> void: _practise(i, a["text"]), "GoComputer", "Opens the drawing board on this ship. Then the same battle is fought again, for practice. It costs nothing and changes nothing."))
 		_box.add_child(p)
 	if n == 0:
 		_box.add_child(UI.wrapped("Nothing stands out to change. Any ship can still be tried with a different fit."))
-	else:
+	elif not told.is_empty(): # else what can be tried stands below, by ship
 		_box.add_child(UI.wrapped("Practice is free. The same battle is fought again with your change, and shown beside this one.", "Small", UI.DIM))
 	var row := UI.flow(8)
 	for i in world.ships.size():
 		if (mine < 0 or world.ships[i].side == mine) and i not in told:
 			row.add_child(UI.button(world.ships[i].ship_name, func() -> void: _practise(i, ""), "Chip"))
 	if row.get_child_count() > 0:
-		_box.add_child(UI.label("Change another ship" if n > 0 else "Change a ship", "Small", UI.DIM))
+		_box.add_child(UI.label("Change another ship" if not told.is_empty() else "Change a ship", "Small", UI.DIM))
 		_box.add_child(row)
 	else: row.free()
 
