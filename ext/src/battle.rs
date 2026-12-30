@@ -99,8 +99,8 @@ impl SdBattle {
     fn info(&self) -> GString {
         reply(|| {
             let r = &self.rec;
-            let mut events = serde_json::to_value(&r.events).map_err(|e| e.to_string())?;
-            let mut moments = serde_json::to_value(&r.moments).map_err(|e| e.to_string())?;
+            let mut events = serde_json::to_value(&r.events).map_err(|_| crate::OOPS.to_string())?;
+            let mut moments = serde_json::to_value(&r.moments).map_err(|_| crate::OOPS.to_string())?;
             for v in [&mut events, &mut moments] {
                 for e in v.as_array_mut().into_iter().flatten() {
                     e["t"] = (e["tick"].as_f64().unwrap_or(0.0) / TICKS_PER_SEC as f64).into();

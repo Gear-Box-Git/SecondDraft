@@ -191,11 +191,11 @@ fn unpack<T: DeserializeOwned>(want: Kind, text: &str) -> Result<T, String> {
         catalog: u32,
     }
     let head: Head = serde_json::from_slice(&json).map_err(|_| damaged())?;
-    if want == Kind::Replay && (head.rules != RULES_VERSION || head.catalog != catalog().version) {
-        return Err("This replay was made under different rules, so it would not play out the same way.".into());
-    }
     if head.catalog > catalog().version || head.rules > RULES_VERSION {
         return Err("This code was made by a newer version of the game.".into());
+    }
+    if want == Kind::Replay && (head.rules != RULES_VERSION || head.catalog != catalog().version) {
+        return Err(OLD_RULES.into());
     }
     let all: In<T> = serde_json::from_slice(&json).map_err(|_| "This code does not hold a proper design. It may name something this version does not have.".to_string())?;
     let _ = (all.rules, all.catalog);
@@ -278,10 +278,17 @@ pub fn check_fleet(f: &Fleet) -> Result<(), String> {
     }
     Ok(())
 }
-pub fn check_setup(s: &Setup) -> Result<(), String> {
-    if s.rules != RULES_VERSION {
-        return Err("This replay was made under different rules, so it would not play out the same way.".into());
+pub const OLD_RULES: &str = "This battle was fought under older rules. Today it would play out differently, so it is not shown.";
+/// A battle belongs to the rules it was fought under.
+pub fn same_rules(rules: u32) -> Result<(), String> {
+    match rules.cmp(&RULES_VERSION) {
+        std::cmp::Ordering::Equal => Ok(()),
+        std::cmp::Ordering::Less => Err(OLD_RULES.into()),
+        std::cmp::Ordering::Greater => Err("This battle was fought in a newer version of the game. Update the game to watch it.".into()),
     }
+}
+pub fn check_setup(s: &Setup) -> Result<(), String> {
+    same_rules(s.rules)?;
     let mut ids = vec![];
     for (i, side) in s.sides.iter().enumerate() {
         check_name(&side.name, "A side")?;
@@ -440,8 +447,8 @@ mod tests {
         assert!(design_from_code("SD2-Dabcdefgh").unwrap_err().contains("different version"));
         assert!(design_from_code("hello").unwrap_err().contains("SD1-"));
         assert!(design_from_code("").unwrap_err().contains("no code"));
-        let old = frame('R', format!("{{\"rules\":{},\"catalog\":1,\"data\":{{}}}}", RULES_VERSION + 1).as_bytes());
-        assert!(setup_from_code(&old).unwrap_err().contains("different rules"));
+        let old = frame('R', format!("{{\"rules\":{},\"catalog\":1,\"data\":{{}}}}", RULES_VERSION - 1).as_bytes());
+        assert!(setup_from_code(&old).unwrap_err().contains("older rules"));
         let new = frame('D', b"{\"rules\":1,\"catalog\":999,\"data\":{}}");
         assert!(design_from_code(&new).unwrap_err().contains("newer"));
     }

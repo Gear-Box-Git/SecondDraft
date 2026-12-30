@@ -1,0 +1,2 @@
+# Hashes of the test battles, one line for each RULES_VERSION. Lines are added, never changed. See `golden_hashes` in tests.rs.
+1 ff406883d17864a3 7b0543de2b9d629f abde0d636d80a87e 4eb80ab51105e192 8b99240432de3094 e9f9a2d90bbd9baf d0d807168728307a

@@ -18,14 +18,14 @@ fn wars_repeat_exactly_and_survive_saving() {
     let mut b = a.clone();
     play(&mut a, 200.0);
     play(&mut b, 90.0);
-    b = War::from_save(&b.to_save()).unwrap();
+    b = War::from_save(&b.to_save().unwrap()).unwrap();
     while b.ticks < a.ticks {
         b.step(TICK);
         b.autoplay_with(standin::run);
     }
     b.last = None;
     a.last = None;
-    assert_eq!(a.to_save(), b.to_save());
+    assert_eq!(a.to_save().unwrap(), b.to_save().unwrap());
 }
 
 // ---- a small board to try single rules on ---------------------------------------------------
@@ -358,7 +358,7 @@ fn the_first_result_is_the_one_that_counts() {
     other.setup.seed ^= 1;
     assert!(w.resolve(p.id, &other).is_err());
     // Loading the save does not open it again.
-    let mut s = War::from_save(&w.to_save()).unwrap();
+    let mut s = War::from_save(&w.to_save().unwrap()).unwrap();
     let mut out = r.clone();
     out.setup.withdraw = vec![crate::battle::Withdraw { tick: 100, side: 0 }];
     assert!(s.resolve(p.id, &out).is_err());
@@ -1029,19 +1029,19 @@ fn a_broken_clock_does_not_spoil_the_save() {
     w.step(f32::NAN);
     w.step(1.0);
     assert!(w.t() > 0.5);
-    War::from_save(&w.to_save()).unwrap();
+    War::from_save(&w.to_save().unwrap()).unwrap();
 }
 // ---- what the map screen asks -------------------------------------------------------------------
 #[test]
 fn asking_whether_an_order_is_possible_changes_nothing_and_agrees_with_giving_it() {
     let mut w = prize(0.0, false);
-    let before = w.to_save();
+    let before = w.to_save().unwrap();
     let b = id(&w, "prize");
     for k in ["mule", "dog"] {
         for task in [Task::Capture { base: b }, Task::Dock { base: b }, Task::Dock { base: id(&w, "home") }, Task::Raid { base: b }, to(90.0, 90.0), Task::Salvage { wreck: 999_999 }] {
             let s = id(&w, k);
             let asked = w.may(0, s, &task);
-            assert_eq!(w.to_save(), before, "asking is free");
+            assert_eq!(w.to_save().unwrap(), before, "asking is free");
             assert_eq!(asked, w.clone().command(0, Command::Task { squad: s, task }));
         }
     }

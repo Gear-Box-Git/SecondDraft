@@ -180,7 +180,7 @@ pub fn run(a: &[String]) {
             play(&mut w, num(a, "--minutes", 2.0), false);
             let v = w.view(0);
             println!("{}", serde_json::to_string_pretty(&v).unwrap());
-            eprintln!("view {} bytes, without drawings {}, save {}", serde_json::to_string(&v).unwrap().len(), serde_json::to_string(&w.view_light(0)).unwrap().len(), w.to_save().len());
+            eprintln!("view {} bytes, without drawings {}, save {}", serde_json::to_string(&v).unwrap().len(), serde_json::to_string(&w.view_light(0)).unwrap().len(), w.to_save().map_or(0, |s| s.len()));
         }
         _ => println!("{HELP}"),
     }

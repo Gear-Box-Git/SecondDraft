@@ -22,6 +22,7 @@ unsafe impl ExtensionLibrary for SecondDraft {}
 /// Anything longer than this is not something the game wrote.
 const MAX_JSON: usize = 64 << 20;
 const OOPS: &str = "Something went wrong in the rules engine. Nothing was changed.";
+const SPOILT: &str = "Something went wrong in the game, and this war cannot go on from here.";
 
 pub(crate) type Res<T> = Result<T, String>;
 
@@ -30,7 +31,7 @@ pub(crate) fn guard<T>(f: impl FnOnce() -> Res<T>) -> Res<T> {
 }
 /// Runs `f` and wraps its result as `{"ok":true,"v":..}` or `{"ok":false,"error":".."}`.
 pub(crate) fn reply<T: Serialize>(f: impl FnOnce() -> Res<T>) -> GString {
-    let out = guard(|| serde_json::to_value(f()?).map_err(|e| e.to_string()));
+    let out = guard(|| serde_json::to_value(f()?).map_err(|_| crate::OOPS.to_string()));
     let v: Value = match out {
         Ok(mut v) => {
             tag_big(&mut v); json!({"ok": true, "v": v})
@@ -72,7 +73,7 @@ pub(crate) fn parse<T: DeserializeOwned>(what: &str, s: &GString) -> Res<T> {
     if s.len() > MAX_JSON {
         return Err(format!("This {what} is too large to read."));
     }
-    let bad = |e: serde_json::Error| format!("This {what} could not be read ({e}).");
+    let bad = |e: serde_json::Error| unreadable(what, &e);
     let mut v: Value = serde_json::from_str(&s).map_err(bad)?;
     untag_big(&mut v);
     serde_json::from_value(v).map_err(bad)
@@ -81,12 +82,24 @@ fn skip(i: i64) -> Option<usize> {
     usize::try_from(i).ok()
 }
 
+/// What the engine says about data in the wrong shape, without the parser's own words, which mean nothing to a player.
+fn unreadable(what: &str, e: &serde_json::Error) -> String {
+    #[cfg(debug_assertions)]
+    eprintln!("{what}: {e}");
+    let _ = e;
+    format!("This {what} could not be read. It may be damaged, or from another version of the game.")
+}
+
 /// The rules engine. Make one and keep it; it holds the current war.
 #[derive(GodotClass)]
 #[class(init, base=RefCounted)]
 pub struct SdCore {
     base: Base<RefCounted>,
     war: Option<War>,
+    /// A change to the war broke off half way. It may not be played, seen or saved any more, only replaced.
+    spoilt: bool,
+    /// For tests: the next change to the war breaks off.
+    trip: bool,
     campaign: Option<war::campaign::Campaign>,
     jobs: Vec<(i64, Receiver<Res<rules::Record>>)>,
     next_job: i64,
@@ -103,6 +116,12 @@ impl SdCore {
         reply(|| Ok(catalog()))
     }
 
+    /// Asks the system to put a file on the disk now, so that a power cut cannot leave it empty. False when it could not.
+    #[func]
+    fn settle_file(&self, path: GString) -> bool {
+        std::fs::OpenOptions::new().write(true).open(path.to_string()).and_then(|f| f.sync_all()).is_ok()
+    }
+
     // ---- designs ----
     /// Numbers, problems, fed ammo stores, main computer, and whether it can be built.
     #[func]
@@ -110,7 +129,7 @@ impl SdCore {
         reply(|| {
             let c = parse::<Design>("design", &design)?.check();
             let buildable = c.buildable();
-            let mut v = serde_json::to_value(c).map_err(|e| e.to_string())?;
+            let mut v = serde_json::to_value(c).map_err(|_| crate::OOPS.to_string())?;
             v["buildable"] = buildable.into();
             Ok(v)
         })
@@ -209,7 +228,7 @@ impl SdCore {
     }
     #[func]
     fn from_code(&self, kind: GString, code: GString) -> GString {
-        reply(|| serde_json::from_str::<Value>(&codes::from_code(&kind.to_string(), &code.to_string())?).map_err(|e| e.to_string()))
+        reply(|| serde_json::from_str::<Value>(&codes::from_code(&kind.to_string(), &code.to_string())?).map_err(|e| unreadable("code", &e)))
     }
     /// Which kind of code this looks like: `design`, `fleet` or `setup`.
     #[func]
@@ -221,14 +240,14 @@ impl SdCore {
     /// Runs a battle and waits for it. Returns null on failure; `last_error` then says why.
     #[func]
     fn run_battle(&mut self, setup: GString) -> Option<Gd<SdBattle>> {
-        let r = guard(|| Ok(rules::run(&parse("battle", &setup)?)));
+        let r = guard(|| Ok(rules::run(&battle(&setup)?)));
         self.finish(r)
     }
     /// Starts a battle on its own thread and returns a ticket for `poll_battle`.
     #[func]
     fn start_battle(&mut self, setup: GString) -> i64 {
         let (tx, rx) = channel();
-        let setup: Res<rules::Setup> = parse("battle", &setup);
+        let setup = battle(&setup);
         std::thread::spawn(move || {
             let _ = tx.send(guard(|| Ok(rules::run(&setup?))));
         });
@@ -266,7 +285,7 @@ impl SdCore {
             let cast = |id: &str| war::campaign::book().cast.iter().find(|c| c.id == id).map_or(String::new(), |c| c.name.clone());
             let mut out = vec![];
             for c in war::challenges::challenges() {
-                let mut v = serde_json::to_value(c).map_err(|e| e.to_string())?;
+                let mut v = serde_json::to_value(c).map_err(|_| crate::OOPS.to_string())?;
                 let ships = c.enemy_named();
                 let designs: Vec<Design> = ships.iter().map(|s| s.1.clone()).collect();
                 let goals: Vec<Value> = std::iter::once(json!(["bronze", "Win"]))
@@ -309,7 +328,8 @@ impl SdCore {
         reply(|| {
             let d = serde_json::from_value(Value::String(difficulty.to_string())).map_err(|_| "This difficulty is not known.")?;
             let past = war::Past { veterans: parse("list", &veterans)?, ..Default::default() };
-            self.war = Some(War::with_past(&parse("map", &spec)?, seed as u64, d, past));
+            let w = War::with_past(&parse("map", &spec)?, seed as u64, d, past);
+            self.take_up(w);
             Ok(())
         })
     }
@@ -342,7 +362,7 @@ impl SdCore {
     /// Text to be written to disk and handed back to `campaign_load` untouched.
     #[func]
     fn campaign_save(&self) -> GString {
-        reply(|| serde_json::to_string(self.campaign()?).map_err(|e| e.to_string()))
+        reply(|| self.campaign()?.to_save())
     }
     /// The cast, the acts, the endings and what is said after a defeat. Needs no campaign.
     #[func]
@@ -363,7 +383,8 @@ impl SdCore {
     #[func]
     fn campaign_start(&mut self) -> GString {
         reply(|| {
-            self.war = Some(self.campaign()?.start().ok_or("The campaign is over.")?);
+            let w = self.campaign()?.start().ok_or("The campaign is over.")?;
+            self.take_up(w);
             Ok(())
         })
     }
@@ -371,39 +392,55 @@ impl SdCore {
     #[func]
     fn campaign_finish(&mut self) -> GString {
         reply(|| {
-            let w = self.war.as_ref().ok_or("No war is loaded.")?;
-            self.campaign.as_mut().ok_or("No campaign is loaded.")?.finish(w)
+            // On a copy, so that a campaign is never left half finished.
+            let mut c = self.campaign()?.clone();
+            let d = c.finish(self.w()?)?;
+            self.campaign = Some(c);
+            Ok(d)
         })
     }
     #[func]
     fn war_load(&mut self, save: GString) -> GString {
         reply(|| {
-            self.war = Some(War::from_save(&save.to_string())?);
+            let w = War::from_save(&save.to_string())?;
+            self.take_up(w);
             Ok(())
         })
     }
     /// `v` is the save as one piece of JSON text, to be written to disk and handed back to `war_load` untouched.
     #[func]
-    fn war_save(&self) -> GString {
-        reply(|| self.w().map(|w| w.to_save()))
+    fn war_save(&mut self) -> GString {
+        reply(|| {
+            let text = self.w()?.to_save();
+            self.spoilt |= text.is_err();
+            text
+        })
     }
     #[func]
     fn war_close(&mut self) {
         self.war = None;
+        self.spoilt = false;
+    }
+    /// True once a change to the war broke off half way: load a save, nothing else will work.
+    #[func]
+    fn war_spoilt(&self) -> bool {
+        self.spoilt
+    }
+    /// For tests: the next step, command or result breaks off half way.
+    #[func]
+    fn war_trip(&mut self) {
+        self.trip = true;
     }
     #[func]
     fn war_step(&mut self, dt: f64) -> GString {
-        reply(|| {
-            self.wm()?.step(dt as f32);
+        self.change(|w| {
+            w.step(dt as f32);
             Ok(())
         })
     }
     #[func]
     fn war_command(&mut self, side: i64, command: GString) -> GString {
-        reply(|| {
-            let c = parse("command", &command)?;
-            self.wm()?.command(side as u8, c)
-        })
+        self.change(|w| w.command(side as u8, parse("command", &command)?))
     }
     /// For a list of tasks, `[null | reason, ..]`: which of them this squad could take now. Changes nothing.
     #[func]
@@ -434,10 +471,8 @@ impl SdCore {
     }
     #[func]
     fn war_resolve(&mut self, battle_id: i64, battle: Gd<SdBattle>) -> GString {
-        reply(|| {
-            let b = battle.bind();
-            self.wm()?.resolve(battle_id as _, b.record())
-        })
+        let b = battle.bind();
+        self.change(|w| w.resolve(battle_id as _, b.record()))
     }
 }
 impl SdCore {
@@ -445,10 +480,31 @@ impl SdCore {
         self.campaign.as_ref().ok_or_else(|| "No campaign is loaded.".into())
     }
     fn w(&self) -> Res<&War> {
+        if self.spoilt {
+            return Err(SPOILT.into());
+        }
         self.war.as_ref().ok_or_else(|| "No war is loaded.".into())
     }
-    fn wm(&mut self) -> Res<&mut War> {
-        self.war.as_mut().ok_or_else(|| "No war is loaded.".into())
+    fn take_up(&mut self, w: War) {
+        self.war = Some(w);
+        self.spoilt = false;
+    }
+    /// Every change to the war comes through here. If it breaks off, nobody knows what state the war is in.
+    fn change(&mut self, f: impl FnOnce(&mut War) -> Res<()>) -> GString {
+        reply(|| {
+            self.w()?;
+            let trip = std::mem::take(&mut self.trip);
+            let w = self.war.as_mut().expect("looked at just now");
+            catch_unwind(AssertUnwindSafe(|| {
+                let r = f(w);
+                assert!(!trip, "tripped by a test");
+                r
+            }))
+            .unwrap_or_else(|_| {
+                self.spoilt = true;
+                Err(SPOILT.into())
+            })
+        })
     }
     fn finish(&mut self, r: Res<rules::Record>) -> Option<Gd<SdBattle>> {
         match r {
@@ -459,6 +515,12 @@ impl SdCore {
             }
         }
     }
+}
+/// A battle to fight, or to watch again. One from other rules would play out as a different battle, so it is refused.
+fn battle(text: &GString) -> Res<rules::Setup> {
+    let s: rules::Setup = parse("battle", text)?;
+    codes::same_rules(s.rules)?;
+    Ok(s)
 }
 fn challenge(id: &GString) -> Res<&'static war::challenges::Challenge> {
     war::challenges::challenge(&id.to_string()).ok_or_else(|| "This challenge is not known.".into())

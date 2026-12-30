@@ -115,13 +115,6 @@ impl Campaign {
             tries: 0, ending: None,
         }
     }
-    pub fn from_save(json: &str) -> Result<Self, String> {
-        let c: Campaign = serde_json::from_str(json).map_err(|_| "This campaign cannot be read.".to_string())?;
-        if c.rules != crate::battle::RULES_VERSION {
-            return Err("This campaign was made by a version with different rules.".into());
-        }
-        Ok(c)
-    }
     /// The mission in hand, with the briefing cut to what has happened.
     pub fn briefing(&self) -> Option<MapSpec> {
         let mut m = missions().get(self.next)?.after(&self.flags).at_level(self.difficulty);
