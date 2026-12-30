@@ -646,15 +646,20 @@ A small one now takes about 20 minutes.
 - The one small war still going (seed 1247) was a close one and ended at 122:35.
 - **Coming back:** of 300 small wars (seeds 1001 to 1300) 7 were won by a side that had had under a fifth of the other's warships and no more bases; 5 before. Side 0 won 142, 140 before. In 230 others it was 4, and 8 before. Too few either way to call a difference.
 
-**Campaign, computer against computer** (`sdsim war missions --campaign`, no redrafts, Journeyman, a mission counts as stopped after 60 minutes):
+After the last pushes were put into the missions, haulers changed a little too: they no longer turn back from an open base when its walls begin to mend. So the wars were tried once more. With nobody at the controls 160 of 160 small wars ended (seeds 301 to 340, places and factions exchanged, Journeyman). Computer against computer, 150 small wars on fresh seeds (2001 to 2150): 150 ended and side 0 won 76, both before and after. The other tables above were not made again.
 
-| campaigns | before | after |
-| --- | --- | --- |
-| seeds 1 to 12 | 6 of 12 reached an ending | 12 of 12 |
-| seeds 21 to 32, each with both answers | 9 of 24 | 23 of 24 |
-| seeds 41 to 88 (fresh), half with each answer | 27 of 48 | 41 of 48 |
+**Campaign, computer against computer** (`sdsim war missions --campaign`, no redrafts, Journeyman, a mission counts as stopped after 60 minutes). "Beta" is beta 2; "now" has the last pushes in the missions:
 
-- Of the 8 that did not, 7 stopped at 60 minutes (five in The Crucible, one in Marked Drawings, one in The Foreman) and one lost the same mission three times.
+| campaigns that reached an ending | before | beta | now |
+| --- | --- | --- | --- |
+| seeds 1 to 12 | 6 of 12 | 12 of 12 | not played again |
+| seeds 21 to 32, each with both answers | 9 of 24 | 23 of 24 | not played again |
+| seeds 41 to 88, half with each answer | 27 of 48 | 41 of 48 | 46 of 48 |
+| seeds 201 to 248 (fresh), half with each answer | not played | 44 of 48 | 47 of 48 |
+
+- **In the beta** 7 of the 48 campaigns from seed 41 did not end, 6 of them stopped at 60 minutes.
+- **Now** one mission in the 96 was still going after 60 minutes, in The Crucible. The other two campaigns lost one mission three times.
+- Whole campaigns at all four settings, 96 at each, are in `PLAYTHROUGH.md`.
 
 **Played through the screens** by the scripted player:
 
