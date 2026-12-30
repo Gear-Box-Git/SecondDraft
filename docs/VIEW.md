@@ -9,6 +9,7 @@
 - **Time** is in map seconds. `t` stands still while `battle` is set, and while `choice` waits for a player.
 - **`fog.cells`** is base64 of `w * h` bytes, row by row from z = 0: 0 never seen, 1 seen before, 2 in sight. Draw the bright edge from the `sight` circles, not from the grid.
 - **`squads`, `bases`**: your own, in full. `locked` squads follow the mission; commands to them are refused. `ships[].design` is a key into `designs`.
+- **`squads[].waiting`** (new, additive): on a standing haul, at the source, with no load to spare there. `doing` says so in words.
 - **`enemies`**: `now` false means a ghost, `age` seconds old, drawn where it was last seen. `ships` is empty and `name` is "Unknown ships" until seen from close by.
   `text` is ready to show. `near` is the own squad or base that `eta` counts to.
 - **`sites`**: other people's bases that have been seen (`owner` 0, 1, or 2 for nobody). `walls`, `guns`, `guards` are as last seen. Walls at 0 mean a hauler can take it.
@@ -17,7 +18,7 @@
 - **`battle`**: a battle has to be fought. Take `pending()`, run its `setup`, call `resolve` with the record *before* showing it, save, then show it. `we` is our side in the setup. `ours` is false when the other side is raiding a base that is nobody's: settle it and say nothing.
 - **`redraft`**: id for `Command::Redraft` while a token can still be used (within 20 map seconds, tokens left, not used on this battle before).
 - **`notices`** and **`story`**: ids only go up; show what is newer than the last one shown. `who` is a cast id from `campaign::book()`.
-- **`objectives`**: `goal` says what it is about in map terms, `at` where to point, `count` is (so far, needed) or (0, 0).
+- **`objectives`**: `goal` says what it is about in map terms, `at` where to point (for `salvage` only when the mission wants certain wrecks), `count` is (so far, needed) or (0, 0).
 - **`clock`**: (words, seconds left). **`baseless`**: seconds left to take a base in Conquest.
 
 ## Commands
@@ -279,8 +280,21 @@ Conquest from `sdsim war view --minutes 6`, seed 1. Lists are cut short, and `â€
 `Director` (`game/screens/battle/director.gd`) reads the finished record and makes a list of views before the first picture. It adds nothing to the battle.
 - **Kinds of view**: `pair` (two ships, or a bomber and the base), `close` (one ship at a key moment, with its attacker too when `over` is set), `wide` (both lines, or the `few` nearest the fighting on each side), `base`, and one last look with `end`.
 - **Each view is chosen by trying many** and keeping the one with the lowest `bad`: hulls along their length, not from behind, large, whole, apart, nothing in the way, no whirling round. `_judge` holds the weights. A plan takes about 50 to 130 ms here.
+- **The first view** (`opening`, `_whole`) holds every ship whole and the near third of what stands on the base (`base_front`), for as long as it lasts. `_fit` works out the nearest place that does, for the real shape of the window, twice a second. Only the direction is chosen by trying: a ship close by with the others beyond it is best, nobody behind anybody, nobody under a panel. Nothing cuts in before `FIRST`.
 - **`turn`** is the corner at the near ship: about 1.6 (a right angle) shows ships that face one another side on. It opens out only when the two are too far apart to fit.
 - **Raids** are cut to their bombs (`_with_bombs`): from 2.4 s before a run of bombs strikes to 2.2 s after. Only the loss of a ship may cut in.
 - **The last look** (`_last_look`) holds the final instant, behind the result: the ship lost last and a foe, between the panels.
-- **Figures**: `SMOKE=battle_views tools/smoke.sh` prints and checks how often both sides are seen, how much of the hulls' length, how often from behind, and how many bombs are seen to land. Change the weights with these in view.
+- **Figures**: `SMOKE=battle_views tools/smoke.sh` prints and checks how often both sides are seen, how much of the hulls' length, how often from behind, and how many bombs are seen to land. Change the weights with these in view. `SMOKE=battle_openings` checks first views of made-up battles; `OPENINGS=500,515 LOUD=1` tries other seeds.
 - **See inside** names at most eight rooms, in columns beside the decks: first those on fire, then the last to be wrecked, then the worst damaged. The panel counts them all.
+
+# Where things on a ship are drawn
+The rules put decks 2.0 apart on squares of 1. Drawn like that, hulls came out tall and short beside the concept. So the picture draws every height on a ship at
+`RISE` = 0.72 of the rules' height. Length and width are unchanged, and the rules know nothing about it.
+- **From the rules' place to the drawn place** there is one step, `(x, y * RISE, z)` in the ship's own frame. Use `Models.drawn(p)` in the game, `Look::drawn` in the extension, `DRAWN` in `art/hulls.py`.
+  Mounts, muzzles, hits, holes, shields, call-outs and the rooms seen through a hole all go through it. A place that skips it sits too high on the upper decks and too low on the bottom.
+- **Holes** are then brought out to the plating if they lie too deep for it (`ShipBody._on_plating`). `at` in `_breaches` stays the record's place; `hole` is where the plating opens.
+- **Squeezed**: the shell, and the decks and rooms while they are seen inside it. **Only moved, never squeezed**: guns, racks, emitters, mount rings, engine bells.
+- **The drawing board and See inside** lift the decks out of the hull, and show rooms at their full height.
+- **`RISE` stands in two places**, `art/hulls.py` and `game/world/models.gd`; the game hands it to the extension through `set_look`. Change both, then rebuild the hulls and the hulks.
+- **A hull stays inside the rules' `body` box**, which ships steer round and shots strike. The art build stops when one pokes out, so hulls cannot be drawn longer than that.
+- **Check**: `SMOKE=hulls tools/smoke.sh` compares sockets with parts, holes with rooms, and shots with the deck the record names.

@@ -123,6 +123,10 @@ func _swap(name: String, args: Dictionary) -> void:
 		screen = null
 		await get_tree().process_frame
 	screen_name = name
+	UI.toasts_from()
+	_caption_left = 0.0 # what was heard was heard there
+	if _captions:
+		_captions.visible = false
 	if name == "main_menu":
 		Settings.pad_only = Settings.ANY_PAD # nobody is locked out by an abandoned duel
 	screen = load(screen_path(name)).new()

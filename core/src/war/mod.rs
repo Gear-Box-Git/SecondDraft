@@ -2,6 +2,7 @@
 //!
 //! `War` is the save. The screen and the strategic computer both read `view(side)` and act through `command(side, ..)`.
 //! Nothing here knows the time of day or runs in the background: call `step` with the seconds that passed.
+pub mod advice;
 pub mod ai;
 mod bases;
 pub mod campaign;
@@ -20,6 +21,8 @@ mod standin;
 pub mod types;
 mod view;
 
+#[cfg(test)]
+mod by_the_book;
 #[cfg(test)]
 mod tests;
 
@@ -66,6 +69,8 @@ pub const BANDS: [f32; 3] = [-40.0, 0.0, 40.0];
 pub const BERTHS: usize = 12;
 /// A base's own pumps and presses stop here; more can be brought in.
 pub const BRIM: (f32, f32) = (1000.0, 3000.0);
+/// What a base keeps for its own ships when "Keep bringing stock" draws on it: fuel, ammo.
+pub const KEEP: (f32, f32) = (300.0, 900.0);
 /// Below this much fuel and ammo they run at three times the pace, so that a fleet may have to wait, never for ever.
 pub const DREGS: (f32, f32) = (80.0, 240.0);
 /// How long a side may go without a base in Conquest before it has lost.
@@ -98,6 +103,9 @@ pub struct War {
     /// Wrecks cut up to the last plate, and by which side.
     #[serde(default)]
     pub fetched: BTreeMap<Id, u8>,
+    /// The names of the wrecks each side has cut up, in order.
+    #[serde(default)]
+    pub stripped: [Vec<String>; 2],
     /// When each trigger fired.
     pub fired: BTreeMap<String, f32>,
     pub flags: BTreeMap<String, i32>,
@@ -144,6 +152,9 @@ pub struct SideState {
     /// Where the lifeboat appears.
     pub home: V3,
     pub had_base: bool,
+    /// Part of the usual scrap, fuel and ammo that no longer reaches any base this side holds. A mission may cut its road.
+    #[serde(default)]
+    pub cut: f32,
     /// Map time since when this side has had no base.
     pub baseless: Option<f32>,
     #[serde(with = "fog::packed")]
@@ -469,6 +480,7 @@ impl War {
             last: None,
             keys: BTreeMap::new(),
             fetched: BTreeMap::new(),
+            stripped: Default::default(),
             fired: BTreeMap::new(),
             flags: past.flags,
             objectives: vec![],
@@ -539,6 +551,8 @@ impl War {
                 capturer: None,
                 raided: -999.0,
                 flow: b.flow,
+                dry: b.dry,
+                gone: 0.0,
                 saving: false,
                 told: -999.0,
             });

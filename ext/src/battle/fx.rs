@@ -3,7 +3,8 @@
 //! backwards or jumping about shows exactly what running forwards showed.
 //!
 //! Ships are drawn larger than the rules have them (`Look::k`), or a fight at two hundred squares would be a fight between
-//! specks. Every shot is moved to match: it leaves the drawn muzzle and lands on the drawn plate.
+//! specks. Their decks are drawn closer together (`Look::rise`), or hulls would be as tall as they are long. Every shot is
+//! moved to match: it leaves the drawn muzzle and lands on the drawn plate, at the same deck and square as in the record.
 use sd_core::battle::*;
 use sd_core::catalog::{catalog, Face};
 use sd_core::math::*;
@@ -73,6 +74,7 @@ struct Fire {
 }
 pub struct Look {
     k: f32,
+    rise: f32,
     half: Vec<V3>,
     base_k: f32,
     vis: Vec<Vis>,
@@ -196,11 +198,11 @@ impl Puffs {
 }
 
 impl Look {
-    /// `half`: half extents of each drawn hull before scaling. `muzzles`: where the drawn base's guns are.
-    pub fn new(r: &Record, k: f32, half: Vec<V3>, muzzles: &[V3], base_k: f32) -> Look {
+    /// `rise`: drawn height of a deck, as a share of the rules'. `half`: half extents of each drawn hull before scaling. `muzzles`: where the drawn base's guns are.
+    pub fn new(r: &Record, k: f32, rise: f32, half: Vec<V3>, muzzles: &[V3], base_k: f32) -> Look {
         let n = r.ships.len();
         let mut l = Look {
-            k, base_k,
+            k, rise, base_k,
             half: (0..n).map(|i| half.get(i).copied().unwrap_or(v3(8.0, 5.0, 5.0)) * k).collect(),
             vis: Vec::with_capacity(r.shots.len()), by_end: (0..r.shots.len() as u32).collect(),
             longest: r.shots.iter().map(|s| s.t1 - s.t0).fold(0.0, f32::max),
@@ -275,6 +277,10 @@ impl Look {
         let pos = g.pos + (h.pos - g.pos) * q;
         Attitude { yaw: g.yaw + wrap(h.yaw - g.yaw) * q, pitch: g.pitch + (h.pitch - g.pitch) * q }.to_local(p - pos)
     }
+    /// A ship-local place in the rules, where it is drawn on the ship.
+    fn drawn(&self, l: V3) -> V3 {
+        v3(l.x, l.y * self.rise, l.z) * self.k
+    }
     fn on_shield(&self, i: usize, l: V3) -> V3 {
         let h = self.half[i] * 1.12;
         let q = v3(l.x / h.x, l.y / h.y, l.z / h.z);
@@ -286,7 +292,7 @@ impl Look {
         let from = s.from as usize;
         let own = from < n && s.kind != ShotKind::Fighter;
         let q0 = if own {
-            self.pose(r, from, s.t0).out(self.local(r, from, s.t0, s.p0) * self.k)
+            self.pose(r, from, s.t0).out(self.drawn(self.local(r, from, s.t0, s.p0)))
         } else if s.kind == ShotKind::BaseGun && !muzzles.is_empty() {
             muzzles[s.mount as usize % muzzles.len()]
         } else {
@@ -308,7 +314,7 @@ impl Look {
             let lw = v3(way.dot(p.f), way.dot(p.u), way.dot(p.s));
             match s.outcome {
                 Outcome::Shield | Outcome::Armour | Outcome::Hull => {
-                    let on = if s.outcome == Outcome::Shield { self.on_shield(to, (l - lw * 1.5) * self.k) } else { (l - lw * 0.9) * self.k };
+                    let on = if s.outcome == Outcome::Shield { self.on_shield(to, self.drawn(l) - lw * (1.5 * self.k)) } else { self.drawn(l) - lw * (0.9 * self.k) };
                     v.on = Some(on);
                     v.way = lw;
                     v.q1 = p.out(on);
@@ -420,7 +426,7 @@ impl Look {
             for (x, z) in &c {
                 m += h.cell_pos(p.deck, *x, *z);
             }
-            (m * (1.0 / c.len().max(1) as f32) + v3(0.0, 0.9, 0.0)) * self.k
+            self.drawn(m * (1.0 / c.len().max(1) as f32) + v3(0.0, 0.9, 0.0))
         };
         let mut holes: Vec<Vec<(f32, V3, V3, f32)>> = vec![vec![]; n];
         let mut booms = vec![];
@@ -433,7 +439,7 @@ impl Look {
             match &e.what {
                 What::Breach { at, dir, size, .. } if i < n => {
                     // The rules' point lies on the deck's edge; the plating is a little further out.
-                    let at = *at * self.k - *dir * 0.6;
+                    let at = self.drawn(*at) - *dir * 0.6;
                     holes[i].push((t, at, *dir * -1.0, *size));
                     boom(BoomKind::Breach, i, at, *dir * -1.0, *size);
                 }
@@ -442,7 +448,7 @@ impl Look {
                 What::MountLost { mount } if i < n => {
                     let d = design(i);
                     if let Some(m) = d.outside.get(*mount as usize).and_then(|o| d.hull()?.mount(&o.mount)) {
-                        let at = v3(m.pos.0, m.pos.1, m.pos.2) * self.k;
+                        let at = self.drawn(v3(m.pos.0, m.pos.1, m.pos.2));
                         boom(BoomKind::Mount, i, at, at.norm(), 1.0);
                     }
                 }
@@ -535,7 +541,7 @@ impl Look {
                 match d.outside.get(s.mount as usize).and_then(|o| h?.mount(&o.mount)) {
                     Some(m) => {
                         let up = match m.face { Face::Top => 1.0, Face::Bottom => -1.0, _ => 0.0 };
-                        p.out(v3(m.pos.0, m.pos.1 + up * 0.8, m.pos.2) * self.k)
+                        p.out(self.drawn(v3(m.pos.0, m.pos.1, m.pos.2)) + v3(0.0, up * 0.8 * self.k, 0.0))
                     }
                     None => v.q0,
                 }
@@ -547,7 +553,7 @@ impl Look {
         let b = match (v.on, poses.get(s.to as usize)) {
             (Some(l), Some(p)) => {
                 // The spot walks along the hull as the beam burns.
-                let l1 = self.local(r, s.to as usize, s.t1, end) * self.k;
+                let l1 = self.drawn(self.local(r, s.to as usize, s.t1, end));
                 p.out(l + v3((l1.x - l.x).clamp(-4.0, 4.0) * k, 0.0, 0.0))
             }
             _ => v.q1 + (end - s.p1) * k,

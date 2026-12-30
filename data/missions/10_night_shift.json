@@ -247,7 +247,11 @@
   },
   {
    "id": "office",
-   "when": [{"k": "after", "trigger": "b1", "s": 12}],
+   "when": [
+    {"k": "after", "trigger": "b1", "s": 12},
+    {"k": "not", "of": {"k": "held", "base": "office", "side": 0}},
+    {"k": "not", "of": {"k": "after", "trigger": "officewon", "s": 0}}
+   ],
    "then": [
     {"a": "reveal", "at": [492, 0, 196], "r": 30},
     {"a": "goal", "id": "office", "state": "open"},
@@ -259,13 +263,16 @@
     {"a": "say", "who": "tarrow", "text": "Then somebody could go and interrupt the paperwork."}
    ]
   },
+  {"id": "officewon", "when": [{"k": "held", "base": "office", "side": 0}], "then": [{"a": "goal", "id": "office", "state": "done"}]},
   {
-   "id": "officewon",
-   "when": [{"k": "held", "base": "office", "side": 0}],
-   "then": [
-    {"a": "goal", "id": "office", "state": "done"},
-    {"a": "say", "who": "kettle", "text": "Office is ours. There's a form on the desk for one cruiser. It only wanted a signature."}
-   ]
+   "id": "unsigned",
+   "when": [{"k": "after", "trigger": "officewon", "s": 0}, {"k": "not", "of": {"k": "after", "trigger": "b3", "s": 0}}],
+   "then": [{"a": "say", "who": "kettle", "text": "Office is ours. There's a form on the desk for one cruiser. It only wanted a signature."}]
+  },
+  {
+   "id": "signed",
+   "when": [{"k": "after", "trigger": "officewon", "s": 0}, {"k": "after", "trigger": "b3", "s": 0}, {"k": "not", "of": {"k": "after", "trigger": "unsigned", "s": 0}}],
+   "then": [{"a": "say", "who": "kettle", "text": "Office is ours. There's a form on the desk for one cruiser. Signed. We'd have needed to be quicker."}]
   },
   {
    "id": "b2",
@@ -295,7 +302,10 @@
   },
   {
    "id": "lights",
-   "when": [{"k": "base_stock", "base": "time", "item": "fuel", "n": 450}],
+   "when": [
+    {"k": "base_stock", "base": "time", "item": "fuel", "n": 450},
+    {"k": "any", "of": [{"k": "after", "trigger": "shared", "s": 0}, {"k": "after", "trigger": "cut", "s": 0}]}
+   ],
    "then": [
     {"a": "goal", "id": "lights", "state": "done"},
     {"a": "flag", "flag": "conduct", "n": 1},

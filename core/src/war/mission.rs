@@ -11,7 +11,7 @@ impl War {
             GoalSpec::Reach { at, r, squad } => Goal::Reach { at: p3(*at), r: *r, squad: squad.as_ref().map(|s| self.key(s)) },
             GoalSpec::Capture { base } => Goal::Capture { base: self.key(base) },
             GoalSpec::Destroy { squad } => Goal::Destroy { squad: self.key(squad) },
-            GoalSpec::Salvage { n } => Goal::Salvage { n: *n },
+            GoalSpec::Salvage { n, .. } => Goal::Salvage { n: *n },
             GoalSpec::Escort { squad } => Goal::Escort { squad: self.key(squad) },
             GoalSpec::Hold { base } => Goal::Hold { base: self.key(base) },
             GoalSpec::Build { class } => Goal::Build { class: class.clone() },
@@ -48,7 +48,13 @@ impl War {
                 Goal::Destroy { squad } => (self.sides[0].ghosts.get(squad).map(|g| g.pos), (0.0, 0.0)),
                 Goal::Fetch { wreck } => (self.sides[0].wreck_seen.get(wreck).map(|w| w.pos), (0.0, 0.0)),
                 Goal::Escort { squad } => (self.squad(*squad).map(|q| q.pos), (0.0, 0.0)),
-                Goal::Salvage { n } => (None, (self.sides[0].tally.salvaged as f32, *n as f32)),
+                Goal::Salvage { n } => match &self.spec.objectives[i].goal {
+                    GoalSpec::Salvage { from, .. } if !from.is_empty() => {
+                        let done = self.stripped[0].iter().filter(|x| from.contains(x)).count();
+                        (self.sides[0].wreck_seen.values().find(|w| from.contains(&w.name)).map(|w| w.pos), (done as f32, *n as f32))
+                    }
+                    _ => (None, (self.sides[0].tally.salvaged as f32, *n as f32)),
+                },
                 Goal::Supply { base: b, item, amount } => (base(self, *b), (self.base(*b).map_or(0.0, |b| b.stock.item(item)).min(*amount), *amount)),
                 _ => (None, (0.0, 0.0)),
             };
@@ -84,6 +90,7 @@ impl War {
             Cond::BaseStock { base, item, n } => self.base(self.key(base)).is_some_and(|b| b.stock.item(item) >= *n),
             Cond::Salvaged { side: s, n } => side(*s).tally.salvaged >= *n,
             Cond::Fetched { wreck, side } => self.fetched.get(&self.key(wreck)) == Some(side),
+            Cond::Stripped { from, side } => self.stripped[(*side as usize).min(1)].iter().any(|x| from.contains(x)),
             Cond::Built { side: s, class, n } => {
                 let b = &side(*s).tally.built;
                 (if class == "any" { b.values().sum() } else { b.get(class).copied().unwrap_or(0) }) >= *n
@@ -207,12 +214,29 @@ impl War {
                     s.ammo = s.ammo.max(0.0);
                 }
             }
-            Act::Weaken { base, walls, flow } => {
+            Act::Weaken { base, walls, flow, stays } => {
                 if let Some(i) = self.base_ix(self.key(&base)) {
+                    if stays {
+                        self.bases[i].gone = self.bases[i].gone.max(1.0 - walls.clamp(0.0, 1.0));
+                    }
                     self.bases[i].walls = self.bases[i].walls.min(walls.clamp(0.0, 1.0));
                     if let Some(f) = flow {
                         self.bases[i].flow = f.max(0.0);
                     }
+                }
+            }
+            Act::Cut { side, flow } => {
+                let s = &mut self.sides[(side as usize).min(1)];
+                s.cut = s.cut.max(1.0 - flow.clamp(0.0, 1.0));
+            }
+            Act::NoBuilding { side } => {
+                if let Some(a) = &mut self.sides[(side as usize).min(1)].ai {
+                    a.spec.no_building = true;
+                }
+            }
+            Act::NoSalvage { side } => {
+                if let Some(a) = &mut self.sides[(side as usize).min(1)].ai {
+                    a.spec.no_salvage = true;
                 }
             }
             Act::Unlock { key } => {

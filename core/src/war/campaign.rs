@@ -152,6 +152,11 @@ impl Campaign {
         out.unlocked_names = out.unlocked.iter().map(|k| unlock_name(k)).collect();
         self.unlocked = w.sides[0].unlocked.clone();
         self.flags = w.flags.clone();
+        // A mission begun in 0.9.0-beta.2 goes on by the script it was begun with, and that one never noted that the pay came home.
+        let paid = |o: &Objective| (o.id == "crates" || o.id == "barge") && o.state == GoalState::Done;
+        if m.id == "dust_rules" && w.objectives.iter().any(paid) {
+            self.flags.entry("crates".into()).or_insert(1);
+        }
         self.computers = w.sides[0].computers.clone();
         self.computers.truncate(8);
         self.seen_by_ember = w.sides[1].known.clone();

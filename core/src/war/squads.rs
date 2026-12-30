@@ -1,6 +1,25 @@
 //! Squads: moving, burning fuel, and doing what they were told.
 use super::*;
 
+/// Seconds in the dock before a load goes aboard.
+const LOADING: f32 = 5.0;
+/// How much more than a job wants a standing order brings.
+const SPILL: f32 = 25.0;
+/// What a job wants at a base.
+pub(crate) struct Ask {
+    pub item: String,
+    pub amount: f32,
+    pub met: bool,
+}
+/// What a base keeps back for its own ships when a standing order draws on it.
+pub(crate) fn kept(item: &str) -> f32 {
+    match item {
+        "fuel" => KEEP.0,
+        "ammo" => KEEP.1,
+        _ => 0.0,
+    }
+}
+
 impl War {
     pub(crate) fn task_of(&self, t: &TaskSpec) -> Task {
         let k = |s: &String| self.keys.get(s).copied().unwrap_or(0);
@@ -332,11 +351,12 @@ impl War {
         let Some(b) = self.base_ix(base) else { return };
         self.bases[b].stock.add(&c);
         let parts: i32 = c.parts.values().sum();
-        let mut text = format!("{} unloaded {:.0} scrap", self.squads[i].name, c.scrap);
+        let mut had: Vec<String> = [(c.scrap, "scrap"), (c.fuel, "fuel"), (c.ammo, "ammo")].iter().filter(|x| x.0 >= 0.5).map(|x| format!("{:.0} {}", x.0, x.1)).collect();
         if parts > 0 {
-            let p = format!("{parts} {}", if parts == 1 { "part" } else { "parts" });
-            text = if c.scrap < 1.0 { format!("{} unloaded {p}", self.squads[i].name) } else { format!("{text} and {p}") };
+            had.push(format!("{parts} {}", if parts == 1 { "part" } else { "parts" }));
         }
+        let last = had.pop().unwrap_or_default();
+        let text = format!("{} unloaded {}", self.squads[i].name, if had.is_empty() { last } else { format!("{} and {last}", had.join(", ")) });
         let (side, at) = (self.squads[i].side, self.bases[b].pos);
         self.tell(side, NoticeKind::Salvage, format!("{text} at {}.", self.bases[b].name), Some(at));
     }
@@ -407,6 +427,7 @@ impl War {
         } else {
             self.sides[side as usize].tally.salvaged += 1;
             self.fetched.insert(w.id, side);
+            self.stripped[(side as usize).min(1)].push(w.name);
         }
     }
     /// A wreck shows how its ship was built, including parts we could not make before.
@@ -448,6 +469,9 @@ impl War {
                 }
                 self.squads[i].docked = Some(from);
             }
+            if repeat {
+                return self.standing_load(i, f, t);
+            }
             self.squads[i].work += TICK;
             if self.squads[i].work >= 5.0 {
                 self.squads[i].work = 0.0;
@@ -460,6 +484,10 @@ impl War {
                         want.parts.insert(k.clone(), d);
                     }
                 }
+                // For a player, one load to a base with a job is what that job wants, and no more.
+                if self.sides[side as usize].ai.is_none() && self.asks(side, to).iter().any(|a| !a.met) {
+                    want = self.standing_want(side, f, t);
+                }
                 // Fuel and shells go first: nobody ever lost a base for want of spare armour.
                 self.squads[i].load(&mut self.bases[f].stock, &Stock::new(0.0, want.fuel, want.ammo));
                 want.fuel = 0.0;
@@ -467,7 +495,7 @@ impl War {
                 self.squads[i].load(&mut self.bases[f].stock, &want);
                 if !self.squads[i].cargo().is_empty() {
                     self.squads[i].docked = None;
-                } else if !repeat {
+                } else {
                     let name = self.squads[i].name.clone();
                     self.tell(side, NoticeKind::Info, format!("{name} found nothing worth moving."), Some(p));
                     self.squads[i].task = Task::Dock { base: from };
@@ -476,14 +504,180 @@ impl War {
         } else {
             self.squads[i].docked = None;
             if self.go(i, self.bases[t].pos, 5.0) {
+                let short = |w: &War| w.asks(side, to).iter().any(|a| !a.met);
+                let job = short(self) && (repeat || self.sides[side as usize].ai.is_none());
                 self.unload(i, to);
+                if job {
+                    // Counted at once, before the ships in this dock drink from it.
+                    self.mission_tick();
+                }
                 self.squads[i].work = 0.0;
-                if !repeat {
+                if repeat && job && !short(self) {
+                    self.all_brought(side, to);
+                }
+                if !repeat && job && self.bases[t].dry {
+                    self.squads[i].task = Task::Dock { base: from };
+                } else if !repeat {
                     self.squads[i].docked = Some(to);
                     self.squads[i].task = Task::Dock { base: to };
                 }
             }
         }
+    }
+    /// What the mission's jobs want at a base, met or not.
+    pub(crate) fn asks(&self, side: u8, base: Id) -> Vec<Ask> {
+        let have = |item: &str| self.base(base).map_or(0.0, |b| b.stock.item(item));
+        let wanted = self.objectives.iter().filter(|o| side == 0 && matches!(o.state, GoalState::Open | GoalState::Done));
+        wanted
+            .filter_map(|o| match &o.goal {
+                Goal::Supply { base: b, item, amount } if *b == base => Some(Ask { item: item.clone(), amount: *amount, met: o.state == GoalState::Done || have(item) >= *amount }),
+                _ => None,
+            })
+            .collect()
+    }
+    /// How much of an item a standing order may take from a base. The rest is for its own ships, or for a job there.
+    pub(crate) fn spare(&self, side: u8, base: Id, item: &str) -> f32 {
+        let asked = self.asks(side, base).iter().filter(|a| a.item == item).map(|a| a.amount).fold(0.0, f32::max);
+        self.base(base).map_or(0.0, |b| (b.stock.item(item) - asked.max(kept(item))).max(0.0))
+    }
+    /// The next load of "Keep bringing stock". What a job wants at `to` comes first and alone. With no job there it fills the tanks
+    /// and magazines as far as the pumps would, and evens out scrap and parts.
+    fn standing_want(&self, side: u8, f: usize, t: usize) -> Stock {
+        let (from, to) = (&self.bases[f], &self.bases[t]);
+        let (a, b) = (&from.stock, &to.stock);
+        let asks = self.asks(side, to.id);
+        let mut want = Stock::default();
+        if asks.iter().any(|a| !a.met) {
+            for ask in asks.iter().filter(|a| !a.met) {
+                // A little over: ships in that dock go on drinking while the load is on its way. A town takes what it asked for.
+                let n = (ask.amount + if to.dry { 1.0 } else { SPILL } - b.item(&ask.item)).min(self.spare(side, from.id, &ask.item)).max(0.0);
+                match ask.item.as_str() {
+                    "scrap" => want.scrap = n,
+                    "fuel" => want.fuel = n,
+                    "ammo" => want.ammo = n,
+                    p => want.add_part(p, n as i32),
+                }
+            }
+            return want;
+        }
+        let even = |item: &str| ((a.item(item) - b.item(item)) / 2.0).max(0.0);
+        let fill = |item: &str, brim: f32| {
+            let elsewhere = self.objectives.iter().any(|o| side == 0 && o.state == GoalState::Open && matches!(&o.goal, Goal::Supply { base, item: i, .. } if *base != to.id && i == item));
+            let here = asks.iter().find(|a| a.item == item).map(|a| a.amount);
+            let spare = self.spare(side, from.id, item);
+            if self.asks(side, from.id).iter().any(|a| a.item == item) || here.is_some() {
+                // Never below what a job wants here, nor above what one wanted there.
+                (here.unwrap_or(brim) - b.item(item)).max(0.0).min(spare)
+            } else if elsewhere {
+                even(item)
+            } else {
+                even(item).max((brim - b.item(item)).min(spare))
+            }
+        };
+        want.fuel = fill("fuel", BRIM.0);
+        want.ammo = fill("ammo", BRIM.1);
+        want.scrap = even("scrap");
+        for (k, n) in &a.parts {
+            let d = (n - b.count(k)) / 2;
+            if d > 0 {
+                want.parts.insert(k.clone(), d);
+            }
+        }
+        want
+    }
+    /// In the dock at `f` with empty holds and a standing order to `t`: load and go, or wait and say why.
+    fn standing_load(&mut self, i: usize, f: usize, t: usize) {
+        let (side, from) = (self.squads[i].side, self.bases[f].id);
+        let work = self.squads[i].work + TICK;
+        // Waiting (`work` past `LOADING`), it looks again once a second.
+        if work < LOADING || work > LOADING + TICK && self.ticks % 4 != 0 {
+            self.squads[i].work = if work < LOADING { work } else { LOADING + 2.0 * TICK };
+            return;
+        }
+        // Tanks first. A route that never stops would run them dry a little more each time.
+        if self.squads[i].fuel < 0.6 && self.bases[f].stock.fuel > 5.0 {
+            self.squads[i].work = LOADING - TICK;
+            return;
+        }
+        let want = self.standing_want(side, f, t);
+        let room = self.squads[i].cargo_room();
+        // Hardly anything to carry is not worth the fuel of the trip, unless it is the last of what a job wants.
+        let last = { let a = self.asks(side, self.bases[t].id); a.iter().any(|a| !a.met) && a.iter().filter(|a| !a.met).all(|a| want.item(&a.item) + self.bases[t].stock.item(&a.item) >= a.amount) };
+        let go = last || !want.parts.is_empty() || want.weight() >= room * 0.25;
+        for (key, text) in self.cannot_bring(i, f, t, go) {
+            let t0 = self.t();
+            if !self.sides[side as usize].notices.iter().any(|n| n.text.starts_with(&key) && t0 - n.t < 600.0) {
+                let at = self.bases[f].pos;
+                self.tell(side, NoticeKind::Warning, format!("{key}{text}"), Some(at));
+            }
+        }
+        if !go {
+            self.squads[i].work = LOADING + 2.0 * TICK;
+            return;
+        }
+        self.squads[i].work = 0.0;
+        self.squads[i].load(&mut self.bases[f].stock, &Stock::new(0.0, want.fuel, want.ammo));
+        self.squads[i].load(&mut self.bases[f].stock, &Stock { fuel: 0.0, ammo: 0.0, ..want });
+        self.squads[i].docked = if self.squads[i].cargo().is_empty() { Some(from) } else { None };
+    }
+    /// What a standing order cannot do (any more), and why: the beginning by which it is known again, and the rest.
+    fn cannot_bring(&self, i: usize, f: usize, t: usize, goes: bool) -> Vec<(String, String)> {
+        let side = self.squads[i].side;
+        let (from, to, name) = (&self.bases[f], &self.bases[t], &self.squads[i].name);
+        let open: Vec<Ask> = self.asks(side, to.id).into_iter().filter(|a| !a.met).collect();
+        if open.is_empty() {
+            if goes {
+                return vec![];
+            }
+            let full = to.stock.fuel >= BRIM.0 * 0.9 && to.stock.ammo >= BRIM.1 * 0.9;
+            let why = if full { "It has all the fuel and ammo this order brings.".to_string() } else { format!("{} has too little to spare.", from.name) };
+            return vec![(format!("{name} has nothing to bring to {} now.", to.name), format!(" {why} It waits at {} and goes on when there is a load.", from.name))];
+        }
+        let mut out = vec![];
+        for a in open {
+            if goes && self.spare(side, from.id, &a.item) >= 25.0 {
+                continue;
+            }
+            let mut better: Vec<&Base> = self.bases.iter().filter(|b| b.side == side && b.id != to.id && b.id != from.id && self.spare(side, b.id, &a.item) > 150.0).collect();
+            better.sort_by(|x, y| self.spare(side, y.id, &a.item).total_cmp(&self.spare(side, x.id, &a.item)));
+            let keeps = if from.dry { "It makes none.".to_string() } else { match self.asks(side, from.id).iter().find(|x| x.item == a.item) {
+                Some(x) => format!("It needs {:.0} itself.", x.amount),
+                None => format!("It keeps {:.0} for its own ships.", kept(&a.item)),
+            } };
+            let next = match better.first() {
+                Some(b) => format!("{} has some: bring it from there.", b.name),
+                None if !from.dry => "No other base has any over. The next load goes when there is enough of it.".into(),
+                None => "No other base has any over.".into(),
+            };
+            out.push((format!("{} has no more {} to spare for {}.", from.name, a.item, to.name), format!(" {keeps} {next}")));
+        }
+        out
+    }
+    /// The jobs at a base have what they wanted: whoever was bringing it is free again.
+    fn all_brought(&mut self, side: u8, to: Id) {
+        let dry = self.base(to).is_some_and(|b| b.dry);
+        let mut free = vec![];
+        for q in self.squads.iter_mut().filter(|q| q.side == side) {
+            if let Task::Haul { from, to: x, repeat: true } = q.task {
+                if x == to {
+                    // A load on its way still arrives. A town keeps what it was sent: nobody fills up there.
+                    q.task = Task::Dock { base: if q.cargo().is_empty() && (q.docked == Some(from) || dry) { from } else { to } };
+                    q.work = 0.0;
+                    free.push(q.name.clone());
+                }
+            }
+        }
+        let Some((name, at)) = self.base(to).map(|b| (b.name.clone(), b.pos)) else { return };
+        let who = match free.as_slice() {
+            [] => return,
+            [a] => format!("{a} is"),
+            [a @ .., b] => format!("{} and {b} are", a.join(", ")),
+        };
+        self.tell(side, NoticeKind::Good, format!("{name} has everything it was waiting for. {who} free for other work."), Some(at));
+    }
+    /// Holding a standing order that has nothing to carry just now.
+    pub(crate) fn stalled(&self, q: &Squad) -> bool {
+        matches!(q.task, Task::Haul { from, repeat: true, .. } if q.docked == Some(from)) && q.work > LOADING && q.cargo().is_empty()
     }
     fn drones_tick(&mut self) {
         for d in &mut self.drones {

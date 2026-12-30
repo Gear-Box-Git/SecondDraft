@@ -169,7 +169,13 @@
   },
   {
    "id": "lull",
-   "when": [{"k": "after", "trigger": "a4", "s": 0}, {"k": "lost", "squad": "a1"}, {"k": "lost", "squad": "a2"}, {"k": "lost", "squad": "a3"}],
+   "when": [
+    {"k": "after", "trigger": "a4", "s": 0},
+    {"k": "lost", "squad": "a1"},
+    {"k": "lost", "squad": "a2"},
+    {"k": "lost", "squad": "a3"},
+    {"k": "not", "of": {"k": "lost", "squad": "a4"}}
+   ],
    "then": [{"a": "say", "who": "pask", "text": "One left. Do not be clever now. Clever is for the beginning."}]
   },
   {
@@ -180,12 +186,18 @@
   {
    "id": "over",
    "when": [{"k": "after", "trigger": "a4", "s": 0}, {"k": "lost", "squad": "a1"}, {"k": "lost", "squad": "a2"}, {"k": "lost", "squad": "a3"}, {"k": "lost", "squad": "a4"}],
-   "then": [{"a": "goal", "id": "waves", "state": "done"}, {"a": "say", "who": "sefa", "text": "That's all of them. Screen's empty. I'm just going to look at it for a bit."}]
+   "then": [{"a": "goal", "id": "waves", "state": "done"}, {"a": "say", "who": "sefa", "text": "That's all four waves. There's nothing behind them. I'm just going to look at the screen for a bit."}]
   },
+  {"id": "tired", "when": [{"k": "after", "trigger": "a4", "s": 590}], "then": [{"a": "goal", "id": "waves", "state": "done"}]},
   {
-   "id": "tired",
-   "when": [{"k": "after", "trigger": "a4", "s": 590}],
-   "then": [{"a": "goal", "id": "waves", "state": "done"}, {"a": "say", "who": "sorrel", "text": "All Ember ships: break off. We are out of night."}]
+   "id": "called_off",
+   "when": [
+    {"k": "after", "trigger": "tired", "s": 0},
+    {"k": "not", "of": {"k": "after", "trigger": "over", "s": 0}},
+    {"k": "held", "base": "slip4", "side": 0},
+    {"k": "held", "base": "kiln", "side": 0}
+   ],
+   "then": [{"a": "say", "who": "sorrel", "text": "All Ember ships: break off. We are out of night."}]
   },
   {
    "id": "ks",

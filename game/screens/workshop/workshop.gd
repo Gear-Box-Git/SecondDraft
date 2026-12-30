@@ -346,7 +346,7 @@ func _ask_code() -> void:
 			else: try_it.call(t))))
 	s.body.add_child(row)
 	s.body.add_child(said)
-	s.show_up(paste)
+	s.show_up(paste if Settings.pad else line)
 
 
 func _dropped(files: PackedStringArray) -> void:
@@ -360,6 +360,16 @@ func _dropped(files: PackedStringArray) -> void:
 	UI.toast(r[1] if r[1] != "" else look_inside(r[0]), "bad")
 
 
+## Why a code was refused, and what to do when another version of the game made it.
+func _refused() -> String:
+	var why := Core.error
+	if why.ends_with("newer version of the game."):
+		return why + " Update the game to open it."
+	if why.ends_with("different version of the game."):
+		return why + " You have version %s; both of you need the same one." % Core.version["game"]
+	return why
+
+
 ## Reads a code and shows what is in it, without keeping anything. Returns "" or the plain reason it was refused.
 func look_inside(code: String) -> String:
 	code = code.strip_edges()
@@ -367,10 +377,10 @@ func look_inside(code: String) -> String:
 		return "There is nothing to open yet. Copy a code first."
 	var kind := Core.code_kind(code)
 	if kind == "":
-		return Core.error
+		return _refused()
 	var data: Variant = Core.from_code(kind, code)
 	if not data is Dictionary:
-		return Core.error
+		return _refused()
 	var notes := notes_on(kind, data)
 	_incoming = {"kind": kind, "data": data, "notes": notes}
 	for b in _list.get_children():

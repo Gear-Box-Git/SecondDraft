@@ -187,8 +187,24 @@
     {"a": "goal", "id": "fix", "state": "done"},
     {"a": "goal", "id": "clerks", "state": "open"},
     {"a": "arrive", "squad": "clerks"},
-    {"a": "say", "who": "pask", "text": "There. Shells, lift, guns. Remember it. Nine ships in ten that lose, lose from the inside."},
-    {"a": "say", "who": "sefa", "text": "Contact. One corvette. It's asking us for a pass."},
+    {"a": "say", "who": "pask", "text": "There. Shells, lift, guns. Remember it. Nine ships in ten that lose, lose from the inside."}
+   ]
+  },
+  {
+   "id": "pass",
+   "when": [{"k": "after", "trigger": "fed", "s": 0}, {"k": "not", "of": {"k": "after", "trigger": "late", "s": 0}}],
+   "then": [{"a": "say", "who": "sefa", "text": "Contact. One corvette. It's asking us for a pass."}, {"a": "say", "who": "tarrow", "text": "Show it one."}]
+  },
+  {
+   "id": "pass_late",
+   "when": [
+    {"k": "after", "trigger": "fed", "s": 0},
+    {"k": "after", "trigger": "late", "s": 0},
+    {"k": "not", "of": {"k": "lost", "squad": "clerks"}},
+    {"k": "not", "of": {"k": "after", "trigger": "pass", "s": 0}}
+   ],
+   "then": [
+    {"a": "say", "who": "sefa", "text": "They're still at the door. One corvette. It's still asking us for a pass."},
     {"a": "say", "who": "tarrow", "text": "Show it one."}
    ]
   },
@@ -219,7 +235,7 @@
    ],
    "then": [
     {"a": "arrive", "squad": "bailiffs"},
-    {"a": "say", "who": "sefa", "text": "{N:bailiffs} more. By the gap. They were sitting dark behind the rocks. I should've heard that."},
+    {"a": "say", "who": "sefa", "text": "{N:bailiffs} of them. By the gap. They were sitting dark behind the rocks. I should've heard that."},
     {"a": "say", "who": "tarrow", "text": "You heard it now. Drafter, get Stubborn in front."}
    ]
   },
@@ -239,7 +255,7 @@
   },
   {
    "id": "won2",
-   "when": [{"k": "lost", "squad": "bailiffs"}],
+   "when": [{"k": "lost", "squad": "bailiffs"}, {"k": "after", "trigger": "won1", "s": 0}],
    "then": [
     {"a": "order", "squad": "mule", "task": {"k": "go", "path": [[255, 0, 175], [385, 0, 130]]}},
     {"a": "say", "who": "kettle", "text": "Lovely. That's the road clear. Not a scratch on her. Well. Not a new one."}

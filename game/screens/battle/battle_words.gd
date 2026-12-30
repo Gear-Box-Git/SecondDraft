@@ -114,6 +114,9 @@ static func lead(w: BattleWorld, mine: int) -> Array:
 	var share: float = left[0] / maxf(left[0] + left[1], 1.0)
 	if left[0] + left[1] <= 0.0:
 		return ["Nobody left", 0.5]
+	# Before a hull is touched nobody is ahead, whatever they brought.
+	if range(2).all(func(i: int) -> bool: return fleet_hull(w, i) > 0.999 or not w.ships.any(func(s: ShipBody) -> bool: return s.side == i)) and (w.base == null or w.walls_at(w.now) > 0.999):
+		return ["No harm done yet", share]
 	if absf(share - 0.5) < 0.05:
 		return ["Even", share]
 	var ahead := 0 if share > 0.5 else 1

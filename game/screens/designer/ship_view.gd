@@ -99,7 +99,7 @@ static func mount_basis(face: String) -> Basis:
 
 func _make_mount(m: Dictionary) -> void:
 	var n := Node3D.new()
-	n.transform = Transform3D(mount_basis(m["face"]), Vector3(m["pos"][0], m["pos"][1], m["pos"][2]))
+	n.transform = Transform3D(mount_basis(m["face"]), Models.drawn(Vector3(m["pos"][0], m["pos"][1], m["pos"][2])))
 	shell.add_child(n)
 	var r: float = RING[m["size"]]
 	var ring := Node3D.new()
@@ -154,7 +154,7 @@ func deck_y(k: int) -> float:
 		return 0.0 if k == mode else (k - mode) * 9.0
 	var n := decks.size()
 	if is_outside():
-		return k * Core.deck_height - n * Core.deck_height / 2.0
+		return (k - n / 2.0) * Core.deck_height * Models.RISE
 	return (k - (n - 1) / 2.0) * deck_gap()
 
 
@@ -227,7 +227,7 @@ func _frame(at_once := false) -> void:
 	if is_outside():
 		# The hull reaches well past its decks fore and aft.
 		var b := Models.mesh_box(shell)
-		half = Vector3(b.size.x / 2.0 + 0.4, h["decks"].size() + 0.9, h["width"] / 2.0 + 0.9)
+		half = Vector3(b.size.x / 2.0 + 0.4, h["decks"].size() * Models.RISE + 1.2, h["width"] / 2.0 + 0.9)
 		c = Vector3(b.get_center().x, 0, 0)
 	elif not mode is int:
 		half.y = deck_gap() * (decks.size() - 1) / 2.0 + 0.8
@@ -287,7 +287,7 @@ func face(normal: Vector3) -> void:
 
 
 func shake(amount: float) -> void:
-	_shake = maxf(_shake, amount * Settings.get_v("access/screen_shake"))
+	_shake = maxf(_shake, amount * Settings.get_v("access/screen_shake") * (0.0 if UI.still() else 1.0))
 
 
 ## How far the hull reaches towards the camera from its middle, along the view direction `n`.

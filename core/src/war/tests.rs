@@ -615,6 +615,80 @@ fn a_haul_route_moves_stock_until_told_otherwise() {
     assert!(matches!(w.squad(q).unwrap().task, Task::Haul { .. }));
 }
 
+/// A depot with this much fuel and ammo, a yard with little, a hauler squad on a standing route, and maybe jobs at the yard.
+fn route(fuel: f32, ammo: f32, jobs: &[(&str, f32)]) -> War {
+    let (mut depot, mut yard) = (base("depot", "depot", 0, 100.0, 200.0), base("yard", "yard", 0, 200.0, 200.0));
+    depot["stock"] = serde_json::json!({"scrap": 0.0, "fuel": fuel, "ammo": ammo});
+    yard["stock"] = serde_json::json!({"scrap": 5000.0, "fuel": 100.0, "ammo": 100.0});
+    (depot["dry"], yard["dry"]) = (true.into(), true.into());
+    let jobs: Vec<_> = jobs.iter().map(|(item, n)| serde_json::json!({"id": item, "text": item, "shown": true, "goal": {"k": "supply", "base": "yard", "item": item, "amount": n}})).collect();
+    let mut w = board(serde_json::json!({"bases": [depot, yard], "squads": [docked(sq("mules", 0, 100.0, 200.0, &["mule_pack", "mule_pack"]), "depot")], "objectives": jobs}));
+    run(&mut w, 1.0);
+    let task = Task::Haul { from: id(&w, "depot"), to: id(&w, "yard"), repeat: true };
+    order(&mut w, "mules", task).unwrap();
+    w
+}
+fn has(w: &War, k: &str, item: &str) -> f32 {
+    w.base(id(w, k)).unwrap().stock.item(item)
+}
+fn told(w: &War, words: &str) -> usize {
+    w.sides[0].notices.iter().filter(|n| n.text.contains(words)).count()
+}
+#[test]
+fn a_standing_order_brings_what_the_job_asks_for_and_then_stops() {
+    let mut w = route(4000.0, 2000.0, &[("fuel", 2500.0)]);
+    run(&mut w, 600.0);
+    assert!((2500.0..2540.0).contains(&has(&w, "yard", "fuel")), "{}", has(&w, "yard", "fuel"));
+    assert_eq!(has(&w, "yard", "ammo"), 100.0, "nobody asked for ammo");
+    assert!(matches!(squad(&w, "mules").task, Task::Dock { .. }));
+    assert_eq!(told(&w, "has everything it was waiting for. mules is free"), 1);
+}
+#[test]
+fn a_standing_order_leaves_the_depot_its_own_and_says_why_it_waits() {
+    let mut w = route(1200.0, 1000.0, &[("fuel", 2500.0)]);
+    run(&mut w, 900.0);
+    // The haulers' own tanks are filled there too.
+    assert!((KEEP.0 - 220.0..=KEEP.0).contains(&has(&w, "depot", "fuel")), "{}", has(&w, "depot", "fuel"));
+    assert!(told(&w, "depot has no more fuel to spare for yard. It makes none.") >= 1 && told(&w, "no more fuel") <= 2, "said, but not over and over");
+    let q = w.view(0).squads[0].clone();
+    assert!(q.waiting && q.doing.starts_with("Waiting at depot"), "{}", q.doing);
+    let i = w.base_ix(id(&w, "depot")).unwrap();
+    w.bases[i].stock.fuel += 1500.0;
+    run(&mut w, 60.0);
+    assert!(has(&w, "yard", "fuel") > 1500.0, "it goes on by itself: {}", has(&w, "yard", "fuel"));
+}
+#[test]
+fn a_standing_order_without_a_job_fills_the_tanks_and_no_further() {
+    let mut w = route(4000.0, 9000.0, &[]);
+    run(&mut w, 1200.0);
+    // As far as pumps would, or level with the depot if that is more.
+    assert!(has(&w, "yard", "fuel") >= BRIM.0 * 0.9 && has(&w, "yard", "ammo") >= BRIM.1 * 0.9);
+    assert!(has(&w, "depot", "fuel") >= KEEP.0 && has(&w, "depot", "ammo") >= KEEP.1);
+    let mut w = route(700.0, 1500.0, &[]);
+    run(&mut w, 600.0);
+    assert!(has(&w, "depot", "fuel") <= 400.0 && has(&w, "depot", "fuel") > KEEP.0 - 220.0, "{}", has(&w, "depot", "fuel"));
+    assert_eq!(told(&w, "has nothing to bring to yard now"), 1);
+}
+#[test]
+fn a_base_with_a_job_of_its_own_gives_nothing_away() {
+    let mut w = route(100.0, 100.0, &[("fuel", 2500.0)]);
+    let (d, y) = (id(&w, "depot"), id(&w, "yard"));
+    let i = w.base_ix(y).unwrap();
+    w.bases[i].stock.fuel = 2000.0;
+    order(&mut w, "mules", Task::Haul { from: y, to: d, repeat: true }).unwrap();
+    run(&mut w, 200.0);
+    assert!(has(&w, "yard", "fuel") > 1750.0, "but for the haulers' own tanks: {}", has(&w, "yard", "fuel"));
+}
+#[test]
+fn one_load_for_a_job_is_what_the_job_wants() {
+    let mut w = route(4000.0, 4000.0, &[("fuel", 500.0)]);
+    let task = Task::Haul { from: id(&w, "depot"), to: id(&w, "yard"), repeat: false };
+    order(&mut w, "mules", task).unwrap();
+    run(&mut w, 120.0);
+    assert!((500.0..502.0).contains(&has(&w, "yard", "fuel")), "{}", has(&w, "yard", "fuel"));
+    assert!(matches!(squad(&w, "mules").task, Task::Dock { .. }));
+}
+
 // ---- missions ---------------------------------------------------------------------------------
 fn refs(v: &serde_json::Value, f: &mut dyn FnMut(&str, &serde_json::Value)) {
     match v {
@@ -1469,4 +1543,784 @@ fn a_picket_met_on_the_way_does_not_call_off_a_raid() {
         }
     }
     assert_eq!(squad(&w, "a").task, Task::Raid { base: k });
+}
+
+// ---- nothing drags on: what ends a mission that has worn both sides out ---------------------------
+fn acts(j: serde_json::Value) -> Vec<Act> {
+    serde_json::from_value(j).unwrap()
+}
+/// A mission with nobody giving orders on either side, and nothing out there that could start a fight by itself.
+fn quiet(id: &str, flags: &[(&str, i32)], level: Difficulty) -> War {
+    let flags: BTreeMap<String, i32> = flags.iter().map(|(k, n)| (k.to_string(), *n)).collect();
+    let mut w = War::with_past(&campaign::mission(id).unwrap().after(&flags), 3, level, Past { flags, ..Default::default() });
+    run(&mut w, 1.0);
+    w.squads.retain(|q| q.docked.is_some() && q.side == 0);
+    w
+}
+/// Time passes, without the ships that Ember would build meanwhile.
+fn calm(w: &mut War, secs: f32) {
+    for _ in 0..(secs / TICK) as u32 {
+        let (keys, spec) = (&w.keys, &w.spec);
+        w.squads.retain(|q| q.side == 0 || spec.squads.iter().any(|s| keys.get(&s.key) == Some(&q.id)));
+        w.step(TICK);
+    }
+}
+/// So much later, with everybody where they were.
+fn later(w: &mut War, secs: f32) {
+    w.ticks += (secs / TICK) as u32;
+    calm(w, 1.0);
+}
+fn fired(w: &War, k: &str) -> bool {
+    w.fired.contains_key(k)
+}
+fn hold(w: &mut War, k: &str, side: u8) {
+    let i = w.base_ix(id(w, k)).unwrap();
+    w.hand_over(i, side);
+    calm(w, 1.0);
+}
+fn state(w: &War, k: &str) -> GoalState {
+    w.objectives.iter().find(|o| o.id == k).unwrap().state
+}
+fn walls(w: &War, k: &str) -> f32 {
+    w.base(id(w, k)).unwrap().walls
+}
+fn put(w: &mut War, k: &str, x: f32, z: f32) {
+    let i = w.squad_ix(id(w, k)).unwrap();
+    w.squads[i].pos = v3(x, 0.0, z);
+    w.squads[i].docked = None;
+    w.squads[i].task = Task::Idle;
+    calm(w, 1.0);
+}
+fn sink(w: &mut War, k: &str) {
+    let gone = id(w, k);
+    w.pending = None;
+    w.squads.retain(|q| q.id != gone);
+    calm(w, 1.0);
+}
+#[test]
+fn walls_that_were_taken_apart_stay_down_until_somebody_else_moves_in() {
+    let mut w = yard();
+    for a in acts(serde_json::json!([{"a": "weaken", "base": "home", "walls": 0.4, "stays": true}])) {
+        w.act(a);
+    }
+    w.bases[0].guns = vec![0.1; 3];
+    run(&mut w, 900.0);
+    assert!((w.bases[0].walls - 0.4).abs() < 0.01 && w.bases[0].guns.iter().all(|g| (g - 0.4).abs() < 0.01), "{} {:?}", w.bases[0].walls, w.bases[0].guns);
+    // A lighter word later puts nothing back.
+    for a in acts(serde_json::json!([{"a": "weaken", "base": "home", "walls": 0.8, "stays": true}])) {
+        w.act(a);
+    }
+    run(&mut w, 300.0);
+    assert!(w.bases[0].walls < 0.41);
+    w.hand_over(0, 1);
+    run(&mut w, 900.0);
+    assert!(w.bases[0].walls > 0.9);
+}
+#[test]
+fn a_cut_road_starves_every_base_even_one_taken_back() {
+    let made = |cut: Option<f32>| {
+        let mut w = board(serde_json::json!({"bases": [base("home", "slip", 0, 60.0, 200.0), base("far", "yard", 1, 520.0, 200.0)]}));
+        if let Some(f) = cut {
+            for a in acts(serde_json::json!([{"a": "cut", "side": 1, "flow": f}])) {
+                w.act(a);
+            }
+        }
+        // Lost and taken back: a new owner starts with a full road, but not with more road than there is.
+        w.hand_over(1, 0);
+        w.hand_over(1, 1);
+        for b in &mut w.bases {
+            b.stock = Stock::new(3000.0, 500.0, 1000.0);
+        }
+        run(&mut w, 100.0);
+        let s = |i: usize| (w.bases[i].stock.scrap - 3000.0, w.bases[i].stock.fuel - 500.0, w.bases[i].stock.ammo - 1000.0);
+        (s(0), s(1))
+    };
+    let (open, cut) = (made(None), made(Some(0.25)));
+    assert_eq!(open.0, cut.0, "nobody else notices");
+    for (a, b) in [(open.1.0, cut.1.0), (open.1.1, cut.1.1), (open.1.2, cut.1.2)] {
+        assert!(a > 0.0 && (b - a * 0.25).abs() < 0.02 * a, "{open:?} {cut:?}");
+    }
+}
+#[test]
+fn a_side_told_to_stop_building_or_salvaging_does_and_gets_no_lifeboat() {
+    let mut w = board(serde_json::json!({"bases": [base("home", "slip", 0, 60.0, 200.0), base("far", "slip", 1, 520.0, 200.0)],
+        "squads": [docked(sq("m", 1, 520.0, 200.0, &["mule_pack"]), "far"), sq("eye", 1, 460.0, 200.0, &["wren_picket"])], "wrecks": [{"key": "w", "name": "W", "at": [470.0, 0.0, 200.0], "stock": {"scrap": 900.0}}]}));
+    run(&mut w, 1.0);
+    w.set_ai(1, Some(AiSpec::default()), Difficulty::Journeyman);
+    let plan = |w: &War| ai::Ai::new(w.sides[1].ai.as_ref().unwrap().spec.clone(), Difficulty::Journeyman, 3).think(&w.view(1));
+    let builds = |c: &[Command]| c.iter().any(|c| matches!(c, Command::Build { .. }));
+    let cuts = |c: &[Command]| c.iter().any(|c| matches!(c, Command::Task { task: Task::Salvage { .. }, .. }));
+    let c = plan(&w);
+    assert!(builds(&c) && cuts(&c), "{c:?}");
+    for a in acts(serde_json::json!([{"a": "no_building", "side": 1}, {"a": "no_salvage", "side": 1}])) {
+        w.act(a);
+    }
+    let c = plan(&w);
+    assert!(!builds(&c) && !cuts(&c), "{c:?}");
+    hold(&mut w, "far", 0);
+    run(&mut w, 30.0);
+    assert!(!w.bases.iter().any(|b| b.kind == BaseKind::Lifeboat), "ships without a dock, and that is the end of it");
+}
+#[test]
+fn a_hauler_finishes_the_capture_it_started_and_takes_the_wanted_base_first() {
+    // Two open bases, the nearer one of no account: the mission asks for the other.
+    let think = |walls: f32, on: Option<&str>| {
+        let open = |mut b: serde_json::Value| { b["walls"] = walls.into(); b };
+        let mut m = sq("m", 0, 300.0, 200.0, &["mule_pack"]);
+        if let Some(b) = on {
+            m["task"] = serde_json::json!({"k": "capture", "base": b});
+        }
+        let mut w = board(serde_json::json!({"bases": [base("home", "slip", 0, 60.0, 200.0), open(base("near", "depot", 1, 320.0, 150.0)), open(base("prize", "yard", 1, 360.0, 260.0))],
+            "squads": [m, sq("guns", 0, 350.0, 235.0, &["lark_standard", "lark_standard"]), sq("eye", 0, 320.0, 170.0, &["lark_standard"])],
+            "objectives": [{"id": "o", "text": "Take it", "main": true, "shown": true, "goal": {"k": "capture", "base": "prize"}}]}));
+        run(&mut w, 0.5);
+        let c = ai::Ai::new(AiSpec::default(), Difficulty::Journeyman, 3).think(&w.view(0));
+        let told = c.iter().find_map(|c| if let Command::Task { squad, task } = c { (*squad == id(&w, "m")).then(|| task.clone()) } else { None });
+        (told, id(&w, "prize"))
+    };
+    let (told, prize) = think(0.0, None);
+    assert_eq!(told, Some(Task::Capture { base: prize }));
+    // Walls that have begun to mend under our own guns are no reason to turn round.
+    let (told, _) = think(0.2, Some("prize"));
+    assert_eq!(told, None);
+}
+#[test]
+fn a_supply_run_loads_where_it_stands() {
+    let depot = |k: &str, x: f32, fuel: f32| { let mut b = base(k, "depot", 0, x, 300.0); b["stock"]["fuel"] = fuel.into(); b };
+    let mut yard = base("bell", "yard", 0, 500.0, 200.0);
+    yard["stock"]["fuel"] = 100.0.into();
+    let from = |here: f32| {
+        let mut w = board(serde_json::json!({"bases": [yard, depot("a", 100.0, here), depot("b", 250.0, 990.0)], "squads": [docked(sq("m", 0, 100.0, 300.0, &["mule_pack"]), "a")],
+            "objectives": [{"id": "o", "text": "Fill it", "main": true, "shown": true, "goal": {"k": "supply", "base": "bell", "item": "fuel", "amount": 2500.0}}]}));
+        run(&mut w, 0.5);
+        let c = ai::Ai::new(AiSpec::default(), Difficulty::Journeyman, 3).think(&w.view(0));
+        let loads = c.iter().any(|c| matches!(c, Command::Load { squad, stock } if *squad == id(&w, "m") && stock.fuel > 0.0));
+        loads
+    };
+    assert!(from(900.0), "a little less than the other depot has, and no journey to get it");
+    assert!(!from(90.0));
+}
+#[test]
+fn dust_rules_cannot_be_lost_once_the_wages_are_taken() {
+    for won in [true, false] {
+        let mut w = quiet("dust_rules", &[], Difficulty::Foreman);
+        later(&mut w, 300.0);
+        assert!(fired(&w, "convoy"));
+        let c = w.squad_ix(id(&w, "convoy")).unwrap();
+        if won {
+            w.squads[c].ships.retain(|s| !s.is_hauler());
+            calm(&mut w, 1.0);
+        }
+        assert_eq!(fired(&w, "won"), won);
+        let c = w.squad_ix(id(&w, "convoy")).unwrap();
+        w.squads[c].pos = v3(12.0, 0.0, 350.0);
+        calm(&mut w, 2.0);
+        assert_eq!(w.status == Status::Lost, !won, "the escort may go home without them");
+    }
+}
+#[test]
+fn the_convoy_stops_to_count_once_it_has_been_met_and_then_goes_on() {
+    let mut w = quiet("dust_rules", &[], Difficulty::Journeyman);
+    later(&mut w, 300.0);
+    let c = id(&w, "convoy");
+    let here = |w: &mut War| { let i = w.squad_ix(c).unwrap(); w.squads[i].pos = v3(225.0, 0.0, 255.0); run(w, 1.0); };
+    here(&mut w);
+    assert!(!fired(&w, "rest"), "nobody has touched it");
+    // Met: a ship of its escort is gone.
+    let i = w.squad_ix(c).unwrap();
+    w.squads[i].ships[0].battles = 1;
+    here(&mut w);
+    assert!(fired(&w, "rest") && w.clock.is_some());
+    calm(&mut w, 120.0);
+    assert!(squad(&w, "convoy").pos.dist(v3(205.0, 0.0, 270.0)) < 12.0);
+    calm(&mut w, 100.0);
+    assert!(fired(&w, "onward") && squad(&w, "convoy").pos.dist(v3(205.0, 0.0, 270.0)) > 12.0);
+}
+#[test]
+fn marked_drawings_comes_to_a_head() {
+    let mut w = quiet("marked_drawings", &[], Difficulty::Foreman);
+    calm(&mut w, 1.0);
+    assert!(fired(&w, "beat"));
+    for (k, wait) in [("thin", 420.0), ("bare", 300.0), ("walkout", 420.0), ("sortie", 90.0), ("back", 240.0)] {
+        assert!(!fired(&w, k), "{k} too soon");
+        later(&mut w, wait);
+        assert!(fired(&w, k), "{k}");
+    }
+    let ai = &w.sides[1].ai.as_ref().unwrap().spec;
+    assert!(ai.no_building && ai.stance == Stance::Full && state(&w, "shelves") == GoalState::Open);
+    later(&mut w, 900.0);
+    assert_eq!((walls(&w, "assay"), w.status), (0.0, Status::Running), "the door is open, and nobody has won by waiting");
+    let yard = id(&w, "assay");
+    assert!(squad(&w, "back").ships.iter().any(Ship::is_hauler));
+    order(&mut w, "back", Task::Capture { base: yard }).unwrap();
+    calm(&mut w, 240.0);
+    assert!(fired(&w, "won") && w.base(yard).unwrap().side == 0);
+    later(&mut w, 80.0);
+    assert!(fired(&w, "third") && w.status == Status::Running);
+    sink(&mut w, "third");
+    calm(&mut w, 6.0);
+    assert_eq!(w.status, Status::Won);
+}
+#[test]
+fn the_foremans_yard_empties_step_by_step() {
+    let mut w = quiet("foreman", &[], Difficulty::Foreman);
+    later(&mut w, 1080.0);
+    assert!(fired(&w, "tired") && w.sides[1].ai.as_ref().unwrap().spec.no_salvage && !fired(&w, "gate"));
+    later(&mut w, 240.0);
+    assert!(state(&w, "apprentices") == GoalState::Open && walls(&w, "bell") > 0.9);
+    // Nothing happens until somebody fetches them.
+    later(&mut w, 100.0);
+    assert!(!fired(&w, "gate"));
+    put(&mut w, "apprentices", 300.0, 225.0);
+    assert!(fired(&w, "gate") && w.sides[1].ai.as_ref().unwrap().spec.no_building && walls(&w, "bell") <= 0.41);
+    later(&mut w, 330.0);
+    assert!(fired(&w, "patience") && squad(&w, "patience").side == 0);
+    let i = w.base_ix(id(&w, "bell")).unwrap();
+    w.bases[i].walls = 0.0;
+    calm(&mut w, 1.0);
+    assert!(fired(&w, "open_up"));
+    calm(&mut w, 300.0);
+    assert_eq!((walls(&w, "bell"), w.status), (0.0, Status::Running));
+    hold(&mut w, "bell", 0);
+    calm(&mut w, 6.0);
+    assert_eq!(w.status, Status::Won);
+}
+#[test]
+fn the_spring_fleet_comes_when_the_clock_says_and_a_second_van_follows_the_first() {
+    let mut w = quiet("short_commons", &[("shared", 1)], Difficulty::Foreman);
+    let i = w.base_ix(id(&w, "bell")).unwrap();
+    w.bases[i].stock = Stock::new(500.0, 2600.0, 6100.0);
+    calm(&mut w, 1.0);
+    assert!(fired(&w, "full") && !fired(&w, "fleet"));
+    let left = w.clock.as_ref().unwrap().1 - w.t();
+    assert!((295.0..=300.0).contains(&left), "{left}");
+    calm(&mut w, 25.0);
+    assert!(fired(&w, "patience") && squad(&w, "patience").docked == Some(id(&w, "bell")), "Patience is there before the fleet is");
+    later(&mut w, 280.0);
+    assert!(fired(&w, "fleet"));
+    // It is kept out of reach, so that only the vans are told of here.
+    let f = w.squad_ix(id(&w, "fleet")).unwrap();
+    w.squads[f].locked = true;
+    w.squads[f].task = Task::Idle;
+    later(&mut w, 230.0);
+    assert!(fired(&w, "van"));
+    later(&mut w, 430.0);
+    assert!(!fired(&w, "van2"), "one van at a time");
+    sink(&mut w, "van");
+    assert!(fired(&w, "van2") && squad(&w, "van2").ships.iter().all(Ship::is_hauler));
+    assert_eq!(w.status, Status::Running);
+    let mut lost = w.clone();
+    hold(&mut lost, "bell", 1);
+    assert_eq!(lost.status, Status::Lost);
+    sink(&mut w, "fleet");
+    assert_eq!(w.status, Status::Won);
+}
+#[test]
+fn the_larder_feeds_every_ember_ship_in_short_commons() {
+    let mut w = quiet("short_commons", &[("shared", 1)], Difficulty::Journeyman);
+    assert_eq!(w.sides[1].cut, 0.0);
+    hold(&mut w, "larder", 0);
+    assert!((w.sides[1].cut - 0.8).abs() < 0.01);
+}
+#[test]
+fn the_crucible_empties_when_its_day_shift_sees_you() {
+    for flags in [[("shared", 1)], [("cut", 1)]] {
+        let mut w = quiet("the_crucible", &flags, Difficulty::Foreman);
+        w.set_ai(0, None, Difficulty::Journeyman);
+        later(&mut w, 1500.0);
+        assert!(fired(&w, "alone") && w.sides[1].cut > 0.6);
+        later(&mut w, 300.0);
+        assert!(fired(&w, "everybody") && state(&w, "windows") == GoalState::Open);
+        later(&mut w, 600.0);
+        assert!(!fired(&w, "windows") && walls(&w, "crucible") > 0.9, "it waits until somebody goes there");
+        put(&mut w, "everybody", 500.0, 250.0);
+        assert!(fired(&w, "windows") && w.sides[1].ai.as_ref().unwrap().spec.no_building);
+        put(&mut w, "everybody", 40.0, 300.0);
+        later(&mut w, 550.0);
+        assert!(fired(&w, "goods") && squad(&w, "goods").ships.iter().any(Ship::is_hauler));
+        assert!(walls(&w, "crucible") <= 0.41 && w.status == Status::Running);
+        let i = w.base_ix(id(&w, "crucible")).unwrap();
+        w.bases[i].walls = 0.0;
+        calm(&mut w, 1.0);
+        w.command(0, Command::Choose { choice: "coats".into(), option: 0 }).unwrap();
+        calm(&mut w, 300.0);
+        assert!(fired(&w, "open_up") && walls(&w, "crucible") == 0.0);
+        hold(&mut w, "crucible", 0);
+        calm(&mut w, 7.0);
+        assert_eq!(w.status, Status::Won);
+    }
+}
+#[test]
+fn sorrel_walks_out_to_be_met_and_is_not_left_standing_there() {
+    let mut w = War::with_past(&campaign::mission("the_crucible").unwrap().after(&[("shared".to_string(), 1)].into()), 3, Difficulty::Journeyman, Past { flags: [("shared".to_string(), 1)].into(), ..Default::default() });
+    calm(&mut w, 1.0);
+    let m = id(&w, "marshal");
+    w.squads.retain(|q| q.side == 0 || q.id == m);
+    let i = w.squad_ix(m).unwrap();
+    assert!(w.squads[i].locked);
+    w.fired.insert("windows".into(), w.t() - 300.0);
+    calm(&mut w, 1.0);
+    let bell = id(&w, "bell");
+    assert!(state(&w, "sorrel") == GoalState::Open && squad(&w, "marshal").task == Task::Raid { base: bell });
+    let i = w.squad_ix(m).unwrap();
+    w.squads[i].pos = v3(400.0, 0.0, 30.0);
+    w.fired.insert("sorrel".into(), w.t() - 240.0);
+    calm(&mut w, 1.0);
+    assert!(!squad(&w, "marshal").locked, "dry and far from home, it goes back to a dock like anybody else");
+    sink(&mut w, "marshal");
+    assert_eq!(state(&w, "sorrel"), GoalState::Done);
+}
+
+// ---- nobody says what is not so, however fast or slow the player is ------------------------------------
+fn said(w: &War, words: &str) -> usize {
+    w.story.iter().filter(|l| l.text.contains(words)).count()
+}
+fn left(w: &War) -> Option<f32> {
+    w.clock.as_ref().map(|c| c.1 - w.t())
+}
+fn yard_full(w: &mut War) {
+    let i = w.base_ix(id(w, "bell")).unwrap();
+    w.bases[i].stock.fuel = 2600.0;
+    w.bases[i].stock.ammo = 6100.0;
+    calm(w, 1.0);
+    assert!(fired(w, "full"));
+}
+/// Short Commons with the clock at `t`, Bell Yard not full yet, and the fleet (once it is there) standing still.
+fn commons(t: f32, level: Difficulty) -> War {
+    let mut w = quiet("short_commons", &[("shared", 1)], level);
+    let i = w.base_ix(id(&w, "bell")).unwrap();
+    w.bases[i].stock = Stock::new(500.0, 0.0, 0.0);
+    let gap = t - w.t();
+    later(&mut w, gap - 1.0);
+    if let Some(i) = w.squad_ix(w.keys.get("fleet").copied().unwrap_or(0)) {
+        w.squads[i].task = Task::Idle;
+    }
+    w
+}
+const LEVELS: [Difficulty; 4] = [Difficulty::Apprentice, Difficulty::Journeyman, Difficulty::Master, Difficulty::Foreman];
+#[test]
+fn bell_yard_filled_early_brings_the_fleet_in_five_minutes() {
+    for level in LEVELS {
+        for t in [60.0, 900.0, 1790.0] {
+            let mut w = commons(t, level);
+            yard_full(&mut w);
+            assert!(said(&w, "Five minutes") == 1 && (298.0..=300.0).contains(&left(&w).unwrap()), "{level:?} {t}: {:?}", w.clock);
+            let due = w.clock.as_ref().unwrap().1;
+            // The raiders on the road are not what this is about.
+            later(&mut w, 285.0);
+            w.pending = None;
+            w.squads.retain(|q| q.side == 0);
+            assert!(!fired(&w, "fleet") && w.clock.is_some());
+            calm(&mut w, 15.0);
+            assert!((w.fired["fleet"] - due).abs() <= 1.0 && w.clock.is_none(), "{level:?} {t}");
+            assert_eq!((said(&w, "last battle early"), said(&w, "not full yet")), (1, 0));
+        }
+    }
+}
+#[test]
+fn bell_yard_filled_after_thirty_minutes_leaves_the_clock_alone() {
+    for level in LEVELS {
+        for t in [1801.0, 2080.0] {
+            let mut w = commons(t, level);
+            let due = w.clock.as_ref().unwrap().1;
+            yard_full(&mut w);
+            assert!(w.clock.as_ref().unwrap().1 == due && due == 2100.0, "the fleet comes no sooner and no later");
+            assert_eq!((said(&w, "Five minutes"), said(&w, "That clock still stands")), (0, 1));
+            let wait = left(&w).unwrap();
+            later(&mut w, wait);
+            assert!((w.fired["fleet"] - due).abs() <= 1.0 && said(&w, "Five minutes") == 0 && w.clock.is_none(), "{level:?} {t}");
+        }
+    }
+}
+#[test]
+fn bell_yard_filled_with_the_fleet_there_starts_no_clock() {
+    let mut w = commons(2105.0, Difficulty::Journeyman);
+    assert!(fired(&w, "fleet") && said(&w, "not full yet") == 1 && said(&w, "last battle early") == 0);
+    yard_full(&mut w);
+    assert!(w.clock.is_none());
+    assert_eq!((said(&w, "Five minutes"), said(&w, "still out there"), state(&w, "spring")), (0, 1, GoalState::Open));
+    sink(&mut w, "fleet");
+    assert_eq!((w.status, state(&w, "spring"), said(&w, "fill the yard.")), (Status::Won, GoalState::Done, 1), "said once, when the fleet came");
+}
+#[test]
+fn bell_yard_filled_with_the_fleet_beaten_ends_it() {
+    let mut w = commons(2105.0, Difficulty::Journeyman);
+    sink(&mut w, "fleet");
+    assert_eq!((w.status, state(&w, "spring"), said(&w, "All we've got to do now is fill the yard")), (Status::Running, GoalState::Done, 1));
+    later(&mut w, 230.0);
+    assert!(fired(&w, "van") && said(&w, "behind them") == 0 && said(&w, "all on its own") == 1);
+    yard_full(&mut w);
+    assert_eq!((w.status, said(&w, "Five minutes"), said(&w, "still out there"), w.clock.is_none()), (Status::Won, 0, 0, true));
+}
+/// Every countdown to somebody's coming ends when they do come, at every setting.
+#[test]
+fn clocks_end_when_they_say() {
+    for level in LEVELS {
+        let ends = |w: &mut War, k: &str, by: f32| {
+            let due = w.clock.as_ref().unwrap_or_else(|| panic!("a clock before {k}")).1;
+            later(w, due - w.t() - 5.0);
+            assert!(!fired(w, k), "{level:?} {k} too soon");
+            calm(w, 6.0);
+            assert!((w.fired[k] - due).abs() <= by, "{level:?} {k}: {} for {due}", w.fired[k]);
+        };
+        let mut w = quiet("two_kettles", &[], level);
+        calm(&mut w, 30.0);
+        w.command(0, Command::Choose { choice: "shelter".into(), option: 0 }).unwrap();
+        for k in ["a1", "a2", "a3"] {
+            ends(&mut w, k, 1.0);
+        }
+        let mut w = quiet("dust_rules", &[], level);
+        ends(&mut w, "scouts", 1.0);
+    }
+}
+#[test]
+fn slip_fours_raid_is_there_when_the_clock_says_and_the_clock_goes_with_it() {
+    for level in LEVELS {
+        let mut w = quiet("slip_four", &[], level);
+        hold(&mut w, "slip4", 0);
+        w.squads.clear();
+        later(&mut w, 260.0);
+        let due = w.clock.as_ref().unwrap().1;
+        let raid = id(&w, "raid");
+        let p = w.base(id(&w, "slip4")).unwrap().pos;
+        while w.pending.is_none() && w.squad(raid).unwrap().pos.dist(p) > 16.0 {
+            w.step(TICK);
+        }
+        assert!((w.t() - due).abs() < 8.0, "{level:?}: there at {}, and the clock says {due}", w.t());
+        // Beaten on the way in, it takes the clock with it.
+        w.clock = Some(("Raid arrives".into(), w.t() + 30.0));
+        sink(&mut w, "raid");
+        assert!(fired(&w, "beaten") && w.clock.is_none());
+    }
+}
+/// A mission as it opens, with everybody on the map and nobody moving.
+fn opened(id: &str, flags: &[(&str, i32)]) -> War {
+    let flags: BTreeMap<String, i32> = flags.iter().map(|(k, n)| (k.to_string(), *n)).collect();
+    let mut w = War::with_past(&campaign::mission(id).unwrap().after(&flags), 3, Difficulty::Journeyman, Past { flags, ..Default::default() });
+    if let Some(a) = &mut w.sides[1].ai {
+        a.spec.stance = Stance::Hold;
+    }
+    calm(&mut w, 1.0);
+    w
+}
+fn cut_up(w: &mut War, name: &str, side: u8) {
+    let known: Vec<Id> = w.wrecks.iter().filter(|x| x.name == name).map(|x| x.id).collect();
+    w.wrecks.retain(|x| x.name != name);
+    known.iter().for_each(|k| { w.fetched.insert(*k, side); });
+    w.stripped[side as usize].push(name.into());
+    w.sides[side as usize].tally.salvaged += 1;
+    calm(w, 1.0);
+}
+#[test]
+fn clocking_off_told_as_it_happens() {
+    for late in [false, true] {
+        let mut w = opened("clocking_off", &[]);
+        if late {
+            later(&mut w, 140.0);
+            assert!(fired(&w, "late"));
+        }
+        let i = w.squad_ix(id(&w, "stubborn")).unwrap();
+        let d = ai::feed_guns(&w.squads[i].ships[0].design).unwrap();
+        w.squads[i].ships[0] = Ship::new(w.squads[i].ships[0].id, "Stubborn", d);
+        calm(&mut w, 1.0);
+        assert_eq!((said(&w, "Contact. One corvette"), said(&w, "still at the door")), (!late as usize, late as usize));
+        // The bailiffs first and the patrol after: the hauler is still told to go all the way.
+        put(&mut w, "stubborn", 185.0, 165.0);
+        sink(&mut w, "bailiffs");
+        assert!(fired(&w, "ahead") && !fired(&w, "won2"));
+        sink(&mut w, "clerks");
+        assert!(fired(&w, "won1") && fired(&w, "won2") && matches!(&squad(&w, "mule").task, Task::Go { path } if path.last().unwrap().x > 380.0));
+    }
+}
+#[test]
+fn slip_four_told_as_it_happens() {
+    let mut w = opened("slip_four", &[]);
+    cut_up(&mut w, "Somebody Else", 0);
+    hold(&mut w, "slip4", 0);
+    sink(&mut w, "gleaners");
+    assert!(fired(&w, "cleared") && said(&w, "Send the Mule in") == 0, "it is there already");
+    assert_eq!(state(&w, "barge"), GoalState::Open, "that was another wreck");
+    cut_up(&mut w, "Old crane barge", 0);
+    assert_eq!(state(&w, "barge"), GoalState::Done);
+    for way in ["asleep", "empty", "taken"] {
+        let mut w = w.clone();
+        if way == "taken" {
+            hold(&mut w, "shed", 0);
+        }
+        if way != "asleep" {
+            sink(&mut w, "shedders");
+        }
+        later(&mut w, 215.0);
+        sink(&mut w, "raid");
+        assert!(fired(&w, "beaten"));
+        assert_eq!((said(&w, "crew at home"), said(&w, "nobody at home")), ((way == "asleep") as usize, (way == "empty") as usize));
+        // Won without building anything: the job is dropped, and nobody says it was done.
+        hold(&mut w, "shed", 0);
+        later(&mut w, 175.0);
+        assert_eq!((w.status, state(&w, "build")), (Status::Won, GoalState::Hidden));
+    }
+}
+#[test]
+fn finders_told_as_it_happens() {
+    // The tenth wreck found and taken long before anybody mentions it does not end the night, and is not announced again.
+    let mut w = opened("finders", &[]);
+    sink(&mut w, "print");
+    cut_up(&mut w, "Quiet Partner", 0);
+    later(&mut w, 110.0);
+    assert!(said(&w, "Small Print's crossing") == 0 && state(&w, "print") == GoalState::Failed && w.status == Status::Running);
+    cut_up(&mut w, "Second Mortgage", 1);
+    assert_eq!(state(&w, "brain"), GoalState::Failed);
+    w.sides[0].tally.salvaged = 5;
+    calm(&mut w, 1.0);
+    later(&mut w, 10.0);
+    sink(&mut w, "weigh");
+    calm(&mut w, 5.0);
+    assert_eq!((w.status, said(&w, "There's a tenth"), w.flags.get("small_print")), (Status::Won, 0, None));
+    // Ember finding the tenth is news only to somebody who has heard of it.
+    for heard in [true, false] {
+        let mut w = opened("finders", &[]);
+        if !heard {
+            cut_up(&mut w, "Quiet Partner", 1);
+        }
+        later(&mut w, 110.0);
+        w.sides[0].tally.salvaged = 5;
+        calm(&mut w, 1.0);
+        later(&mut w, 10.0);
+        sink(&mut w, "weigh");
+        calm(&mut w, 4.0);
+        if heard {
+            cut_up(&mut w, "Quiet Partner", 1);
+        }
+        calm(&mut w, 4.0);
+        let n = heard as usize;
+        assert_eq!((w.status, said(&w, "There's a tenth"), said(&w, "whispering's stopped")), (Status::Won, n, n));
+        assert_eq!(state(&w, "partner"), if heard { GoalState::Failed } else { GoalState::Hidden });
+    }
+    // Small Print shot down after the fifth wreck sends no thanks.
+    for spared in [true, false] {
+        let mut w = opened("finders", &[]);
+        later(&mut w, 110.0);
+        w.sides[0].tally.salvaged = 5;
+        calm(&mut w, 1.0);
+        later(&mut w, 10.0);
+        sink(&mut w, "weigh");
+        if !spared {
+            sink(&mut w, "print");
+        }
+        calm(&mut w, 4.0);
+        cut_up(&mut w, "Quiet Partner", 0);
+        calm(&mut w, 4.0);
+        assert_eq!((w.status, w.flags.contains_key("small_print"), state(&w, "print") == GoalState::Done), (Status::Won, spared, spared));
+    }
+}
+#[test]
+fn kilns_tanker_is_stopped_when_the_tanker_is() {
+    let mut w = quiet("kiln", &[], Difficulty::Journeyman);
+    later(&mut w, 285.0);
+    let i = w.squad_ix(id(&w, "tanker")).unwrap();
+    assert_eq!(state(&w, "tanker"), GoalState::Open);
+    w.squads[i].ships.retain(|s| !s.is_hauler());
+    put(&mut w, "tanker", 300.0, 352.0);
+    put(&mut w, "tanker", 10.0, 372.0);
+    assert_eq!((state(&w, "tanker"), said(&w, "Tanker Six has stopped"), said(&w, "Tanker's away")), (GoalState::Done, 0, 0), "its escort is not the tanker");
+}
+#[test]
+fn dust_rules_told_as_it_happens() {
+    let start = || {
+        let mut w = quiet("dust_rules", &[], Difficulty::Journeyman);
+        cut_up(&mut w, "Outrider", 0);
+        later(&mut w, 300.0);
+        w
+    };
+    let wages = |w: &mut War| {
+        let c = w.squad_ix(id(w, "convoy")).unwrap();
+        w.squads[c].ships.retain(|s| !s.is_hauler());
+        calm(w, 1.0);
+    };
+    for crates in [true, false] {
+        let mut w = start();
+        // Struck once: it stops to count, and the clock for that goes when it is beaten.
+        let c = w.squad_ix(id(&w, "convoy")).unwrap();
+        w.squads[c].ships[0].battles = 1;
+        put(&mut w, "convoy", 225.0, 255.0);
+        assert!(fired(&w, "rest") && w.clock.is_some());
+        wages(&mut w);
+        assert!(fired(&w, "won") && w.clock.is_none() && state(&w, "crates") == GoalState::Open, "an outrider carries no wages");
+        sink(&mut w, "convoy");
+        later(&mut w, 35.0);
+        sink(&mut w, "coll");
+        if crates {
+            cut_up(&mut w, "Wages, South", 0);
+            assert_eq!(state(&w, "crates"), GoalState::Done);
+        }
+        later(&mut w, 570.0);
+        assert!(fired(&w, "half"));
+        assert_eq!((said(&w, "Hang on. These crates"), said(&w, "Ember's pay list")), (crates as usize, !crates as usize));
+        assert!((left(&w).unwrap() - 100.0).abs() < 2.0);
+        later(&mut w, 100.0);
+        put(&mut w, "barge", 12.0, 350.0);
+        assert_eq!((said(&w, "half by us"), said(&w, "paid by Ember after all")), (crates as usize, !crates as usize));
+        let end = campaign::said(&w.spec.debrief, &w.flags);
+        assert_eq!(end.iter().filter(|l| l.text.starts_with("The pay was real")).count(), 1);
+        assert_eq!(end.iter().any(|l| l.text.contains("Crates of it")), crates);
+    }
+}
+/// The beta's script never raised the flag that its new closing talk asks for.
+#[test]
+fn a_beta_save_of_dust_rules_ends_with_what_happened() {
+    for home in ["crates", "barge", ""] {
+        let mut c = campaign::Campaign::new(5, Difficulty::Journeyman);
+        c.next = campaign::missions().iter().position(|m| m.id == "dust_rules").unwrap();
+        let mut w = c.start().unwrap();
+        w.spec.triggers.iter_mut().for_each(|t| t.then.retain(|a| !matches!(a, Act::Flag { flag, .. } if flag == "crates")));
+        w.objectives.iter_mut().filter(|o| o.id == home).for_each(|o| o.state = GoalState::Done);
+        w.act(Act::Win);
+        let end = c.finish(&w).unwrap().lines;
+        assert_eq!(end.iter().filter(|l| l.text.starts_with("The pay was real")).count(), 1);
+        assert_eq!(end.iter().any(|l| l.text.contains("still out there")), home.is_empty(), "{home}");
+    }
+}
+#[test]
+fn the_ferry_can_be_helped_as_long_as_it_is_there() {
+    let mut w = opened("dead_weight", &[]);
+    later(&mut w, 340.0);
+    w.pending = None;
+    w.squads.retain(|q| q.side == 0);
+    put(&mut w, "patience", 690.0, 190.0);
+    assert!(fired(&w, "home") && state(&w, "ferry") == GoalState::Open);
+    put(&mut w, "lark", 430.0, 322.0);
+    assert_eq!((state(&w, "ferry"), w.flags["ferry_safe"]), (GoalState::Done, 1));
+}
+#[test]
+fn marked_drawings_told_as_it_happens() {
+    let mut w = opened("marked_drawings", &[]);
+    cut_up(&mut w, "Somebody Else", 0);
+    assert_eq!(state(&w, "evidence"), GoalState::Open);
+    let mut slow = w.clone();
+    sink(&mut slow, "red");
+    assert_eq!(said(&slow, "nobody home"), 1);
+    hold(&mut slow, "tanks", 0);
+    assert!(fired(&slow, "second"));
+    // The yard first, then the tanks: nobody comes out of a yard that is ours.
+    hold(&mut w, "assay", 0);
+    assert_eq!((state(&w, "first"), state(&w, "new")), (GoalState::Hidden, GoalState::Hidden), "not done, and not needed any more");
+    hold(&mut w, "tanks", 0);
+    sink(&mut w, "red");
+    assert!(fired(&w, "beat") && !fired(&w, "second") && said(&w, "nobody home") == 0);
+}
+#[test]
+fn two_kettles_told_as_it_happens() {
+    for held in [true, false] {
+        let mut w = quiet("two_kettles", &[], Difficulty::Journeyman);
+        calm(&mut w, 30.0);
+        w.command(0, Command::Choose { choice: "shelter".into(), option: 1 }).unwrap();
+        for _ in 0..3 {
+            later(&mut w, 180.0);
+        }
+        assert!(fired(&w, "a4"));
+        for k in ["a1", "a2", "a4", "a3"] {
+            if held || k != "a3" {
+                sink(&mut w, k);
+            }
+        }
+        assert_eq!((said(&w, "One left"), said(&w, "all four waves")), (0, held as usize));
+        if held {
+            continue;
+        }
+        hold(&mut w, "kiln", 1);
+        later(&mut w, 600.0);
+        assert!(fired(&w, "tired") && said(&w, "break off") == 0 && w.status == Status::Running, "the fight for Kiln goes on");
+        hold(&mut w, "kiln", 0);
+        calm(&mut w, 5.0);
+        assert_eq!((w.status, said(&w, "break off")), (Status::Won, 1));
+    }
+}
+#[test]
+fn the_spike_turns_barges_round_only_while_there_are_some() {
+    for t in [100.0, 1100.0] {
+        let mut w = quiet("foreman", &[], Difficulty::Journeyman);
+        later(&mut w, t);
+        hold(&mut w, "spike", 0);
+        assert!(state(&w, "spike") == GoalState::Done && said(&w, "just turned round") == (t < 1000.0) as usize);
+    }
+}
+#[test]
+fn night_shift_told_as_it_happens() {
+    for when in ["before", "in time", "too late"] {
+        let mut w = opened("night_shift", &[]);
+        w.squads.retain(|q| q.side == 0);
+        let i = w.base_ix(id(&w, "time")).unwrap();
+        w.bases[i].stock.fuel = 500.0;
+        calm(&mut w, 1.0);
+        assert!(!fired(&w, "lights"), "nobody has asked for it yet");
+        if when == "before" {
+            hold(&mut w, "office", 0);
+        }
+        put(&mut w, "lark", 310.0, 180.0);
+        w.command(0, Command::Choose { choice: "foreman".into(), option: 0 }).unwrap();
+        calm(&mut w, 1.0);
+        assert!(fired(&w, "lights"));
+        put(&mut w, "lark", 75.0, 190.0);
+        put(&mut w, "night", 75.0, 190.0);
+        for wait in [56.0, 13.0, 100.0, 130.0] {
+            if when == "in time" && wait == 100.0 {
+                hold(&mut w, "office", 0);
+            }
+            later(&mut w, wait);
+            w.pending = None;
+            w.squads.retain(|q| q.side == 0);
+        }
+        assert_eq!(said(&w, "I know where they're coming from"), (when != "before") as usize);
+        assert_eq!((fired(&w, "b3"), fired(&w, "b3s")), (when == "too late", when != "too late"));
+        if when == "too late" {
+            hold(&mut w, "office", 0);
+        }
+        assert_eq!((said(&w, "only wanted a signature"), said(&w, "Signed.")), ((when != "too late") as usize, (when == "too late") as usize));
+    }
+}
+#[test]
+fn the_larder_is_not_found_twice_and_tallow_is_lit_by_us() {
+    // Nobody lights a town by waiting.
+    let mut w = quiet("short_commons", &[("shared", 1)], Difficulty::Apprentice);
+    w.squads.clear();
+    calm(&mut w, 900.0);
+    let b = w.base(id(&w, "tallow")).unwrap();
+    assert!(b.stock.fuel == 0.0 && b.stock.scrap > 100.0 && state(&w, "tallow") == GoalState::Open);
+    let mut w = opened("short_commons", &[("shared", 1)]);
+    hold(&mut w, "larder", 0);
+    w.squads.retain(|q| q.side == 0);
+    hold(&mut w, "tallow", 1);
+    let i = w.base_ix(id(&w, "tallow")).unwrap();
+    w.bases[i].stock.fuel = 700.0;
+    later(&mut w, 290.0);
+    assert!(state(&w, "larder") == GoalState::Done && said(&w, "Found where they eat") == 0 && !fired(&w, "tallow"));
+    hold(&mut w, "tallow", 0);
+    assert!(fired(&w, "tallow"));
+}
+#[test]
+fn sorrel_goes_home_when_she_is_let_go() {
+    let mut w = opened("the_crucible", &[("shared", 1)]);
+    let m = id(&w, "marshal");
+    w.squads.retain(|q| q.side == 0 || q.id == m);
+    w.fired.insert("windows".into(), w.t() - 300.0);
+    calm(&mut w, 1.0);
+    assert_eq!(state(&w, "sorrel"), GoalState::Open);
+    let i = w.base_ix(id(&w, "crucible")).unwrap();
+    w.bases[i].walls = 0.0;
+    calm(&mut w, 1.0);
+    w.command(0, Command::Choose { choice: "terms".into(), option: 0 }).unwrap();
+    calm(&mut w, 1.0);
+    assert_eq!(state(&w, "sorrel"), GoalState::Hidden, "there is nobody left to meet");
+    later(&mut w, 300.0);
+    assert!(squad(&w, "marshal").locked, "nobody calls her back");
+    sink(&mut w, "marshal");
+    assert_eq!(said(&w, "a proper fight. Thank you"), 0);
+    // The other way round from the bellows: both held, then one lost and taken back.
+    let mut w = opened("the_crucible", &[("shared", 1)]);
+    w.squads.retain(|q| q.side == 0);
+    hold(&mut w, "coke", 0);
+    hold(&mut w, "bellows", 0);
+    assert!(fired(&w, "starved"));
+    hold(&mut w, "coke", 1);
+    assert_eq!(said(&w, "The Bellows is ours"), 0, "that is old news");
 }

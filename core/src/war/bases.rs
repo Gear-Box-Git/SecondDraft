@@ -220,19 +220,22 @@ impl War {
             let Some(b) = self.bases.get_mut(i) else { break };
             if b.side < 2 {
                 let (s, f, a) = b.kind.makes();
-                b.stock.scrap += s * b.flow * TICK;
+                let road = 1.0 - self.sides[b.side as usize].cut;
+                b.stock.scrap += s * b.flow.min(road) * TICK;
                 // Tanks and magazines have a brim; scrap can always be piled higher.
-                if b.stock.fuel < BRIM.0 {
+                if b.stock.fuel < BRIM.0 && !b.dry {
                     // The emptier the tanks, the harder the pumps run: a fleet may have to wait, never for ever.
-                    b.stock.fuel += f * TICK * if b.stock.fuel < DREGS.0 { 3.0 } else { 1.0 };
+                    b.stock.fuel += f * road * TICK * if b.stock.fuel < DREGS.0 { 3.0 } else { 1.0 };
                 }
-                if b.stock.ammo < BRIM.1 {
-                    b.stock.ammo += a * TICK * if b.stock.ammo < DREGS.1 { 3.0 } else { 1.0 };
+                if b.stock.ammo < BRIM.1 && !b.dry {
+                    b.stock.ammo += a * road * TICK * if b.stock.ammo < DREGS.1 { 3.0 } else { 1.0 };
                 }
                 if t - b.raided > 120.0 {
-                    b.walls = (b.walls + TICK / 900.0).min(1.0);
+                    // What is lower than it could be mends; what is higher is left alone.
+                    let most = 1.0 - b.gone;
+                    b.walls = b.walls.max((b.walls + TICK / 900.0).min(most));
                     for g in &mut b.guns {
-                        *g = (*g + TICK / 700.0).min(1.0);
+                        *g = g.max((*g + TICK / 700.0).min(most));
                     }
                 }
             }
@@ -408,6 +411,7 @@ impl War {
         b.capture = 0.0;
         b.capturer = None;
         b.flow = 1.0;
+        b.gone = 0.0;
         b.saving = false;
         b.walls = b.walls.max(0.3);
         b.raided = -999.0;
@@ -434,6 +438,10 @@ impl War {
         let s = &self.sides[side as usize];
         let held: Vec<usize> = (0..self.bases.len()).filter(|i| self.bases[*i].side == side && self.bases[*i].kind != BaseKind::Depot).collect();
         if held.is_empty() {
+            // A side that never builds has no use for one: when its last dock goes, its ships have nowhere left to mend.
+            if s.ai.as_ref().is_some_and(|a| a.spec.no_building) {
+                return;
+            }
             // Before a mission's first base it only comes if the last hauler is gone.
             let hauler = self.squads.iter().any(|q| q.side == side && q.ships.iter().any(Ship::is_hauler));
             if (s.had_base || side == 0 && !hauler) && self.t() > 2.0 {
@@ -450,7 +458,7 @@ impl War {
         let b = &mut self.bases[held[0]];
         if (fighters < 2 || haulers < 1) && b.stock.scrap < 1250.0 {
             // Help comes down the same road as everything else: a base that has been starved gets little of it.
-            b.stock.scrap += 4.5 * b.flow;
+            b.stock.scrap += 4.5 * b.flow.min(1.0 - self.sides[side as usize].cut);
             b.stock.fuel = b.stock.fuel.max(60.0);
             b.stock.ammo = b.stock.ammo.max(120.0);
         }
@@ -473,7 +481,7 @@ impl War {
         let id = self.id();
         self.bases.push(Base {
             id, name: "The lifeboat".into(), kind: BaseKind::Lifeboat, side, pos, stock: Stock::new(700.0, 200.0, 400.0), walls: 1.0, guns: vec![], queue: vec![],
-            berth: vec![], capture: 0.0, capturer: None, raided: -999.0, flow: 1.0, saving: false, told: -999.0,
+            berth: vec![], capture: 0.0, capturer: None, raided: -999.0, flow: 1.0, dry: false, gone: 0.0, saving: false, told: -999.0,
         });
         self.tell(side, NoticeKind::Warning, "Nowhere left to build. The lifeboat has put its lights on: it can make corvettes and haulers. Take a slip or a yard with them.", Some(pos));
     }

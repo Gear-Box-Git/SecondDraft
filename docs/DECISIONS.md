@@ -290,3 +290,81 @@ Newest last. One or two lines each: what, why.
 - **A raid** needs fuel for the trip and the road home before it sets out, does not turn back when the base is nearer than home, and is judged by the walls only if it reached them. Before, a picket met on the way called it off for five minutes.
 - **RULES_VERSION stays at 2.** It counts changes that make a battle play out differently. These change orders on the map only; the golden battles are the same, replays still open, and a war save goes on with the new computer.
 - **Tried on seeds nobody had looked at.** Some earlier versions did well on the first seeds and worse on fresh ones, so `BALANCE.md` gives both.
+## Long, low hulls (after review 5)
+- **Why they were tall.** The model was drawn at the rules' height: decks 2.0 apart on squares of 1, so three decks and their plating stood about 7 high on a tall part only 13 long. The rest was a thin prow.
+- **The picture is lowered, not the rules.** Heights on a ship are drawn at 0.72 (`RISE`). Deck height is part of the rules, so changing it there would have changed every battle and closed old replays. `core/`, the catalogue and RULES_VERSION are untouched.
+- **One factor for all hulls and all heights**, so that a room, its hole and the shot that made it move together. A factor for each hull would look better on some and be easy to get wrong.
+- **0.72** was chosen by eye against the concept on the Lark and the Bastion. Rooms still read through a hole. Rows of side mounts are already close, so there is little room to go lower.
+- **Guns, racks, emitters and bells keep their shape.** Squeezed, round things look wrong. They look a little larger against the hull than before.
+- **Hulls did not get longer overall.** The rules' flight box sets the length. The tall part runs further forward instead: about 17 of the Lark's 26.6, from 13.
+- **Hits are drawn at the lowered height too**, so a shot ends on the plating the record names. It is up to about one unit from the rules' own line at the top and bottom of a ship.
+- **A docked ship is let down** so that its keel still rests in the cradle.
+
+## Missions that never ended (before 1.0)
+- **What was wrong.** Both sides were worn out and neither could finish. Six causes, found in logs of the plays that took over an hour:
+  - Walls and guns grew back after the story said they had been taken apart.
+  - A base that Ember took back had its full supplies again, whatever had been cut before.
+  - Ember lived on wrecks: up to 110 of them in one play.
+  - Haulers turned back from an open base whenever its walls began to mend, or could not choose between two, and in Short Commons they flew between two depots without loading.
+  - A squad with standing orders (Sorrel's) ran dry beside Bell Yard and stayed there for good.
+  - Ember had no hauler left, so it could not win either.
+- **Every change is an event on the map** with somebody saying it, and nothing is won by waiting. A core test lets the time run out in Marked Drawings and The Crucible and finds the mission still going.
+- **New things a mission can do** (`war/spec.rs`, all additive): `weaken` with `stays`, `cut`, `no_salvage`, `no_building`. `cut` belongs to the side, not the base, so taking a base back does not mend the road.
+- **Stopping haulers altogether was tried and dropped.** Ember could then never take a base, and more wars stood still.
+- **A side that builds nothing gets no lifeboat.** For Ember in Short Commons it was only a dock that could never be taken.
+- **Last pushes help both sides end it.** In Short Commons a second van comes for Bell Yard: a player who has nothing left loses, instead of holding on for ever.
+- **Dust Rules could be lost after it was won**, when the escort reached the edge of the map after the wages were taken. That was a fault.
+- **The Marshal's own squad in Dead Weight is the same at every setting**, because it was one ship too many for Foreman.
+- **`level.rs` is unchanged.** What a setting means is the same as in the beta.
+- **RULES_VERSION stays at 2.** No battle plays out differently.
+- **Old saves:** a save holds its mission's own script, so a mission half done in the beta goes on by the old one. Five such saves are kept in `core/old_saves/` and played on in a test.
+
+## Challenges, skirmish, range and duel from start to finish
+- **Messages end with the stage of a duel that caused them.** "X stays at home. Bring it back" named a ship of the first player's while the second was sitting down. The tests now look through everything on the page for the other side's names.
+- **A judged battle can be seen again** and comes back to the same result. It is not judged a second time, so looking costs no try.
+- **In a battle the d-pad goes between moments and ships, the left stick between buttons.** The hints had promised the first; the d-pad only moved the focus.
+- **The range's dice are on X for a gamepad.** Every direction belongs to the setting under the focus there. N stays on the keyboard.
+- **From range to board and back is one round trip**: the changed drawing is tested, under the same entry in the library, and no pages pile up.
+- **Less flashing is measured, not assumed.** The first measurement showed that the setting did next to nothing (swing 1.37 against 1.41). Light from blasts, shells and lamps is now capped, not only dimmed. The yardstick is taken from WCAG 2.3.1: no more than a quarter of any third-by-third window may flash more than three times a second. The first guess at a limit was a fortieth of the whole picture; it was dropped for the published one while the test was being written. Frames without effects are subtracted, so what is judged is the light of effects alone: light and dark from ships that move is left out. With it left in, all three scenes that are filmed are over a quarter even with the setting on (51%, 31% and 46%). Red flashes are not measured. So the figures say how much the setting takes away, not that the game meets the rule. Without the setting a ship lost close by is far over the limit, so the setting matters.
+- **Colours are checked by calculation** for red, green and blue blindness at full strength (Machado and others, 2009), and need a distance of 30 (CIE 1976) between things that must be told apart. Good and bad also differ by icon.
+- **The film test is not part of the usual smoke run**, because it needs a drawn picture and about five minutes: `tools/flashes.sh`.
+
+## Lines, clocks and holes that are true (after review 7)
+- **A line is said by the trigger that knows it is true.** Where a line depended on the player's speed, the event keeps its trigger and its words moved to small ones after it: one for each way it can have gone, each barring the others.
+- **Short Commons.** Filled before 30:00, the fleet comes in five minutes, as before. From 30:00 it comes at 35:00 whatever is done, so the clock is left alone. With the fleet there, no clock. Beating the fleet is marked as done when it is done, full yard or not.
+- **The raid on Slip Four** takes 63 seconds at every setting. The clock said 105; it says 65.
+- **Jobs closed because they no longer matter are hidden, not ticked** (`goal` with `hidden`). A win used to tick "Build something" for a player who built nothing.
+- **Wrecks by name.** Any wreck used to count as the crane barge, Exhibit Nine or the pay. New and additive: the condition `stripped`, `from` on the goal `salvage` (which also marks the wreck on the map), and `stripped` in the save. The computer's haulers go for a marked wreck first.
+- **Tallow is `dry`** (new and additive, for a base). Its own pumps used to finish "Send 400 fuel to Tallow" in under four minutes with nobody at the controls. Its two points of conduct now have to be earned.
+- **Tanker Six is the tanker.** Its escort getting away is no longer the tanker getting away.
+- **Measured** with the computer playing both sides: seven missions, 6 plays each at Journeyman and Foreman. 84 of 84 won, 83 before. Mean lengths moved by five minutes at most, but for Short Commons at Foreman (32 minutes, 42 before).
+- **Old saves** carry their own script, so a mission half done says what it said when it was begun. RULES_VERSION stays at 2.
+- **Holes.** The record says where a shot met the decks, and the plating stands off from them. A hole deeper than 0.7 of its own radius is brought out from the middle line of the hull, the way the shader cuts, to that depth and no further. With no plating near that way it goes to the nearest, on the side of the shot if possible. The record, the shots and the call-outs are untouched.
+- **Nearer still looked worse.** The shader also bends the corners of long plates near a hole, and at 0.35 whole strips of the Lark's deck stood up.
+- **Sparks and shots are held lower still with "Less flashing".** In an ice battle, with nothing bright behind, they were most of what still flashed over a blast: 34% of the worst third before, 22% after, and 3% with none drawn at all. Shots keep more light than sparks, because they say who fires at whom.
+
+## The war map with large words, and small mends after review 7
+- **The lists beside the map scroll, they do not shrink.** When jobs and squads do not both fit, the squads get at least 55% of the height, since they are used most, and one line of news keeps its place. Nothing is folded away: a done job can still be read.
+- **The chosen squad and the main job in hand scroll into sight by themselves**, only when they change, so a list the player has scrolled stays where it is.
+- **What stands at the foot of the map measures the strip of keys**, which takes two lines with a gamepad and large words.
+- **Opening a base takes away a note about the map.** It spoke of things no longer in the picture.
+- **After a lost challenge the other medals are left open**, with a grey dot. Met or not, they count for nothing without the win, and a cross beside a limit that was kept is untrue.
+- **Two sorts of advice have no "Try it on"**: a ship that did well, and one that went in hurt. No change to its drawing answers either. The ship can still be chosen from the row below.
+- **In the first view of a battle nobody is cut by the edge**, even if that means a wider and calmer view than two ships close by. Later views may still cut a ship that is not what they are about. A window squarer than 16:9 stands a little further off in every view.
+
+## Supply, and advice that can be followed (after review 8)
+- **Why Short Commons stuck.** "Keep bringing stock" evened two bases out, and stopped when they were level. Bell Yard wants 2,500 fuel, and Kiln never had twice that. The hint named an order that could not do the job.
+- **The order was mended, not the mission.** It brings what a job asks for at that base first and alone, then fills fuel and ammo to what the store holds, and evens out scrap and parts as before. It never takes the last of a base: 300 fuel and 900 ammo stay, enough to fill a squad, or whatever a job asked of that base.
+- **An order that can do no more says so**, with the reason and another base that has some, once in ten minutes. The squad stays on the route, because the pumps go on. When the job is done, the squad is free, and that is said too.
+- **A delivery counts when it is unloaded.** Ships in the same dock used to fill their tanks from it before the job was reckoned.
+- **Conquest and the computer are unchanged.** The computer never gives the standing order. 20 small wars and seven missions (6 plays each at Apprentice, Journeyman and Foreman) came out the same, play for play, before and after.
+- **"What to do next" moved from the screen into `core/src/war/advice.rs`.** The screen only words it for mouse or pad. So it can be tested: a reader who does what the line says, and nothing else, plays every mission. Before, that reader could not finish Finders, Dead Weight or Marked Drawings, and hardly ever Two Kettles.
+- **Measured** by that reader. Short Commons, 20 plays each way at each of the four settings: 158 of 160 won. Those seeds were kind at Foreman: on 60 others the advice won 96 of 120 there, and 119 of 120 at the other three settings (review 9). The other eleven missions, 5 plays each: 234 of 240. The six lost were lost in battle, in The Foreman and The Crucible. All at Apprentice, the only setting that shows the line, were won.
+- **The tests ask for less than all** at the harder settings (3 of 4 in Short Commons at Foreman, 2 of 3 elsewhere above Apprentice). Someone with no plan of their own may lose a battle there. What may never happen is a job that the advice cannot do, an order that the rules refuse, or a squad ordered about more than five times in ten seconds.
+- **Conquest is mostly lost by the advice alone.** There it is a help, not a plan. No job is out of reach.
+- **The pay in Dust Rules.** A mission begun in the beta has a script that never notes it. The campaign now reads it from the jobs that are done.
+## First views that hold everybody (after review 8)
+- **Everybody, always.** The first view was the best looking of several, with a penalty for ships cut by its edge. A penalty can lose. Now the camera's direction is chosen by looks, and its place is worked out: the nearest from which every hull's box is in the open part of the window. No smaller promise for wide raids was needed: ships came out no smaller on average than before, because the fit wastes no room.
+- **Views of two ships are no longer offered at the start.** They cut ships off, and showed the foe as a speck. A fit seen from the side of one fleet gives the same picture, one ship near and large and the other beyond it.
+- **The base only by its near third.** The whole rock would push the camera far back, and the rest of it is scenery.
+- **At least 2.4 seconds.** In an ambush the first hit could cut in after less than one. A moment that falls in that time is seen from the first view, or its close view starts late.

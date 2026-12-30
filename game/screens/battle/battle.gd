@@ -158,6 +158,8 @@ func first_focus() -> Control:
 func hints() -> Array:
 	if inside:
 		return [["pause", "Play or pause"], ["next_ship", "Next ship"], ["next_moment", "Next moment"], ["cutaway", "Back outside"]]
+	if after and Settings.pad:
+		return [["ui_accept", "Choose"], ["slower", "Back"], ["faster", "Forward"], ["cutaway", "See inside"], ["go_back", "Continue"]]
 	if after:
 		return [["pause", "Play or pause"], ["slower", "Back"], ["faster", "Forward"], ["next_moment", "Next moment"], ["cutaway", "See inside"]]
 	return [["pause", "Pause"], ["faster", "Faster"], ["next_ship", "Next ship"], ["cam_reset", "Hand the camera back"], ["next_moment", "Next moment"], ["cutaway", "See inside"]]
@@ -388,6 +390,15 @@ func _steer(dt: float) -> void:
 		z = Input.get_action_strength("zoom_out") - Input.get_action_strength("zoom_in")
 	if absf(z) > PAD_DEAD:
 		director.zoom(1.0 + z * dt * 1.6)
+
+
+## The directional pad goes between moments and ships, as the strip below says; the left stick goes between buttons.
+## Looking back there are lists to walk through, and there both move between buttons.
+func _input(e: InputEvent) -> void:
+	if world == null or UI.top_sheet() or (after and not inside) or not e is InputEventJoypadButton or not e.is_pressed():
+		return
+	if ["next_moment", "prev_moment", "next_ship", "prev_ship"].any(func(a: String) -> bool: return e.is_action_pressed(a)):
+		_unhandled_input(e)
 
 
 func _unhandled_input(e: InputEvent) -> void:

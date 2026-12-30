@@ -26,7 +26,7 @@
  ],
  "debrief": [
   {"who": "sefa", "text": "It's over. I keep listening. It's just quiet."},
-  {"who": "sorrel", "text": "My ships are in dock with the lights on. Somebody brought tea. I did not know what to say, so I drank it.", "if": "terms"},
+  {"who": "sorrel", "text": "The Guard has stood down, with its lights on. Somebody brought tea. I did not know what to say, so I drank it.", "if": "terms"},
   {"who": "tarrow", "text": "Somebody ring the bell for the end of the shift."},
   {"who": "kettle", "text": "Which shift?"},
   {"who": "tarrow", "text": "All of them."},
@@ -130,6 +130,22 @@
    "present": false
   },
   {
+   "key": "everybody",
+   "side": 0,
+   "name": "Everybody else",
+   "ships": [{"stock": "lark_wall"}, {"stock": "lark_gunline"}, {"stock": "lark_escort"}, {"stock": "anvil_plated"}],
+   "at": [40, 0, 300],
+   "present": false
+  },
+  {
+   "key": "goods",
+   "side": 0,
+   "name": "Goods entrance",
+   "ships": [{"stock": "lark_wall"}, {"stock": "lark_gunline"}, {"stock": "mule_pack"}],
+   "at": [715, 0, 470],
+   "present": false
+  },
+  {
    "key": "marshal",
    "side": 1,
    "name": "Marshal's own",
@@ -177,7 +193,7 @@
   {
    "id": "coke",
    "text": "Take Coke Row",
-   "hint": "The Crucible's scrap is sorted here, and it is a shorter road for your bombers. Hold both and the foundry all but stops.",
+   "hint": "The Crucible's scrap is sorted here, and it is a shorter road for your bombers. Hold both at once and its haulers stop cutting up wrecks too.",
    "main": false,
    "shown": true,
    "goal": {"k": "capture", "base": "coke"}
@@ -201,6 +217,22 @@
    "if": "!shared"
   },
   {
+   "id": "windows",
+   "text": "Let the Crucible's day shift see you",
+   "hint": "Bring warships to the old wrecks west of the foundry, or to the Bellows or Coke Row. All three are in plain sight of its windows. When the day shift walks out, Ember can build no more ships. Go together: Ember will see you too.",
+   "main": false,
+   "shown": false,
+   "goal": {"k": "reach", "at": [500, 0, 250], "r": 30}
+  },
+  {
+   "id": "sorrel",
+   "text": "Meet Marshal Sorrel on the road",
+   "hint": "Her own squad has left the Crucible and is making for Bell Yard. Fight it with everything you have, or let Bell Yard's guns help.",
+   "main": false,
+   "shown": false,
+   "goal": {"k": "destroy", "squad": "marshal"}
+  },
+  {
    "id": "crucible",
    "text": "Take the Crucible",
    "hint": "Bombers for the walls, everything else for whatever comes out. It will take more than one raid.",
@@ -215,7 +247,7 @@
    "who": "sorrel",
    "text": "This is Marshal Sorrel. The walls are down and we both know the rest. I have a squad left and I would sooner nobody spent anything more tonight. Let them go home with their lights on, and I will order the Guard to stand down.",
    "options": [
-    ["Let them go", "Sorrel's squad leaves the Crucible. You will not get their parts."],
+    ["Let them go", "Sorrel's squad goes home. You will not get their parts."],
     ["Finish it", "They stay and fight. If you win, everything they carry is yours."]
    ]
   },
@@ -254,7 +286,11 @@
   },
   {
    "id": "bellows",
-   "when": [{"k": "held", "base": "bellows", "side": 0}, {"k": "not", "of": {"k": "held", "base": "coke", "side": 0}}],
+   "when": [
+    {"k": "held", "base": "bellows", "side": 0},
+    {"k": "not", "of": {"k": "held", "base": "coke", "side": 0}},
+    {"k": "not", "of": {"k": "after", "trigger": "starved", "s": 0}}
+   ],
    "then": [
     {"a": "goal", "id": "bellows", "state": "done"},
     {"a": "weaken", "base": "crucible", "flow": 0.4},
@@ -274,8 +310,7 @@
    "id": "alone",
    "when": [{"k": "time", "s": 1500}],
    "then": [
-    {"a": "weaken", "base": "bellows", "flow": 0.3},
-    {"a": "weaken", "base": "coke", "flow": 0.3},
+    {"a": "cut", "side": 1, "flow": 0.3},
     {"a": "say", "who": "sefa", "text": "Two haulers for the Crucible just stopped at the marker and turned round. Nobody's sending them anything now."},
     {"a": "say", "who": "tarrow", "text": "Then what's in there is all there is."}
    ]
@@ -290,9 +325,86 @@
    "when": [{"k": "held", "base": "bellows", "side": 0}, {"k": "held", "base": "coke", "side": 0}],
    "then": [
     {"a": "goal", "id": "bellows", "state": "done"},
-    {"a": "weaken", "base": "crucible", "flow": 0.15},
-    {"a": "say", "who": "pask", "text": "No coal and no scrap. It can still mend. It cannot do much else."}
+    {"a": "cut", "side": 1, "flow": 0.15},
+    {"a": "no_salvage", "side": 1},
+    {"a": "say", "who": "pask", "text": "No coal and no scrap. It can still mend. It cannot do much else."},
+    {"a": "say", "who": "kettle", "text": "The foundry's haulers say they won't cut up any more of ours. My uncle taught half of them. So the wrecks are all for us, if we're quick."}
    ]
+  },
+  {
+   "id": "everybody",
+   "when": [{"k": "after", "trigger": "alone", "s": 300}, {"k": "not", "of": {"k": "held", "base": "crucible", "side": 0}}],
+   "then": [
+    {"a": "arrive", "squad": "everybody"},
+    {"a": "give", "base": "bell", "stock": {"fuel": 800, "ammo": 1500}},
+    {"a": "goal", "id": "windows", "state": "open"},
+    {"a": "say", "who": "kettle", "text": "There's a queue at Bell Yard. Kiln, Slip Four, the paint shop. They've brought four ships, all the fuel they had and a lot of cake."},
+    {"a": "say", "who": "tarrow", "text": "There's a day shift in that foundry that can see us from the windows. Let's get close enough to wave."}
+   ]
+  },
+  {
+   "id": "windows",
+   "when": [{"k": "after", "trigger": "everybody", "s": 0}, {"k": "any", "of": [{"k": "reach", "at": [500, 0, 250], "r": 34, "side": 0}, {"k": "reach", "at": [490, 0, 95], "r": 30, "side": 0}, {"k": "reach", "at": [520, 0, 405], "r": 30, "side": 0}]}, {"k": "not", "of": {"k": "held", "base": "crucible", "side": 0}}],
+   "then": [
+    {"a": "goal", "id": "windows", "state": "done"},
+    {"a": "no_salvage", "side": 1},
+    {"a": "no_building", "side": 1},
+    {"a": "weaken", "base": "crucible", "walls": 0.4, "stays": true},
+    {"a": "say", "who": "sefa", "text": "They've seen us. The whole day shift's coming out. Cranes, cutters, wall guns, everybody. They've left the gate open behind them."},
+    {"a": "say", "who": "pask", "text": "Nobody left to lay a keel, mend a wall or cut up a wreck. The ships it has now are all it will ever have."}
+   ]
+  },
+  {
+   "id": "sorrel",
+   "when": [
+    {"k": "after", "trigger": "windows", "s": 300},
+    {"k": "not", "of": {"k": "lost", "squad": "marshal"}},
+    {"k": "not", "of": {"k": "after", "trigger": "down", "s": 0}},
+    {"k": "not", "of": {"k": "held", "base": "crucible", "side": 0}},
+    {"k": "held", "base": "bell", "side": 0}
+   ],
+   "then": [
+    {"a": "goal", "id": "sorrel", "state": "open"},
+    {"a": "order", "squad": "marshal", "task": {"k": "raid", "base": "bell"}},
+    {"a": "spot", "squad": "marshal"},
+    {
+     "a": "say",
+     "who": "sorrel",
+     "text": "Halyard, this is Sorrel. These walls are not worth standing behind any more. I am coming out to Bell Yard, by the middle road. I would rather you met me on it."
+    },
+    {"a": "say", "who": "tarrow", "text": "That's one squad fewer on the front door. Meet her, all together. Then go in."}
+   ]
+  },
+  {
+   "id": "open_up",
+   "when": [{"k": "after", "trigger": "windows", "s": 0}, {"k": "open", "base": "crucible"}],
+   "then": [
+    {"a": "weaken", "base": "crucible", "walls": 0.0, "stays": true},
+    {"a": "say", "who": "pask", "text": "The wall is down, and there is nobody left to put it up again. It wants a Mule now, and somebody to see the Mule across."}
+   ]
+  },
+  {
+   "id": "goods",
+   "when": [{"k": "after", "trigger": "windows", "s": 540}, {"k": "not", "of": {"k": "held", "base": "crucible", "side": 0}}],
+   "then": [
+    {"a": "arrive", "squad": "goods"},
+    {"a": "say", "who": "kettle", "text": "The last of the Larks has come round by the ice with a Mule. They're under the goods entrance now. My uncle left it on the latch."},
+    {"a": "say", "who": "tarrow", "text": "Then that's the last of everybody. Send the big ships at the front, and take the Mule in behind them."}
+   ]
+  },
+  {
+   "id": "sorrel_home",
+   "when": [
+    {"k": "after", "trigger": "sorrel", "s": 240},
+    {"k": "not", "of": {"k": "lost", "squad": "marshal"}},
+    {"k": "not", "of": {"k": "after", "trigger": "terms", "s": 0}}
+   ],
+   "then": [{"a": "release", "squad": "marshal"}]
+  },
+  {
+   "id": "met",
+   "when": [{"k": "after", "trigger": "sorrel", "s": 0}, {"k": "lost", "squad": "marshal"}, {"k": "not", "of": {"k": "after", "trigger": "terms", "s": 0}}],
+   "then": [{"a": "goal", "id": "sorrel", "state": "done"}, {"a": "say", "who": "sorrel", "text": "That was a proper fight. Thank you. You will find the gate easier without me."}]
   },
   {
    "id": "letter",
@@ -349,6 +461,7 @@
    "id": "terms",
    "when": [{"k": "chose", "choice": "terms", "option": 0}],
    "then": [
+    {"a": "goal", "id": "sorrel", "state": "hidden"},
     {"a": "flag", "flag": "terms", "n": 1},
     {"a": "flag", "flag": "conduct", "n": 1},
     {"a": "order", "squad": "marshal", "task": {"k": "go", "path": [[760, 0, 120], [795, 0, 20]]}},

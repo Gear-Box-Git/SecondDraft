@@ -1,6 +1,6 @@
 extends Screen
 ## Shoot at things that do not mind. Choose a ship, a target, how close to fight and where; the test is run at once and played
-## behind the panels, with what every weapon did. args: `design`, `design_id` (both optional).
+## behind the panels, with what every weapon did. args: `design`, `design_id` (both optional); `board`: true when the drawing board is where "back" leads.
 
 const TARGETS := [["hulk", "Still hulk", "A bare hull that cannot move or shoot."],
 	["dummy", "Shielded dummy", "Shields and armour, but no guns and no engines."],
@@ -28,6 +28,7 @@ var _about: Label
 var _sum: VBoxContainer
 var _table: VBoxContainer
 var _run := 0
+var _watch: Button
 
 
 func place() -> String:
@@ -39,13 +40,25 @@ func music() -> String:
 
 
 func hints() -> Array:
-	return [["next_moment", "New dice"], ["go_back", "Back"]]
+	return [[_dice_action(), "New dice"], ["go_back", "Back"]]
+
+
+## On a gamepad the directions change what stands under the focus, so the dice have a button of their own.
+func _dice_action() -> String:
+	return "order" if Settings.pad else "next_moment"
 
 
 func open() -> void:
 	if args.has("state"):
 		for k: String in args["state"]:
 			set(k, args["state"][k])
+	# Back from the drawing board: the ship as it was left there.
+	var changed: Dictionary = args.get("into", {})
+	args.erase("into")
+	if changed.get("touched", false):
+		args["design"] = changed["design"]
+		args["design_id"] = changed["id"]
+		args["board"] = false
 	if args.get("design") is Dictionary:
 		design = args["design"]
 		design_id = args.get("design_id", "")
@@ -57,7 +70,10 @@ func open() -> void:
 		_ships.append(["stock:" + s["id"], s["design"]])
 		_targets.append(["stock:" + s["id"], s["design"]["name"] + ", " + Core.hull(s["design"]["hull"])["class"]])
 	if design.is_empty():
-		design = Saves.design_list()[0]["design"] if not Saves.design_list().is_empty() else _stock("lark_standard")
+		design = _stock("lark_standard")
+		if not Saves.design_list().is_empty():
+			design = Saves.design_list()[0]["design"]
+			design_id = Saves.design_list()[0]["id"] # or "Change ship" would leave a second copy in the library
 	_make_left()
 	_make_right()
 	await test()
@@ -116,7 +132,8 @@ func _make_left() -> void:
 		env = k
 		test(), 314))
 	v.add_child(UI.spacer(2))
-	v.add_child(UI.button("Watch it properly", watch, "Go", "The full battle screen, with rewind and causes."))
+	_watch = UI.button("Watch it properly", watch, "Go", "The full battle screen, with rewind and causes.")
+	v.add_child(_watch)
 	var row := UI.flow(10)
 	row.add_child(UI.button("New dice", again, "Tab", "The same test with different luck."))
 	row.add_child(UI.button("Change ship", _change, "Tab"))
@@ -219,6 +236,7 @@ func test() -> void:
 		world.queue_free()
 		world = null
 	battle = b
+	_watch.disabled = b == null
 	if b == null:
 		_sum.add_child(UI.label("It cannot be tested", "Title"))
 		_sum.add_child(UI.wrapped(Core.error))
@@ -362,7 +380,12 @@ func watch() -> void:
 
 
 func _change() -> void:
-	App.go("designer", {"design": design, "id": design_id} if design_id != "" else {"design": design})
+	if args.get("board", false) and design == args["design"]:
+		App.back() # it is still lying on the board
+		return
+	var into := {"design": design.duplicate(true), "id": design_id}
+	args["into"] = into
+	App.go("designer", {"design": into["design"], "id": design_id, "into": into, "range": true, "done": {"text": "Back to the range", "back": true}})
 
 
 func about() -> Dictionary:
@@ -378,6 +401,6 @@ func choose(what: String, how := "own", where := "clear") -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
-	if e.is_action_pressed("next_moment"):
+	if e.is_action_pressed(_dice_action()):
 		again()
 		get_viewport().set_input_as_handled()

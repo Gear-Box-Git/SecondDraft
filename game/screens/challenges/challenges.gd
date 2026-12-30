@@ -330,6 +330,7 @@ func _send() -> void:
 		var before: String = record(id)["medal"]
 		keep(id, j, sent)
 		j["before"] = before
+		j["fought"] = r
 		App.back({"result": j})})
 
 
@@ -348,9 +349,11 @@ func _report(j: Dictionary) -> void:
 	h.add_child(v)
 	for l in j["lines"]:
 		var row := UI.hbox(10)
-		row.add_child(UI.icon("ok" if l[2] else "stop", 20, UI.GOOD if l[2] else UI.BAD))
+		# After a loss only the loss is judged: what the other medals ask counts for nothing yet, met or not.
+		var open: bool = not j["won"] and l[0] != "bronze"
+		row.add_child(UI.icon("dot" if open else ("ok" if l[2] else "stop"), 20, UI.DIM if open else (UI.GOOD if l[2] else UI.BAD)))
 		row.add_child(Medal.make(l[0], 24, not l[2]))
-		row.add_child(UI.wrapped(commas(l[1]), "Body", UI.TEXT, 200))
+		row.add_child(UI.wrapped(commas(l[1]), "Body", UI.DIM if open else UI.TEXT, 200))
 		v.add_child(row)
 	v.add_child(UI.wrapped("%s, %s scrap, %s, hulls %d%% whole." % [UI.clock(j["secs"]), UI.num(j["scrap"]), "no ships lost" if j["lost"] == 0 else UI.count(j["lost"], "ship") + " lost", roundi(j["hull"] * 100)], "Small", UI.DIM))
 	s.body.add_child(UI.wrapped(next_goal(j), "Body"))
@@ -359,6 +362,10 @@ func _report(j: Dictionary) -> void:
 	foot.add_child(UI.button("To the shelves", func() -> void:
 		s.close()
 		_show(c["id"], false)))
+	if j.has("fought"):
+		foot.add_child(UI.button("See the battle again", func() -> void:
+			s.close()
+			_look_back(j), "Tab", "Its key moments, what each ship did, and what to change."))
 	var again := UI.button("Change the fleet", s.close, "Tab" if j["won"] else "Go")
 	foot.add_child(again)
 	var first := again
@@ -371,7 +378,7 @@ func _report(j: Dictionary) -> void:
 			foot.add_child(first)
 	s.body.add_child(foot)
 	s.show_up(first)
-	if up:
+	if up and not j.get("told", false):
 		UI.sound("medal")
 		App.rumble(0.4, 0.8, 0.25)
 		if not UI.still() and not App.is_scripted():
@@ -383,10 +390,19 @@ func _report(j: Dictionary) -> void:
 			t.tween_property(pic, "modulate:a", 1.0, 0.2)
 
 
+## The finished battle once more, and back to this same result. Nothing is judged twice.
+func _look_back(j: Dictionary) -> void:
+	j["told"] = true
+	Fights.look_back({"setup": j["fought"]["setup"], "battle": j["fought"]["battle"], "purpose": "challenge", "title": c["name"], "after": true, "can_redraft": false,
+		"then": func(_r: Dictionary) -> void: App.back({"result": j})})
+
+
 ## What the next medal still wants, with how near this try was.
 static func next_goal(j: Dictionary) -> String:
 	if not j["won"]:
-		return "Win it first; the medals ask for more after that. The battle report says what went wrong."
+		if Medal.RANK[j.get("before", "none")] > 0:
+			return "Your %s stays. \"Call back your winners\" brings the fleet that won it. The battle, seen again, says what went wrong and what to change." % Medal.WORDS[j["before"]].to_lower()
+		return "Win it first; the medals ask for more after that. The battle, seen again, says what went wrong and what to change."
 	for l in j["lines"]:
 		if not l[2]:
 			var w := commas(l[1])

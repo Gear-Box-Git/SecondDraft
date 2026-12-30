@@ -14,6 +14,7 @@ extends Node
 ## afterwards, or the one named in the environment variable SD_SAVES.
 ## Steps: wait <seconds> | frames <n> | click <x> <y> [right] | move <x> <y> | drag <x> <y> <x2> <y2> | wheel <x> <y> <n>
 ##   press <action> | hold <action> <seconds> | key <Ctrl+Z> | pad <a|dpad_up|ls:left..> | type <words> | shot <file>
+##   tap <text on a button> (a real click with the mouse on the middle of it; `push` only calls it)
 ##   demo (fills the profile with ships, fleets, medals and battles) | push <text on a button> | call <method> [json args] | print <method> | go <screen> [json] | device pad|mouse | quit
 
 var _args: PackedStringArray
@@ -146,6 +147,28 @@ func step(s: String) -> void:
 			else:
 				b.pressed.emit()
 			await frames(3)
+		"tap":
+			var b := find_button(rest)
+			if b == null:
+				_fail("no button says \"%s\"" % rest)
+				return
+			# A page just opened may still be settling.
+			await frames(2)
+			var at := b.get_global_rect().get_center()
+			var under: Control = null
+			for i in 10:
+				at = b.get_global_rect().get_center()
+				await _mouse(at)
+				await frames(1)
+				under = get_viewport().gui_get_hovered_control()
+				if under and (under == b or b.is_ancestor_of(under)):
+					break
+			if under != b and (under == null or not b.is_ancestor_of(under)):
+				_fail("\"%s\" lies under %s, or outside the picture" % [rest, under])
+			elif b.disabled:
+				_fail("\"%s\" is greyed out" % rest)
+			await step("click %f %f" % [at.x, at.y])
+			await frames(2)
 		"call", "print":
 			var a: Variant = _json(s.substr(s.find(w[1]) + w[1].length())) if w.size() > 2 else []
 			var r: Variant = await App.screen.callv(w[1], a if a is Array else [a])
@@ -184,12 +207,12 @@ func find_button(words: String) -> BaseButton:
 		roots.append(UI)
 	for r in roots:
 		for b: Node in r.find_children("*", "BaseButton", true, false):
-			if not b.is_visible_in_tree():
+			if not b.is_visible_in_tree() or b.mouse_filter == Control.MOUSE_FILTER_IGNORE:
 				continue
 			if b is Button and b.text == words:
 				return b
 			for l: Node in b.find_children("*", "Label", true, false):
-				if l.text == words:
+				if l.text == words and l.is_visible_in_tree():
 					return b
 	return null
 
@@ -202,7 +225,7 @@ func _mouse(at: Vector2, held := 0) -> void:
 	m.relative = Vector2(9, 0)
 	m.button_mask = (1 << (held - 1)) if held else 0
 	Input.parse_input_event(m)
-	Input.warp_mouse(at)
+	Input.warp_mouse(real)
 	await frames(1)
 
 

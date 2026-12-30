@@ -1,13 +1,13 @@
 extends RefCounted
 ## The battle screen, looking back, the cutaway, withdrawal, practice and the test range. Part of tools/smoke.sh;
-## SMOKE=battle_screen, battle_views, battle_after, battle_withdraw, battle_practice or test_range runs one group.
+## SMOKE=battle_screen, battle_views, battle_openings, battle_after, battle_withdraw, battle_practice or test_range runs one group.
 
 var s: Node
 
 
 func run(smoke: Node, only: String) -> void:
 	s = smoke
-	for t in ["battle_screen", "battle_views", "battle_after", "battle_withdraw", "battle_practice", "test_range"]:
+	for t in ["battle_screen", "battle_views", "battle_openings", "battle_after", "battle_withdraw", "battle_practice", "test_range"]:
 		if only != "" and not t in only.split(","):
 			continue
 		var before: int = s._failed
@@ -95,11 +95,138 @@ func test_battle_screen() -> void:
 	s.ok(b.director.mode == "director" and App.screen == b, "back lets the camera go first")
 	await s.dev._action("go_back", 0.0)
 	s.ok(b.after != null, "and then goes to the result")
+	await _by_pad()
+
+
+## Every hint on the strip does what it says when the gamepad is used, whatever button has the focus.
+func _by_pad() -> void:
+	Settings.pad = true
+	Settings.device_changed.emit(true)
+	var b := await _open(_setup(["lark_standard", "rookery_wings"], ["shrike_hunter", "wren_cutter"]))
+	b.hold()
+	await s.dev.frames(3)
+	var focus: Control = b.first_focus()
+	focus.grab_focus()
+	await s.dev.step("pad dpad_right")
+	var first: float = b.t
+	b.hold()
+	await s.dev.step("pad dpad_right")
+	s.ok(first > 0.0 and b.t > first, "pad: right goes to the next key moment, and the next: %.1f, %.1f" % [first, b.t])
+	b.hold()
+	await s.dev.step("pad dpad_left")
+	s.ok(b.t < first + 1.0, "pad: left goes back one: %.1f" % b.t)
+	b.hold()
+	await s.dev.step("pad dpad_up")
+	var one: int = b.picked
+	await s.dev.step("pad dpad_up")
+	s.ok(one >= 0 and b.picked >= 0 and b.picked != one, "pad: up goes from ship to ship")
+	s.ok(focus.has_focus(), "pad: and none of it moves the focus")
+	await s.dev.step("pad ls:right")
+	s.ok(not focus.has_focus(), "pad: the left stick does")
+	await s.dev.step("pad y")
+	await s.dev.frames(3)
+	s.ok(b.inside != null, "pad: Y looks inside")
+	var shown: int = b.inside.ship
+	await s.dev.step("pad dpad_up")
+	s.ok(b.inside != null and b.inside.ship != shown, "pad: up shows the next ship's rooms")
+	await s.dev.step("pad y")
+	await s.dev.frames(3)
+	s.ok(b.inside == null, "pad: and Y goes back outside")
+	for i in 3:
+		if b.after == null: await s.dev.step("pad b")
+	await s.dev.frames(4)
+	s.ok(b.after != null and s.get_viewport().gui_get_focus_owner() != null, "pad: B goes to the result")
+	Settings.pad = false
+	Settings.device_changed.emit(false)
+
+
+## The first view of every challenge: whoever is in it is in it whole, in a wide window and in a squarer one.
+func _first_views(views: GDScript) -> void:
+	var hulls := {"corvette": "corvette_dart", "carrier": "carrier_rookery", "destroyer": "destroyer_lark", "cruiser": "cruiser_bastion", "bomber": "bomber_anvil"}
+	var seen := 0
+	for c: Dictionary in Core.challenges():
+		var may: Array = c["limits"].get("classes", [])
+		var ship: Dictionary = FleetDraw.one(hulls.get(may[0], "destroyer_lark") if not may.is_empty() else "destroyer_lark", "balanced", 5, DraftRules.make(c["limits"]))
+		var set_up := {}
+		for n in range(mini(2, c["limits"]["ships"]), 0, -1): # two if they may go, else one
+			set_up = Core.challenge_setup(c["id"], range(n).map(func(_i: int) -> Dictionary: return ship))
+			if not set_up.is_empty(): break
+		if set_up.is_empty():
+			continue
+		seen += 1
+		for size: Vector2i in [Vector2i(1600, 900), Vector2i(1280, 800)]:
+			s.dev.get_window().size = size
+			var b := await _open(set_up, {"purpose": "challenge"})
+			b.hold()
+			b.seek(0.0)
+			await s.dev.frames(1)
+			var cut: Array = views.cut(b)
+			s.ok(cut.is_empty(), "%s on %s: nobody is cut by the edge of the first view: %s" % [c["name"], size, cut])
+	s.dev.get_window().size = Vector2i(1600, 900)
+	s.ok(seen >= 20, "the first view of %d challenges was looked at" % seen)
+
+
+## A made-up battle with up to six ships a side: plain, a raid, an ambush by either side, or a raid with an ambush.
+func _made_up(dice: int, kind: String) -> Dictionary:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = dice * 7919 + hash(kind)
+	var all: Array = Core.stock_designs().map(func(d: Dictionary) -> String: return d["id"])
+	var sides := [[], []]
+	for list: Array in sides:
+		for i in (1 if kind == "duel" else rng.randi_range(1, 6)):
+			list.append(all[rng.randi_range(0, all.size() - 1)])
+	var base: Variant = null
+	if "raid" in kind:
+		var guns := range(rng.randi_range(1, 6)).map(func(_i: int) -> float: return 1.0)
+		base = {"name": "Kiln", "walls": 1.0, "guns": guns, "tier": rng.randi_range(1, 3)}
+	var out := _setup(sides[0], sides[1], ["clear", "dust", "rocks", "ice", "giant", "wreckfield"][rng.randi_range(0, 5)], dice, base)
+	if "ambush" in kind:
+		out["ambush"] = rng.randi_range(0, 1)
+	return out
+
+
+## The first view of made-up battles, all through it: every ship is in it whole, and the near side of the base, in 16:9, 21:9 and 4:3 windows.
+## OPENINGS="100,140" looks at seeds from 100 up to 139 instead; LOUD=1 prints a line for each.
+func test_battle_openings() -> void:
+	var views: GDScript = load("res://tests/battle_views.gd")
+	var seeds := OS.get_environment("OPENINGS").split_floats(",") if OS.has_environment("OPENINGS") else PackedFloat64Array([701, 704])
+	var loud := OS.get_environment("LOUD") != ""
+	for dice in range(int(seeds[0]), int(seeds[1])):
+		for kind: String in ["duel", "plain", "raid", "ambush", "raid and ambush"]:
+			var set_up := _made_up(dice, kind)
+			var done := await Core.run_battle(set_up)
+			s.ok(done != null, "%s %d is fought: %s" % [kind, dice, Core.error])
+			if done == null: continue
+			for size: Vector2i in [Vector2i(1600, 900), Vector2i(1680, 720), Vector2i(1200, 900)]:
+				s.dev.get_window().size = size
+				var b := await _open(set_up, {"battle": done})
+				b.hold()
+				var first: Dictionary = b.director.plan[0]
+				var bad := []
+				var small := []
+				var fronts := []
+				var hidden := []
+				for k in 5:
+					b.seek(lerpf(0.0, first["t1"] - 0.02, k / 4.0))
+					await s.dev.frames(1)
+					bad.append(views.cut(b).size())
+					small.append(views.sizes(b))
+					fronts.append(views.base_out(b))
+					hidden.append(views.covered(b).size())
+				var what := "%s %d on %s" % [kind, dice, size]
+				s.ok(first["t1"] >= minf(2.4, b.world.seconds), "%s: the first view lasts long enough to take in: %.1f s" % [what, first["t1"]])
+				s.ok(bad.max() == 0, "%s: nobody is cut by the edge of the first view: %s" % [what, bad])
+				s.ok(small[0][0] == b.world.ships.size(), "%s: every ship is in it: %d of %d" % [what, small[0][0], b.world.ships.size()])
+				s.ok(fronts.max() == 0, "%s: and so is the near side of the base: %s corners out" % [what, fronts])
+				s.ok(small[0][2] > 0.04, "%s: and ships are not made tiny for it: %.3f of its width on average" % [what, small[0][2]])
+				if loud: print("%s %d %s, %d v %d, %s for %.1f s: cut %s, sizes %s, base out %s, under %s" % [kind, dice, size, set_up["sides"][0]["ships"].size(), set_up["sides"][1]["ships"].size(), first["kind"], first["t1"], bad, small[0], fronts, hidden])
+	s.dev.get_window().size = Vector2i(1600, 900)
 
 
 ## The automatic camera, in figures: see battle_views.gd. Three battles like the concept's hero, duel and raid.
 func test_battle_views() -> void:
 	var views: GDScript = load("res://tests/battle_views.gd")
+	await _first_views(views)
 	var crucible := {"name": "The Crucible", "walls": 1.0, "guns": [1, 1, 1, 1, 1, 1], "tier": 3}
 	var fights := {
 		"two lines": _setup(["bastion_fort", "lark_lancer", "lark_racks", "wren_picket"], ["halberd_side", "bastion_racks", "shrike_hunter", "anvil_plated"], "clear", 5),
@@ -207,6 +334,7 @@ func test_battle_after() -> void:
 		b.after._open_tab(tab)
 		await s.dev.frames(1)
 		s.ok(b.after._box.get_child_count() > 0, "%s has something in it" % tab)
+	await _advice_offers(b)
 	b.see_inside(1)
 	await s.dev.frames(2)
 	s.ok(b.inside != null and b.inside._rooms.size() == b.world.ships[1].design["inside"].size(), "a ship can be opened")
@@ -229,6 +357,27 @@ func test_battle_after() -> void:
 	s.ok(again != null and Core.info(await Core.run_battle(again))["hash"] == b.info["hash"], "the replay code plays the same battle")
 	b.leave()
 	s.ok(left[0], "leaving hands the result over")
+	# One that came through whole: nothing has to change, so nothing is offered to be tried on it but the plain choice of a ship.
+	b = await _open(_setup(["bastion_fort"], ["wren_cutter"]))
+	b.finish()
+	await s.dev.frames(2)
+	s.ok(b.info["advice"].any(func(a: Dictionary) -> bool: return a["fix"].begins_with("Nothing here has to change")), "an easy win is told that nothing has to change: %s" % [b.info["advice"]])
+	await _advice_offers(b)
+	s.ok(s.dev.find_button("Halyard 1") != null and s.dev.find_button("Try it on Halyard 1") == null, "and the ship can still be changed by choice")
+
+
+## "Try it on .." stands under each piece of advice that a change to that ship can follow, and under no other.
+func _advice_offers(b: Screen) -> void:
+	b.after._open_tab("advice")
+	await s.dev.frames(1)
+	var mine: int = b.my_side()
+	var want := []
+	for a: Dictionary in b.info["advice"]:
+		var x: ShipBody = b.world.ships[b.after._index_of(int(a["ship"]))]
+		if (mine < 0 or x.side == mine) and not a["code"] in ["lead", "worn"]:
+			want.append("Try it on " + x.ship_name)
+	var got: Array = b.after._box.find_children("*", "Button", true, false).map(func(x: Button) -> String: return x.text).filter(func(t: String) -> bool: return t.begins_with("Try it on"))
+	s.ok(got == want, "what can be tried is offered, and nothing else: %s, %s" % [got, want])
 
 
 func test_battle_withdraw() -> void:

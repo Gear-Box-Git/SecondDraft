@@ -589,6 +589,25 @@ func two_wars() -> void:
 	ok(war_on_disk("war_slot_2") == war_on_disk("war_conquest") and war_on_disk("war_slot_2") == Core.war_save(), "a save by hand and the game's own are the same war")
 	ok(WarGame.war_aside("war_slot_2") == "" and WarGame.war_aside("war_conquest", true) == "", "and opening either puts nothing aside")
 	ok(WarSheets.before_load(true, "war_slot_2") == "The war in hand has been saved as it is now.", "which is what is said")
+	# Its own last save, with every copy damaged: nothing is asked, nothing is opened, and the war in hand goes on.
+	for i in 5: Core.war_step(1.0)
+	App.screen.refresh()
+	hand = Core.war_save()
+	var whole := {}
+	for file in DirAccess.get_files_at(Saves.dir):
+		if file.begins_with("war_conquest.sd"):
+			whole[file] = FileAccess.get_file_as_bytes(Saves.dir.path_join(file))
+			var f := FileAccess.open(Saves.dir.path_join(file), FileAccess.WRITE)
+			f.store_string("damaged")
+			f.close()
+	await WarSheets.open_save(App.screen, "war_conquest")
+	var why := Core.error
+	await dev.frames(2)
+	ok(whole.size() > 0 and WarGame.live and App.screen_name == "war" and Core.war_save() == hand and "damaged" in why, "a damaged last save is not opened over the war in hand: " + why)
+	for file: String in whole:
+		var f := FileAccess.open(Saves.dir.path_join(file), FileAccess.WRITE)
+		f.store_buffer(whole[file])
+		f.close()
 	# When the war in hand cannot be put aside, the old save stays shut.
 	for i in 5: Core.war_step(1.0)
 	ok(WarGame.save_auto(), "later still")

@@ -18,7 +18,7 @@
   {"who": "kettle", "text": "So we're going to go and get her. That wasn't a question. I just noticed nobody had said it."}
  ],
  "debrief": [
-  {"who": "kettle", "text": "She's in. She's actually in the slip. She said 'thank you, that was adequate.' I think I'm in love."},
+  {"who": "kettle", "text": "She made it. She actually made it to the slip. She said 'thank you, that was adequate.' I think I'm in love."},
   {"who": "pask", "text": "I have asked her what she would like changed. She has sent me a list. It is very good."},
   {"who": "sefa", "text": "The ferry people sent a drawing. One of the kids. It's Patience with a face on.", "if": "ferry_safe"},
   {"who": "foreman", "text": "Yard schedule, Ember Foundries. Item: one cruiser absent without leave. Item: absence is not a category I have for cruisers. Noted."}
@@ -101,6 +101,7 @@
   },
   {
    "key": "h4",
+   "steady": true,
    "side": 1,
    "name": "Marshal's own",
    "ships": [{"stock": "shrike_hunter", "hurt": 0.45}, {"stock": "wren_racks", "hurt": 0.45}],
@@ -185,7 +186,7 @@
   {
    "id": "tip",
    "when": [{"k": "after", "trigger": "w1", "s": 25}],
-   "then": [{"a": "say", "who": "pask", "text": "You have two squads. One stays beside her. The other goes to meet people."}]
+   "then": [{"a": "say", "who": "pask", "text": "One squad stays beside her. Another goes to meet people."}]
   },
   {
    "id": "ferry",
@@ -244,11 +245,6 @@
    "then": [{"a": "say", "who": "kettle", "text": "Halfway! She's past halfway. I've told the slip to get the big blankets out. Yes, I know she's a ship."}]
   },
   {
-   "id": "noferry",
-   "when": [{"k": "reach", "at": [690, 0, 190], "r": 16, "side": 0, "squad": "patience"}, {"k": "not", "of": {"k": "flag", "flag": "ferry_safe", "n": 1}}],
-   "then": [{"a": "goal", "id": "ferry", "state": "failed"}]
-  },
-  {
    "id": "home",
    "when": [{"k": "reach", "at": [690, 0, 190], "r": 16, "side": 0, "squad": "patience"}],
    "then": [
@@ -259,7 +255,7 @@
     {"a": "order", "squad": "patience", "task": {"k": "dock", "base": "slip4"}},
     {"a": "goal", "id": "fit", "state": "open"},
     {"a": "say", "who": "sefa", "text": "They haven't stopped. Two lots, forming up. They know exactly where she is now."},
-    {"a": "say", "who": "pask", "text": "She has asked for engines. There is scrap for engines, or for another ship to stand in front of her. Not for both."}
+    {"a": "say", "who": "pask", "text": "She has asked for engines. Scrap can go into engines, or into another ship to stand in front of her. Decide before they arrive."}
    ]
   },
   {
@@ -285,7 +281,7 @@
    "when": [{"k": "after", "trigger": "rp2", "s": 0}, {"k": "lost", "squad": "rp1"}, {"k": "lost", "squad": "rp2"}],
    "then": [
     {"a": "goal", "id": "fit", "state": "done"},
-    {"a": "say", "who": "kettle", "text": "She's asked if she can have her name painted back on. I've already found the brush."}
+    {"a": "say", "who": "kettle", "text": "I've found the brush and the good paint. Her name's going up over the slip door. In big letters."}
    ]
   },
   {"id": "win", "when": [{"k": "after", "trigger": "kept", "s": 4}], "then": [{"a": "win"}]},

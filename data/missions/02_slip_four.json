@@ -134,7 +134,14 @@
    "shown": false,
    "goal": {"k": "capture", "base": "shed"}
   },
-  {"id": "barge", "text": "Cut up the old crane barge", "hint": "Only haulers can bring a wreck home.", "main": false, "shown": false, "goal": {"k": "salvage", "n": 1}}
+  {
+   "id": "barge",
+   "text": "Cut up the old crane barge",
+   "hint": "Only haulers can bring a wreck home.",
+   "main": false,
+   "shown": false,
+   "goal": {"k": "salvage", "n": 1, "from": ["Old crane barge"]}
+  }
  ],
  "triggers": [
   {
@@ -148,12 +155,15 @@
     {"a": "say", "who": "kettle", "text": "She'd like it noted that she is not a coward. She is a specialist."}
    ]
   },
+  {"id": "cleared", "when": [{"k": "lost", "squad": "gleaners"}], "then": [{"a": "goal", "id": "clear", "state": "done"}, {"a": "goal", "id": "barge", "state": "open"}]},
   {
-   "id": "cleared",
-   "when": [{"k": "lost", "squad": "gleaners"}],
+   "id": "quiet",
+   "when": [
+    {"k": "after", "trigger": "cleared", "s": 0},
+    {"k": "not", "of": {"k": "held", "base": "slip4", "side": 0}},
+    {"k": "not", "of": {"k": "after", "trigger": "taken", "s": 0}}
+   ],
    "then": [
-    {"a": "goal", "id": "clear", "state": "done"},
-    {"a": "goal", "id": "barge", "state": "open"},
     {"a": "say", "who": "sefa", "text": "Quiet now. Tower's still ticking."},
     {"a": "say", "who": "tarrow", "text": "Send the Mule in. Twenty seconds at the tower. Don't let anyone knock."}
    ]
@@ -180,7 +190,7 @@
    "then": [
     {"a": "arrive", "squad": "raid"},
     {"a": "goal", "id": "hold", "state": "open"},
-    {"a": "clock", "text": "Raid arrives", "s": 105},
+    {"a": "clock", "text": "Raid arrives", "s": 65},
     {"a": "say", "who": "sefa", "text": "{N:raid}, from the east. One of them's fat and slow. Bomber."},
     {
      "a": "say",
@@ -197,7 +207,7 @@
   },
   {
    "id": "barge",
-   "when": [{"k": "salvaged", "n": 1}],
+   "when": [{"k": "stripped", "from": ["Old crane barge"]}],
    "then": [
     {"a": "goal", "id": "barge", "state": "done"},
     {"a": "say", "who": "kettle", "text": "Look at that. Free scrap. My gran used to say there's no such thing as rubbish, only shy furniture."}
@@ -208,16 +218,46 @@
    "when": [{"k": "after", "trigger": "coming", "s": 0}, {"k": "lost", "squad": "raid"}],
    "then": [
     {"a": "goal", "id": "hold", "state": "done"},
+    {"a": "clock", "text": "", "s": 0},
     {
      "a": "say",
      "who": "sorrel",
      "text": "Slip Four, this is Marshal Sorrel, Ember Guard. That was tidier than I was told to expect. I will not make that mistake again."
     },
     {"a": "say", "who": "tarrow", "text": "She sounds all right."},
-    {"a": "say", "who": "sefa", "text": "She sounded like she was writing it down."},
+    {"a": "say", "who": "sefa", "text": "She sounded like she was writing it down."}
+   ]
+  },
+  {
+   "id": "shedfull",
+   "when": [
+    {"k": "after", "trigger": "beaten", "s": 0},
+    {"k": "not", "of": {"k": "after", "trigger": "shed", "s": 0}},
+    {"k": "not", "of": {"k": "lost", "squad": "shedders"}}
+   ],
+   "then": [
     {"a": "reveal", "at": [455, 0, 235], "r": 50},
     {"a": "goal", "id": "shed", "state": "open"},
-    {"a": "say", "who": "sefa", "text": "They came from somewhere close. There's a shed behind the ice with its lights on. {N:shedders} ships home, one gun."},
+    {
+     "a": "say",
+     "who": "sefa",
+     "text": "They came from somewhere close. There's a shed behind the ice with its lights on. There's a crew at home, and one gun on the roof."
+    },
+    {"a": "say", "who": "tarrow", "text": "So they'll be back tomorrow, and the night after. Unless we go round there first."}
+   ]
+  },
+  {
+   "id": "shedempty",
+   "when": [
+    {"k": "after", "trigger": "beaten", "s": 0},
+    {"k": "not", "of": {"k": "after", "trigger": "shed", "s": 0}},
+    {"k": "lost", "squad": "shedders"},
+    {"k": "not", "of": {"k": "after", "trigger": "shedfull", "s": 0}}
+   ],
+   "then": [
+    {"a": "reveal", "at": [455, 0, 235], "r": 50},
+    {"a": "goal", "id": "shed", "state": "open"},
+    {"a": "say", "who": "sefa", "text": "They came from somewhere close. There's a shed behind the ice with its lights on, one gun on the roof and nobody at home."},
     {"a": "say", "who": "tarrow", "text": "So they'll be back tomorrow, and the night after. Unless we go round there first."}
    ]
   },
@@ -246,7 +286,7 @@
     {"k": "after", "trigger": "shed", "s": 4},
     {"k": "any", "of": [{"k": "built", "class": "any", "n": 1}, {"k": "after", "trigger": "beaten", "s": 170}]}
    ],
-   "then": [{"a": "goal", "id": "build", "state": "done"}, {"a": "win"}]
+   "then": [{"a": "goal", "id": "build", "state": "hidden"}, {"a": "win"}]
   },
   {
    "id": "lost1",

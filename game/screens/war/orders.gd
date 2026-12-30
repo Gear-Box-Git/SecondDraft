@@ -51,7 +51,7 @@ func open_at(key: String, at: Vector3, where: Vector2) -> void:
 	var view := get_viewport_rect().size
 	_scroll.custom_minimum_size = Vector2(maxf(330 * UI.text_scale(), _rows.get_combined_minimum_size().x + 14), minf(_rows.get_combined_minimum_size().y + 4, view.y * 0.62))
 	reset_size()
-	position = (where + Vector2(26, -40)).clamp(Vector2(10, 10), view - size - Vector2(10, 46))
+	position = (where + Vector2(26, -40)).clamp(Vector2(10, 10), view - size - Vector2(10, war.hud.foot()))
 	if where.x + 26 + size.x > view.x:
 		position.x = maxf(10.0, where.x - size.x - 26)
 	UI.arrive(self, Vector2(-10, 0))
@@ -109,6 +109,16 @@ static func name_of(war: Node, key: String, at: Vector3) -> String:
 	return d["name"] + (": " + d["text"] if d.has("text") else "")
 
 
+## What open jobs still want brought to a base: ["fuel", "ammo"].
+static func asked(view: Dictionary, base: Dictionary) -> Array:
+	var out := []
+	for o in view["objectives"]:
+		var g: Dictionary = o["goal"]
+		if o["state"] == "open" and g["k"] == "supply" and g["base"] == base["id"] and o["count"][0] < g["amount"] and g["item"] not in out:
+			out.append(g["item"])
+	return out
+
+
 ## [{text, about, why ("" = can be done), act, first (what a right click does)}]
 static func options(war: Node, q: Dictionary, key: String, at: Vector3) -> Array:
 	var out := []
@@ -148,10 +158,13 @@ static func options(war: Node, q: Dictionary, key: String, at: Vector3) -> Array
 		"base":
 			add.call("Dock here", {"k": "dock", "base": d["id"]}, "Refuel, rearm and mend.", true)
 			if hauler:
+				var wants := asked(war.view, d)
 				for b in war.view["bases"]:
 					if b["id"] != d["id"]:
-						add.call("Bring a load from %s" % b["name"], {"k": "haul", "from": b["id"], "to": d["id"], "repeat": false}, "Evens out the two stores.")
-						add.call("Keep bringing stock from %s" % b["name"], {"k": "haul", "from": b["id"], "to": d["id"], "repeat": true}, "Back and forth until you say otherwise.")
+						add.call("Bring a load from %s" % b["name"], {"k": "haul", "from": b["id"], "to": d["id"], "repeat": false}, "What the job here asks for, once." if not wants.is_empty() else "Evens out the two stores.")
+						add.call("Keep bringing stock from %s" % b["name"], {"k": "haul", "from": b["id"], "to": d["id"], "repeat": true},
+							("Back and forth until the job here has its %s. %s keeps some for its own ships." % [" and ".join(wants), b["name"]]) if not wants.is_empty()
+							else "Back and forth until you say otherwise. %s keeps some for its own ships." % b["name"])
 		"squad":
 			add.call("Escort %s" % d["name"], {"k": "escort", "squad": d["id"]}, "Stay beside it, and take its fights.", armed)
 	if kind in ["", "mine", "drone", "wreck", "site", "enemy"]:

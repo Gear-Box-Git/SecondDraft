@@ -26,6 +26,14 @@ static func begin(args: Dictionary) -> void:
 		UI.toast("The battle screen is not here yet.", "bad")
 
 
+## Opens a battle that is already over at its report. It is not noted again.
+static func look_back(args: Dictionary) -> void:
+	if stand_in.is_valid():
+		stand_in.call(args)
+	else:
+		App.go("battle", args)
+
+
 static func watch(setup: Dictionary, title: String) -> void:
 	var a := {"setup": setup, "purpose": "replay", "title": title, "then": func(_r: Dictionary) -> void: App.back()}
 	if stand_in.is_valid():

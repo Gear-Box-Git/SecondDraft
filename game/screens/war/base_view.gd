@@ -321,6 +321,8 @@ func _sync_dock() -> void:
 		if not design.is_empty():
 			_ship = Models.ship(design, war.we_ember)
 			_dock.add_child(_ship)
+			# The cradle was built for hulls as tall as the rules have them: let this one down until its keel rests.
+			_ship.position.y = -Core.hull(design["hull"])["decks"].size() * (1.0 - Models.RISE)
 			Models.plumes(_ship, 0.0, war.we_ember)
 			Models.tell(_ship, "thrust", 0.12)
 			var hull: Node3D = _ship.get_child(0)

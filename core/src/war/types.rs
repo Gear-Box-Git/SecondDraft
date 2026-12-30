@@ -163,6 +163,12 @@ pub struct Base {
     /// How much of its usual scrap comes in; 1 unless a mission says that somebody is short of it.
     #[serde(default = "usual")]
     pub flow: f32,
+    /// Makes no fuel and no shells of its own.
+    #[serde(default)]
+    pub dry: bool,
+    /// Part of the walls and guns that nobody here can put back; 0 unless a mission has people walk out. Ends when it changes hands.
+    #[serde(default)]
+    pub gone: f32,
     /// Scrap is kept for building: ships are mended without it, at a quarter of the pace.
     #[serde(default)]
     pub saving: bool,

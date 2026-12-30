@@ -83,6 +83,9 @@ pub struct OwnSquad {
     pub drones: i32,
     pub mines: i32,
     pub locked: bool,
+    /// Has a standing order to bring stock, and nothing to load just now.
+    #[serde(default)]
+    pub waiting: bool,
     /// Lying low where it is hard to see.
     pub hidden: bool,
     pub env: Env,
@@ -268,6 +271,7 @@ impl War {
                 _ => ("Bringing salvage home".into(), home()),
             },
             Task::Capture { base: b } => (format!("Taking {}", self.place_name(q.side, *b)), base(*b)),
+            Task::Haul { from, .. } if self.stalled(q) => (format!("Waiting at {}: no load to spare", self.place_name(q.side, *from)), vec![]),
             Task::Haul { from, to, .. } => {
                 let loaded = !q.cargo().is_empty();
                 let b = if loaded { *to } else { *from };
@@ -328,7 +332,7 @@ impl War {
             squads.push(OwnSquad {
                 id: q.id, name: q.name.clone(), pos: q.pos, heading: q.heading, speed: if moving { pace } else { 0.0 }, task: q.task.clone(), doing,
                 eta: if course.is_empty() { None } else { Some(len / pace.max(0.1)) }, course, docked: q.docked, fuel: q.fuel, ammo: q.ammo, range: q.range(),
-                safe: (q.safe_until - t).max(0.0), drones: q.drones, mines: q.mines, locked: q.locked, hidden: q.docked.is_none() && showing(zones, q) < 0.5,
+                safe: (q.safe_until - t).max(0.0), drones: q.drones, mines: q.mines, locked: q.locked, waiting: self.stalled(q), hidden: q.docked.is_none() && showing(zones, q) < 0.5,
                 env: self.env_at(q.pos), worth: q.worth(), cargo: q.cargo(), cargo_room: q.cargo_room(), ships: q.ships.iter().map(own_ship).collect(),
             });
         }

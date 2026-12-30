@@ -15,11 +15,13 @@ func guide() -> void:
 
 ## An Apprentice is always told what to do next, and following it gets on with the job; nobody else is told.
 func _next_steps() -> void:
-	for m in ["clocking_off", "slip_four", "finders", "kiln", "night_shift"]:
+	for m: String in ["clocking_off", "slip_four", "finders", "kiln", "dust_rules", "dead_weight", "marked_drawings", "two_kettles", "foreman", "night_shift", "short_commons", "the_crucible"]:
 		await App.go("war", {"rehearse": {"mission": m, "level": "apprentice"}})
 		await dev.frames(3)
 		var n := WarGuide.next(App.screen)
 		ok(n.get("text", "") != "" and not n["text"].contains("%"), "an Apprentice is told what to do first in %s" % m)
+		if m == "short_commons":
+			ok("Keep bringing stock from Kiln" in n["text"], "and in Short Commons the line names the order that fills the yard")
 	await App.go("war", {"rehearse": {"mission": "finders", "level": "journeyman"}})
 	await dev.frames(3)
 	ok(WarGuide.next(App.screen).is_empty(), "a Journeyman is not")

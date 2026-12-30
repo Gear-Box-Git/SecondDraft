@@ -300,7 +300,10 @@ static func start_conquest(setup: Dictionary, level: String) -> bool:
 static func rehearse(a: Dictionary) -> bool:
 	var ok: bool
 	if a.has("mission"):
-		ok = Core.war_new(Core.mission_map(a["mission"]), int(a.get("seed", 5)), a.get("level", "journeyman"))
+		var map := Core.mission_map(a["mission"])
+		if a.has("crowd"):
+			_crowd(map, int(a["crowd"]))
+		ok = Core.war_new(map, int(a.get("seed", 5)), a.get("level", "journeyman"))
 	else:
 		ok = Core.war_new(Core.conquest_map({"size": a.get("size", "small"), "faction": a.get("faction", "halyard"), "seed": int(a.get("seed", 5))}), int(a.get("seed", 5)), "journeyman")
 	if ok:
@@ -309,6 +312,18 @@ static func rehearse(a: Dictionary) -> bool:
 		for i in int(float(a.get("minutes", 0)) * 60.0):
 			Core.war_step(1.0)
 	return ok
+
+
+## A mission as full as it can get late on: every job on the list, and `n` squads of ours in the field.
+static func _crowd(map: Dictionary, n: int) -> void:
+	for o: Dictionary in map["objectives"]:
+		o["shown"] = true
+		o.erase("if")
+	for q: Dictionary in map["squads"]:
+		if q["side"] == 0:
+			q["present"] = n > 0
+			q.erase("if")
+			n -= 1
 
 
 # ---- two conquests, and only one place: here too the other is put aside ----
@@ -365,12 +380,21 @@ static func _put_war_aside(what: Dictionary) -> bool:
 
 ## Before another save is opened from inside a war: keeps the war in hand. False when it cannot be kept; Core.error says why.
 ## Its own last save is not written over when that is the one to be opened: a conquest is then put aside, and a mission goes back.
+## A last save that does not open is refused here, while there is still a war in hand.
 static func leave_hand(name: String) -> bool:
 	if not live:
 		return true
 	if name != auto_name():
 		return save_auto()
-	return kind == "campaign" or _put_war_aside(_other_war(name, true))
+	return last_opens() and (kind == "campaign" or _put_war_aside(_other_war(name, true)))
+
+
+## Whether the war in hand could go back to its own last save. False when no copy of it is sound; Core.error says what to do.
+static func last_opens() -> bool:
+	if Saves.peek(auto_name(), _is_mission if kind == "campaign" else _is_conquest) != null:
+		return true
+	Core.error = "That save is damaged and does not open. Go on here: the next save takes its place."
+	return false
 
 
 # ---- saves ----

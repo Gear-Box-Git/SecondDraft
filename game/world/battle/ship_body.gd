@@ -6,6 +6,8 @@ extends Node3D
 
 const HOLES := 12
 const WHOLE := 1.0e6
+## How far a hole may be from the plating it opens, in its own radius.
+const HOLE_DEPTH := 0.7
 
 var index := 0
 var side := 0
@@ -39,16 +41,18 @@ var _rooms: Array[Node3D] = []
 var _room_at: Array[Vector3] = []
 var _room_reach: Array[float] = []
 var _events := [] # own events with t
-var _breaches := [] # {t, at, r}
+var _breaches := [] # {t, at, dir, r, hole}: `at` as drawn, `hole` where the plating opens for it
 var _losses := [] # [t, mount index]
 var _fires := [] # [t0, t1, room]
 var _lost_t := INF
 var _merged := {} # mask -> Mesh
 var _holes_for := -1
-var _holes := [] # [Vector3 at, r, t]
+var _holes := [] # [Vector3 at, r, t, how far outside the decks]
 var _rooms_for := -1
 var _cut := 0.0
+var _low := Transform3D(Basis.from_scale(Models.drawn(Vector3.ONE)), Vector3.ZERO)
 static var _want_merge: Array = []
+static var _skins := {} # hull id -> TriangleMesh of its plating
 static var _merge_frame := -1
 
 
@@ -71,7 +75,7 @@ func setup(i: int, s: int, ship: Dictionary, is_ember: bool, k: float, events: A
 	for m in design["outside"].size():
 		var o: Dictionary = design["outside"][m]
 		var info := _mount_info(o["mount"])
-		var at := Transform3D(Models.seat(o["part"], info["face"]), Vector3(info["pos"][0], info["pos"][1], info["pos"][2]))
+		var at := Transform3D(Models.seat(o["part"], info["face"]), Models.drawn(Vector3(info["pos"][0], info["pos"][1], info["pos"][2])))
 		_mounts.append({"id": o["mount"], "part": o["part"], "at": at, "node": null, "x": at.origin.x, "face": info["face"]})
 		var p := Models.part(o["part"])
 		if p == null:
@@ -91,7 +95,9 @@ func setup(i: int, s: int, ship: Dictionary, is_ember: bool, k: float, events: A
 		var w: Dictionary = e["what"]
 		match w["k"]:
 			"breach":
-				_breaches.append({"t": e["t"], "at": Vector3(w["at"]["x"], w["at"]["y"], w["at"]["z"]), "dir": Vector3(w["dir"]["x"], w["dir"]["y"], w["dir"]["z"]), "r": w["size"]})
+				var hit := Models.drawn(Vector3(w["at"]["x"], w["at"]["y"], w["at"]["z"]))
+				var way := Vector3(w["dir"]["x"], w["dir"]["y"], w["dir"]["z"])
+				_breaches.append({"t": e["t"], "at": hit, "dir": way, "r": w["size"], "hole": _on_plating(hit - way * 0.7, way, _hole_size(w["size"]))})
 			"mount_lost", "plate_gone":
 				_losses.append([e["t"], int(w["mount"])])
 			"ship_lost":
@@ -201,10 +207,12 @@ func _build_full() -> void:
 
 
 ## The decks and rooms of the real design, seen only through holes. One holder for each half the ship may break into.
+## Inside a holder places are the rules' own; the holder brings them to the height decks are drawn at (`_low`).
 func _build_inside() -> void:
 	var h := Core.hull(hull_id)
 	for k in 2:
 		var n := Node3D.new()
+		n.transform = _low
 		add_child(n)
 		_inside.append(n)
 	for deck in h["decks"].size():
@@ -231,7 +239,7 @@ func _build_inside() -> void:
 		Models.tell(n, "lamplight", 1.3)
 		_inside[0 if at.x > _cut else 1].add_child(n)
 		_rooms.append(n)
-		_room_at.append(at + Vector3(0, 0.8, 0))
+		_room_at.append(Models.drawn(at + Vector3(0, 0.8, 0)))
 		var e := DesignModel.extent(p)
 		_room_reach.append(maxf(e.x, e.y) * 0.5)
 
@@ -291,6 +299,52 @@ func show_at(t: float, battle: SdBattle, f: PackedFloat32Array, o: int, at: Tran
 	_show_inside(t, battle, power, want_near and (not _holes.is_empty() or split > 0.0), split)
 
 
+static func _hole_size(size: float) -> float:
+	return clampf(0.55 + size * 0.45, 0.6, 1.7)
+
+
+## The hull's plating as triangles, for rays.
+static func skin(id: String) -> TriangleMesh:
+	if not _skins.has(id):
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var low := Models.hull(id, true)
+		_append(st, low, low, Transform3D.IDENTITY)
+		low.free()
+		_skins[id] = st.commit().generate_triangle_mesh()
+	return _skins[id]
+
+
+## The record says where a shot met the decks. The plating stands off from them, by more on some hulls than on others, so a hole
+## there could be lost inside. This is the same place brought towards the plating, just far enough for a hole of size `r` to
+## open in it. One that is near enough stays where it is. It goes straight out from the middle line when it can, because that is
+## the way hull.gdshader cuts: the opening then stays on the same plates.
+func _on_plating(at: Vector3, dir: Vector3, r: float) -> Vector3:
+	var hull := skin(hull_id)
+	var out := Vector3(0, at.y, at.z).normalized() if Vector2(at.y, at.z).length() > 0.05 else -dir
+	var best := _outside(hull, at, out)
+	if at.distance_to(best) > r * 1.5:
+		# Nothing that way, or a long way off: the nearest plating, on the side the shot came from if there is any.
+		for any_side in [false, true]:
+			for k in 27:
+				var u := Vector3(k % 3 - 1, k / 3 % 3 - 1, k / 9 - 1)
+				if k == 13 or not any_side and u.normalized().dot(-dir) < 0.2:
+					continue
+				var hit := _outside(hull, at, u.normalized())
+				if at.distance_squared_to(hit) < at.distance_squared_to(best):
+					best = hit
+			if at.distance_to(best) < r * 2.5:
+				break
+	var off := at.distance_to(best)
+	return at if best == Vector3.INF or off <= r * HOLE_DEPTH else best.lerp(at, r * HOLE_DEPTH / off)
+
+
+## The plating as it is met when looking from outside towards `at`, against `way`.
+static func _outside(hull: TriangleMesh, at: Vector3, way: Vector3) -> Vector3:
+	var hit := hull.intersect_ray(at + way * 40.0, -way)
+	return Vector3.INF if hit.is_empty() else hit["position"]
+
+
 ## The holes in the plating: every breach so far, close ones joined, the newest and largest kept.
 func _tear(t: float) -> void:
 	var n := 0
@@ -301,18 +355,19 @@ func _tear(t: float) -> void:
 		_holes.clear()
 		for i in n:
 			var b: Dictionary = _breaches[i]
-			var r: float = clampf(0.55 + b["r"] * 0.45, 0.6, 1.7)
-			var at: Vector3 = b["at"] - b["dir"] * 0.7
+			var r := _hole_size(b["r"])
+			var at: Vector3 = b["hole"]
 			var joined := false
 			for h in _holes:
 				if h[0].distance_to(at) < (h[1] + r) * 0.62:
 					h[0] = h[0].lerp(at, 0.3)
 					h[1] = minf(h[1] + r * 0.16, 2.3)
 					h[2] = b["t"]
+					h[3] = maxf(h[3], at.distance_to(b["at"]))
 					joined = true
 					break
 			if not joined:
-				_holes.append([at, r, b["t"]])
+				_holes.append([at, r, b["t"], at.distance_to(b["at"])])
 		if _holes.size() > HOLES - 2:
 			_holes.sort_custom(func(a: Array, b: Array) -> bool: return a[1] > b[1])
 			_holes.resize(HOLES - 2)
@@ -349,7 +404,7 @@ func _part_ways(split: float, _want_near: bool) -> void:
 			_far.transform = Transform3D.IDENTITY
 			_mat.set_shader_parameter("cut_normal", Vector3.ZERO)
 			for k in _inside.size():
-				_inside[k].transform = Transform3D.IDENTITY
+				_inside[k].transform = _low
 		return
 	if _far_b == null:
 		_mat_b = _mat.duplicate()
@@ -376,8 +431,8 @@ func _part_ways(split: float, _want_near: bool) -> void:
 	_far.transform = a
 	_far_b.transform = b
 	if not _inside.is_empty():
-		_inside[0].transform = a
-		_inside[1].transform = b
+		_inside[0].transform = a * _low
+		_inside[1].transform = b * _low
 
 
 func _show_inside(t: float, battle: SdBattle, power: float, on: bool, split: float) -> void:
@@ -395,7 +450,7 @@ func _show_inside(t: float, battle: SdBattle, power: float, on: bool, split: flo
 		var seen := split > 0.0 and absf(_room_at[i].x - _cut) < 3.5
 		if not seen:
 			for h in _holes:
-				if h[0].distance_to(_room_at[i]) < h[1] + _room_reach[i] + 2.6:
+				if h[0].distance_to(_room_at[i]) < h[1] + _room_reach[i] + 1.9 + h[3]:
 					seen = true
 					break
 		_rooms[i].visible = seen
@@ -439,4 +494,4 @@ func wound_way(t: float) -> Vector3:
 
 
 func room_world(i: int) -> Vector3:
-	return global_transform * (DesignModel.part_pos(Core.hull(hull_id), design["inside"][i]) + Vector3(0, 0.8, 0))
+	return global_transform * Models.drawn(DesignModel.part_pos(Core.hull(hull_id), design["inside"][i]) + Vector3(0, 0.8, 0))

@@ -85,6 +85,7 @@ All of these can be changed in Settings, Controls.
 - A ship with one kind of weapon serves it faster.
 - "Fill the rest" keeps what you have placed and finishes the ship. It is a fair start, and a good way to see what a hull can hold.
 - Keep a hauler safe. Wrecks are where new parts come from.
+- To fill a base, open the orders list on it and pick "Keep bringing stock from" another base. The haulers go back and forth, and bring what a job asks for first. The base they fetch from keeps some for itself. When there is no more to spare, the game says so and names another base.
 - A dry squad crawls, but it always gets home.
 - A squad lying still in dust, rocks or ice is hard to see, and strikes first.
 
