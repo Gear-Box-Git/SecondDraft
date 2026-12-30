@@ -19,6 +19,7 @@ func run(smoke: Node) -> void:
 	await _skirmish()
 	await _challenges()
 	await _duel()
+	await _range()
 	await _workshop()
 	await _by_pad()
 	await _sizes()
@@ -281,6 +282,34 @@ func _duel() -> void:
 					s = App.screen
 					ok(s.desk.fleets[0].ships[0]["name"] == "Secret", "the ship comes back")
 					ok(Saves.design_list().is_empty(), "and nobody finds it in the library")
+				if rounds == 0 and s._turn() == 0:
+					# A ship sent home just before the clock runs out: the offer to bring it back names it.
+					var f: Fleet = s.desk.fleets[0]
+					var gone: Dictionary = f.ships[0]
+					var before := f.data()
+					s.desk.lineup.pressed.emit(0, 0)
+					await dev.frames(2)
+					await _push("Leave it at home")
+					ok(_seen_anywhere([gone["name"]]), "sending one home says its name")
+					f.become(Fleet.make(before))
+					s._put_away()
+					await dev.frames(3)
+					var names: Array = before["ships"].map(func(x: Dictionary) -> String: return x["name"])
+					ok(s.bout["stage"] == "hand" and not _seen_anywhere(names), "and the curtain takes that away too")
+					await _push("I am " + s._name(1))
+					ok(not _seen_anywhere(names), "nor does the second player see it at the table")
+					for tab in ["mine", "yard", "draw", "new"]:
+						FleetSheets.choose(s.desk, 0, -1, tab)
+						await dev.frames(2)
+						ok(not _seen_anywhere(["Secret"]), "nor in the chooser: " + tab)
+						UI.close_sheets()
+						await dev.frames(1)
+					FleetSheets.shelf(s.desk, 0)
+					await dev.frames(2)
+					ok(not _seen_anywhere(names), "nor among the kept fleets")
+					UI.close_sheets()
+					await dev.frames(1)
+					continue
 				await _push("My fleet is ready")
 				await _push("Ready")
 			"look": await _push("Show them")
@@ -324,6 +353,47 @@ func _duel() -> void:
 	# Counting.
 	var even := {"seconds": 120.0, "outcome": {"verdict": "draw", "ships": [{"side": 0, "state": "fighting", "condition": {"hull": 0.5}}, {"side": 1, "state": "wreck", "condition": {"hull": 0.0}}, {"side": 1, "state": "fighting", "condition": {"hull": 0.8}}]}}
 	ok(s.winner(even) == 0, "after a draw the fuller hulls win, lost ships counting as nothing")
+
+
+## Any of these words, or a sentence with one, anywhere in the picture: screen, sheets, toasts, notes and tips.
+func _seen_anywhere(words: Array) -> bool:
+	for l: Label in App.get_tree().root.find_children("*", "Label", true, false):
+		if l.is_visible_in_tree() and words.any(func(w: String) -> bool: return l.text == w or l.text.begins_with(w + " ")):
+			return true
+	return false
+
+
+# ---- test range ----
+
+func _range() -> void:
+	Saves.profile["designs"] = {}
+	Saves.profile["seen"] = {"designer": true, "ammo": true, "computer": true, "core": true, "suggest": true}
+	var id := Saves.put_design(Core.stock_designs()[0]["design"])
+	await App.go("test_range")
+	await dev.frames(3)
+	var depth: int = App._stack.size()
+	await _push("Change ship")
+	await dev.frames(4)
+	ok(App.screen_name == "designer", "the range sends the ship to the board")
+	App.screen.model.rename("Changed Mind")
+	await dev.step("back")
+	await dev.frames(6)
+	ok(App.screen_name == "test_range" and App.screen.design["name"] == "Changed Mind" and App.screen.design_id == id, "and tests it as it was changed there: " + App.screen.design["name"])
+	ok(App.screen.info["setup"]["sides"][0]["ships"][0]["design"]["name"] == "Changed Mind", "also in the battle")
+	await _push("Change ship")
+	await dev.frames(4)
+	await _push("Back to the range")
+	await dev.frames(6)
+	ok(App.screen_name == "test_range" and App._stack.size() == depth, "going to and fro piles up no pages")
+	await App.go("designer", {"id": id})
+	await dev.frames(3)
+	depth = App._stack.size()
+	await _push("Test fire")
+	await dev.frames(4)
+	await _push("Change ship")
+	await dev.frames(4)
+	ok(App.screen_name == "designer" and App._stack.size() == depth, "nor from the board to the range and back")
+	await App.home()
 
 
 func _any_text(n: Node, words: Array) -> bool:
@@ -597,6 +667,19 @@ func _for_real() -> void:
 	await _push("Send them")
 	await _see_it_through("challenge")
 	ok(App.screen_name == "challenges" and UI.top_sheet() != null and Saves.profile["medals"]["first_coat"]["tries"] == 1, "the challenge is judged")
+	# The result sends the player back to the battle, not to a report that is gone.
+	await _push("See the battle again")
+	for i in 200:
+		if App.screen_name == "battle" and App.screen.after: break
+		await dev.frames(1)
+	ok(App.screen_name == "battle" and App.screen.after != null, "at its report")
+	await _push("Ships")
+	await dev.frames(3)
+	var side: Control = App.screen.after._side
+	ok(side.get_global_rect().end.x <= App.screen.size.x - UI.MARGIN + 1.0, "which keeps to its margin: %s" % side.get_global_rect())
+	await _push("Continue")
+	await dev.frames(8)
+	ok(UI.top_sheet() != null and Saves.profile["medals"]["first_coat"]["tries"] == 1, "and it comes back to the same result, judged once")
 	UI.close_sheets()
 	await App.home()
 	await App.go("duel")

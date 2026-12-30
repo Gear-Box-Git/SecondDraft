@@ -49,7 +49,7 @@ func _build_panels() -> void:
 		var b := UI.button(t[1], t[2], "Chip", t[3])
 		tools[t[0]] = b
 		bar.add_child(b)
-	if App.has_screen("test_range") and args.get("library", true):
+	if App.has_screen("test_range") and args.get("library", true) and not args.get("range", false):
 		var t := UI.button("Test fire", _test_fire, "ChipEmber", "Try this ship on the test range. It costs nothing.")
 		tools["test"] = t
 		bar.add_child(t)

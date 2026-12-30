@@ -58,6 +58,8 @@ func _turn() -> int:
 func _show(stage: String) -> void:
 	bout["stage"] = stage
 	UI.close_notes()
+	# "Swift Half stays at home. Bring it back" is not for the next player's eyes, nor for their hand.
+	UI.clear_toasts()
 	_clock = null
 	if desk:
 		remove_child(desk)
@@ -322,13 +324,13 @@ func _pencils_down() -> void:
 	f.ships = f.ships.filter(func(s: Dictionary) -> bool: return rules.ship(s["design"]).is_empty())
 	while rules.scrap > 0 and f.cost() > rules.scrap:
 		f.ships.pop_back()
+	var said := "Time. Pencils down."
 	if f.ships.is_empty():
 		f = FleetDraw.fleet(0, rules, randi() % 1000000, me == 1)
-		UI.toast("Time. The yard drew %s a fleet." % _name(me), "bad")
-	else:
-		UI.toast("Time. Pencils down.", "bad")
+		said = "Time. The yard drew %s a fleet." % _name(me)
 	bout["fleets"][me] = f.data()
 	_put_away()
+	UI.toast(said, "bad")
 
 
 # ---- both at once ----

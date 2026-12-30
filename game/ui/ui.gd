@@ -61,6 +61,7 @@ func _ready() -> void:
 	_toast_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_toast_box.theme = theme
 	tl.add_child(_toast_box)
+	toasts_from()
 	var pl := _layer(70)
 	_tip = slab(HALYARD)
 	_tip.visible = false
@@ -600,6 +601,11 @@ func _show_tip(c: Control) -> void:
 func toast(text: String, kind := "info", action := "", act := Callable()) -> void:
 	var p := slab({"info": HALYARD, "good": COMPUTER, "bad": EMBER}[kind])
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Solid, for the same reason as a note.
+	var back: StyleBox = theme.get_stylebox("panel", p.theme_type_variation).duplicate()
+	if back is StyleBoxFlat:
+		back.bg_color.a = 0.97
+	p.add_theme_stylebox_override("panel", back)
 	var h := hbox()
 	if kind != "info":
 		h.add_child(icon("ok" if kind == "good" else "warn", 22, GOOD if kind == "good" else BAD))
@@ -627,6 +633,12 @@ func toast(text: String, kind := "info", action := "", act := Callable()) -> voi
 	t.tween_interval(2.2 + text.length() * 0.045)
 	t.tween_property(p, "modulate:a", 0.0, 0.4)
 	t.tween_callback(p.queue_free)
+
+
+## Where the first toast stands, from the top of the picture. A screen whose buttons are up there sets it lower.
+func toasts_from(y := 108.0) -> void:
+	_toast_box.offset_top = y
+	_toast_box.offset_bottom = y
 
 
 func clear_toasts() -> void:
