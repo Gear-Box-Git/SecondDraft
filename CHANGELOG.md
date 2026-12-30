@@ -33,18 +33,27 @@ Some lines and clocks were only true for a player of the usual speed. They now f
 - Its haulers, once on the way to an open base, no longer turn back as soon as the walls begin to mend.
 - A base that Ember wins back late in a mission brings it less than before.
 
+### The war map
+- With many squads and jobs, or large words, the lists beside the map scroll instead of running off the picture. The squad you choose and the job in hand come into sight by themselves.
+- "Next panel" goes to the jobs, the squads, the bases and the news in turn, and lands on the squad you have chosen.
+- With large words, talk, news, the pause sign, the list of orders and the keys along the bottom no longer lie on one another.
+- A note about the map no longer stays up when you open a base.
+
 ### Saves
 - When the last save of the war in hand is damaged, "Load" leaves the war in hand alone and says so.
 - Two fleets kept in the same second can no longer take each other's place.
 
 ### Easier on the eyes
-- "Less flashing" now does what it says. Before, it changed almost nothing: blasts, shells and lamps are now dimmer and softer, and fires glow instead of flickering.
+- "Less flashing" now does what it says. Before, it changed almost nothing: blasts, shells and lamps are now dimmer and softer, and fires glow instead of flickering. Sparks and shots over a blast are dimmed further, which was most of what still flashed in ice.
 - "Less movement" also stills ships changing places in a line-up, buttons, and the shake of the drawing board.
 - Captions go away with the page they belong to.
 - At the largest text the names of ships in the battle report have more room, and the report no longer runs off the edge of the picture.
 
 ### Challenges, duel, skirmish and test range
 - The result of a challenge has "See the battle again", which comes back to the same result. It is judged only once.
+- After a lost challenge only the loss is crossed out, not a limit you kept.
+- "Try it on" stands only under advice that a change to the ship can follow, not under "Nothing here has to change".
+- The first view of a battle no longer cuts a ship off at the edge of the picture.
 - Losing a challenge you have already won says that your medal stays.
 - In a duel, a message about the first player's fleet can no longer stay on screen for the second.
 - "Change ship" on the test range tests the ship as you changed it, not the old drawing, and leaves no second copy in your designs.
@@ -52,6 +61,9 @@ Some lines and clocks were only true for a player of the usual speed. They now f
 - A battle no longer says that one side is ahead before anybody has been hit.
 - Messages no longer cover the buttons at the top of a line-up.
 - A code from another version of the game says what to do about it.
+
+### Buttons
+- A button tapped very quickly springs back to its size.
 
 ### Gamepad
 - In a battle the directions go to the next moment or ship, as the hints say, and the left stick moves between the buttons.

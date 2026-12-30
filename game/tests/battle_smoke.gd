@@ -140,9 +140,36 @@ func _by_pad() -> void:
 	Settings.device_changed.emit(false)
 
 
+## The first view of every challenge: whoever is in it is in it whole, in a wide window and in a squarer one.
+func _first_views(views: GDScript) -> void:
+	var hulls := {"corvette": "corvette_dart", "carrier": "carrier_rookery", "destroyer": "destroyer_lark", "cruiser": "cruiser_bastion", "bomber": "bomber_anvil"}
+	var seen := 0
+	for c: Dictionary in Core.challenges():
+		var may: Array = c["limits"].get("classes", [])
+		var ship: Dictionary = FleetDraw.one(hulls.get(may[0], "destroyer_lark") if not may.is_empty() else "destroyer_lark", "balanced", 5, DraftRules.make(c["limits"]))
+		var set_up := {}
+		for n in range(mini(2, c["limits"]["ships"]), 0, -1): # two if they may go, else one
+			set_up = Core.challenge_setup(c["id"], range(n).map(func(_i: int) -> Dictionary: return ship))
+			if not set_up.is_empty(): break
+		if set_up.is_empty():
+			continue
+		seen += 1
+		for size: Vector2i in [Vector2i(1600, 900), Vector2i(1280, 800)]:
+			s.dev.get_window().size = size
+			var b := await _open(set_up, {"purpose": "challenge"})
+			b.hold()
+			b.seek(0.0)
+			await s.dev.frames(1)
+			var cut: Array = views.cut(b)
+			s.ok(cut.is_empty(), "%s on %s: nobody is cut by the edge of the first view: %s" % [c["name"], size, cut])
+	s.dev.get_window().size = Vector2i(1600, 900)
+	s.ok(seen >= 20, "the first view of %d challenges was looked at" % seen)
+
+
 ## The automatic camera, in figures: see battle_views.gd. Three battles like the concept's hero, duel and raid.
 func test_battle_views() -> void:
 	var views: GDScript = load("res://tests/battle_views.gd")
+	await _first_views(views)
 	var crucible := {"name": "The Crucible", "walls": 1.0, "guns": [1, 1, 1, 1, 1, 1], "tier": 3}
 	var fights := {
 		"two lines": _setup(["bastion_fort", "lark_lancer", "lark_racks", "wren_picket"], ["halberd_side", "bastion_racks", "shrike_hunter", "anvil_plated"], "clear", 5),
@@ -250,6 +277,7 @@ func test_battle_after() -> void:
 		b.after._open_tab(tab)
 		await s.dev.frames(1)
 		s.ok(b.after._box.get_child_count() > 0, "%s has something in it" % tab)
+	await _advice_offers(b)
 	b.see_inside(1)
 	await s.dev.frames(2)
 	s.ok(b.inside != null and b.inside._rooms.size() == b.world.ships[1].design["inside"].size(), "a ship can be opened")
@@ -272,6 +300,27 @@ func test_battle_after() -> void:
 	s.ok(again != null and Core.info(await Core.run_battle(again))["hash"] == b.info["hash"], "the replay code plays the same battle")
 	b.leave()
 	s.ok(left[0], "leaving hands the result over")
+	# One that came through whole: nothing has to change, so nothing is offered to be tried on it but the plain choice of a ship.
+	b = await _open(_setup(["bastion_fort"], ["wren_cutter"]))
+	b.finish()
+	await s.dev.frames(2)
+	s.ok(b.info["advice"].any(func(a: Dictionary) -> bool: return a["fix"].begins_with("Nothing here has to change")), "an easy win is told that nothing has to change: %s" % [b.info["advice"]])
+	await _advice_offers(b)
+	s.ok(s.dev.find_button("Halyard 1") != null and s.dev.find_button("Try it on Halyard 1") == null, "and the ship can still be changed by choice")
+
+
+## "Try it on .." stands under each piece of advice that a change to that ship can follow, and under no other.
+func _advice_offers(b: Screen) -> void:
+	b.after._open_tab("advice")
+	await s.dev.frames(1)
+	var mine: int = b.my_side()
+	var want := []
+	for a: Dictionary in b.info["advice"]:
+		var x: ShipBody = b.world.ships[b.after._index_of(int(a["ship"]))]
+		if (mine < 0 or x.side == mine) and not a["code"] in ["lead", "worn"]:
+			want.append("Try it on " + x.ship_name)
+	var got: Array = b.after._box.find_children("*", "Button", true, false).map(func(x: Button) -> String: return x.text).filter(func(t: String) -> bool: return t.begins_with("Try it on"))
+	s.ok(got == want, "what can be tried is offered, and nothing else: %s, %s" % [got, want])
 
 
 func test_battle_withdraw() -> void:

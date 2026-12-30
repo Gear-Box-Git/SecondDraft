@@ -51,7 +51,7 @@ func open_at(key: String, at: Vector3, where: Vector2) -> void:
 	var view := get_viewport_rect().size
 	_scroll.custom_minimum_size = Vector2(maxf(330 * UI.text_scale(), _rows.get_combined_minimum_size().x + 14), minf(_rows.get_combined_minimum_size().y + 4, view.y * 0.62))
 	reset_size()
-	position = (where + Vector2(26, -40)).clamp(Vector2(10, 10), view - size - Vector2(10, 46))
+	position = (where + Vector2(26, -40)).clamp(Vector2(10, 10), view - size - Vector2(10, war.hud.foot()))
 	if where.x + 26 + size.x > view.x:
 		position.x = maxf(10.0, where.x - size.x - 26)
 	UI.arrive(self, Vector2(-10, 0))

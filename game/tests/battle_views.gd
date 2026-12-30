@@ -100,3 +100,24 @@ static func crowders(b: Screen) -> Array:
 		if q.x - k * 0.5 < -0.02 or q.x + k * 0.5 > 1.02 or q.y < 0.0 or q.y > 1.0 or ahead > 0.75:
 			out.append("%s at %s, %.2f wide, ahead %.1f" % [x.ship_name, q, k, ahead])
 	return out
+
+
+## Ships that are partly in the picture and partly out of it, by the box round each hull.
+static func cut(b: Screen) -> Array:
+	var cam: Camera3D = b.director.cam
+	var view := Rect2(Vector2.ZERO, cam.get_viewport().get_visible_rect().size)
+	var out := []
+	for x: ShipBody in b.world.ships:
+		if not x.visible or cam.is_position_behind(x.position):
+			continue
+		var r := Rect2(cam.unproject_position(x.position), Vector2.ZERO)
+		for i in 8:
+			var corner := Vector3(1 if i & 1 else -1, 1 if i & 2 else -1, 1 if i & 4 else -1)
+			var p := x.position + x.basis.orthonormalized() * (corner * x.half * x.scale_k)
+			if cam.is_position_behind(p):
+				r = Rect2(-view.size, view.size * 3.0)
+				break
+			r = r.expand(cam.unproject_position(p))
+		if view.intersects(r) and not view.encloses(r):
+			out.append("%s: %s" % [x.ship_name, r])
+	return out

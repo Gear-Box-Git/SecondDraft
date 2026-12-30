@@ -775,6 +775,7 @@ func open_base(id: int) -> void:
 	if base_view and base_view.base_id == id:
 		return
 	menu.shut()
+	UI.close_notes() # what it says is about the map
 	if base_view:
 		_drop_base()
 	UI.sound("tab")

@@ -73,6 +73,11 @@ void fragment() {
 		c *= (exp(-x * x * 1.6)) * smoothstep(0.0, 0.5, at.x);
 	}
 	c *= a;
-	if (flash < 0.5) { c *= 0.25; c *= 0.07 / (0.07 + dot(c, vec3(0.2126, 0.7152, 0.0722))); }
+	// Dimmed and held low. Sparks and trails lie many deep over a blast, so each may add less than a shot, which must still be seen.
+	if (flash < 0.5) {
+		float most = kind < 1.5 ? 0.05 : 0.015;
+		c *= 0.25;
+		c *= most / (most + dot(c, vec3(0.2126, 0.7152, 0.0722)));
+	}
 	ALBEDO = c;
 }
