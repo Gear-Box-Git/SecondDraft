@@ -183,14 +183,22 @@ static func goes_back(name: String) -> bool:
 	return name != "war_campaign" and Saves.exists("war_campaign") and Saves.peek(name, _is_mission) != null and moves_aside(name) == ""
 
 
+## Writes `what` under a name made from its contents. A file already there counts only if it opens and holds the very same.
+static func _keep_aside(prefix: String, what: Dictionary, about: Dictionary) -> bool:
+	var text := JSON.stringify(what, "", true, true)
+	var name := prefix + text.sha256_text().left(12)
+	if Saves.peek(name) == Core.ints(JSON.parse_string(text)):
+		return true
+	return Saves.write(name, what, about)
+
+
 ## Keeps a campaign beside the one in use. The name comes from what is in it, so nothing is ever written over.
 static func _put_aside(what: Dictionary) -> bool:
 	if what.is_empty():
 		return true
-	var name := ASIDE + JSON.stringify(what, "", true, true).sha256_text().left(12)
 	var level: String = _campaign_in(what["campaign"]).get("difficulty", "journeyman")
 	var title := _how_far(what["campaign"]) + (", and one half done" if what.has("mission") else "")
-	if not Saves.exists(name) and not Saves.write(name, what, {"title": title, "level": level}):
+	if not _keep_aside(ASIDE, what, {"title": title, "level": level}):
 		Core.error = "Your other campaign could not be put aside, so nothing was changed. " + Saves.error
 		return false
 	UI.toast.call_deferred("%s, was put aside. It is under Load on the campaign page." % _how_far(what["campaign"]))
@@ -303,6 +311,68 @@ static func rehearse(a: Dictionary) -> bool:
 	return ok
 
 
+# ---- two conquests, and only one place: here too the other is put aside ----
+
+const WAR_ASIDE := "conquest_aside_"
+
+
+## The war in a conquest's save as a player knows it: {name, t}. {} when it is no conquest, or does not open.
+static func _conquest_in(x: Variant) -> Dictionary:
+	if not x is Dictionary or str(x.get("kind")) == "campaign" or not x.get("war") is String:
+		return {}
+	var sd := SdCore.new()
+	var said: Variant = JSON.parse_string(sd.war_load(x["war"]))
+	if not said is Dictionary or not said.get("ok", false):
+		return {}
+	said = JSON.parse_string(sd.war_view_light(0))
+	return said["v"] if said is Dictionary and said.get("ok", false) else {}
+
+
+static func _is_conquest(x: Variant) -> bool:
+	return not _conquest_in(x).is_empty()
+
+
+## The conquest that opening `name` would take the place of, whole; {} when nothing would be lost.
+## That is the war in hand when its own last save is opened from inside it, and otherwise the one on the disk.
+static func _other_war(name: String, in_war := false) -> Dictionary:
+	var next: Variant = Saves.peek(name, _is_conquest)
+	if next == null:
+		return {}
+	var here: Variant = null
+	if name != "war_conquest":
+		here = Saves.peek("war_conquest", _is_conquest)
+	elif in_war and kind == "conquest":
+		here = _in_hand()
+	return here if here is Dictionary and not here.is_empty() and here["war"] != next["war"] else {}
+
+
+## How the war that opening this save would put aside is called; "" when it puts none aside.
+static func war_aside(name: String, in_war := false) -> String:
+	var other := _other_war(name, in_war)
+	return "" if other.is_empty() else _war_title(_conquest_in(other))
+
+
+static func _put_war_aside(what: Dictionary) -> bool:
+	if what.is_empty():
+		return true
+	var title := _war_title(_conquest_in(what))
+	if not _keep_aside(WAR_ASIDE, what, {"title": title, "kind": "conquest", "level": str(what.get("difficulty", "journeyman"))}):
+		Core.error = "Your other war could not be put aside, so nothing was changed. " + Saves.error
+		return false
+	UI.toast.call_deferred("%s, was put aside. It is under Load on the Conquest page." % title)
+	return true
+
+
+## Before another save is opened from inside a war: keeps the war in hand. False when it cannot be kept; Core.error says why.
+## Its own last save is not written over when that is the one to be opened: a conquest is then put aside, and a mission goes back.
+static func leave_hand(name: String) -> bool:
+	if not live:
+		return true
+	if name != auto_name():
+		return save_auto()
+	return kind == "campaign" or _put_war_aside(_other_war(name, true))
+
+
 # ---- saves ----
 
 static func auto_name() -> String:
@@ -317,6 +387,19 @@ static func last_save() -> String:
 	return ""
 
 
+static func _war_title(v: Dictionary) -> String:
+	return "%s, %s in" % [v.get("name", "A war"), UI.clock(v.get("t", 0))]
+
+
+## The war in hand as a save holds it. {} when it cannot be had.
+static func _in_hand() -> Dictionary:
+	var text := Core.war_save()
+	var campaign := Core.campaign_save() if text != "" and kind == "campaign" else ""
+	if text == "" or (kind == "campaign" and campaign == ""):
+		return {}
+	return {"kind": kind, "difficulty": difficulty, "memo": memo, "war": text, "campaign": campaign}
+
+
 static func save_auto() -> bool:
 	return save_as(auto_name(), true)
 
@@ -325,13 +408,10 @@ static func save_as(name: String, auto := false) -> bool:
 	if not live:
 		return false
 	var t := Time.get_ticks_msec()
-	var text := Core.war_save()
-	var campaign := Core.campaign_save() if text != "" and kind == "campaign" else ""
-	if text == "" or (kind == "campaign" and campaign == ""):
+	var data := _in_hand()
+	if data.is_empty():
 		return false
-	var v := Core.war_view_light()
-	var data := {"kind": kind, "difficulty": difficulty, "memo": memo, "war": text, "campaign": campaign}
-	var ok := Saves.write(name, data, {"title": "%s, %s in" % [v.get("name", "A war"), UI.clock(v.get("t", 0))], "kind": kind, "level": difficulty, "auto": auto})
+	var ok := Saves.write(name, data, {"title": _war_title(Core.war_view_light()), "kind": kind, "level": difficulty, "auto": auto})
 	if ok:
 		kept = name
 	else:
@@ -353,6 +433,9 @@ static func load_from(name: String) -> bool:
 		var here := _campaign_in(_standing().get("campaign"))
 		var then := _campaign_in(next["campaign"])
 		moved = here.get("seed") != then["seed"] or here.get("done") != then["done"] or campaign_found() != ""
+	elif not _put_war_aside(_other_war(name)):
+		Core.war_close()
+		return false
 	var why := ["", 0]
 	var d: Variant = Saves.read(name, func(x: Variant) -> bool:
 		if not x is Dictionary or not x.get("war") is String or not x.get("campaign", "") is String:
@@ -376,6 +459,8 @@ static func load_from(name: String) -> bool:
 		if moved and campaign_keep() and name != "war_campaign":
 			save_auto()
 	var rules := Saves.rules_of(name)
+	if kind == "conquest" and name != "war_conquest" and save_auto() and name.begins_with(WAR_ASIDE):
+		Saves.remove(name) # it is in use again
 	if rules > 0 and rules < Core.version["rules"]:
 		UI.toast.call_deferred("This war began under older rules. It goes on as it was, and battles from here on use today's.")
 	return true

@@ -59,7 +59,7 @@ func open() -> void:
 		_entry("Continue", story[0]["about"].get("title", "Your campaign"), func() -> void: App.go("campaign"), "Go")
 	elif not last.is_empty() and App.has_screen("war"):
 		var about: Dictionary = last[0]["about"]
-		_entry("Continue", about.get("title", "Your last war"), func() -> void: App.go("war", {"load": last[0]["name"]}), "Go")
+		_entry("Continue", about.get("title", "Your last war"), func() -> void: WarSheets.open_save(null, last[0]["name"]), "Go")
 	# The campaign teaches the game, so a newcomer is shown to it. The rest stand two by two and all fit in the picture.
 	var pairs := GridContainer.new()
 	pairs.columns = 2
