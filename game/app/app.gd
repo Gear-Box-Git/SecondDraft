@@ -157,7 +157,9 @@ func _fade_to(a: float, secs: float) -> void:
 func quit() -> void:
 	if screen and not await screen.can_leave():
 		return
-	Saves.flush()
+	while not Saves.flush() or not WarGame.campaign_settle():
+		if await UI.confirm("Not everything is saved", Saves.error, "Leave anyway", "Try again", true):
+			break
 	Settings.flush()
 	leave()
 
@@ -177,6 +179,7 @@ func _notification(what: int) -> void:
 		# Closing the window never asks: screens save in `close`.
 		if screen:
 			screen.close()
+		WarGame.campaign_settle()
 		Saves.flush()
 		Settings.flush()
 		leave()
@@ -261,6 +264,7 @@ func go_back() -> void:
 
 ## Kept models and pictures are let go before the engine counts what is left.
 func _exit_tree() -> void:
+	_stack.clear() # what waits here may hold functions of screens long gone
 	Models.forget()
 	DeckView.forget()
 	Thumbs.forget()

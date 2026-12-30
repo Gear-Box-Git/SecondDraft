@@ -6,7 +6,11 @@ extends Node
 ##   --set <key>=<value>              any setting, e.g. --set access/palette=blue_yellow
 ##   --do "<steps>"                   steps run after the screen opens (and before the final picture), split by ;
 ##   --script-file <file>             the same steps, one per line
+##   --bench                          play the fixed battle of "Measure speed" with the player's settings, print the figures, quit.
+##                                    Also takes --size and --set (neither is kept). Add --stay to look at the result.
 ##   --smoke                          run res://tests/smoke.gd and quit with 0 or 1
+## All of these but --screen, --args and --bench use a save folder of their own, never the player's: a new one that is taken away
+## afterwards, or the one named in the environment variable SD_SAVES.
 ## Steps: wait <seconds> | frames <n> | click <x> <y> [right] | move <x> <y> | drag <x> <y> <x2> <y2> | wheel <x> <y> <n>
 ##   press <action> | hold <action> <seconds> | key <Ctrl+Z> | pad <a|dpad_up|ls:left..> | type <words> | shot <file>
 ##   demo (fills the profile with ships, fleets, medals and battles) | push <text on a button> | call <method> [json args] | print <method> | go <screen> [json] | device pad|mouse | quit
@@ -16,19 +20,20 @@ var _args: PackedStringArray
 
 func start() -> void:
 	_args = OS.get_cmdline_user_args()
+	if "--bench" in _args:
+		if _after("--size", "") != "":
+			Settings.set_v("video/mode", "window")
+		_take_settings()
+		await App.go("speed", {"report": true, "stay": "--stay" in _args})
+		return
 	if not App.is_scripted():
 		await App.go(_after("--screen", "main_menu"), _json(_after("--args", "{}")))
 		return
-	var sz := _after("--size", "")
-	if sz != "":
-		var p := sz.split("x")
-		get_window().size = Vector2i(int(p[0]), int(p[1]))
-	if _after("--text", "") != "":
-		Settings.set_v("access/text_scale", float(_after("--text", "1")))
-	for i in _args.size() - 1:
-		if _args[i] == "--set":
-			var kv := _args[i + 1].split("=")
-			Settings.set_v(kv[0], type_convert(kv[1], typeof(Settings.get_v(kv[0]))))
+	if Saves.dir == "":
+		printerr("The game could not make a save folder of its own for this, so it stops here rather than touch the player's.")
+		await App.leave(2)
+		return
+	_take_settings()
 	if "--smoke" in _args:
 		var t: Node = load("res://tests/smoke.gd").new()
 		add_child(t)
@@ -51,6 +56,20 @@ func start() -> void:
 	if i >= 0:
 		await shot(_args[i + 2])
 	await App.leave()
+
+
+func _take_settings() -> void:
+	var sz := _after("--size", "")
+	if sz != "":
+		var p := sz.split("x")
+		get_window().size = Vector2i(int(p[0]), int(p[1]))
+	if _after("--text", "") != "":
+		Settings.set_v("access/text_scale", float(_after("--text", "1")))
+	for i in _args.size() - 1:
+		if _args[i] == "--set":
+			var kv := _args[i + 1].split("=")
+			var kind := typeof(Settings.get_v(kv[0]))
+			Settings.set_v(kv[0], kv[1] in ["true", "1", "on"] if kind == TYPE_BOOL else type_convert(kv[1], kind))
 
 
 func _after(flag: String, other: String) -> String:

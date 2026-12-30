@@ -13,6 +13,10 @@ static var memo := {}
 ## The report of the battle just fought, for the map screen to show. {} when there is none.
 static var report := {}
 static var auto_save_took := 0
+## The save this war was last written to or read from: where to go back to when something breaks.
+static var kept := ""
+## The campaign has moved on, but could not be written yet. Until it is, the finished mission's own save stays.
+static var owed := false
 ## For tests: the luck of the next war or campaign, once. 0 leaves it to chance.
 static var next_seed := 0
 
@@ -56,32 +60,57 @@ static func _fresh(k: String) -> void:
 # ---- the campaign ----
 
 static func campaign_new(level: String) -> bool:
+	if Saves.newer("campaign"):
+		Core.error = Saves.NEWER
+		return false
 	if not Core.campaign_new(_luck(), level):
 		return false
 	difficulty = level
-	Saves.remove("war_campaign")
-	return campaign_keep()
+	owed = true
+	return campaign_settle()
 
 
+## False when it could not be written; Core.error says why.
 static func campaign_keep() -> bool:
 	var text := Core.campaign_save()
-	return text != "" and Saves.write("campaign", {"campaign": text}, {"level": difficulty})
+	if text == "":
+		return false
+	if not Saves.write("campaign", {"campaign": text}, {"level": difficulty}):
+		Core.error = Saves.error
+		return false
+	return true
 
 
-## Loads the campaign from disk if none is in hand. False when there is none.
+## Writes a campaign that could not be written before, and only then lets the finished mission's save go.
+static func campaign_settle() -> bool:
+	if owed and campaign_keep():
+		owed = false
+		Saves.remove("war_campaign")
+	return not owed
+
+
+## Loads the campaign from disk if none is in hand. False when there is none, or when it cannot be opened: Core.error then says why.
 static func campaign_ready() -> bool:
 	if not Core.campaign_view().is_empty():
 		return true
-	var d: Variant = Saves.read("campaign")
-	return d is Dictionary and Core.campaign_load(d.get("campaign", ""))
+	Core.error = ""
+	if not Saves.exists("campaign"):
+		return false
+	var d: Variant = Saves.read("campaign", func(x: Variant) -> bool: return x is Dictionary and x.get("campaign") is String and Core.campaign_load(x["campaign"]))
+	if d == null:
+		Core.error = Saves.error
+	return d != null
 
 
 static func start_mission() -> bool:
+	if not campaign_settle():
+		return false
 	if not Core.campaign_start():
 		return false
 	difficulty = Core.campaign_view()["difficulty"]
 	_fresh("campaign")
-	return save_auto()
+	save_auto() # when this fails the player is told, and may play on
+	return true
 
 
 ## Ends the mission and hands it to the campaign. {} when it cannot (see Core.error).
@@ -91,8 +120,8 @@ static func finish_mission() -> Dictionary:
 		return {}
 	live = false
 	_learn(d["unlocked"])
-	campaign_keep()
-	Saves.remove("war_campaign")
+	owed = true
+	campaign_settle()
 	return d
 
 
@@ -109,7 +138,8 @@ static func start_conquest(setup: Dictionary, level: String) -> bool:
 		return false
 	difficulty = level
 	_fresh("conquest")
-	return save_auto()
+	save_auto()
+	return true
 
 
 ## For pictures and tests: any mission on its own, or a conquest, played on by itself for some minutes.
@@ -133,6 +163,14 @@ static func auto_name() -> String:
 	return "war_" + kind
 
 
+## Where to go back to when the war in hand has broken: the save it was last kept in. "" when there is none.
+static func last_save() -> String:
+	for name in [kept, auto_name()]:
+		if name != "" and Saves.exists(name):
+			return name
+	return ""
+
+
 static func save_auto() -> bool:
 	return save_as(auto_name(), true)
 
@@ -142,29 +180,65 @@ static func save_as(name: String, auto := false) -> bool:
 		return false
 	var t := Time.get_ticks_msec()
 	var text := Core.war_save()
-	if text == "":
+	var campaign := Core.campaign_save() if text != "" and kind == "campaign" else ""
+	if text == "" or (kind == "campaign" and campaign == ""):
 		return false
 	var v := Core.war_view_light()
-	var data := {"kind": kind, "difficulty": difficulty, "memo": memo, "war": text, "campaign": Core.campaign_save() if kind == "campaign" else ""}
+	var data := {"kind": kind, "difficulty": difficulty, "memo": memo, "war": text, "campaign": campaign}
 	var ok := Saves.write(name, data, {"title": "%s, %s in" % [v.get("name", "A war"), UI.clock(v.get("t", 0))], "kind": kind, "level": difficulty, "auto": auto})
+	if ok:
+		kept = name
+	else:
+		Core.error = Saves.error
 	auto_save_took = Time.get_ticks_msec() - t
 	return ok
 
 
+## Opens a save. Older copies are tried when the newest cannot be used. False leaves no war in hand (see Core.error).
 static func load_from(name: String) -> bool:
-	var d: Variant = Saves.read(name)
-	if not d is Dictionary or not d.has("war"):
-		Core.error = "This save cannot be read."
-		return false
-	if not Core.war_load(d["war"]):
-		return false
-	if d.get("campaign", "") != "":
-		if not Core.campaign_load(d["campaign"]):
+	live = false
+	var why := ["", 0]
+	var d: Variant = Saves.read(name, func(x: Variant) -> bool:
+		if not x is Dictionary or not x.get("war") is String or not x.get("campaign", "") is String:
 			return false
-	_fresh(d.get("kind", "conquest"))
-	difficulty = d.get("difficulty", "journeyman")
-	memo.merge(d.get("memo", {}), true)
+		# The war first: a save that does not open must not leave its older campaign in hand, to be written over the real one.
+		if Core.war_load(x["war"]) and (str(x.get("kind")) != "campaign" or Core.campaign_load(x["campaign"])):
+			return true
+		why[0] = Core.error
+		return false)
+	if d == null:
+		Core.war_close()
+		Core.error = Saves.error if why[0] == "" or Saves.newer(name) else why[0]
+		return false
+	_fresh("campaign" if str(d.get("kind")) == "campaign" else "conquest")
+	difficulty = d["difficulty"] if LEVELS.any(func(l: Array) -> bool: return l[0] == str(d.get("difficulty"))) else "journeyman"
+	_remember(d.get("memo"))
+	kept = name
+	if kind == "campaign":
+		owed = false # the campaign in hand is now the one from this save
+	var rules := Saves.rules_of(name)
+	if rules > 0 and rules < Core.version["rules"]:
+		UI.toast.call_deferred("This war began under older rules. It goes on as it was, and battles from here on use today's.")
 	return true
+
+
+## Takes the screen's memory from a save, leaving out what no screen could use.
+static func _remember(m: Variant) -> void:
+	if not m is Dictionary:
+		return
+	var number := func(x: Variant) -> bool: return x is int or (x is float and is_finite(x))
+	for k in ["speed", "note", "line", "since", "dist", "chosen"]:
+		if number.call(m.get(k)):
+			memo[k] = m[k]
+	if memo["speed"] not in [1, 2, 4]:
+		memo["speed"] = 1
+	if m.get("focus") is Array and m["focus"].size() == 2 and m["focus"].all(number):
+		memo["focus"] = m["focus"]
+	if m.get("plans") is Dictionary:
+		for id: Variant in m["plans"]:
+			var task: Variant = m["plans"][id]
+			if str(id).is_valid_int() and task is Dictionary and task.get("k") is String:
+				memo["plans"][str(id)] = task
 
 
 ## New drawings belong to the player for good: the library, skirmish and later wars know them too.

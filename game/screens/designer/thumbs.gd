@@ -3,6 +3,8 @@ extends Node
 ## Small pictures of parts and ships, each rendered once from the real model and kept.
 
 static var _done := {}
+## Pictures of whole ships kept at most; every change to a ship's outside makes a new one. The oldest go first.
+const MOST_SHIPS := 240
 static var _me: Thumbs
 var _queue := []
 var _view: SubViewport
@@ -96,6 +98,10 @@ func _process(_dt: float) -> void:
 		var im := _view.get_texture().get_image()
 		_done[j[0]] = ImageTexture.create_from_image(im)
 		n.queue_free()
+		if whole:
+			var ships := _done.keys().filter(func(k: String) -> bool: return k.begins_with("ship:"))
+			for k in ships.slice(0, maxi(0, ships.size() - MOST_SHIPS)):
+				_done.erase(k)
 	if t and _done.has(j[0]):
 		t.texture = _done[j[0]]
 	_busy = false

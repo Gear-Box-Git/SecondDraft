@@ -358,7 +358,7 @@ func _workshop() -> void:
 		ok(s._items().size() == 1, "%s is kept" % kind)
 	ok(Replays.setup(s.args["pick"])["seed"] == 77, "a kept battle has its dice")
 	# Out and in again through a file.
-	var path := "user://smoke_share.sd1"
+	var path := Saves.dir + "/smoke_share.sd1"
 	ok(ShareFiles.write(path, codes["design"]) == "" and ShareFiles.read(path) == [codes["design"], ""], "a file holds the same code")
 	s._dropped(PackedStringArray([path]))
 	await dev.frames(2)

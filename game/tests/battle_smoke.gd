@@ -31,7 +31,7 @@ func _setup(a: Array, b: Array, env := "clear", dice := 5, base: Variant = null)
 		for i in list.size():
 			ships.append({"id": first + i, "name": "%s %d" % [f.capitalize(), i + 1], "design": _stock(list[i]), "condition": null, "traits": []})
 		return {"faction": f, "name": "", "ships": ships}
-	return {"rules": 1, "seed": dice, "env": env, "ambush": null, "base": base, "withdraw": [], "sides": [side.call("halyard", a, 1), side.call("ember", b, 101)]}
+	return {"rules": Core.version["rules"], "seed": dice, "env": env, "ambush": null, "base": base, "withdraw": [], "sides": [side.call("halyard", a, 1), side.call("ember", b, 101)]}
 
 
 func _open(set_up: Dictionary, more := {}) -> Screen:

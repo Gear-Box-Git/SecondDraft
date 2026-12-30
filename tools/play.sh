@@ -9,5 +9,6 @@ cd "$(dirname "$0")/.."
 export PLAY="${1:-campaign}" SMOKE=play
 export XDG_DATA_HOME="${TMPDIR:-/tmp}/seconddraft-play-$(id -u)-$(basename "$PWD")-$PLAY-${WAY:-0}-${LEVEL:-journeyman}-${SEED:-3}"
 [ "${2:-}" = --fresh ] && rm -rf "$XDG_DATA_HOME"
-mkdir -p "$XDG_DATA_HOME"
+export SD_SAVES="$XDG_DATA_HOME/saves"
+mkdir -p "$SD_SAVES"
 exec timeout "${SMOKE_TIMEOUT:-300}" godot --headless --path game --audio-driver Dummy --resolution 1600x900 -- --smoke

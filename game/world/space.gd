@@ -2,12 +2,14 @@ class_name Space
 extends Node3D
 ## The place behind a screen: black sky with stars, a bank of burning dust, cold key light, warm rim light.
 ## `Space.make({...})` then add it. `look` keys: sky (clear, dust, rocks, ice, giant, wrecks, front), dust_energy (0..4),
-## dust_cover (0..2), dust_turn (radians), planet_size, planet_dir, key, rim, ambient, glow, sun_dir, rim_dir, shadow_far.
+## dust_cover (0..2), dust_turn (radians), planet_size, planet_dir, key, rim, ambient, glow, sun_dir, rim_dir, shadow_far,
+## shadows (false: never here, whatever the player chose).
 
 var sun: DirectionalLight3D
 var rim: DirectionalLight3D
 var env: Environment
 var sky_mat: ShaderMaterial
+var _shadows := true
 
 
 static func make(look := {}) -> Space:
@@ -34,12 +36,12 @@ func _build(look: Dictionary) -> void:
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
 	env.tonemap_exposure = 1.15 * Settings.get_v("video/brightness")
-	env.glow_enabled = Settings.get_v("video/quality") != "low"
+	env.glow_enabled = Settings.get_v("video/glow")
 	env.glow_intensity = look.get("glow", 0.55)
 	env.glow_bloom = 0.04
 	env.glow_hdr_threshold = 1.0
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
-	env.ssao_enabled = Settings.get_v("video/quality") == "high"
+	env.ssao_enabled = Settings.get_v("video/shadows") == "full"
 	env.ssao_radius = 0.7
 	env.ssao_intensity = 2.4
 	var we := WorldEnvironment.new()
@@ -48,7 +50,8 @@ func _build(look: Dictionary) -> void:
 	sun = DirectionalLight3D.new()
 	sun.light_color = Color("dfeaff")
 	sun.light_energy = look.get("key", 1.7)
-	sun.shadow_enabled = true
+	_shadows = look.get("shadows", true)
+	sun.shadow_enabled = _shadows and Settings.get_v("video/shadows") != "off"
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance = look.get("shadow_far", 60.0)
 	sun.shadow_blur = 1.2
@@ -65,6 +68,8 @@ func _build(look: Dictionary) -> void:
 func _on_setting(k: String) -> void:
 	if k == "video/brightness":
 		env.tonemap_exposure = 1.15 * Settings.get_v(k)
-	elif k == "video/quality":
-		env.glow_enabled = Settings.get_v(k) != "low"
-		env.ssao_enabled = Settings.get_v(k) == "high"
+	elif k == "video/glow":
+		env.glow_enabled = Settings.get_v(k)
+	elif k == "video/shadows":
+		env.ssao_enabled = Settings.get_v(k) == "full"
+		sun.shadow_enabled = _shadows and Settings.get_v(k) != "off"

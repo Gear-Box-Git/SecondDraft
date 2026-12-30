@@ -37,6 +37,7 @@ var _finished := false
 var _opened := false
 var _tag_was := {}
 var _noted := false
+var _told := false
 
 
 func open() -> void:
@@ -55,6 +56,9 @@ func open() -> void:
 	# However the player comes back here, it is to the war in hand.
 	args.clear()
 	args["resume"] = true
+	if Core.war_spoilt():
+		_broken.call_deferred()
+		return
 	view = Core.war_view()
 	if view.is_empty():
 		_leave_soon("main_menu", Core.error)
@@ -144,6 +148,8 @@ func _on_setting(k: String) -> void:
 
 func close() -> void:
 	if not _opened:
+		if _told and belt and not belt.is_inside_tree():
+			belt.free()
 		return
 	WarGame.memo["speed"] = speed
 	WarGame.memo["focus"] = [belt._want_focus.x, belt._want_focus.z]
@@ -229,6 +235,9 @@ func toggle_pause() -> void:
 func _process(dt: float) -> void:
 	if not _opened or belt == null:
 		return
+	if Core.war_spoilt():
+		_broken()
+		return
 	var p := pace()
 	if UI.noted() != _noted:
 		_noted = not _noted
@@ -242,8 +251,8 @@ func _process(dt: float) -> void:
 			refresh()
 		if _auto > float(Settings.get_v("play/autosave_minutes")) * 60.0:
 			_auto = 0.0
-			WarGame.save_auto()
-			hud.saved()
+			if WarGame.save_auto():
+				hud.saved()
 	elif not busy and not _finished and not leaving() and UI.top_sheet() == null and (view["battle"] != null or view["choice"] != null or view["status"] != "running"):
 		refresh() # something waits for an answer, and whatever was in its way has closed
 	if base_view:
@@ -256,6 +265,17 @@ func _process(dt: float) -> void:
 		if _hint_wait <= 0.0:
 			_hint_wait = 1.5
 			WarTeach.look(self)
+
+
+## Something broke inside the rules. What is in the engine cannot be trusted, so the only way on is a save.
+func _broken() -> void:
+	if _told:
+		return
+	_told = true
+	_opened = false
+	busy = true
+	Sfx.stop_world()
+	WarSheets.spoilt(self)
 
 
 ## Reads the war afresh and hands out what is new.
@@ -889,7 +909,7 @@ func _finish() -> void:
 	if WarGame.kind == "campaign":
 		var d := WarGame.finish_mission()
 		if d.is_empty():
-			UI.toast(Core.error, "bad")
+			_leave_soon("main_menu", Core.error)
 			return
 		App.go("campaign", {"debrief": d}, true)
 	else:
@@ -928,6 +948,13 @@ func dev_room(option := -1, secs := 2.5) -> void:
 	WarTalk.choose(self, Core.mission_map("night_shift")["choices"][0])
 	if option >= 0:
 		room.dev_after(option, secs)
+
+
+## For scripts: the rules break off half way, as they never should.
+func dev_break() -> void:
+	WarGame.save_auto()
+	Core.sd.war_trip()
+	Core.war_step(0.25)
 
 
 func dev_look(x: float, z: float, d: float) -> void:

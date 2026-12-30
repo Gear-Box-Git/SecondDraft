@@ -92,10 +92,16 @@ func screens() -> void:
 	# Orders by mouse.
 	var q: Dictionary = w.view["squads"][0]
 	w.choose(q["id"])
-	var at := WarBelt.v3(q["pos"]) + Vector3(30, 0, 20)
-	w.belt.look_at_place(at, 200, true)
-	await dev.frames(3)
-	var p: Vector2 = w.belt.screen(at)
+	# Open space: names float beside their things, and a click on one is meant for the thing.
+	var at := WarBelt.v3(q["pos"])
+	var p := Vector2.ZERO
+	for by: Vector3 in [Vector3(30, 0, 20), Vector3(40, 0, 0), Vector3(30, 0, -25), Vector3(50, 0, 35), Vector3(60, 0, -10)]:
+		w.belt.look_at_place(at + by, 200, true)
+		await dev.frames(4)
+		p = w.belt.screen(at + by)
+		if w.pick(p) == "":
+			at += by
+			break
 	await dev.step("click %f %f right" % [p.x, p.y])
 	q = w.squad(q["id"])
 	ok(q["task"]["k"] == "go", "a right click sends the squad: %s" % q["task"]["k"])

@@ -215,3 +215,26 @@ Newest last. One or two lines each: what, why.
 - **Part sizes** is a page under More on the drawing board: all three sizes side by side.
 - **The gantry is as long as the real hull**, so no post stands before the prow.
 - `lift_car` and `wall_corner` are gone; `wall_tall` and `doorway` build the Foreman's room.
+
+## Saves, versions and long sessions
+- **A change of rules never ends a campaign.** Old saves go on under today's rules, with one line to say so. Only replays are tied to their rules.
+- **A test, not a habit, raises the rules version.** It fails when battles change and the number does not, and says what to do.
+- **A broken war is thrown away, not mended.** After a panic nobody knows what is half done, so the last save is the only honest way on. The words say it was the game's mistake.
+- **Older copies are spoken of every time.** The one exception is a swap that was cut off after the new file was whole: nothing was lost, so nothing is said.
+- **Files from a newer version are never written over**, not even when the player picks that slot. A newer profile means nothing new is kept until the game is updated, and the game says so at the start.
+- **Things in the profile that cannot be used are put aside in the same file**, never deleted.
+- **When the campaign cannot be written** at the end of a mission, the mission's own save stays, the report says so, and the game tries again at every step and before quitting.
+- **Tests own their folder inside the game itself**, not only in the scripts, so `--smoke` in a player's build is harmless.
+- **Long session, headless, 60 rounds:** 870 screens, 821 battles, 8 hours of map time. Objects 3751 at round 10 and 3764 at round 60, nodes 198 throughout, no orphans; all memory 318 MB, then 367. Without a picture the engine itself keeps about 50 bytes for each control ever made (175.7 to 195.4 MB); drawn, 440,000 controls cost nothing.
+- **Found on the way:** each fight held on to itself through its own arguments, four sheets did the same, and pictures of ships were kept without end.
+## Release and picture settings
+- **One version, in `Cargo.toml`.** The menu reads it from the engine library. Godot needs copies in its own files, so `tools/version.sh write` makes them and the export refuses to run when they differ. In the Windows file version a beta's last number is its own (0.9.0.1) and a finished version's is 1000, so newer is always higher.
+- **Quality is five settings with one lever.** Low, Medium and High set shadows, edges, glow, models and sparks. Changing one by hand calls the mix your own.
+- **The first quality is a guess from the kind of graphics card**, the screen's size and whether Vulkan started. Godot cannot say how strong a card is, so "Measure speed" exists to check.
+- **FSR 1, not FSR 2, below full sharpness.** FSR 2 needs to know how each thing moves, and tracers, fighters and fragments are drawn as rows that do not say. They would leave ghosts.
+- **Measure speed uses the real battle screen** and always the same battle, seconds 8 to 38, with 21 and 19 fighters from two carriers. Vertical sync and the limit are off while it runs. "1% low" is the mean of the slowest hundredth of pictures. Processor time is measured here, from the start of a picture's work to the start of drawing plus Godot's own drawing work, because Godot's figure is only the worst of each second.
+- **Low draws one fragment in four**, spread over all wrecks, rather than none: a ship should still come apart.
+- **Vulkan, then Direct3D 12, then OpenGL**, by Godot's own fallback. When none starts, Godot shows its own message; the manual says what to try.
+- **The download carries the self-test** (`--smoke`), because the release runs it on the very zip that is published. The scripted campaign player, the demo filler and the interface sampler stay out.
+- **`CHANGELOG.md` is the release's notes**, so there is one text to write.
+- **Only one check may fail**: the pictures of the real window on GitHub's Windows machine, which has no graphics card. It says so in the run's summary when it does.

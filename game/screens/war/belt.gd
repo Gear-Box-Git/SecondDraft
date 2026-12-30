@@ -41,9 +41,8 @@ func setup(v: Dictionary) -> void:
 	size = Vector2(v["size"][0], v["size"][1])
 	we_ember = v["names"][0][1] == "ember"
 	ember_side = -1.0 if we_ember else 1.0
-	space = Space.make({"sky": "clear", "dust_energy": 0.0, "dust_cover": 0.0, "star_amount": 0.05, "ambient": 1.0, "key": 2.3, "rim": 0.55, "glow": 0.7,
+	space = Space.make({"sky": "clear", "dust_energy": 0.0, "dust_cover": 0.0, "star_amount": 0.05, "ambient": 1.0, "key": 2.3, "rim": 0.55, "glow": 0.7, "shadows": false,
 		"sun_dir": Vector3(0.35 * ember_side, -0.8, -0.45), "rim_dir": Vector3(-0.85 * ember_side, -0.12, -0.25), "shadow_far": 700.0})
-	space.sun.shadow_enabled = false
 	add_child(space)
 	cam.fov = FOV
 	cam.far = 4000.0

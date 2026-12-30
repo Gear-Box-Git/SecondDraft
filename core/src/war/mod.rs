@@ -12,6 +12,7 @@ mod fog;
 pub mod gen;
 mod level;
 mod mission;
+mod save;
 mod spec;
 mod squads;
 #[cfg(test)]
@@ -29,6 +30,7 @@ pub(crate) use fog::showing;
 pub use fog::{base64, unbase64, BaseSeen, Ghost, GhostShip, Sight, FOG_H, FOG_W};
 pub use spec::*;
 pub use level::Terms;
+pub use save::{design_today, setup_today};
 pub use squads::unlock_name;
 pub use types::*;
 pub use view::*;
@@ -577,23 +579,6 @@ impl War {
     /// Map seconds since the start.
     pub fn t(&self) -> f32 {
         self.ticks as f32 * TICK
-    }
-    /// Loading a save. A result that was locked stays locked: quitting is not a retry.
-    pub fn from_save(json: &str) -> Result<War, String> {
-        let mut w: War = serde_json::from_str(json).map_err(|_| "This save cannot be read.".to_string())?;
-        if w.rules != crate::battle::RULES_VERSION {
-            return Err("This save was made by a version with different rules.".into());
-        }
-        if w.sides.iter().any(|s| s.explored.len() != FOG_W * FOG_H) || w.spec.size.iter().any(|s| !(*s > 0.0)) {
-            return Err("This save is damaged.".into());
-        }
-        if let Some(l) = &mut w.last {
-            l.open = false;
-        }
-        Ok(w)
-    }
-    pub fn to_save(&self) -> String {
-        serde_json::to_string(self).unwrap_or_default()
     }
     pub fn design_of(&self, s: &ShipSpec, n: u32, side: u8) -> Design {
         if let Some(d) = &s.design {

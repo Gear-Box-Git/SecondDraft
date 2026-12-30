@@ -41,6 +41,11 @@ func new_design(name: String, hull_id: String) -> Dictionary:
 		"orders": {"far": order.duplicate(), "middle": order.duplicate(), "near": order.duplicate(), "condition": null}}
 
 
+## A drawing out of the library, whole and in shape, without parts this version does not have. {} when it cannot be used.
+func design_today(design: Variant) -> Dictionary:
+	return _or(ints(_read(sd.design_today(JSON.stringify(design)))), {}) if design is Dictionary else {}
+
+
 ## {stats, problems, fed, main, buildable}
 func check(design: Dictionary) -> Dictionary:
 	return _or(ints(_read(sd.check(JSON.stringify(design)))), {})
@@ -117,6 +122,19 @@ func code_kind(code: String) -> String:
 
 # ---- battles ----
 
+## A kept battle, whole and in shape. {} when it cannot be read.
+func setup_today(setup: Dictionary) -> Dictionary:
+	return _or(ints(_read(sd.setup_today(JSON.stringify(setup)))), {})
+
+
+## "" when this battle can be watched, or the plain reason it cannot: a battle belongs to the rules it was fought under.
+func cannot_watch(setup: Dictionary) -> String:
+	var r: int = setup.get("rules", 0)
+	if r < version["rules"]:
+		return "This battle was fought under older rules. Today it would play out differently, so it is not shown. You can still change the fleets and fight it again."
+	return "" if r == version["rules"] else "This battle was fought in a newer version of the game. Update the game to watch it."
+
+
 ## Runs a battle without holding up the picture: `var b: SdBattle = await Core.run_battle(setup)`. Null means see `error`.
 func run_battle(setup: Dictionary) -> SdBattle:
 	var ticket := sd.start_battle(JSON.stringify(setup))
@@ -174,6 +192,15 @@ func mission_map(id: String) -> Dictionary:
 ## `save` is the text war_save gave. Never parse it: Godot would round the big numbers in it.
 func war_load(save: String) -> bool:
 	return _ok(sd.war_load(save))
+
+
+## True once something broke half way through a change to the war. Nothing more can be done with it but loading a save.
+func war_spoilt() -> bool:
+	return sd.war_spoilt()
+
+
+func war_close() -> void:
+	sd.war_close()
 
 
 ## "" on failure.

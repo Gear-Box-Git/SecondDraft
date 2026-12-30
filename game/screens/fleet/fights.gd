@@ -9,8 +9,11 @@ static var stand_in := Callable()
 ## `args` as the battle screen takes them (setup, purpose, title, then, ..).
 static func begin(args: Dictionary) -> void:
 	var then: Callable = args.get("then", Callable())
+	# Not `args` itself: it would hold this function and this function it, and the whole battle would stay in memory.
+	var setup: Dictionary = args["setup"]
+	var title: String = args.get("title", "Battle")
 	args["then"] = func(r: Dictionary) -> void:
-		Replays.note(r.get("setup", args["setup"]), args.get("title", "Battle"), r.get("info", {}))
+		Replays.note(r.get("setup", setup), title, r.get("info", {}))
 		if then.is_valid():
 			then.call(r)
 		else:

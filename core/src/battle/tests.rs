@@ -1250,15 +1250,33 @@ fn the_same_battle_twice_is_the_same_battle() {
         assert_ne!(run(&other).hash, a.hash);
     }
 }
-/// These numbers must be the same on Windows and Linux. When a rules or number change is meant, run
-/// this test, copy the new line from its message, and bump `RULES_VERSION` if replays are out in the world.
+/// These numbers must be the same on Windows and Linux, and belong to one `RULES_VERSION`. `golden.txt` has a line for
+/// each version, and lines already there are never changed: that is what keeps an old replay from playing out differently.
 #[test]
 fn golden_hashes() {
-    let got: Vec<String> = golden().iter().map(|s| format!("{:016x}", run(s).hash)).collect();
-    let want = GOLDEN.split_whitespace().collect::<Vec<_>>();
-    assert_eq!(got, want, "\nnew line: {}\n", got.join(" "));
+    let got = golden().iter().map(|s| format!("{:016x}", run(s).hash)).collect::<Vec<_>>().join(" ");
+    let mut last = 0;
+    let mut want = None;
+    for l in include_str!("golden.txt").lines().filter(|l| !l.starts_with('#') && !l.trim().is_empty()) {
+        let (v, h) = l.split_once(' ').expect("a version, then hashes");
+        let v: u32 = v.parse().expect("a version number");
+        assert_eq!(v, last + 1, "golden.txt has one line for each version, in order");
+        last = v;
+        want = (v == RULES_VERSION).then_some(h).or(want);
+    }
+    assert!(last <= RULES_VERSION, "golden.txt knows rules {last}, but RULES_VERSION is {RULES_VERSION}. It only ever goes up.");
+    let next = RULES_VERSION + 1;
+    match want {
+        None => panic!("\nRULES_VERSION is {RULES_VERSION} and golden.txt has no line for it yet. Add this one:\n{RULES_VERSION} {got}\nthen keep a save of this version:\n  cargo test --release -p sd_core keep_saves_of_this_version -- --ignored\n"),
+        Some(w) if w != got => panic!(
+            "\nBattles play out differently, but RULES_VERSION is still {RULES_VERSION}. Kept replays would show another fight than the one that happened.\n\
+             If the change is meant: set RULES_VERSION to {next} in core/src/battle/types.rs, leave the old lines of core/src/battle/golden.txt alone, and add this one:\n{next} {got}\n\
+             then keep a save of the new version:\n  cargo test --release -p sd_core keep_saves_of_this_version -- --ignored\n\
+             If it is not meant, something in core/ or data/catalog.json changed a battle by accident.\n"
+        ),
+        _ => {}
+    }
 }
-const GOLDEN: &str = "ff406883d17864a3 7b0543de2b9d629f abde0d636d80a87e 4eb80ab51105e192 8b99240432de3094 e9f9a2d90bbd9baf d0d807168728307a";
 
 // ---- what a player can see and use ----------------------------------------------------------------
 /// The yard's Lark drawn around one computer.

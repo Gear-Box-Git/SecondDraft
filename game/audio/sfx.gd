@@ -20,6 +20,8 @@ const WORLD_SEAT := -8.0
 
 ## Battle playback speed: 1 normal, 0.25 slow, 4 fast, 0 paused, below 0 rewinding.
 ## Only world sounds (bus Effects) follow it. The interface never does.
+## Set at the very end: nothing may start any more.
+var _hushed := false
 var time_scale := 1.0: set = set_time_scale
 ## Multiplies how far world sounds carry. 1 suits battles; use about 0.5 to 2 for other camera scales.
 var world_scale := 1.0
@@ -105,6 +107,8 @@ func length(id: String) -> float:
 
 ## Play once. `pos` is null (flat), a Vector3, or a Node3D to follow. Returns a handle, or 0 if it was not played.
 func play(id: String, pos: Variant = null, gain: float = 0.0, detail: String = "") -> int:
+	if _hushed:
+		return 0
 	if not has(id):
 		push_warning("No such sound: %s" % id)
 		return 0
@@ -306,6 +310,7 @@ func _exit_tree() -> void:
 
 ## Silence at once, and every sound let go. For the end of the program.
 func hush() -> void:
+	_hushed = true
 	set_process(false)
 	for v in _flat + _space:
 		if is_instance_valid(v.player):

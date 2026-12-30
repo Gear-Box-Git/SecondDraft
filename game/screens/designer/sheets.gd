@@ -208,6 +208,7 @@ static func power(d: Control) -> void:
 	s.body.add_child(UI.wrapped("This ship makes %d and uses %d with everything running, so nothing need go off unless a generator is lost." % [st["power_made"], st["power_used"]] if spare >= 0
 		else "This ship is %d short with everything running. Batteries cover that for %d seconds, then the bottom of the list goes dark." % [roundi(-spare), roundi(st["power_lasts"])], "Small", UI.TEXT if spare >= 0 else UI.EMBER))
 	var paint := [Callable()]
+	s.tree_exited.connect(paint.clear) # it holds itself, and would never be let go
 	paint[0] = func(focus_at: int, focus_up: bool) -> void:
 		for c in list.get_children():
 			list.remove_child(c)
