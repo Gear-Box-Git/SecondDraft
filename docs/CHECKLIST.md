@@ -41,8 +41,8 @@ Pictures were drawn in software on 29 and 30 December 2026 with the build of tha
   Evidence: [battle tests](../core/src/battle/tests.rs): `orders_follow_the_range_and_the_computer`.
 - [x] shield arc, armour, path damage; breaches; time-out; draw
   Evidence: [battle tests](../core/src/battle/tests.rs): `shield_then_armour_then_rooms`, `piercing_shots_reach_the_far_side_and_bursts_spread`, `only_the_struck_deck_suffers_from_a_flat_shot`, `time_out_leaves_both_sides_with_their_damage_and_no_winner`, `both_sides_destroyed_is_a_draw`; holes to be seen in [breach](evidence/breach.jpg).
-- [ ] identical inputs give identical battles on Windows and Linux
-  Open: `golden_hashes` passes on Linux. The checks on GitHub run it on Windows too (`rules` in `ci.yml`), but no result from there has been seen here, and Wine on this machine cannot start the test program.
+- [x] identical inputs give identical battles on Windows and Linux
+  `golden_hashes` passed on `windows-2022` and `ubuntu-24.04` in the checks of pull request 3 (rules version 2).
 - [x] rewind, cutaway, key moments, cause chains, practice refit, Redraft tokens, no retry by quitting
   Evidence: [aftermath](evidence/aftermath.jpg), [cutaway](evidence/cutaway.jpg), [smoke](../game/tests/smoke.gd) groups `battle_screen` (rewind), `battle_after`, `battle_practice`, `war_thoughts` (tokens), `no_retry` (the game is ended at the contact and again three seconds into the battle: the same battle, the same result, and a second try still costs a token).
 - [x] map: fog, drones, mines, ambush, rocks, dust, haulers, wrecks, 5 squads of 6, no stranding, bases, capture, comeback
