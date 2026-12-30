@@ -60,9 +60,31 @@ fn defence(s: &Site) -> f32 {
     let whole = [2200.0, 3500.0, 7500.0][s.kind.tier() as usize - 1];
     (if s.walls <= 0.05 { 0.0 } else { whole * (0.25 + 0.75 * s.walls) * 0.4 }) + s.guards as f32 * 700.0
 }
-/// Ships in the dock have to be fought, and bombs do not help with that.
-fn keepers(s: &Site) -> f32 {
-    s.guards as f32 * 1500.0
+/// Ships in the dock have to be fought, and bombs do not help with that. Those that have been seen close count for what they are;
+/// the best six come out.
+fn keepers(v: &View, s: &Site) -> f32 {
+    // Squads standing beside the base join in as soon as anybody comes near.
+    let by: f32 = v.enemies.iter().filter(|e| e.age < 180.0 && (7.0..50.0).contains(&flat(e.pos, s.pos))).map(danger).sum();
+    let seen = v.enemies.iter().filter(|e| flat(e.pos, s.pos) < 7.0).flat_map(|e| &e.ships).filter(|x| x.class != "hauler");
+    // Docks mend: what limps today is whole by the time anybody gets there.
+    let mut all: Vec<f32> = seen.map(|x| guess(&x.class) * if x.state == "fresh" { 1.0 } else { 0.8 }).collect();
+    all.sort_by(|a, b| b.total_cmp(a));
+    all.truncate(s.guards as usize);
+    all.resize(s.guards as usize, 1500.0);
+    by + all.iter().take(SQUAD_SIZE).sum::<f32>()
+}
+/// The squads that would reach a base at about the same time, with those already on their way there. Whoever is out with too little
+/// in the tanks for the trip and the road home fills up first: it would only turn round halfway.
+fn party<'a>(v: &View, free: &[&'a OwnSquad], s: &Site) -> Vec<&'a OwnSquad> {
+    let back = nearest(v, s.pos).map_or(0.0, |b| flat(b.pos, s.pos));
+    let able: Vec<&OwnSquad> = free.iter().filter(|q| q.docked.is_some() || v.bases.is_empty() || q.range > flat(q.pos, s.pos) + back).copied().collect();
+    let near = able.iter().map(|q| flat(q.pos, s.pos)).fold(f32::MAX, f32::min);
+    able.into_iter().filter(|q| q.task == (Task::Raid { base: s.id }) || flat(q.pos, s.pos) < near + 90.0).collect()
+}
+/// What goes for a guarded dock goes together: one good squad, or several that can wear the guards down between them.
+fn enough(squads: &[f32], keepers: f32, nerve: f32) -> bool {
+    let best = squads.iter().copied().fold(0.0, f32::max);
+    best > keepers * nerve || squads.iter().sum::<f32>() > keepers * nerve * 1.6
 }
 /// How much a squad does to a base in one pass.
 fn siege(q: &OwnSquad) -> f32 {
@@ -139,6 +161,17 @@ impl Ai {
         t - e.1
     }
 
+    /// How many warships it keeps at most.
+    fn most(&self) -> usize {
+        [10, 18, 22, 24][self.depth()].min(self.spec.most.unwrap_or(99))
+    }
+    /// Boldness against ships in a dock. Waiting makes it bolder about walls, which do not hit back for long. Guards do: every ship
+    /// sent in alone is lost, and the next one has to be built from nothing. So while the fleet can still grow, it grows first.
+    fn firm(&self, v: &View, nerve: f32, quiet: f32) -> f32 {
+        let fleet = v.squads.iter().flat_map(|q| &q.ships).chain(v.bases.iter().flat_map(|b| &b.berth)).filter(|s| s.class != "hauler").count();
+        let grows = !self.spec.no_building && fleet < self.most() && v.bases.iter().any(|b| b.kind != BaseKind::Depot);
+        if grows { nerve.max((1.25 - quiet / 1400.0).clamp(0.5, 0.9)) } else { nerve }
+    }
     pub fn think(&mut self, v: &View) -> Vec<Command> {
         self.next = v.t + [14.0, 8.0, 5.0, 3.0][self.depth()];
         if v.tally.fought != self.fought {
@@ -188,7 +221,7 @@ impl Ai {
         let coming = |c: &str| v.bases.iter().flat_map(|b| &b.queue).filter(|q| q.refit.is_none() && (q.class == c)).count();
         let haulers = ships().filter(|s| s.class == "hauler").count() + coming("hauler");
         let mut warships = ships().filter(|s| s.class != "hauler").count() + v.bases.iter().flat_map(|b| &b.queue).filter(|q| q.refit.is_none() && q.class != "hauler").count();
-        let most = [10, 18, 22, 24][self.depth()].min(self.spec.most.unwrap_or(99));
+        let most = self.most();
         let wanted: Vec<&str> = v.objectives.iter().filter(|o| o.state == GoalState::Open).filter_map(|o| if let Goal::Build { class } = &o.goal { Some(class.as_str()) } else { None }).collect();
         let mut want_haulers = 1 + (v.bases.len() >= 2) as usize + (v.wrecks.len() >= 4) as usize;
         if v.objectives.iter().any(|o| o.state == GoalState::Open && matches!(o.goal, Goal::Salvage { .. } | Goal::Supply { .. })) {
@@ -240,14 +273,15 @@ impl Ai {
             let mut plan: Vec<&str> = vec![];
             let line = ships().filter(|s| matches!(s.class.as_str(), "destroyer" | "cruiser" | "carrier")).count() + coming("destroyer") + coming("cruiser");
             let keep = v.sites.iter().filter(|s| s.owner != v.side && s.walls < 0.6).map(|s| s.guards as usize).max().unwrap_or(0);
-            if siege_on && warships >= 2 && line < keep.min(3) + 1 && b.kind != BaseKind::Lifeboat {
+            if (siege_on || keep > 0) && warships >= 2 && line < keep.min(3) + 1 && b.kind != BaseKind::Lifeboat {
                 // The walls will come down; it is the ships behind them that need answering. Save up for it.
                 if try_build(self, "destroyer") {
                     warships += 1;
                 }
                 continue;
             }
-            if enemy_base && bombers < 2 + self.depth() + if siege_on { 3 } else { 0 } {
+            // Bombers alone are shot down on the way: each one after the first follows a ship with guns.
+            if enemy_base && bombers <= line && bombers < 2 + self.depth() + if siege_on { 3 } else { 0 } {
                 plan.push("bomber");
             }
             if big && warships >= 4 && purse > 3600.0 {
@@ -377,10 +411,18 @@ impl Ai {
                     continue;
                 }
             }
+            // A base that can simply be taken is worth more than any load.
+            let held = |s: &Site| s.guards > 0 && cover(s.pos) <= keepers(v, s);
+            let mut open: Vec<&Site> = vec![];
+            if self.spec.stance == Stance::Full {
+                open = v.sites.iter().filter(|s| s.owner != v.side && s.kind != BaseKind::Lifeboat && s.walls <= 0.05 && !held(s) && safe(s.pos) && !taken.contains(&s.id)).collect();
+                open.sort_by(|a, b| flat(a.pos, q.pos).total_cmp(&flat(b.pos, q.pos)));
+            }
             let working = match &q.task {
-                Task::Salvage { .. } | Task::Haul { .. } => true,
+                // Only what was wrested from somebody: neutral ground does not run away.
+                Task::Salvage { .. } | Task::Haul { .. } => !open.iter().any(|s| s.owner != 2 && flat(s.pos, q.pos) < q.range),
                 // A lone ship fresh from the slip is no reason to turn back, if the warships are still there to see to it.
-                Task::Capture { base } => v.sites.iter().any(|s| s.id == *base && s.owner != v.side && s.walls <= 0.05 && (s.guards == 0 || cover(s.pos) > keepers(s))),
+                Task::Capture { base } => v.sites.iter().any(|s| s.id == *base && s.owner != v.side && s.walls <= 0.05 && !held(s)),
                 Task::Dock { .. } => q.docked.is_none(),
                 _ => false,
             };
@@ -415,20 +457,25 @@ impl Ai {
                     continue;
                 }
             }
-            if self.spec.stance == Stance::Full {
-                let mut open: Vec<&Site> = v.sites.iter().filter(|s| s.owner != v.side && s.kind != BaseKind::Lifeboat && s.walls <= 0.05 && s.guards == 0 && safe(s.pos) && !taken.contains(&s.id)).collect();
-                open.sort_by(|a, b| flat(a.pos, q.pos).total_cmp(&flat(b.pos, q.pos)));
-                if let Some(s) = open.first() {
-                    taken.push(s.id);
-                    out.push(Command::Task { squad: q.id, task: Task::Capture { base: s.id } });
-                    continue;
-                }
+            if let Some(s) = open.first() {
+                taken.push(s.id);
+                out.push(Command::Task { squad: q.id, task: Task::Capture { base: s.id } });
+                continue;
             }
             // Scrap in a depot builds nothing. Take it where the slips are before fetching more.
             let idle = v.bases.iter().find(|b| b.kind == BaseKind::Depot && b.stock.scrap > 1200.0);
             let poor = v.bases.iter().filter(|b| b.kind != BaseKind::Depot && b.stock.scrap < 2500.0).min_by(|a, b| flat(a.pos, q.pos).total_cmp(&flat(b.pos, q.pos)));
             if let (Some(f), Some(to)) = (idle, poor) {
                 if safe(f.pos) && safe(to.pos) {
+                    out.push(Command::Task { squad: q.id, task: Task::Haul { from: f.id, to: to.id, repeat: false } });
+                    continue;
+                }
+            }
+            // A fleet beside an empty tank wins nothing: fuel for it comes before more scrap.
+            let thirsty = v.bases.iter().filter(|b| b.stock.fuel < 150.0 && v.squads.iter().any(|g| g.cargo_room <= 0.0 && (g.docked == Some(b.id) || g.task == Task::Dock { base: b.id }))).min_by(|a, b| flat(a.pos, q.pos).total_cmp(&flat(b.pos, q.pos)));
+            if let Some(to) = thirsty.filter(|b| safe(b.pos)) {
+                let from = v.bases.iter().filter(|b| b.stock.fuel > 600.0 && safe(b.pos)).min_by(|a, b| (flat(a.pos, q.pos) + flat(a.pos, to.pos)).total_cmp(&(flat(b.pos, q.pos) + flat(b.pos, to.pos))));
+                if let Some(f) = from {
                     out.push(Command::Task { squad: q.id, task: Task::Haul { from: f.id, to: to.id, repeat: false } });
                     continue;
                 }
@@ -533,6 +580,7 @@ impl Ai {
         if open.iter().any(|o| o.goal == Goal::FeedGuns) {
             return;
         }
+        let firm = self.firm(v, nerve, quiet);
         // 1. Somebody is coming for a base.
         let mut threats: Vec<(&EnemySquad, f32)> = v
             .enemies
@@ -565,7 +613,7 @@ impl Ai {
             if free.is_empty() {
                 return;
             }
-            self.pursue(v, o, &mut free, nerve, out);
+            self.pursue(v, o, &mut free, nerve, firm, out);
         }
         // 3. Haulers on a long errand get company.
         if self.depth() >= 1 && free.len() >= 2 {
@@ -579,7 +627,14 @@ impl Ai {
         }
         let escorts = |q: &OwnSquad| matches!(q.task, Task::Escort { squad } if v.squads.iter().any(|h| h.id == squad && h.docked.is_none()));
         self.judge_raids(v);
-        let target = if self.spec.stance == Stance::Full { self.prize(v, &free, nerve, quiet) } else { None };
+        let slip = rally(v);
+        let target = if self.spec.stance == Stance::Full { self.prize(v, &free, nerve, firm, quiet) } else { None };
+        // Those who would come too late to help the others gather instead of trickling in.
+        let sent: Vec<Id> = target.and_then(|id| v.sites.iter().find(|s| s.id == id)).map_or(vec![], |s| {
+            let able: Vec<&OwnSquad> = free.iter().copied().filter(|q| siege(q) > 0.0 && !self.blunt.contains_key(&q.id)).collect();
+            party(v, &able, s).iter().map(|q| q.id).collect()
+        });
+        let mut watched: Vec<Id> = vec![];
         for q in free {
             if escorts(q) {
                 continue;
@@ -631,14 +686,16 @@ impl Ai {
             }
             // 7. The base everyone has agreed on.
             if let Some(s) = target.and_then(|id| v.sites.iter().find(|s| s.id == id)) {
-                if siege(q) > 0.0 && !self.blunt.contains_key(&q.id) {
+                if sent.contains(&q.id) {
                     self.raids.entry(q.id).or_insert((s.id, s.walls, v.tally.fought));
                     go(out, q, Task::Raid { base: s.id });
                     continue;
                 }
             }
             // 8. Go with the haulers to a base that has fallen open, or go and look at a signal.
-            if let Some(s) = v.sites.iter().find(|s| s.owner != v.side && s.kind != BaseKind::Lifeboat && s.walls <= 0.05) {
+            // Not to stand about under ships that are too many for it.
+            if let Some(s) = v.sites.iter().find(|s| s.owner != v.side && s.kind != BaseKind::Lifeboat && s.walls <= 0.05 && q.worth > keepers(v, s) && !watched.contains(&s.id)) {
+                watched.push(s.id);
                 if flat(s.pos, q.pos) > 14.0 {
                     go(out, q, Task::Go { path: vec![beside(v, s.pos, 10.0)] });
                 }
@@ -656,9 +713,13 @@ impl Ai {
                 }
                 continue;
             }
-            // 9. Nothing to do: home, and be ready.
+            // 9. Nothing to do: small squads meet at one slip and become a whole one there; the rest go home and make ready.
+            if let Some(b) = slip.filter(|b| self.spec.stance == Stance::Full && q.docked != Some(b.id) && q.ships.len() < SQUAD_SIZE && flat(b.pos, q.pos) < q.range) {
+                go(out, q, Task::Dock { base: b.id });
+                continue;
+            }
             if q.docked.is_none() && !matches!(q.task, Task::Dock { .. } | Task::Go { .. }) {
-                if let Some(b) = nearest(v, q.pos) {
+                if let Some(b) = haven(v, q).or(nearest(v, q.pos)) {
                     go(out, q, Task::Dock { base: b.id });
                 }
             }
@@ -690,21 +751,22 @@ impl Ai {
     }
     /// The base to go for: the best prize for the least fight, looking at everyone free to go.
     /// A deeper thinker also weighs the trip, and does not start what it cannot finish.
-    fn prize(&self, v: &View, free: &[&OwnSquad], nerve: f32, quiet: f32) -> Option<Id> {
-        let able: Vec<&&OwnSquad> = free.iter().filter(|q| siege(q) > 0.0 && !self.blunt.contains_key(&q.id)).collect();
+    fn prize(&self, v: &View, free: &[&OwnSquad], nerve: f32, firm: f32, quiet: f32) -> Option<Id> {
+        let able: Vec<&OwnSquad> = free.iter().copied().filter(|q| siege(q) > 0.0 && !self.blunt.contains_key(&q.id)).collect();
         let lead = able.first()?;
-        let force: f32 = able.iter().map(|q| siege(q)).sum();
-        let worth: f32 = able.iter().map(|q| q.worth).sum();
         let fits = |s: &&Site| {
             let trip = flat(s.pos, lead.pos);
+            let sent = party(v, &able, s);
+            let force: f32 = sent.iter().map(|q| siege(q)).sum();
+            let worth: Vec<f32> = sent.iter().map(|q| q.worth).collect();
             let back = nearest(v, s.pos).map_or(0.0, |b| flat(b.pos, s.pos));
-            s.owner != v.side && s.kind != BaseKind::Lifeboat && (s.walls > 0.05 || s.guards > 0) && force > defence(s) * nerve && worth > keepers(s) * nerve && (trip + back < lead.range || quiet > 150.0 && trip < lead.range || quiet > 400.0)
+            s.owner != v.side && s.kind != BaseKind::Lifeboat && (s.walls > 0.05 || s.guards > 0) && force > defence(s) * nerve && enough(&worth, keepers(v, s), firm) && (trip + back < lead.range || quiet > 150.0 && trip < lead.range || quiet > 400.0)
         };
         let cost = |s: &Site| defence(s) * 0.05 + flat(s.pos, lead.pos) * (0.5 + 0.5 * self.level as usize as f32) - s.kind.tier() as f32 * 60.0 - if s.owner == 2 { 40.0 } else { 0.0 };
         v.sites.iter().filter(fits).min_by(|a, b| cost(a).total_cmp(&cost(b)).then(a.id.cmp(&b.id))).map(|s| s.id)
     }
     /// Puts squads on one of the mission's jobs.
-    fn pursue(&mut self, v: &View, o: &Objective, free: &mut Vec<&OwnSquad>, nerve: f32, out: &mut Vec<Command>) {
+    fn pursue(&mut self, v: &View, o: &Objective, free: &mut Vec<&OwnSquad>, nerve: f32, firm: f32, out: &mut Vec<Command>) {
         let mut send = |q: &OwnSquad, task: Task| {
             if q.task != task {
                 out.push(Command::Task { squad: q.id, task });
@@ -733,10 +795,11 @@ impl Ai {
                 }
                 if s.walls > 0.05 || s.guards > 0 {
                     // Count only what will arrive together. Going in one squad at a time feeds the guns.
-                    let near = free.iter().map(|q| flat(q.pos, s.pos)).fold(f32::MAX, f32::min);
-                    let (sum, force) = free.iter().filter(|q| flat(q.pos, s.pos) < near + 90.0).fold((0.0, 0.0), |a, q| (a.0 + siege(q), a.1 + q.worth));
-                    if sum > defence(s) * nerve.clamp(0.7, 1.0) && force > keepers(s) * nerve.clamp(0.7, 1.0) {
-                        for q in free.drain(..) {
+                    let sent = party(v, free, s);
+                    let worth: Vec<f32> = sent.iter().map(|q| q.worth).collect();
+                    if sent.iter().map(|q| siege(q)).sum::<f32>() > defence(s) * nerve.clamp(0.7, 1.0) && enough(&worth, keepers(v, s), firm.min(1.0)) {
+                        free.retain(|q| !sent.iter().any(|x| x.id == q.id));
+                        for q in sent {
                             send(q, Task::Raid { base: s.id });
                         }
                     }
@@ -817,6 +880,14 @@ impl Ai {
 }
 fn nearest(v: &View, p: V3) -> Option<&OwnBase> {
     v.bases.iter().min_by(|a, b| flat(a.pos, p).total_cmp(&flat(b.pos, p)))
+}
+/// Where small squads meet: the slip or yard nearest to anything the enemy holds.
+fn rally(v: &View) -> Option<&OwnBase> {
+    let far = |b: &OwnBase| v.sites.iter().filter(|s| s.owner != v.side && s.owner != 2).map(|s| flat(s.pos, b.pos)).fold(9999.0, f32::min);
+    let slips = || v.bases.iter().filter(|b| matches!(b.kind, BaseKind::Slip | BaseKind::Yard | BaseKind::Foundry));
+    // One with something in its tanks, if there is one.
+    let full = slips().any(|b| b.stock.fuel > 150.0);
+    slips().filter(|b| !full || b.stock.fuel > 150.0).min_by(|a, b| far(a).total_cmp(&far(b)))
 }
 /// A place to wait beside `p`, on the side nearer home.
 fn beside(v: &View, p: V3, r: f32) -> V3 {
