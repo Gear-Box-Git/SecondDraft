@@ -11,6 +11,8 @@ func set_mode(m: Variant, at_once := false) -> void:
 			UI.toast("Put down the %s first." % Core.part(held.part)["name"].to_lower(), "bad")
 			UI.select_tab(deck_tabs, view.mode)
 			return
+	if (m is String and m == "outside") != view.is_outside():
+		UI.close_notes() # what was said about a deck means nothing out here
 	view.show_mode(m, at_once)
 	UI.select_tab(deck_tabs, m)
 	picker.show_side(view.is_outside())

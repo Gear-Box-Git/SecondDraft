@@ -207,7 +207,7 @@ func _show_front() -> void:
 		_first = go
 	row.add_child(UI.button("Load", func() -> void: WarSheets.loads(null, "campaign")))
 	row.add_child(UI.button("New campaign", func() -> void:
-		if await UI.confirm("Start a new campaign?", "This one is put away for good. Saves you made yourself are kept, and so are your designs and drawings.", "Start again", "Keep this one", true):
+		if await UI.confirm("Start a new campaign?", "This one is deleted when you choose a level, and cannot be had back. Saves you made yourself are kept, and so are your designs and drawings.", "Start again", "Keep this one", true):
 			_begin_new()))
 	row.add_child(UI.button("Main menu", App.home))
 	if view["veterans"].size() > 0:

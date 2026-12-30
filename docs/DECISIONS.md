@@ -260,3 +260,33 @@ Newest last. One or two lines each: what, why.
 - **Rust is pinned in `rust-toolchain.toml`** to the version the licence text was made with. Both kinds of machine in the checks install exactly that.
 - **The comeback is proven by many wars, not one:** the test looks through up to sixty for one where the side nearly out of warships wins, so a change of numbers does not break it.
 - **The ring is narrow and faint** and tips towards the camera, because ships and tracers cross it.
+
+## After review 5: saves, first lesson, small faults
+- **A conquest is put aside like a campaign**, whenever the save being opened is not the very same war at the very same moment. Whether one is "older" cannot be told once somebody has gone back and played on differently, so nothing is guessed.
+- **The war in hand is saved before the question**, so that the question is about what is really on the disk. Only when its own last save is to be opened is it put aside straight from memory.
+- **Within one mission of a campaign** going back is still only asked about, as decided before. The words say that what came after is lost.
+- **Saving by hand also writes the game's own save.** Otherwise Continue, which takes the newest, could open a slot and find an older war in its way.
+- **Starting a new war or giving one up** still ends the one in progress, because the question says so.
+- **Skirmish had the same fault**: a kept battle or a shared fleet taken there replaced the line-ups on the page without a word. They now go on the fleet shelf first, unless they are there already, and the game asks. The place and the dice are not kept.
+- **Calling up a kept fleet** on the page, or your winners in a challenge, can be undone, as drawing a fleet already could.
+- **Duel, test range and kept battles** have nothing that opening a file replaces.
+- **"Next" slides a store that is cut off** when there is a place for it on its deck, before the yard offers a second one. This is the drawing board's doing; `suggest` in the rules is unchanged.
+- **The ship on show is made to fit** the space beside the cards at every turn, from the size of its model and plume, rather than moved further right.
+- **A teaching note keeps 16 from panels and the usual margin from the edge.** It weighs this against covering things on the map, so in a very full picture it may still come nearer.
+## Battle camera against the concept (after review 5)
+- **Views are scored, not set.** The old camera kept the near ship at a fixed size and angle, which at range put it behind that ship. Now each view is the best of up to about 80, scored on what the concept shows: hulls side on, both sides in the picture, nothing cut.
+- **A battle of more than three ships opens on both lines** when that view scores best, and returns to it between closer views.
+- **In a raid bombs come before other moments.** A shot-away gun or a lost shield during a bombing run no longer takes the camera off the base. Losing a ship still does, after the last blast.
+- **A bomb or torpedo that strikes a base gets a larger blast** with a light, a ring, sparks and a pillar of smoke. One in the record is one on screen: nothing is added to make a raid look busier.
+- **The result has a view of its own** that is only used at the final instant, so watching never cuts to it. The words under it are about the ship that was lost.
+- **Names in See inside stand beside the decks.** Eight at most; stacking them over the rooms hid what they named.
+## The strategic computer finishes wars (review 5, P4)
+- **What was wrong.** The review thought Ember won every battle and forgot to send a hauler. In fact the player's destroyer in the dock won every battle. Ember bought a corvette whenever it could pay for one, grew bolder with time, and sent each in alone, so it never saved enough for a ship that could win.
+- **No timer.** Nothing hands out a win. The computer still acts only through `view` and `command`.
+- **What guards a base is counted**: ships seen in the dock for what they are, 1,500 each when not seen close, and squads standing beside it. Waiting makes the computer bold about walls much sooner than about guards while its fleet can still grow.
+- **Only what arrives together counts**, and only that is sent. Small squads meet at one slip and become a whole one.
+- **It saves for a destroyer** when a guarded base has its walls down, and builds no more than one bomber ahead of its ships with guns.
+- **Haulers leave a load for an enemy base that stands open**, and bring fuel to a dry dock where warships wait before they fetch more wrecks.
+- **A raid** needs fuel for the trip and the road home before it sets out, does not turn back when the base is nearer than home, and is judged by the walls only if it reached them. Before, a picket met on the way called it off for five minutes.
+- **RULES_VERSION stays at 2.** It counts changes that make a battle play out differently. These change orders on the map only; the golden battles are the same, replays still open, and a war save goes on with the new computer.
+- **Tried on seeds nobody had looked at.** Some earlier versions did well on the first seeds and worse on fresh ones, so `BALANCE.md` gives both.

@@ -253,7 +253,8 @@ static func slots(w: Node) -> void:
 		var b := UI.card(v, func() -> void:
 			if x.is_empty() or await UI.confirm("Save over this one?", x["about"].get("title", "A war"), "Save here", "Pick another"):
 				s.close()
-				if WarGame.save_as(name):
+				# The game's own save goes along, so that it is never behind one the player made.
+				if WarGame.save_auto() and WarGame.save_as(name):
 					UI.toast("Saved.", "good"), _k(w, "Tab"))
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		s.body.add_child(b)
@@ -280,18 +281,7 @@ static func loads(w: Node, kind := "") -> void:
 		v.add_child(UI.label("%s%s%s, %s" % [_state(x), "Saved by the game, " if x["about"].get("auto", false) else "", Saves._ago(x["time"]), WarGame.level_name(x["about"].get("level", "journeyman"))], "Small", UI.DIM))
 		var b := UI.card(v, func() -> void:
 			s.close()
-			var other := WarGame.moves_aside(x["name"])
-			var words := "The war in hand is left where its last save was." if w else ""
-			if other != "":
-				words = "This save belongs to another point of the story. %s, will be put aside, and stays under Load on the campaign page." % other
-			elif WarGame.goes_back(x["name"]):
-				words = "Your mission goes on from this save. What you did after it is lost."
-			if words != "" and not await UI.confirm("Load this one?", words, "Load", "Go on here" if w else "Leave it"):
-				return
-			if w:
-				w._opened = false
-			WarGame.live = false
-			App.go("war", {"load": x["name"]}, w != null), "Tab" + ("Ember" if w and w.we_ember else ""))
+			open_save(w, x["name"]), "Tab" + ("Ember" if w and w.we_ember else ""))
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		s.body.add_child(b)
 	# Whole campaigns that made way for another. They open on the campaign page, where no war is in hand.
@@ -310,10 +300,61 @@ static func loads(w: Node, kind := "") -> void:
 				UI.toast(Core.error, "bad"))
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		s.body.add_child(b)
+	# Wars that made way for another. They open like any other save.
+	for x in Saves.list(WarGame.WAR_ASIDE) if kind == "conquest" or w and WarGame.kind == "conquest" else []:
+		n += 1
+		var v := UI.vbox(-2)
+		v.add_child(UI.label(x["about"].get("title", "A war"), "Head"))
+		v.add_child(UI.label("%sPut aside %s, %s" % [_state(x), Saves._ago(x["time"]), WarGame.level_name(x["about"].get("level", "journeyman"))], "Small", UI.DIM))
+		var b := UI.card(v, func() -> void:
+			s.close()
+			open_save(w, x["name"]), "Tab" + ("Ember" if w and w.we_ember else ""))
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		s.body.add_child(b)
 	if n == 0:
 		s.body.add_child(UI.label("Nothing saved yet."))
 		s.body.add_child(UI.button("Close", s.close))
 	s.show_up()
+
+
+## Opens a save, and asks first when a war or a campaign makes way for it. `w` is the map screen when a war is in hand.
+static func open_save(w: Node, name: String) -> void:
+	# What is said below is about the disk, so the war in hand goes there first, unless its own last save is to be opened.
+	if w:
+		w.remember()
+		if name != WarGame.auto_name() and not WarGame.leave_hand(name):
+			UI.toast("The war in hand could not be saved, so nothing was opened. " + Core.error, "bad")
+			return
+	var words := before_load(w != null, name)
+	if words != "" and not await UI.confirm("Load this one?", words, "Load", "Go on here" if w else "Leave it"):
+		return
+	if w:
+		if name == WarGame.auto_name() and not WarGame.leave_hand(name):
+			UI.toast(Core.error, "bad")
+			return
+		w._opened = false
+	WarGame.live = false
+	App.go("war", {"load": name}, w != null)
+
+
+## What opening this save does to the war or campaign that is there now. "" when it does nothing to either.
+static func before_load(in_war: bool, name: String) -> String:
+	var story := WarGame.moves_aside(name)
+	var war := WarGame.war_aside(name, in_war)
+	var out := []
+	if story != "":
+		out.append("This save belongs to another point of the story. %s, will be put aside, and stays under Load on the campaign page." % story)
+	elif WarGame.goes_back(name) or in_war and name == "war_campaign" and WarGame.kind == "campaign":
+		out.append("Your mission goes on from this save. What you did after it is lost.")
+	if war != "":
+		out.append("The war in progress, %s, will be put aside, and stays under Load on the Conquest page." % war)
+	if in_war and out.is_empty():
+		out.append("The war in hand has been saved as it is now." if name != WarGame.auto_name() else "This save is the war in hand, just as it is now.")
+	elif in_war and WarGame.kind == "conquest" and war == "":
+		out.append("The war in hand has been saved, and waits on the Conquest page.")
+	elif in_war and WarGame.kind == "campaign" and war != "":
+		out.append("Your mission has been saved, and waits on the campaign page.")
+	return " ".join(out)
 
 
 static func log_of(w: Node) -> void:

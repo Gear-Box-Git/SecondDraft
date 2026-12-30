@@ -1,10 +1,16 @@
 # What is new
 The newest version comes first.
 
-## Unreleased
+## 0.9.0-beta.2
+The first beta on GitHub. Beta 1 was only handed round as a zip.
 
 ### Your progress is safer
 - Opening an old save of a mission no longer writes over a campaign that has gone further. The later one is put aside whole, with its half done mission, and can be had back under Load on the campaign page. The game asks first.
+- The same now goes for Conquest. Opening another save, from the Conquest page, from inside a war or with Continue, asks first and puts the war in progress aside. It is under Load on the Conquest page.
+- Taking a kept battle or a shared fleet to a skirmish no longer throws away the fleets you had there. The game asks, and puts them under Fleets. Calling up a kept fleet can be undone.
+- When you save by hand, the game's own save goes along, so it is never behind yours.
+- A damaged file can no longer stand in for a campaign that was to be put aside.
+- "New campaign" says plainly that the old one is deleted, and when.
 - If the campaign's own file cannot be read, the copy inside a mission's save is offered. Starting a new campaign puts that copy aside instead of deleting it.
 - Between missions, "Continue" opens the campaign, not the last save of a mission already done.
 - A finished mission that could not be written yet is written before another save is opened.
@@ -16,8 +22,23 @@ The newest version comes first.
 - The Anvil costs more. The Dart and the Kestrel are stronger. Rails and great rails do a little less damage.
 - Battles play out differently from the beta, so replays shared from the beta no longer open. Campaigns, wars and drawings from the beta do.
 
+### Learning the game
+- In the first lesson "Next" says to slide the ammo store that is there, and carries it for you, instead of offering another. The lesson is no longer given twice.
+- Notes about a deck go away when you look at the outside. Notes on the map keep clear of the edge and of the panels.
+
+### The other side on the map
+- A war that is won now ends. Before, Ember or Halyard could send one small ship after another at a last yard with one good ship in its dock, and lose them all for ever.
+- The computer now saves up for ships that can beat what guards a base, gathers its squads and sends them together. A lone picket no longer turns a raid back.
+- Its haulers come as soon as a base stands open. If your walls are down, drive off what stands outside or get a ship into the dock.
+
 ### Picture
 - The planet behind the front line shows its ring.
+- In "Your designs" the ship on show no longer turns behind the cards.
+- A slider at its end reaches the end.
+- The battle camera shows ships side on, with both sides in the picture, and is seldom behind them.
+- In a raid the camera is on the base whenever bombs strike it, and bombs go off with a proper blast.
+- The view behind the result shows the ship that was lost and who beat it, clear of the panels.
+- See inside: room names stand beside the decks instead of piling up over them, and the panel counts the wrecked and damaged rooms.
 
 ## 0.9.0-beta.1
 The first beta. The whole game is here; what it lacks is players.

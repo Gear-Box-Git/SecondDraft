@@ -274,3 +274,13 @@ Conquest from `sdsim war view --minutes 6`, seed 1. Lists are cut short, and `â€
  "designs": {"3b22ea8ca7eb7e6d": {"hull": "bomber_anvil", "name": "Capstan", "â€¦": "a whole Design"}}
 }
 ```
+
+# What a battle shows: the automatic camera
+`Director` (`game/screens/battle/director.gd`) reads the finished record and makes a list of views before the first picture. It adds nothing to the battle.
+- **Kinds of view**: `pair` (two ships, or a bomber and the base), `close` (one ship at a key moment, with its attacker too when `over` is set), `wide` (both lines, or the `few` nearest the fighting on each side), `base`, and one last look with `end`.
+- **Each view is chosen by trying many** and keeping the one with the lowest `bad`: hulls along their length, not from behind, large, whole, apart, nothing in the way, no whirling round. `_judge` holds the weights. A plan takes about 50 to 130 ms here.
+- **`turn`** is the corner at the near ship: about 1.6 (a right angle) shows ships that face one another side on. It opens out only when the two are too far apart to fit.
+- **Raids** are cut to their bombs (`_with_bombs`): from 2.4 s before a run of bombs strikes to 2.2 s after. Only the loss of a ship may cut in.
+- **The last look** (`_last_look`) holds the final instant, behind the result: the ship lost last and a foe, between the panels.
+- **Figures**: `SMOKE=battle_views tools/smoke.sh` prints and checks how often both sides are seen, how much of the hulls' length, how often from behind, and how many bombs are seen to land. Change the weights with these in view.
+- **See inside** names at most eight rooms, in columns beside the decks: first those on fire, then the last to be wrecked, then the worst damaged. The panel counts them all.

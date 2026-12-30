@@ -312,6 +312,13 @@ static func _new(d: FleetDesk, page: Control, side: int, st: Sheet, instead: int
 
 # ---- fleets kept for later ----
 
+## A kept fleet takes the place of the one on the page, which can be had back.
+static func instead(f: Fleet, k: Fleet) -> void:
+	var before := f.data()
+	f.become(k)
+	UI.toast("%s: %s." % [k.name, UI.count(k.ships.size(), "ship")], "good", "Undo" if not before["ships"].is_empty() else "", func() -> void: f.become(Fleet.make(before)))
+
+
 static func shelf(d: FleetDesk, side: int) -> void:
 	var f: Fleet = d.fleets[side]
 	var st := UI.sheet("Your fleets", "Keep a line-up for another day, or call one up.", UI.EMBER if d.ember[side] else UI.HALYARD, 900)
@@ -352,7 +359,7 @@ static func shelf(d: FleetDesk, side: int) -> void:
 		h.add_child(v)
 		var use := UI.button("Send these", func() -> void:
 			st.close()
-			f.become(k), "Chip")
+			instead(f, k), "Chip")
 		h.add_child(use)
 		if d.library: h.add_child(UI.button("Delete", func() -> void:
 			if await UI.confirm("Delete %s?" % k.name, "The drawings in your library stay.", "Delete it", "Keep it", true):

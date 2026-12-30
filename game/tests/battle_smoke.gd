@@ -1,13 +1,13 @@
 extends RefCounted
 ## The battle screen, looking back, the cutaway, withdrawal, practice and the test range. Part of tools/smoke.sh;
-## SMOKE=battle_screen, battle_after, battle_withdraw, battle_practice or test_range runs one group.
+## SMOKE=battle_screen, battle_views, battle_after, battle_withdraw, battle_practice or test_range runs one group.
 
 var s: Node
 
 
 func run(smoke: Node, only: String) -> void:
 	s = smoke
-	for t in ["battle_screen", "battle_after", "battle_withdraw", "battle_practice", "test_range"]:
+	for t in ["battle_screen", "battle_views", "battle_after", "battle_withdraw", "battle_practice", "test_range"]:
 		if only != "" and not t in only.split(","):
 			continue
 		var before: int = s._failed
@@ -97,6 +97,99 @@ func test_battle_screen() -> void:
 	s.ok(b.after != null, "and then goes to the result")
 
 
+## The automatic camera, in figures: see battle_views.gd. Three battles like the concept's hero, duel and raid.
+func test_battle_views() -> void:
+	var views: GDScript = load("res://tests/battle_views.gd")
+	var crucible := {"name": "The Crucible", "walls": 1.0, "guns": [1, 1, 1, 1, 1, 1], "tier": 3}
+	var fights := {
+		"two lines": _setup(["bastion_fort", "lark_lancer", "lark_racks", "wren_picket"], ["halberd_side", "bastion_racks", "shrike_hunter", "anvil_plated"], "clear", 5),
+		"duel": _setup(["bastion_fort"], ["bastion_racks"], "clear", 3),
+		"raid": _setup(["anvil_drop", "anvil_drop", "kestrel_dash", "lark_escort"], ["shrike_hunter"], "dust", 4, crucible)}
+	for name: String in fights:
+		var b := await _open(fights[name])
+		var d: Director = b.director
+		var end: float = b.world.seconds
+		var whole: bool = d.plan[0]["t0"] == 0.0 and d.plan.back().has("end")
+		var short := 0
+		for i in d.plan.size() - 1:
+			if i > 0 and absf(d.plan[i]["t0"] - d.plan[i - 1]["t1"]) > 0.06: whole = false
+			if d.plan[i]["t1"] - d.plan[i]["t0"] < 1.2: short += 1
+		s.ok(whole and absf(d.plan[-2]["t1"] - end) < 0.06, "%s: every moment has its view" % name)
+		s.ok(short == 0, "%s: no view is gone before it is seen (%d)" % [name, short])
+		var again := Director.new()
+		again.world = b.world
+		again.cam = d.cam
+		again._make_plan()
+		var same := again.plan.size() == d.plan.size()
+		for i in mini(again.plan.size(), d.plan.size()):
+			var at: float = (d.plan[i]["t0"] + d.plan[i]["t1"]) * 0.5
+			same = same and again.view(again.plan[i], at) == d.view(d.plan[i], at)
+		s.ok(same, "%s: the same battle is always filmed the same way" % name)
+		var m: Dictionary = views.measure(b)
+		print("     %s: %s" % [name, m])
+		s.ok(m["astern"] <= 0.15, "%s: seldom seen from behind (%s)" % [name, m["astern"]])
+		s.ok(m["length"] >= 0.75, "%s: hulls are seen along their length (%s)" % [name, m["length"]])
+		s.ok(m["both"] >= 0.70, "%s: both sides are in the picture (%s)" % [name, m["both"]])
+		s.ok(m["big"] >= 0.28, "%s: and large (%s)" % [name, m["big"]])
+		s.ok(views.measure(b, d.plan[0]["t0"], d.plan[0]["t1"])["both"] == 1.0, "%s: it opens on both sides" % name)
+		if name == "raid":
+			s.ok(m["fell"] > 5 and m["bombs"] >= 0.9, "every bomb is seen to land (%s of %d)" % [m["bombs"], m["fell"]])
+			var h: PackedFloat32Array = b.battle.heard(0.0, end)
+			for i in range(0, h.size(), 12):
+				if h[i] == 1.0 and h[i + 1] == 6.0:
+					var before: int = views.puffs_at(b, h[i + 11] - 0.05, Vector3(h[i + 6], h[i + 7], h[i + 8]))
+					var after: int = views.puffs_at(b, h[i + 11] + 0.4, Vector3(h[i + 6], h[i + 7], h[i + 8]))
+					s.ok(after > before + 3, "a bomb goes off where it struck (%d, then %d)" % [before, after])
+					break
+		# The view left behind the result.
+		b.finish()
+		await s.dev.frames(3)
+		d._blend = 0.0
+		b._look(0.0)
+		s.ok(d.plan[d.shot_at(b.t)].has("end"), "%s: the result has a view of its own" % name)
+		if name != "raid": # both were defeats
+			s.ok(b.world.ships[b.watching()].side == 0 and b.world.ships[b.watching()].is_lost(b.t), "%s: after a defeat it speaks of the ship that was lost" % name)
+		var bad: Array = views.crowders(b)
+		s.ok(bad.is_empty(), "%s: no ship is cut off or shows its engines large behind the result: %s" % [name, bad])
+	# Less movement: the camera glides nowhere and never shakes. Less flashing: the flashes are told.
+	var b: Screen = App.screen
+	b.watch_again()
+	b.hold()
+	Settings.set_v("access/reduced_motion", true)
+	b.director.shake(1.0)
+	s.ok(b.director._shake == 0.0, "less movement: no shaking")
+	b.director.follow(0)
+	b.director.give_back()
+	s.ok(b.director._blend == 0.0, "less movement: no gliding")
+	Settings.set_v("access/reduced_motion", false)
+	Settings.set_v("access/reduced_flashing", true)
+	var mat: ShaderMaterial = b.world.get_node("puffs").material_override
+	s.ok(mat.get_shader_parameter("flash") == 0.0, "less flashing reaches the blasts")
+	Settings.set_v("access/reduced_flashing", false)
+	s.ok(mat.get_shader_parameter("flash") == 1.0, "and lets go again")
+
+
+## Names in the see-inside view of every ship at the end, wrecks first of all: they cover neither one another nor a panel.
+func _names_apart(b: Screen) -> void:
+	for i in b.world.ships.size():
+		b.see_inside(i)
+		await s.dev.frames(3)
+		var list: Array = b.inside.notes()
+		var clash := 0
+		for k in list.size():
+			var box: Rect2 = list[k]["box"]
+			if box.intersects(b.inside._left.get_rect()) or box.intersects(b.inside._bottom.get_rect()): clash += 1
+			for j in k:
+				if box.intersects(list[j]["box"]): clash += 1
+			for j in b.inside._rooms.size():
+				if box.has_point(b.inside.view.screen(b.inside.view.part_point(j))): clash += 1
+		s.ok(clash == 0, "%s: names lie clear of one another, of the rooms and of the panels (%d clash)" % [b.world.ships[i].ship_name, clash])
+		var hurt: int = Array(b.inside._rooms).filter(func(v: float) -> bool: return v < 0.98).size()
+		s.ok(list.size() <= BattleCutaway.NAMES and (hurt == 0) == list.is_empty(), "%s: %d hurt rooms, %d names" % [b.world.ships[i].ship_name, hurt, list.size()])
+		b.see_inside()
+		await s.dev.frames(1)
+
+
 func test_battle_after() -> void:
 	var left := [false]
 	var b := await _open(_setup(["lark_standard"], ["lark_gunline"]), {"then": func(r: Dictionary) -> void: left[0] = r.has("info") and r["battle"] is SdBattle})
@@ -121,6 +214,8 @@ func test_battle_after() -> void:
 	b.next_ship(1)
 	await s.dev._action("cutaway", 0.0)
 	s.ok(b.inside == null and b.after.visible, "and shut again")
+	b.seek(b.world.seconds)
+	await _names_apart(b)
 	b.set_speed(-2.0)
 	var was: float = b.t
 	await s.dev.frames(4)

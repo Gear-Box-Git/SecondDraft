@@ -258,6 +258,8 @@ func watching() -> int:
 		return director.ship
 	if director.mode == "director":
 		var p: Dictionary = director.plan[director.shot_at(t)]
+		if p.get("about", -1) >= 0:
+			return p["about"]
 		if p["kind"] in ["pair", "close"] and p["a"] < world.ships.size():
 			return p["a"]
 	return -1

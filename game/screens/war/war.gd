@@ -151,15 +151,20 @@ func close() -> void:
 		if _told and belt and not belt.is_inside_tree():
 			belt.free()
 		return
-	WarGame.memo["speed"] = speed
-	WarGame.memo["focus"] = [belt._want_focus.x, belt._want_focus.z]
-	WarGame.memo["dist"] = belt._want_dist
-	WarGame.memo["chosen"] = chosen
+	remember()
 	Sfx.stop_world()
 	if not belt.is_inside_tree():
 		belt.free() # put aside while a base is open, so nobody else would let it go
 	if WarGame.live:
 		WarGame.save_auto()
+
+
+## Where the player was looking, kept with the war.
+func remember() -> void:
+	WarGame.memo["speed"] = speed
+	WarGame.memo["focus"] = [belt._want_focus.x, belt._want_focus.z]
+	WarGame.memo["dist"] = belt._want_dist
+	WarGame.memo["chosen"] = chosen
 
 
 func music() -> String:

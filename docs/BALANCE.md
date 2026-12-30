@@ -622,11 +622,47 @@ Giant | Draw (mutual) after 90 s
 ## The map
 All on rules version 2.
 
-- **Campaign, played through the screens** (`tools/play.sh campaign`, Journeyman, the scripted player): twice, once with each answer. All twelve missions were won both times at the first try, with redrafts used, ending in **The Open Yard** (seed 4) and **New Owners** (seed 5).
-- **Campaign, computer against computer** (`sdsim war missions --campaign`, no redrafts): four campaigns. Three reached the end (one open yard, two new owners), with one mission lost and played again. In the fourth the Crucible was still going after 60 minutes, which this tool counts as stopping there.
-- **The Crucible** alone, twelve plays on the same seeds: won 11, against 9 before.
-- **Conquest, computer against computer:** 60 small wars, all finished; side 0 won 26 (25 before on the same seeds).
-- **Conquest, played through the screens:** the scripted player took 6 of 12 small wars as they are now and 8 of 12 before, on the same six maps played from each side. Two maps (seeds 6 and 7) are lost under both, and seed 9 made the whole difference. So Conquest can be won, but not by this player on every map; an earlier table of four wins in four was too short to show that.
+The strategic computer changed after the battle tables above were made. Battles did not. "Before" and "after" are the same seeds.
+
+**Conquest with nobody at the controls** (`sdsim war conquest --idle`): the computer should win, and before it often never did. Limits: 90, 120 and 150 minutes of map time for small, medium and large. The first seeds were used while working on it; the fresh ones (301 and up) were not looked at until it was done.
+
+| wars | before | after |
+| --- | --- | --- |
+| small, first seeds, all levels but Master, places and factions exchanged | 59 of 112 ended | 112 of 112 |
+| small, fresh seeds, all four levels, places and factions exchanged | 92 of 160 | 160 of 160 |
+| medium | 40 of 40 | 40 of 40 |
+| large | 20 of 20 | 20 of 20 |
+
+A small one now takes about 20 minutes.
+
+**Conquest, computer against computer:**
+
+| wars | before | after |
+| --- | --- | --- |
+| small, 120 minutes | 529 of 530 ended | 529 of 530 |
+| medium, 120 minutes | 39 of 40 | 40 of 40 |
+| large, 150 minutes | 24 of 30 | 30 of 30 |
+
+- The one small war still going (seed 1247) was a close one and ended at 122:35.
+- **Coming back:** of 300 small wars (seeds 1001 to 1300) 7 were won by a side that had had under a fifth of the other's warships and no more bases; 5 before. Side 0 won 142, 140 before. In 230 others it was 4, and 8 before. Too few either way to call a difference.
+
+**Campaign, computer against computer** (`sdsim war missions --campaign`, no redrafts, Journeyman, a mission counts as stopped after 60 minutes):
+
+| campaigns | before | after |
+| --- | --- | --- |
+| seeds 1 to 12 | 6 of 12 reached an ending | 12 of 12 |
+| seeds 21 to 32, each with both answers | 9 of 24 | 23 of 24 |
+| seeds 41 to 88 (fresh), half with each answer | 27 of 48 | 41 of 48 |
+
+- Of the 8 that did not, 7 stopped at 60 minutes (five in The Crucible, one in Marked Drawings, one in The Foreman) and one lost the same mission three times.
+
+**Played through the screens** by the scripted player:
+
+- **Campaign**, Journeyman, once with each answer: all twelve missions won both times at the first try, with redrafts used, ending in **The Open Yard** (seed 4) and **New Owners** (seed 5).
+- **Conquest**, six small maps from each side: it took 5 of 12 (6 of 12 before). Seeds 6, 7 and 8 are lost from both sides, and seed 9 from one. So Conquest can be won, but not by this player on every map.
+
+Also:
+
 - **No person has timed any of it.**
 - **Challenges** (`sdsim war challenges`): medals found per try, of some 520 fleets each.
 

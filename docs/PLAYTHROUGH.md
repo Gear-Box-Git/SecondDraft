@@ -22,12 +22,12 @@ The computer's own Journeyman player (`sdsim war levels --n 12`) takes no redraf
 
 | Setting | Won at the first try | Tries a mission | Ships lost a mission | Battles | Waits for fuel / ammo / scrap for a ship | Short Commons | The Crucible |
 |---|---|---|---|---|---|---|---|
-| Apprentice | 97% | 1.03 | 4.2 | 9.3 | 30 / 36 / 274 s | 100%, 1.00 | 83%, 1.25 |
-| Journeyman | 94% | 1.08 | 6.6 | 10.9 | 34 / 42 / 400 s | 83%, 1.33 | 83%, 1.25 |
-| Master | 90% | 1.15 | 9.2 | 13.0 | 82 / 60 / 612 s | 83%, 1.17 | 50%, 1.67 |
-| Foreman | 85% | 1.28 | 12.1 | 14.7 | 103 / 56 / 672 s | 33%, 2.08 | 25%, 2.92 |
+| Apprentice | 99% | 1.01 | 3.6 | 7.4 | 6 / 24 / 249 s | 100%, 1.00 | 100%, 1.00 |
+| Journeyman | 94% | 1.07 | 7.5 | 10.5 | 18 / 33 / 399 s | 100%, 1.00 | 75%, 1.42 |
+| Master | 95% | 1.10 | 9.8 | 11.9 | 11 / 32 / 487 s | 100%, 1.00 | 92%, 1.08 |
+| Foreman | 88% | 1.19 | 13.1 | 14.2 | 26 / 38 / 629 s | 67%, 1.33 | 75%, 1.42 |
 
-The last two columns are wins at the first try, and tries needed. What changes between settings is in `core/src/war/level.rs`: how many ships a squad brings, how worn they are, how soon it comes, how well it answers what you flew last, and your own opening stock. A ship is the same ship at every setting.
+This table was measured again after the strategic computer learned to finish wars. The tables of the eighteen campaigns were not. The last two columns are wins at the first try, and tries needed. What changes between settings is in `core/src/war/level.rs`: how many ships a squad brings, how worn they are, how soon it comes, how well it answers what you flew last, and your own opening stock. A ship is the same ship at every setting.
 
 ## What ran short
 How often the scripted player wanted something and the base could not give it, and for how long in all, by mission.
@@ -79,7 +79,9 @@ It can be caught. A core test sends a Lark squad after it from Slip Four and fro
 | Ember | medium | Journeyman | 4 | won | 24:34 | 24 | 6 / 18 | 1 |
 | Halyard | medium | Apprentice | 4 | won | 27:37 | 28 | 4 / 27 | 0 |
 
-Computer against computer (`sdsim war conquest --n 6`): all six finished, three wins to each side.
+These four were played before the strategic computer learned to finish wars. Since then it took 5 of 12 small wars at Journeyman, seeds 4 to 9 from each side.
+
+Computer against computer, and with nobody at the controls: see `BALANCE.md`.
 
 ## What it found, and what was changed
 - **A battle that came up while the map was being left** put its card over the next screen, whose buttons then did nothing. Fixed.
@@ -92,6 +94,7 @@ Computer against computer (`sdsim war conquest --n 6`): all six finished, three 
 - **Marked Drawings** took 89 minutes in one Journeyman campaign: the player kept sending single ships at the yard. There is now a last push, with four ships on loan, when it drags on. The same seed then took 29 minutes; that first run is not in the tables.
 
 ## What is still soft
-- Short Commons and The Crucible are much the hardest. At Foreman the computer's player needs two to three tries at each.
-- In Conquest the settings change only the other side's stock and planning, and the scripted player won the four wars above, played with rules version 1. Over more maps it does lose: with rules version 2 it won 6 of 12 (8 of 12 before; see `BALANCE.md`).
+- Short Commons and The Crucible are much the hardest. At Foreman the computer's player wins them at the first try in 67% and 75% of plays.
+- One of the last two scripted campaigns (seed 5) took 61 minutes and 29 ships over Marked Drawings, in spite of the last push. The other took 8 minutes.
+- In Conquest the settings change only the other side's stock and planning, and the scripted player won the four wars above, played with rules version 1. Over more maps it does lose: with rules version 2 it won 5 of 12 (see `BALANCE.md`).
 - Losses jump most between Master and Foreman; the first three settings lie closer together.

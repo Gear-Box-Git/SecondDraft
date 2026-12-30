@@ -344,6 +344,7 @@ func wars() -> void:
 	Saves.remove("war_slot_1")
 	campaigns(good)
 	await two_campaigns()
+	await two_wars()
 	await lost_campaign()
 	await spoilt()
 
@@ -385,7 +386,7 @@ func win() -> void:
 
 
 func clean() -> void:
-	for n: String in files("war_") + files("campaign"): Saves.remove(n)
+	for n: String in files("war_") + files("campaign") + files("conquest_aside_"): Saves.remove(n)
 	Core.sd = SdCore.new() # as after a new start of the game
 	WarGame.live = false
 	WarGame.owed = false
@@ -453,8 +454,11 @@ func two_campaigns() -> void:
 	for f in DirAccess.get_files_at(copy): DirAccess.remove_absolute(copy + "/" + f)
 	DirAccess.remove_absolute(copy)
 	Saves.dir = real
-	# Through the page: the list shows it, and it can be opened again.
+	# Through the page: the list shows it, and it can be opened again. A damaged file that has its name already is no reason to trust it.
+	put(Saves.path_of(aside[0]), "rubbish".to_utf8_buffer())
 	ok(WarGame.load_from("war_slot_2"), "once more: " + Core.error)
+	var kept: Variant = Saves.peek(aside[0])
+	ok(kept != null and kept["campaign"] == later and kept["mission"]["war"] == half, "a damaged file in its place does not stop the later campaign from being kept")
 	WarGame.live = false
 	await App.go("campaign")
 	await dev.frames(2)
@@ -468,6 +472,20 @@ func two_campaigns() -> void:
 	var n := files("campaign_aside_").size()
 	ok(WarGame.moves_aside("war_slot_3") == "" and WarGame.goes_back("war_slot_3"), "going back within a mission is asked about in other words")
 	ok(WarGame.load_from("war_slot_3") and files("campaign_aside_").size() == n, "and puts nothing aside")
+	# From inside the mission, its own last save.
+	await App.go("war", {"resume": true})
+	App.screen.paused = true
+	ok(WarSheets.before_load(true, "war_campaign") == "Your mission goes on from this save. What you did after it is lost.", "and so is going back to the game's own save of it")
+	# A new campaign: what is said of the old one is what happens to it.
+	await App.go("campaign", {}, true)
+	await dev.frames(2)
+	was = [bytes("campaign"), bytes("war_campaign")]
+	await dev.step("push New campaign")
+	ok(asked("is deleted when you choose a level") and not asked("put away"), "a new campaign says that the old one is deleted")
+	await dev.step("push Start again")
+	await dev.frames(4)
+	ok([bytes("campaign"), bytes("war_campaign")] == was, "and it is there until a level is chosen")
+	await App.go("war", {"load": "war_campaign"})
 	# A finished mission that is still owed to the disk is written before anything else is opened.
 	Saves.dir = "/proc/nowhere" if OS.get_name() != "Windows" else "?:/nowhere"
 	win()
@@ -476,6 +494,152 @@ func two_campaigns() -> void:
 	ok(files("campaign_aside_").any(func(x: String) -> bool: return Saves.peek(x)["campaign"].count("\"optional\"") == 4), "the end that was owed is in what was put aside")
 	clean()
 	await App.home()
+	said.clear()
+
+
+## Do these words stand in the question on the screen?
+func asked(words: String) -> bool:
+	return UI.top_sheet() != null and UI.top_sheet().find_children("*", "Label", true, false).any(func(l: Label) -> bool: return words in l.text)
+
+
+func war_on_disk(name: String) -> String:
+	var d: Variant = Saves.peek(name)
+	return d["war"] if d is Dictionary else ""
+
+
+func title(name: String) -> String:
+	return Saves.list(name)[0]["about"]["title"]
+
+
+## Picks a save in the open list by its title.
+func pick(words: String) -> void:
+	await dev.step("push " + words)
+	await dev.frames(2)
+
+
+## Opening some other save never costs a conquest either: the war in progress is put aside whole, and comes back whole.
+func two_wars() -> void:
+	clean()
+	WarGame.next_seed = 8
+	ok(WarGame.start_conquest({"size": "small", "faction": "halyard", "seed": 8}, "journeyman"), "a conquest: " + Core.error)
+	for i in 40: Core.war_step(1.0)
+	ok(WarGame.save_as("war_slot_1"), "an early save")
+	for i in 100: Core.war_step(1.0)
+	ok(WarGame.save_auto(), "and the war goes on")
+	var t: float = Core.war_view()["t"]
+	WarGame.live = false
+	var early := war_on_disk("war_slot_1")
+	var later := war_on_disk("war_conquest")
+	var was := [bytes("war_conquest"), bytes("war_slot_1")]
+	var words := title("war_conquest")
+	# From the Conquest page. No means no.
+	await App.go("conquest")
+	await dev.step("push Load")
+	await pick(title("war_slot_1"))
+	ok(asked("Load this one?") and asked(words + ", will be put aside, and stays under Load on the Conquest page."), "an older save of a conquest asks first, and says what happens to the later war")
+	await dev.step("push Leave it")
+	await dev.frames(2)
+	ok(App.screen_name == "conquest" and [bytes("war_conquest"), bytes("war_slot_1")] == was and files("conquest_aside_").is_empty(), "saying no changes nothing")
+	# Yes.
+	await dev.step("push Load")
+	await pick(title("war_slot_1"))
+	await dev.step("push Load")
+	await dev.frames(6)
+	ok(App.screen_name == "war" and WarGame.live and WarGame.kind == "conquest", "saying yes opens it")
+	App.screen.paused = true
+	ok(says(words + ", was put aside. It is under Load on the Conquest page."), "the player is told where the later one went")
+	var aside := files("conquest_aside_")
+	ok(aside.size() == 1 and war_on_disk(aside[0]) == later, "the later war is put aside whole")
+	ok(war_on_disk("war_conquest") == early, "and the disk follows the one in hand at once")
+	for i in 20: Core.war_step(1.0)
+	ok(WarGame.save_auto() and war_on_disk(aside[0]) == later, "saving goes on beside it")
+	# From inside a war: the one in hand is kept as it is now, not as it was last saved.
+	for i in 5: Core.war_step(1.0)
+	App.screen.refresh()
+	var hand := Core.war_save()
+	WarSheets.loads(App.screen)
+	await dev.frames(2)
+	await pick(words)
+	ok(asked(WarGame._war_title(Core.war_view_light()) + ", will be put aside, and stays under Load on the Conquest page."), "inside a war the question names the war in hand")
+	await dev.step("push Load")
+	await dev.frames(6)
+	App.screen.paused = true
+	ok(App.screen_name == "war" and absf(Core.war_view()["t"] - t) < 3.0 and war_on_disk("war_conquest") == later, "the later war is back")
+	ok(not Saves.exists(aside[0]), "in use again, and not put aside any more")
+	aside = files("conquest_aside_")
+	ok(aside.size() == 1 and war_on_disk(aside[0]) == hand, "and the one that was in hand is put aside to the second")
+	# Its own last save, opened from inside it.
+	for i in 5: Core.war_step(1.0)
+	App.screen.refresh()
+	hand = Core.war_save()
+	var last := title("war_conquest")
+	WarSheets.loads(App.screen)
+	await dev.frames(2)
+	await pick(last)
+	ok(asked(WarGame._war_title(Core.war_view_light()) + ", will be put aside"), "going back to the last save asks as well")
+	await dev.step("push Load")
+	await dev.frames(6)
+	App.screen.paused = true
+	ok(war_on_disk("war_conquest") == later and files("conquest_aside_").any(func(n: String) -> bool: return war_on_disk(n) == hand), "and keeps what came after it")
+	# A save made by hand takes the game's own save along, so there is nothing to put aside.
+	for i in 5: Core.war_step(1.0)
+	WarSheets.slots(App.screen)
+	await dev.frames(2)
+	await dev.step("push Empty")
+	ok(war_on_disk("war_slot_2") == war_on_disk("war_conquest") and war_on_disk("war_slot_2") == Core.war_save(), "a save by hand and the game's own are the same war")
+	ok(WarGame.war_aside("war_slot_2") == "" and WarGame.war_aside("war_conquest", true) == "", "and opening either puts nothing aside")
+	ok(WarSheets.before_load(true, "war_slot_2") == "The war in hand has been saved as it is now.", "which is what is said")
+	# When the war in hand cannot be put aside, the old save stays shut.
+	for i in 5: Core.war_step(1.0)
+	ok(WarGame.save_auto(), "later still")
+	var what: Dictionary = WarGame._other_war("war_slot_1")
+	var blocked := Saves.path_of(WarGame.WAR_ASIDE + JSON.stringify(what, "", true, true).sha256_text().left(12)) + ".tmp"
+	DirAccess.make_dir_recursive_absolute(blocked)
+	var there := bytes("war_conquest")
+	WarGame.live = false
+	ok(not WarGame.load_from("war_slot_1") and "put aside" in Core.error and bytes("war_conquest") == there, "when the later war cannot be put aside, the old save stays shut: " + Core.error)
+	DirAccess.remove_absolute(blocked)
+	# Continue takes the newest save. Should that be a slot from another point, it asks like any other door.
+	var slot: String = JSON.stringify(Saves.peek("war_slot_1"), "", false, true)
+	forge("war_slot_1", slot, {"time": int(Time.get_unix_time_from_system()) + 60, "about": {"title": "Newest", "kind": "conquest", "level": "journeyman"}})
+	await App.home()
+	await dev.frames(2)
+	await dev.step("push Continue")
+	await dev.frames(2)
+	ok(asked("stays under Load on the Conquest page") and bytes("war_conquest") == there, "Continue asks too when a later war would make way")
+	await dev.step("push Leave it")
+	# Between a conquest and a campaign: neither costs the other, and what is said is so.
+	ok(WarGame.load_from("war_conquest"), "the conquest again: " + Core.error)
+	await App.go("war", {"resume": true})
+	App.screen.paused = true
+	WarGame.save_auto()
+	later = Core.war_save()
+	WarGame.next_seed = 3
+	ok(WarGame.campaign_new("journeyman") and WarGame.start_mission() and WarGame.save_as("war_slot_3"), "and a mission: " + Core.error)
+	for i in 5: Core.war_step(1.0)
+	ok(WarGame.save_auto() and war_on_disk("war_conquest") == later, "starting a mission leaves the conquest alone")
+	await App.go("war", {"resume": true}, true)
+	App.screen.paused = true
+	for i in 5: Core.war_step(1.0)
+	App.screen.refresh()
+	hand = Core.war_save()
+	var n := files("conquest_aside_").size()
+	WarSheets.open_save(App.screen, "war_slot_1")
+	await dev.frames(3)
+	ok(asked("will be put aside, and stays under Load on the Conquest page. Your mission has been saved, and waits on the campaign page.") and war_on_disk("war_campaign") == hand, "a mission in hand is saved before a conquest is opened")
+	await dev.step("push Load")
+	await dev.frames(6)
+	App.screen.paused = true
+	ok(WarGame.kind == "conquest" and files("conquest_aside_").size() == n + 1 and war_on_disk("war_campaign") == hand, "and both other wars are whole")
+	WarSheets.open_save(App.screen, "war_campaign")
+	await dev.frames(3)
+	ok(asked("The war in hand has been saved") and not asked("lost"), "back to the mission, with nothing lost")
+	await dev.step("push Load")
+	await dev.frames(6)
+	ok(WarGame.kind == "campaign" and App.screen_name == "war", "which opens")
+	clean()
+	await App.home()
+	smoke._ears.errors.clear()
 	said.clear()
 
 

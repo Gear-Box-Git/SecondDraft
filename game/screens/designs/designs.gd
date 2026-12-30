@@ -6,7 +6,10 @@ var _list: HFlowContainer
 var _tab := "mine"
 var _tabs: Control
 var _rig: Node3D
-var _aim_camera: Callable
+var _cam: Camera3D
+var _cards: Control
+## How far the ship on show reaches from its middle, plume and all.
+var _reach := 1.0
 var _shown := {}
 var _t := 0.0
 
@@ -20,11 +23,7 @@ func open() -> void:
 	add_child(cam)
 	_rig = Node3D.new()
 	add_child(_rig)
-	_aim_camera = func() -> void:
-		var r := get_viewport_rect().size
-		cam.h_offset = -46.0 * tan(deg_to_rad(15)) * (r.x / r.y) * 0.52
-	_aim_camera.call()
-	get_viewport().size_changed.connect(_aim_camera)
+	_cam = cam
 	var v := UI.vbox(14)
 	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	v.offset_left = 60; v.offset_right = -60; v.offset_top = 36; v.offset_bottom = -52
@@ -61,13 +60,13 @@ func open() -> void:
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	split.add_child(gap)
 	v.add_child(split)
+	_cards = sc
 	Saves.designs_changed.connect(_fill)
 	_fill()
 
 
 func close() -> void:
 	Saves.designs_changed.disconnect(_fill)
-	get_viewport().size_changed.disconnect(_aim_camera)
 
 
 ## Puts a ship on show beside the list.
@@ -80,12 +79,47 @@ func _show(d: Dictionary) -> void:
 	var n := Models.ship(d)
 	Models.plumes(n, 0.35)
 	_rig.add_child(n)
+	var points := PackedVector3Array()
+	var turn := _rig.global_transform.affine_inverse()
+	for g: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+		var box := g.get_aabb()
+		if g.name == "plume": # drawn shorter than it is, by how hard the engine works
+			box = AABB(Vector3(box.position.x * 0.6, box.position.y, box.position.z), Vector3(box.size.x * 0.6, box.size.y, box.size.z))
+		for i in 8:
+			points.append(turn * g.global_transform * box.get_endpoint(i))
+	# It turns about the middle of what is seen, so that bow and plume reach equally far.
+	var all := AABB(points[0] if not points.is_empty() else Vector3.ZERO, Vector3.ZERO)
+	for p in points:
+		all = all.expand(p)
+	var middle := Vector3(all.get_center().x, 0, all.get_center().z)
+	n.position -= middle
+	_reach = 1.0
+	for p in points:
+		_reach = maxf(_reach, (p - middle).length())
+
+
+## The part of the picture that belongs to the ship, from left to right.
+func stage() -> Vector2:
+	return Vector2(_cards.get_global_rect().end.x + 16.0, get_viewport_rect().size.x - 16.0)
+
+
+## Stands the ship in the middle of its part of the picture, small enough to turn there without going behind the cards.
+func _fit() -> void:
+	var view := get_viewport_rect().size
+	var far := _cam.position.length()
+	var half := tan(deg_to_rad(_cam.fov / 2.0)) * view.x / view.y
+	var to := (stage() / view.x * 2.0 - Vector2.ONE) * half # both edges, as slopes from the camera
+	var mid := (to.x + to.y) / 2.0
+	_cam.h_offset = -mid * far
+	var room := minf(atan(to.y) - atan(mid), atan(mid) - atan(to.x))
+	_rig.scale = Vector3.ONE * clampf(sin(maxf(room, 0.02)) * far * sqrt(1.0 + mid * mid) / _reach, 0.05, 1.0)
 
 
 func _process(dt: float) -> void:
 	if not UI.still():
 		_t += dt
 	_rig.rotation = Vector3(0.12, 0.6 + _t * 0.12, 0.0)
+	_fit()
 
 
 func music() -> String:

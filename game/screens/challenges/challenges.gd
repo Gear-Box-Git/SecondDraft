@@ -259,7 +259,7 @@ func _answer() -> void:
 	desk.head_row.add_child(head)
 	var r := record(c["id"])
 	if r.has("fleet"):
-		head.chip("Call back your winners", func() -> void: mine.become(Fleet.make(r["fleet"])), "The fleet that won your best medal.")
+		head.chip("Call back your winners", func() -> void: FleetSheets.instead(mine, Fleet.make(r["fleet"])), "The fleet that won your best medal.")
 	head.chip("Fleets", func() -> void: FleetSheets.shelf(desk, 0), "Keep this line-up, or call up one you kept.")
 	head.chip("Ask for a hint", _hint, "From whoever set the problem.")
 	desk.head_row.add_child(_goals())

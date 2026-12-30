@@ -2,7 +2,7 @@
 use sd_core::war::gen::{conquest, ConquestSetup, MapSize};
 use sd_core::war::*;
 
-pub const HELP: &str = "sdsim war conquest [--n 10] [--size small|medium|large] [--density 0.5] [--level journeyman] [--minutes 90] [--seed 1] [--log] [--flip: places exchanged] [--swap: factions exchanged]
+pub const HELP: &str = "sdsim war conquest [--n 10] [--size small|medium|large] [--density 0.5] [--level journeyman] [--minutes 90] [--seed 1] [--log] [--flip: places exchanged] [--swap: factions exchanged] [--idle: nobody plays side 0]
 sdsim war missions [id] [--n 1] [--level journeyman] [--minutes 60] [--seed 1] [--log]
 sdsim war levels [--n 10] [--player journeyman] [--level foreman]   one player, every setting: wins, losses and shortages
 sdsim war view [mission id | conquest]      print a View as JSON
@@ -29,6 +29,8 @@ struct Watch {
     dry: [f32; 4],
     /// Times it began to wait, the same way.
     times: [u32; 4],
+    /// Sides that at some time had under a fifth of the other's warships, by worth, and no more bases.
+    down: [bool; 2],
 }
 fn play(w: &mut War, minutes: f32, log: bool) -> Watch {
     let mut o = Watch::default();
@@ -42,6 +44,13 @@ fn play(w: &mut War, minutes: f32, log: bool) -> Watch {
             o.battles += 1;
             o.battle_ms += t.elapsed().as_millis();
             o.draws += (r.outcome.verdict == sd_core::battle::Verdict::Draw) as u32;
+        }
+        if w.ticks % 120 == 0 {
+            let might = |s: u8| w.squads.iter().filter(|q| q.side == s).flat_map(|q| &q.ships).chain(w.bases.iter().filter(|b| b.side == s).flat_map(|b| &b.berth)).filter(|s| !s.is_hauler()).map(Ship::worth).sum::<f32>();
+            let held = |s: u8| w.bases.iter().filter(|b| b.side == s && b.kind != BaseKind::Lifeboat).count();
+            for s in 0..2u8 {
+                o.down[s as usize] |= might(1 - s) > 1500.0 && might(s) < might(1 - s) * 0.2 && held(s) <= held(1 - s);
+            }
         }
         let mut dry = [false; 4];
         for b in w.bases.iter().filter(|b| b.side == 0) {
@@ -119,20 +128,23 @@ pub fn run(a: &[String]) {
                     spec.squads.iter_mut().for_each(|q| q.side = 1 - q.side);
                 }
                 let mut w = War::new(&spec, i, level);
-                w.set_ai(0, Some(AiSpec::default()), level);
+                // With `--flip` too, the computer sits where the player usually does.
+                if !a.iter().any(|x| x == "--idle") {
+                    w.set_ai(0, Some(AiSpec::default()), level);
+                }
                 let o = play(&mut w, num(a, "--minutes", 120.0), log);
                 line(&format!("seed {i}"), &w, &o);
-                (w.bases.iter().map(|b| [1, -1, 0][b.side as usize]).sum::<i32>().signum(), (w.status != Status::Running) as u32, (w.status == Status::Won) as u32, w.t())
+                (w.bases.iter().map(|b| [1, -1, 0][b.side as usize]).sum::<i32>().signum(), (w.status != Status::Running) as u32, (w.status == Status::Won) as u32, w.t(), (w.status == Status::Won && o.down[0] || w.status == Status::Lost && o.down[1]) as u32)
             };
             // Two at a time; the log only makes sense one by one.
             let threads = if log { 1 } else { num(a, "--threads", 2.0).clamp(1.0, 16.0) as u64 };
-            let all: Vec<(i32, u32, u32, f32)> = std::thread::scope(|sc| {
+            let all: Vec<(i32, u32, u32, f32, u32)> = std::thread::scope(|sc| {
                 let one = &one;
                 let hands: Vec<_> = (0..threads).map(|k| sc.spawn(move || (seed..seed + n).filter(|i| i % threads == k).map(one).collect::<Vec<_>>())).collect();
                 hands.into_iter().flat_map(|h| h.join().unwrap()).collect()
             });
-            let (lead, over, won, time) = all.iter().fold((0, 0, 0, 0.0), |s, x| (s.0 + x.0, s.1 + x.1, s.2 + x.2, s.3 + x.3));
-            println!("{over} of {n} wars finished, side 0 won {won}, ahead in {lead:+} more than side 1, average {}", clock_text(time / n as f32));
+            let (lead, over, won, time, back) = all.iter().fold((0, 0, 0, 0.0, 0), |s, x| (s.0 + x.0, s.1 + x.1, s.2 + x.2, s.3 + x.3, s.4 + x.4));
+            println!("{over} of {n} wars finished, side 0 won {won}, ahead in {lead:+} more than side 1, average {}, {back} won by a side that had been nearly out of warships", clock_text(time / n as f32));
         }
         Some("missions") => missions(a, level, n.max(1), seed, log),
         Some("levels") => levels(a, n.max(1), seed),
