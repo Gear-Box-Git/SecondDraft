@@ -249,6 +249,7 @@ func _movement() -> void:
 		App.screen.add_child(b)
 		b.button_down.emit()
 		await get_tree().create_timer(0.12).timeout
+		await get_tree().process_frame # in one long frame the timer ends before anything has moved
 		ok((b.scale == Vector2.ONE) == on, "%s a button %s" % [said, "stays put" if on else "dips"])
 		b.button_up.emit()
 		var most := 0.0
