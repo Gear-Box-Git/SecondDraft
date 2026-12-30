@@ -407,7 +407,7 @@ func _apply(key: String) -> void:
 			root.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if v < 0.99 and not simple_renderer() else Viewport.SCALING_3D_MODE_BILINEAR
 		"video/smoothing":
 			root.msaa_3d = {"good": Viewport.MSAA_2X, "best": Viewport.MSAA_4X}.get(v, Viewport.MSAA_DISABLED)
-			root.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if v == "light" else Viewport.SCREEN_SPACE_AA_DISABLED
+			root.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if v == "light" and not simple_renderer() else Viewport.SCREEN_SPACE_AA_DISABLED
 		"video/shadows":
 			var px := 4096 if v == "full" else 2048
 			RenderingServer.directional_shadow_atlas_set_size(px, true)

@@ -70,7 +70,7 @@ Pictures were drawn in software on 29 and 30 December 2026 with the build of tha
 - [ ] mouse/keyboard and gamepad throughout, remapping, text scaling, colour-blind marks, captions, reduced flashing
   Open: side marks now work (`war_guide`); no real gamepad has been tried.
 - [ ] 60 fps target scene (12 ships + 40 fighters) measured; autosave, backups, recovery
-  Open: not measured on a real graphics card.
+  Open: not measured on a real graphics card. Settings, Picture, "Measure speed" (or `--bench`) plays that very scene and gives the figures.
 
 ## Release
 - [ ] no design style above about 60%; every hull and size useful (simulation tables)
