@@ -29,6 +29,10 @@ The newest version comes first.
 - The planet behind the front line shows its ring.
 - In "Your designs" the ship on show no longer turns behind the cards.
 - A slider at its end reaches the end.
+- The battle camera shows ships side on, with both sides in the picture, and is seldom behind them.
+- In a raid the camera is on the base whenever bombs strike it, and bombs go off with a proper blast.
+- The view behind the result shows the ship that was lost and who beat it, clear of the panels.
+- See inside: room names stand beside the decks instead of piling up over them, and the panel counts the wrecked and damaged rooms.
 
 ## 0.9.0-beta.1
 The first beta. The whole game is here; what it lacks is players.

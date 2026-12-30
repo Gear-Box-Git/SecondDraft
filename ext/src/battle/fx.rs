@@ -568,9 +568,12 @@ impl Look {
             self.shot_lines(r, s, i as usize, t, &poses, &mut o);
         }
         // Sparks from every hit in the last second.
-        let a = self.by_end.partition_point(|i| r.shots[*i as usize].t1 < t - 1.0);
+        let a = self.by_end.partition_point(|i| r.shots[*i as usize].t1 < t - 1.7);
         for &i in &self.by_end[a..] {
             let s = &r.shots[i as usize];
+            if s.t1 < t - 1.0 && !Self::blast(s) {
+                continue;
+            }
             if s.t1 > t && s.kind != ShotKind::Beam {
                 if s.t1 > t + 1.2 { break }
                 continue;
@@ -587,6 +590,10 @@ impl Look {
             };
             let n = if s.outcome == Outcome::Intercepted { n.min(8) } else { n };
             let (at, way, vel) = self.landing(s, i as usize, &poses);
+            if Self::blast(s) {
+                self.spray(&mut o, i, 44, at, v3(0.0, -0.8, 0.0), vel, t - s.t1, 3.4, 1.3);
+                continue;
+            }
             self.spray(&mut o, i, n, at, way, vel, t - s.t1, power, 0.85);
         }
         for b in self.recent(t, 3.5) {
@@ -594,6 +601,10 @@ impl Look {
         }
         self.craft_lines(r, t, &mut o);
         o.0.done()
+    }
+    /// A bomb or torpedo that struck a base: the loudest thing a raid has to show, so it gets a blast of its own.
+    fn blast(s: &Shot) -> bool {
+        s.outcome == Outcome::Base && matches!(s.kind, ShotKind::Bomb | ShotKind::Torpedo)
     }
     /// Where a shot landed, as it is now: the mark moves with the ship.
     fn landing(&self, s: &Shot, i: usize, poses: &[Pose]) -> (V3, V3, V3) {
@@ -695,7 +706,7 @@ impl Look {
                 }
             }
             ShotKind::Missile | ShotKind::Torpedo | ShotKind::Bomb => {
-                let (life, w, seg) = match s.kind { ShotKind::Missile => (2.6, 0.055, 0.1), ShotKind::Torpedo => (3.2, 0.12, 0.13), _ => (0.8, 0.05, 0.2) };
+                let (life, w, seg) = match s.kind { ShotKind::Missile => (2.6, 0.055, 0.1), ShotKind::Torpedo => (3.2, 0.12, 0.13), _ => (2.4, 0.05, 0.2) };
                 let old = (t - life).max(s.t0);
                 let new = t.min(s.t1);
                 if new <= old {
@@ -845,15 +856,38 @@ impl Look {
                         o.put(self.vis[k].q0, big * (1.0 + 4.0 * age), SMOKE, i, age / 0.35, Tint(0.5, 0.5, 0.52), 0.35 * (1.0 - age / 0.35));
                     }
                 }
+                // The fuse light of a falling bomb: something to follow down.
+                ShotKind::Bomb if t <= s.t1 => o.put(self.at(s, k, t), 0.7, GLOW, i, 0.0, Tint(1.0, 0.72, 0.30).by(1.5), 0.8),
                 _ => {}
             }
         }
         // Hits.
-        let a = self.by_end.partition_point(|i| r.shots[*i as usize].t1 < t - 1.6);
+        let a = self.by_end.partition_point(|i| r.shots[*i as usize].t1 < t - 6.0);
         for &i in &self.by_end[a..] {
             let s = &r.shots[i as usize];
             if s.t1 > t {
                 break;
+            }
+            if Self::blast(s) {
+                let (at, age) = (self.vis[i as usize].q1, t - s.t1);
+                self.fireball(&mut o, at + v3(0.0, 1.2, 0.0), 2.7 * self.base_k, i, age, 1.9);
+                self.fireball(&mut o, at + v3(sway(i, 21) * 4.0, 2.5, sway(i, 22) * 3.0) * self.base_k, 1.7 * self.base_k, i + 7, age - 0.18, 1.6);
+                self.ring(&mut o, at, 10.0 * self.base_k, i, age, 0.7, 0.9);
+                // What it leaves: a pillar of smoke, lit from below while the fire lasts.
+                for k in 0..6u32 {
+                    let (a, life) = (age - 0.35 * k as f32 - 0.3, 3.6);
+                    if a > 0.0 && a < life {
+                        let up = v3(sway(i, k + 30) * 1.2 + a * 0.5, 1.0 + a * 2.6, sway(i, k + 40)) * self.base_k;
+                        o.put(at + up, self.base_k * (1.3 + 0.9 * a), SMOKE, i + k, a / life, Tint(0.075, 0.055, 0.045), 0.6 * smooth(0.0, 0.2, a / life) * (1.0 - a / life));
+                    }
+                }
+                if age < 2.6 {
+                    o.put(at + v3(0.0, 0.8, 0.0), 4.0 * self.base_k, GLOW, i, 0.0, EMBERS.by(1.1), 0.8 * (1.0 - age / 2.6));
+                }
+                continue;
+            }
+            if s.t1 < t - 1.6 {
+                continue;
             }
             if s.outcome == Outcome::Miss && s.kind != ShotKind::Pd || s.kind == ShotKind::Beam {
                 continue;
@@ -871,8 +905,6 @@ impl Look {
                 _ => if s.size >= 1 { 1.5 } else { 0.5 },
             };
             let heavy = big > 2.4;
-            // On a base a bomb has something to throw about.
-            let big = if heavy && s.outcome == Outcome::Base { big * 1.3 } else { big };
             match s.outcome {
                 Outcome::Shield => {
                     let cool = Self::side_of(r, s.to as usize) == Faction::Halyard;
@@ -1323,11 +1355,19 @@ impl Look {
                 _ => {}
             }
         }
-        let a = self.by_end.partition_point(|i| r.shots[*i as usize].t1 < t - 0.4);
+        let a = self.by_end.partition_point(|i| r.shots[*i as usize].t1 < t - 1.2);
         for &i in &self.by_end[a..] {
             let s = &r.shots[i as usize];
             if s.t1 > t {
                 break;
+            }
+            if Self::blast(s) {
+                let k = 1.0 - (t - s.t1) / 1.2;
+                put(self.vis[i as usize].q1 + v3(0.0, 4.0, 4.0), Tint(1.0, 0.56, 0.2), 15.0 * k * k, 34.0 * self.base_k);
+                continue;
+            }
+            if s.t1 < t - 0.4 {
+                continue;
             }
             let e = match (s.kind, s.outcome) {
                 (_, Outcome::Miss) => continue,

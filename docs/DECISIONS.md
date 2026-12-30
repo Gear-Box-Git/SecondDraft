@@ -273,3 +273,10 @@ Newest last. One or two lines each: what, why.
 - **"Next" slides a store that is cut off** when there is a place for it on its deck, before the yard offers a second one. This is the drawing board's doing; `suggest` in the rules is unchanged.
 - **The ship on show is made to fit** the space beside the cards at every turn, from the size of its model and plume, rather than moved further right.
 - **A teaching note keeps 16 from panels and the usual margin from the edge.** It weighs this against covering things on the map, so in a very full picture it may still come nearer.
+## Battle camera against the concept (after review 5)
+- **Views are scored, not set.** The old camera kept the near ship at a fixed size and angle, which at range put it behind that ship. Now each view is the best of up to about 80, scored on what the concept shows: hulls side on, both sides in the picture, nothing cut.
+- **A battle of more than three ships opens on both lines** when that view scores best, and returns to it between closer views.
+- **In a raid bombs come before other moments.** A shot-away gun or a lost shield during a bombing run no longer takes the camera off the base. Losing a ship still does, after the last blast.
+- **A bomb or torpedo that strikes a base gets a larger blast** with a light, a ring, sparks and a pillar of smoke. One in the record is one on screen: nothing is added to make a raid look busier.
+- **The result has a view of its own** that is only used at the final instant, so watching never cuts to it. The words under it are about the ship that was lost.
+- **Names in See inside stand beside the decks.** Eight at most; stacking them over the rooms hid what they named.
