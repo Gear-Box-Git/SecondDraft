@@ -49,20 +49,20 @@ fn guess(class: &str) -> f32 {
         _ => 1000.0,
     }
 }
-fn danger(e: &EnemySquad) -> f32 {
+pub(crate) fn danger(e: &EnemySquad) -> f32 {
     if e.ships.is_empty() {
         return e.count as f32 * guess("");
     }
     e.ships.iter().map(|s| guess(&s.class) * match s.state.as_str() { "fresh" => 1.0, "marked" => 0.7, _ => 0.35 }).sum()
 }
 /// What it takes to break a base, in the same coin as `siege`. A raid may need several passes; walls stay down between them.
-fn defence(s: &Site) -> f32 {
+pub(crate) fn defence(s: &Site) -> f32 {
     let whole = [2200.0, 3500.0, 7500.0][s.kind.tier() as usize - 1];
     (if s.walls <= 0.05 { 0.0 } else { whole * (0.25 + 0.75 * s.walls) * 0.4 }) + s.guards as f32 * 700.0
 }
 /// Ships in the dock have to be fought, and bombs do not help with that. Those that have been seen close count for what they are;
 /// the best six come out.
-fn keepers(v: &View, s: &Site) -> f32 {
+pub(crate) fn keepers(v: &View, s: &Site) -> f32 {
     // Squads standing beside the base join in as soon as anybody comes near.
     let by: f32 = v.enemies.iter().filter(|e| e.age < 180.0 && (7.0..50.0).contains(&flat(e.pos, s.pos))).map(danger).sum();
     let seen = v.enemies.iter().filter(|e| flat(e.pos, s.pos) < 7.0).flat_map(|e| &e.ships).filter(|x| x.class != "hauler");
