@@ -104,3 +104,8 @@ All steps are listed at the top of `game/app/dev.gd`. Nothing is saved to disk w
 `SideMark.make(ember, px)`, `SideMark.beside(label, ember)` and `SideMark.paint(canvas, centre, px, ember, colour)` show whose a thing is by shape, while the setting is on.
 `UI.keyed("Press {map_order} for orders.")` draws the action's key or gamepad button in the sentence; `UI.note` does this by itself. Never write "Press A".
 `Hints.once` keeps quiet for Master and Foreman unless the note is in `Hints.FEW`. A note is solid, and `clear` gives what it must keep off; list a panel several times to make it matter more.
+
+`UI.toasts_from(y)` moves toasts below whatever stands at the top of a page; it is reset when the page changes. `UI.clear_toasts()` before anybody else takes the table.
+`Fights.look_back(args)` shows a finished battle again and hands back its result without judging it.
+`SideMark.shape(centre, px, ember)` gives the outline alone. With `UI.still()` nothing glides, dips or shakes; `BattleWorld.soft_light` is for every lamp that flares.
+In scripts `tap <button text>` clicks with a real pointer and fails if something lies on top; `push` presses the button directly. `tools/flashes.sh` films two scenes and counts flashes (`KEEP=<folder>` keeps the pictures).

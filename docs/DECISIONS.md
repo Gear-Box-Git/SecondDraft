@@ -290,3 +290,13 @@ Newest last. One or two lines each: what, why.
 - **A raid** needs fuel for the trip and the road home before it sets out, does not turn back when the base is nearer than home, and is judged by the walls only if it reached them. Before, a picket met on the way called it off for five minutes.
 - **RULES_VERSION stays at 2.** It counts changes that make a battle play out differently. These change orders on the map only; the golden battles are the same, replays still open, and a war save goes on with the new computer.
 - **Tried on seeds nobody had looked at.** Some earlier versions did well on the first seeds and worse on fresh ones, so `BALANCE.md` gives both.
+
+## Challenges, skirmish, range and duel from start to finish
+- **Messages end with the stage of a duel that caused them.** "X stays at home. Bring it back" named a ship of the first player's while the second was sitting down. The tests now look through everything on the page for the other side's names.
+- **A judged battle can be seen again** and comes back to the same result. It is not judged a second time, so looking costs no try.
+- **In a battle the d-pad goes between moments and ships, the left stick between buttons.** The hints had promised the first; the d-pad only moved the focus.
+- **The range's dice are on X for a gamepad.** Every direction belongs to the setting under the focus there. N stays on the keyboard.
+- **From range to board and back is one round trip**: the changed drawing is tested, under the same entry in the library, and no pages pile up.
+- **Less flashing is measured, not assumed.** The first measurement showed that the setting did next to nothing (swing 1.37 against 1.41). Light from blasts, shells and lamps is now capped, not only dimmed. The yardstick is WCAG 2.3.1: no more than a quarter of any third-by-third window may flash more than three times a second. The first guess at a limit was a fortieth of the whole picture; it was dropped for the published one while the test was being written. Frames without effects are subtracted, so that camera cuts do not count. Without the setting a ship lost close by is far over the limit, so the setting matters.
+- **Colours are checked by calculation** for red, green and blue blindness at full strength (Machado and others, 2009), and need a distance of 30 (CIE 1976) between things that must be told apart. Good and bad also differ by icon.
+- **The film test is not part of the usual smoke run**, because it needs a drawn picture and about five minutes: `tools/flashes.sh`.
