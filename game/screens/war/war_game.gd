@@ -63,6 +63,10 @@ static func campaign_new(level: String) -> bool:
 	if Saves.newer("campaign"):
 		Core.error = Saves.NEWER
 		return false
+	# The only sound copy of a campaign may be inside a save of the mission. It is put aside before that save goes.
+	var found := campaign_found()
+	if found != "" and not _put_aside(_standing()):
+		return false
 	if not Core.campaign_new(_luck(), level):
 		return false
 	difficulty = level
@@ -75,7 +79,7 @@ static func campaign_keep() -> bool:
 	var text := Core.campaign_save()
 	if text == "":
 		return false
-	if not Saves.write("campaign", {"campaign": text}, {"level": difficulty}):
+	if not Saves.write("campaign", {"campaign": text}, {"level": difficulty, "title": _how_far(text)}):
 		Core.error = Saves.error
 		return false
 	return true
@@ -100,6 +104,148 @@ static func campaign_ready() -> bool:
 	if d == null:
 		Core.error = Saves.error
 	return d != null
+
+
+# ---- two campaigns, and only one place: the other is put aside, never written over ----
+
+const ASIDE := "campaign_aside_"
+
+
+## A campaign that nobody has opened yet, tried out where it can do no harm. {} when it is not sound.
+static func _campaign_in(text: Variant) -> Dictionary:
+	if not text is String or text == "":
+		return {}
+	var said: Variant = JSON.parse_string(SdCore.new().campaign_load(text))
+	if not said is Dictionary or not said.get("ok", false):
+		return {}
+	var c: Variant = JSON.parse_string(text)
+	return c if c is Dictionary and c.get("done") is Array else {}
+
+
+static func _is_mission(x: Variant) -> bool:
+	if not x is Dictionary or str(x.get("kind")) != "campaign" or not x.get("war") is String or _campaign_in(x.get("campaign")).is_empty():
+		return false
+	var said: Variant = JSON.parse_string(SdCore.new().war_load(x["war"]))
+	return said is Dictionary and said.get("ok", false)
+
+
+static func _how_far(text: String) -> String:
+	var c: Variant = JSON.parse_string(text)
+	var n: int = c["done"].size() if c is Dictionary and c.get("done") is Array else 0
+	return "Your campaign, %d of 12 missions done" % n
+
+
+## The campaign on the disk and the mission half done in it: {campaign, mission}, {campaign} or {}.
+static func _standing() -> Dictionary:
+	if Saves.newer("campaign"):
+		return {}
+	var out := {}
+	var d: Variant = Saves.peek("campaign", func(x: Variant) -> bool: return x is Dictionary and not _campaign_in(x.get("campaign")).is_empty())
+	var m: Variant = Saves.peek("war_campaign", _is_mission)
+	if d != null:
+		out["campaign"] = d["campaign"]
+	elif m != null:
+		out["campaign"] = m["campaign"]
+	if m != null:
+		out["mission"] = m
+	return out
+
+
+## What would be lost if the campaign `text` took the place of the one on the disk: {campaign, mission} or {}.
+## `with` is the save the mission would go on from, and is not lost itself.
+static func _would_lose(text: String, with := "") -> Dictionary:
+	var here := _standing()
+	if with == "war_campaign":
+		here.erase("mission")
+	if not here.has("campaign"):
+		return {}
+	var a := _campaign_in(here["campaign"])
+	var b := _campaign_in(text)
+	if b.is_empty():
+		return {}
+	var same_start: bool = a.get("seed") == b.get("seed") and a.get("difficulty") == b.get("difficulty")
+	if same_start and a["done"] == b["done"]:
+		return {} # the same mission of the same campaign: an older save of it is what was asked for
+	if not here.has("mission") and (a["done"].is_empty() or same_start and a["done"] == b["done"].slice(0, a["done"].size())):
+		return {} # nothing has been done in it that the other has not done too
+	return here
+
+
+## How the campaign that opening this save would put aside is called; "" when it puts nothing aside.
+static func moves_aside(name: String) -> String:
+	var d: Variant = Saves.peek(name, _is_mission)
+	var lose := _would_lose(d["campaign"], name) if d != null else {}
+	return "" if lose.is_empty() else _how_far(lose["campaign"])
+
+
+## Would opening this save go on from an earlier point of the mission that is half done now?
+static func goes_back(name: String) -> bool:
+	return name != "war_campaign" and Saves.exists("war_campaign") and Saves.peek(name, _is_mission) != null and moves_aside(name) == ""
+
+
+## Keeps a campaign beside the one in use. The name comes from what is in it, so nothing is ever written over.
+static func _put_aside(what: Dictionary) -> bool:
+	if what.is_empty():
+		return true
+	var name := ASIDE + JSON.stringify(what, "", true, true).sha256_text().left(12)
+	var level: String = _campaign_in(what["campaign"]).get("difficulty", "journeyman")
+	var title := _how_far(what["campaign"]) + (", and one half done" if what.has("mission") else "")
+	if not Saves.exists(name) and not Saves.write(name, what, {"title": title, "level": level}):
+		Core.error = "Your other campaign could not be put aside, so nothing was changed. " + Saves.error
+		return false
+	UI.toast.call_deferred("%s, was put aside. It is under Load on the campaign page." % _how_far(what["campaign"]))
+	return true
+
+
+## Brings back a campaign that was put aside, and puts aside the one in use.
+static func campaign_swap(name: String) -> bool:
+	if not name.begins_with(ASIDE) or not campaign_settle():
+		return false
+	var d: Variant = Saves.read(name, func(x: Variant) -> bool: return x is Dictionary and not _campaign_in(x.get("campaign")).is_empty())
+	if d == null:
+		Core.error = Saves.error
+		return false
+	var here := _standing()
+	if here != d and not _put_aside(here):
+		return false
+	if not Core.campaign_load(d["campaign"]):
+		return false
+	live = false
+	difficulty = Core.campaign_view()["difficulty"]
+	if not campaign_keep():
+		return false
+	if _is_mission(d.get("mission")):
+		var m: Dictionary = d["mission"]
+		if not Saves.write("war_campaign", m, {"title": "%s, half done" % Core.campaign_view()["briefing"]["name"], "kind": "campaign", "level": difficulty, "auto": true}):
+			Core.error = Saves.error
+			return false # it stays where it was put aside, whole
+	else:
+		Saves.remove("war_campaign")
+	Saves.remove(name)
+	return true
+
+
+## The campaign's own file is gone or past reading, but this save holds a sound copy. "" when there is none, or no need.
+static func campaign_found() -> String:
+	if Saves.newer("campaign") or Saves.peek("campaign", func(x: Variant) -> bool: return x is Dictionary and not _campaign_in(x.get("campaign")).is_empty()) != null:
+		return ""
+	var names := ["war_campaign"]
+	for x in Saves.list("war_slot_"):
+		names.append(x["name"])
+	for n: String in names:
+		if Saves.peek(n, _is_mission) != null:
+			return n
+	return ""
+
+
+## Takes the campaign out of the save that `campaign_found` named. The save itself stays.
+static func campaign_rescue() -> bool:
+	var name := campaign_found()
+	var d: Variant = Saves.peek(name, _is_mission) if name != "" else null
+	if d == null or not Core.campaign_load(d["campaign"]):
+		return false
+	difficulty = Core.campaign_view()["difficulty"]
+	return campaign_keep()
 
 
 static func start_mission() -> bool:
@@ -197,6 +343,16 @@ static func save_as(name: String, auto := false) -> bool:
 ## Opens a save. Older copies are tried when the newest cannot be used. False leaves no war in hand (see Core.error).
 static func load_from(name: String) -> bool:
 	live = false
+	var moved := false
+	var next: Variant = Saves.peek(name, _is_mission)
+	if next != null:
+		# A finished mission that is not written yet comes first, and whatever this would write over is put aside.
+		if not campaign_settle() or not _put_aside(_would_lose(next["campaign"], name)):
+			Core.war_close()
+			return false
+		var here := _campaign_in(_standing().get("campaign"))
+		var then := _campaign_in(next["campaign"])
+		moved = here.get("seed") != then["seed"] or here.get("done") != then["done"] or campaign_found() != ""
 	var why := ["", 0]
 	var d: Variant = Saves.read(name, func(x: Variant) -> bool:
 		if not x is Dictionary or not x.get("war") is String or not x.get("campaign", "") is String:
@@ -216,6 +372,9 @@ static func load_from(name: String) -> bool:
 	kept = name
 	if kind == "campaign":
 		owed = false # the campaign in hand is now the one from this save
+		# The disk follows at once, so that no two files tell different stories.
+		if moved and campaign_keep() and name != "war_campaign":
+			save_auto()
 	var rules := Saves.rules_of(name)
 	if rules > 0 and rules < Core.version["rules"]:
 		UI.toast.call_deferred("This war began under older rules. It goes on as it was, and battles from here on use today's.")

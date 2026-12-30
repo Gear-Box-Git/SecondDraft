@@ -125,6 +125,11 @@ var binds := {}
 const ANY_PAD := -1
 const NO_PAD := 99
 var _save_soon := false
+## The settings file is there but cannot be read. It is moved to one side before a new one is written.
+var _unreadable := false
+## While `--bench` runs with `--set` and `--size`: what the player really has, with whatever they have chosen since.
+var _own := {}
+var _chosen := false
 var _readout: CanvasLayer
 
 
@@ -136,6 +141,8 @@ func _ready() -> void:
 	reset_binds(false)
 	if not _load() and not App.is_scripted():
 		_first_quality()
+	if _unreadable and not App.is_scripted() and not "--bench" in OS.get_cmdline_user_args():
+		_put_aside()
 	for a in ACTIONS:
 		if not InputMap.has_action(a[0]):
 			InputMap.add_action(a[0], 0.35)
@@ -148,6 +155,13 @@ func get_v(key: String) -> Variant:
 
 
 func set_v(key: String, v: Variant) -> void:
+	if not _own.is_empty() and _own.get(key) != v:
+		_own[key] = v
+		if key == "video/quality" and QUALITY.has(v):
+			_own.merge(QUALITY[v], true)
+		elif QUALITY["high"].has(key):
+			_own["video/quality"] = _quality_of(_own)
+		_queue_save()
 	if values.get(key) == v:
 		return
 	values[key] = v
@@ -182,9 +196,9 @@ func rank(key: String) -> int:
 	return maxi(0, ["low", "medium", "high"].find(get_v(key)))
 
 
-func _quality_of() -> String:
+func _quality_of(of := values) -> String:
 	for q: String in QUALITY:
-		if QUALITY[q].keys().all(func(k: String) -> bool: return values[k] == QUALITY[q][k]):
+		if QUALITY[q].keys().all(func(k: String) -> bool: return of[k] == QUALITY[q][k]):
 			return q
 	return "own"
 
@@ -442,7 +456,19 @@ func _mono(on: bool) -> void:
 		AudioServer.add_bus_effect(0, e)
 
 
+## The values in use from here on are only borrowed; `was` is what the player had. What they choose from now on is kept.
+func lend(was: Dictionary) -> void:
+	_own = was
+	_chosen = false
+
+
+## The values that belong in the file.
+func to_keep() -> Dictionary:
+	return values if _own.is_empty() else _own
+
+
 func _queue_save() -> void:
+	_chosen = true
 	if _save_soon:
 		return
 	_save_soon = true
@@ -452,13 +478,20 @@ func _queue_save() -> void:
 
 func flush() -> void:
 	_save_soon = false
-	if App.is_scripted() or "--bench" in OS.get_cmdline_user_args():
+	if App.is_scripted() or ("--bench" in OS.get_cmdline_user_args() and not (_chosen and not _own.is_empty())):
 		return
+	write()
+
+
+func write() -> void:
+	if _unreadable:
+		_put_aside()
+	var keep := to_keep()
 	var f := ConfigFile.new()
-	for k: String in values:
+	for k: String in keep:
 		# The quality is always written, so that a choice is never taken for a first start.
-		if values[k] != DEFAULTS[k] or k == "video/quality":
-			f.set_value(k.get_slice("/", 0), k.get_slice("/", 1), values[k])
+		if keep[k] != DEFAULTS[k] or k == "video/quality":
+			f.set_value(k.get_slice("/", 0), k.get_slice("/", 1), keep[k])
 	for a in ACTIONS:
 		if binds[a[0]]["keys"] != a[3] or binds[a[0]]["pad"] != a[4]:
 			f.set_value("binds", a[0], binds[a[0]])
@@ -466,10 +499,27 @@ func flush() -> void:
 		DirAccess.rename_absolute(PATH + ".tmp", PATH)
 
 
+## Keeps a settings file that cannot be read, under a name of its own, and tells the player.
+func _put_aside() -> void:
+	_unreadable = false
+	var to := PATH.get_basename() + "_damaged.cfg"
+	var n := 2
+	while FileAccess.file_exists(to):
+		to = "%s_damaged_%d.cfg" % [PATH.get_basename(), n]
+		n += 1
+	var kept := DirAccess.rename_absolute(PATH, to) == OK
+	(func() -> void: Saves.recovered.emit("Your settings could not be read, so the usual ones are in use. Look through Settings and set them again." + (" The old file is kept as %s." % to.get_file() if kept else ""))).call_deferred()
+
+
 ## False when no quality has been chosen yet, by the player or for them.
 func _load() -> bool:
 	var f := ConfigFile.new()
-	if f.load(PATH) != OK:
+	_unreadable = false
+	if not FileAccess.file_exists(PATH):
+		return false
+	# The game never writes an empty file, so one without any settings is as lost as one that is torn.
+	if f.load(PATH) != OK or f.get_sections().is_empty():
+		_unreadable = true
 		return false
 	for k: String in DEFAULTS:
 		var v: Variant = f.get_value(k.get_slice("/", 0), k.get_slice("/", 1), values[k])

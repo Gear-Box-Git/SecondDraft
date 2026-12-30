@@ -7,7 +7,8 @@ extends Node
 ##   --do "<steps>"                   steps run after the screen opens (and before the final picture), split by ;
 ##   --script-file <file>             the same steps, one per line
 ##   --bench                          play the fixed battle of "Measure speed" with the player's settings, print the figures, quit.
-##                                    Also takes --size and --set (neither is kept). Add --stay to look at the result.
+##                                    Also takes --size and --set (neither is kept). Add --stay to look at the result;
+##                                    what the player then chooses is kept.
 ##   --smoke                          run res://tests/smoke.gd and quit with 0 or 1
 ## All of these but --screen, --args and --bench use a save folder of their own, never the player's: a new one that is taken away
 ## afterwards, or the one named in the environment variable SD_SAVES.
@@ -21,9 +22,11 @@ var _args: PackedStringArray
 func start() -> void:
 	_args = OS.get_cmdline_user_args()
 	if "--bench" in _args:
+		var own := Settings.values.duplicate()
 		if _after("--size", "") != "":
 			Settings.set_v("video/mode", "window")
 		_take_settings()
+		Settings.lend(own)
 		await App.go("speed", {"report": true, "stay": "--stay" in _args})
 		return
 	if not App.is_scripted():
