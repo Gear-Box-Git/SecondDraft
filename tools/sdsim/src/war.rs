@@ -2,7 +2,7 @@
 use sd_core::war::gen::{conquest, ConquestSetup, MapSize};
 use sd_core::war::*;
 
-pub const HELP: &str = "sdsim war conquest [--n 10] [--size small|medium|large] [--density 0.5] [--level journeyman] [--minutes 90] [--seed 1] [--log] [--flip: places exchanged] [--swap: factions exchanged]
+pub const HELP: &str = "sdsim war conquest [--n 10] [--size small|medium|large] [--density 0.5] [--level journeyman] [--minutes 90] [--seed 1] [--log] [--flip: places exchanged] [--swap: factions exchanged] [--idle: nobody plays side 0]
 sdsim war missions [id] [--n 1] [--level journeyman] [--minutes 60] [--seed 1] [--log]
 sdsim war levels [--n 10] [--player journeyman] [--level foreman]   one player, every setting: wins, losses and shortages
 sdsim war view [mission id | conquest]      print a View as JSON
@@ -119,7 +119,10 @@ pub fn run(a: &[String]) {
                     spec.squads.iter_mut().for_each(|q| q.side = 1 - q.side);
                 }
                 let mut w = War::new(&spec, i, level);
-                w.set_ai(0, Some(AiSpec::default()), level);
+                // With `--flip` too, the computer sits where the player usually does.
+                if !a.iter().any(|x| x == "--idle") {
+                    w.set_ai(0, Some(AiSpec::default()), level);
+                }
                 let o = play(&mut w, num(a, "--minutes", 120.0), log);
                 line(&format!("seed {i}"), &w, &o);
                 (w.bases.iter().map(|b| [1, -1, 0][b.side as usize]).sum::<i32>().signum(), (w.status != Status::Running) as u32, (w.status == Status::Won) as u32, w.t())
