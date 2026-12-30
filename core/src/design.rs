@@ -237,7 +237,7 @@ impl Check {
 pub const SPEED_K: f32 = 62.0;
 pub const TURN_K: f32 = 1.9;
 /// Map units travelled per unit of fuel for a ship of mass 100.
-pub const RANGE_K: f32 = 26.0;
+pub const RANGE_K: f32 = 75.0;
 
 impl Design {
     pub fn new(name: &str, hull: &str) -> Self {
@@ -302,6 +302,9 @@ impl Design {
         let Some(part) = c.inside(&p.part) else { return Some("This part is not known.".into()) };
         if !part.only.is_empty() && !part.only.contains(&hull.class) {
             return Some(format!("{} only fits a {}.", part.name, format!("{:?}", part.only[0]).to_lowercase()));
+        }
+        if !(0..hull.length).contains(&p.x) || !(0..hull.width).contains(&p.z) {
+            return Some("It would stick out through the hull.".into());
         }
         let cells = p.cells(part);
         if cells.iter().any(|(x, z)| hull.is_lift(*x, *z)) && p.deck < hull.decks.len() {
@@ -487,6 +490,12 @@ impl Design {
         if weapons == 0 && s.bombs == 0 && s.fighters == 0 && hull.class != HullClass::Hauler {
             add(Warning, "unarmed", "This ship has no weapons.".into(), "Fit a gun, a beam lance or a missile rack.", None, None);
         }
+        if s.fighters > hull.wing {
+            let (n, over) = (hull.wing, s.fighters - hull.wing);
+            let t = if n > 0 { format!("The deck crews can fly {n} fighters. The other {over} would never leave the hangar.") } else { "Nobody aboard can launch fighters.".into() };
+            add(Warning, "wing", t, "Take out a hangar and use the room for something else.", None, None);
+            s.fighters = n;
+        }
         let mut order = self.power_order.clone();
         order.sort();
         order.dedup();
@@ -511,6 +520,18 @@ mod tests {
         assert_eq!(d.fed_ammo(|i| i != 0), Vec::<usize>::new());
     }
     #[test]
+    fn a_deck_has_room_for_only_so_many_wings() {
+        let mut d = Design::new("t", "carrier_gantry");
+        let wing = d.hull().unwrap().wing;
+        d.inside = (0..4).map(|k| put("hangar_l", k, 0, 0)).collect();
+        let c = d.check();
+        assert_eq!(c.stats.fighters, wing);
+        let p = c.problems.iter().find(|p| p.code == "wing").unwrap();
+        assert!(p.severity == Severity::Warning && p.text.contains(&format!("{wing} fighters")) && p.text.contains(&format!("other {}", 32 - wing)));
+        d.inside.pop();
+        assert!(!d.check().problems.iter().any(|p| p.code == "wing"));
+    }
+    #[test]
     fn placement_reasons_are_plain() {
         let mut d = Design::new("t", "corvette_wren");
         d.inside.push(put("generator_m", 0, 0, 0));
@@ -521,5 +542,12 @@ mod tests {
         assert!(d.cannot_place(&put("ammo_s", 0, 2, 2), None).is_none());
         assert!(d.cannot_mount("top1", "gun_m").unwrap().contains("Too big"));
         assert!(d.cannot_mount("port1", "gun_s").unwrap().contains("not the side"));
+    }
+    #[test]
+    fn a_part_at_the_edge_of_the_number_line_is_not_a_fit() {
+        let d = Design::new("Far", "destroyer_lark");
+        for (x, z) in [(i32::MAX, 0), (0, i32::MAX), (i32::MIN, i32::MIN), (i32::MAX, i32::MAX)] {
+            assert!(d.cannot_place(&Placed { part: "ammo_m".into(), deck: 0, x, z, rot: false }, None).is_some(), "{x} {z}");
+        }
     }
 }

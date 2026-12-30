@@ -1,0 +1,320 @@
+{
+ "id": "marked_drawings",
+ "name": "Marked Drawings",
+ "act": 2,
+ "minutes": 35,
+ "minutes_to": 70,
+ "blurb": "Somebody at Ember has been reading your work, with a red pencil.",
+ "teaches": "The enemy draws against what it has seen. Draw something it has not.",
+ "brief": [
+  {"who": "pask", "text": "I have had a parcel. It is one of your designs, drafter. Somebody has gone over it in red."},
+  {
+   "who": "pask",
+   "text": "They have found the weak side, the short magazine and the place where you ran out of patience. The notes are fair. I should have liked to hire them."
+  },
+  {"who": "sefa", "text": "It's from the Assay Yard. They pull our wrecks apart there. Then they build whatever beats them."},
+  {"who": "tarrow", "text": "So the more we send the same ships, the worse it goes."},
+  {"who": "pask", "text": "Exactly so. They have prepared very carefully for last month. Take the Assay Yard, and take it with something you have not drawn yet."}
+ ],
+ "debrief": [
+  {"who": "pask", "text": "I found the office. Your drawings are on the wall, in order. The last space was empty and had a date on it. The date was Thursday."},
+  {"who": "kettle", "text": "Creepy."},
+  {"who": "pask", "text": "Flattering. Also creepy."},
+  {"who": "foreman", "text": "Yard schedule, Ember Foundries. Item: Assay Yard lost. Item: the drawings were good. I had looked forward to the next one. Noted."},
+  {"who": "sefa", "text": "Did it just say it was looking forward to something?"}
+ ],
+ "size": [560, 420],
+ "sides": [
+  {"name": "Halyard", "faction": "halyard", "tokens": 2},
+  {
+   "name": "Ember",
+   "faction": "ember",
+   "unlocked": ["shrike", "sprint_engine", "gunner", "torpedo", "vaulted_ammo"],
+   "ai": {"stance": "guard", "counters": true, "most": 4, "no_haulers": true}
+  }
+ ],
+ "zones": [{"env": "rocks", "at": [300, 0, 110], "r": 60}, {"env": "wreckfield", "at": [330, 0, 310], "r": 62}, {"env": "dust", "at": [400, 0, 130], "r": 58}],
+ "bases": [
+  {
+   "key": "slip4",
+   "name": "Slip Four",
+   "kind": "slip",
+   "side": 0,
+   "at": [70, 0, 130],
+   "walls": 1.0,
+   "known": true,
+   "stock": {"scrap": 4800, "fuel": 420, "ammo": 1800, "parts": {"gun_m": 2, "missile_m": 2, "beam_m": 2}}
+  },
+  {"key": "kiln", "name": "Kiln", "kind": "depot", "side": 0, "at": [110, 0, 320], "walls": 1.0, "known": true, "stock": {"scrap": 900, "fuel": 420, "ammo": 1350}},
+  {
+   "key": "tanks",
+   "name": "Sixpenny Tanks",
+   "kind": "depot",
+   "side": 2,
+   "at": [305, 0, 235],
+   "walls": 0.0,
+   "known": true,
+   "stock": {"scrap": 200, "fuel": 440, "ammo": 800}
+  },
+  {
+   "key": "assay",
+   "name": "The Assay Yard",
+   "kind": "yard",
+   "side": 1,
+   "at": [480, 0, 215],
+   "walls": 1.0,
+   "known": true,
+   "stock": {"scrap": 2200, "fuel": 420, "ammo": 1500},
+   "flow": 0.45
+  }
+ ],
+ "squads": [
+  {
+   "key": "lark",
+   "side": 0,
+   "name": "Lark squad",
+   "ships": [{"stock": "lark_standard", "name": "Stubborn"}, {"stock": "lark_gunline"}, {"stock": "wren_picket", "n": 2}],
+   "dock": "slip4",
+   "carry": 4
+  },
+  {"key": "drop", "side": 0, "name": "Hammer squad", "ships": [{"stock": "anvil_drop", "n": 2}], "dock": "slip4", "carry": 2},
+  {"key": "mules", "side": 0, "name": "Mule squad", "ships": [{"stock": "mule_pack", "name": "Long Division"}], "dock": "slip4"},
+  {
+   "key": "red",
+   "side": 1,
+   "name": "Red pencil",
+   "ships": [{"hull": "destroyer_lark", "seed": 31, "style": "bulwark", "after": "counter"}, {"hull": "corvette_wren", "seed": 12, "style": "missileer", "after": "counter"}],
+   "at": [330, 0, 205],
+   "locked": true
+  },
+  {
+   "key": "assayers",
+   "side": 1,
+   "name": "Assayers",
+   "ships": [{"hull": "destroyer_shrike", "seed": 8, "style": "gunline"}, {"hull": "corvette_wren", "seed": 5, "style": "brawler"}],
+   "dock": "assay"
+  },
+  {
+   "key": "second",
+   "side": 1,
+   "name": "Second Opinion",
+   "ships": [{"hull": "destroyer_shrike", "seed": 17, "style": "bulwark", "after": "counter"}, {"hull": "corvette_wren", "seed": 9, "style": "brawler", "n": 2}],
+   "dock": "assay",
+   "present": false,
+   "task": {"k": "raid", "base": "tanks"}
+  },
+  {
+   "key": "third",
+   "side": 1,
+   "name": "Corrected proof",
+   "ships": [
+    {"hull": "destroyer_shrike", "seed": 41, "style": "gunline", "after": "counter"},
+    {"hull": "destroyer_lark", "seed": 43, "style": "bulwark", "after": "counter"},
+    {"hull": "corvette_wren", "seed": 45, "style": "missileer", "n": 2, "after": "counter"}
+   ],
+   "at": [552, 0, 40],
+   "present": false,
+   "locked": true,
+   "task": {"k": "raid", "base": "assay"}
+  },
+  {
+   "key": "loan",
+   "side": 0,
+   "name": "Paint shop",
+   "ships": [{"stock": "lark_wall"}, {"stock": "lark_gunline"}, {"stock": "anvil_plated"}],
+   "at": [40, 0, 250],
+   "present": false
+  },
+  {
+   "key": "loan2",
+   "side": 0,
+   "name": "Paint shop nights",
+   "ships": [{"stock": "lark_wall"}, {"stock": "lark_gunline"}, {"stock": "anvil_plated"}, {"stock": "anvil_drop"}],
+   "at": [40, 0, 250],
+   "present": false
+  }
+ ],
+ "wrecks": [{"key": "evidence", "name": "Exhibit Nine", "at": [330, 0, 300], "stock": {"scrap": 400, "fuel": 20, "ammo": 100, "parts": {"torpedo_m": 2, "engine_m": 1}}}],
+ "objectives": [
+  {
+   "id": "first",
+   "text": "Beat the squad they built for you",
+   "hint": "Look at what it carries before you fight it. Then look at what you are sending.",
+   "main": true,
+   "shown": true,
+   "goal": {"k": "destroy", "squad": "red"}
+  },
+  {
+   "id": "new",
+   "text": "Build two ships",
+   "hint": "They have not seen a design until they have fought it. That is your advantage and it does not last.",
+   "main": true,
+   "shown": true,
+   "goal": {"k": "build", "class": "destroyer"}
+  },
+  {
+   "id": "assay",
+   "text": "Take the Assay Yard",
+   "hint": "It builds ships as well as reading them. The sooner the better.",
+   "main": true,
+   "shown": false,
+   "goal": {"k": "capture", "base": "assay"}
+  },
+  {
+   "id": "evidence",
+   "text": "Bring home Exhibit Nine",
+   "hint": "They were halfway through taking it apart. It still has its torpedo racks.",
+   "main": false,
+   "shown": true,
+   "goal": {"k": "salvage", "n": 1}
+  },
+  {
+   "id": "keep",
+   "text": "Keep the Assay Yard",
+   "hint": "It is a full yard, and it is yours: it can build a cruiser. Mend or build before they arrive, and send them something they have not read.",
+   "main": true,
+   "shown": false,
+   "goal": {"k": "hold", "base": "assay"}
+  }
+ ],
+ "triggers": [
+  {
+   "id": "open",
+   "when": [{"k": "time", "s": 0}],
+   "then": [
+    {"a": "say", "who": "sefa", "text": "One squad, sitting in the middle. Not hiding. It's like it's waiting to hand something in."},
+    {"a": "say", "who": "pask", "text": "Scout it first. Then come back to the table and draw me the opposite."}
+   ]
+  },
+  {
+   "id": "saw",
+   "when": [{"k": "seen", "what": "red"}],
+   "then": [
+    {
+     "a": "say",
+     "who": "pask",
+     "text": "There is a note pinned to it, in red. '{counter}' So. See what it has fitted, and ask what it is afraid of. That is you, that is."
+    }
+   ]
+  },
+  {
+   "id": "beat",
+   "when": [{"k": "lost", "squad": "red"}],
+   "then": [
+    {"a": "goal", "id": "first", "state": "done"},
+    {"a": "goal", "id": "assay", "state": "open"},
+    {"a": "say", "who": "sefa", "text": "That's their best guess gone."},
+    {
+     "a": "say",
+     "who": "foreman",
+     "text": "Assay note. The drafter has changed style. Previous conclusions withdrawn. New conclusions pending. This is the interesting part."
+    },
+    {"a": "say", "who": "tarrow", "text": "Is it talking to US?"},
+    {
+     "a": "say",
+     "who": "kettle",
+     "text": "They were parked on Sixpenny Tanks. Fuel, shells, nobody home. Send a hauler and it's ours, and it's halfway to the Assay Yard."
+    }
+   ]
+  },
+  {
+   "id": "built",
+   "when": [{"k": "built", "class": "any", "n": 2}],
+   "then": [{"a": "goal", "id": "new", "state": "done"}, {"a": "say", "who": "pask", "text": "Good. I cannot tell what that is for by looking at it, which is the point."}]
+  },
+  {
+   "id": "beaten1",
+   "when": [{"k": "battles_won", "side": 1, "n": 1}],
+   "then": [{"a": "say", "who": "pask", "text": "It beat you with your own faults. Do not repair that ship. Redraw it."}]
+  },
+  {
+   "id": "evid",
+   "when": [{"k": "salvaged", "n": 1}],
+   "then": [{"a": "goal", "id": "evidence", "state": "done"}, {"a": "say", "who": "kettle", "text": "Exhibit Nine's got a label on it. 'Do not touch.' I touched it."}]
+  },
+  {"id": "down", "when": [{"k": "open", "base": "assay"}], "then": [{"a": "say", "who": "kettle", "text": "Mule's ready. She's had her tower voice on all morning."}]},
+  {
+   "id": "second",
+   "when": [{"k": "held", "base": "tanks", "side": 0}],
+   "then": [
+    {"a": "arrive", "squad": "second"},
+    {"a": "say", "who": "sefa", "text": "{N:second} more, out of the Assay Yard, coming for the tanks. That was quick."},
+    {"a": "say", "who": "pask", "text": "A second opinion. Fight it beside our guns, where there is somebody to hold your coat."}
+   ]
+  },
+  {
+   "id": "thin",
+   "when": [{"k": "after", "trigger": "beat", "s": 420}, {"k": "not", "of": {"k": "held", "base": "assay", "side": 0}}],
+   "then": [
+    {"a": "weaken", "base": "assay", "flow": 0.15},
+    {"a": "say", "who": "sefa", "text": "Their scrap barges have stopped calling at the Assay Yard. It's building from the shelf now, and the shelf's not deep."},
+    {"a": "say", "who": "pask", "text": "Then every ship it loses is one it cannot replace. Keep knocking."}
+   ]
+  },
+  {
+   "id": "loan",
+   "when": [{"k": "after", "trigger": "thin", "s": 150}, {"k": "not", "of": {"k": "held", "base": "assay", "side": 0}}],
+   "then": [
+    {"a": "arrive", "squad": "loan"},
+    {"a": "say", "who": "kettle", "text": "The paint shop's finished three ships early. Nobody asked them to. They've done the doors in two colours."},
+    {"a": "say", "who": "pask", "text": "They are plain, honest drawings and Ember has not read them. Use them together."}
+   ]
+  },
+  {
+   "id": "bare",
+   "when": [{"k": "after", "trigger": "thin", "s": 300}, {"k": "not", "of": {"k": "held", "base": "assay", "side": 0}}],
+   "then": [
+    {"a": "weaken", "base": "assay", "flow": 0.0, "walls": 0.4},
+    {"a": "say", "who": "sefa", "text": "They're unbolting guns from the Assay Yard's walls and putting them on ships. I think that's all they've got."},
+    {"a": "say", "who": "tarrow", "text": "Then go now, with everything. Don't send it in ones and twos."}
+   ]
+  },
+  {
+   "id": "walkout",
+   "when": [{"k": "after", "trigger": "bare", "s": 420}, {"k": "not", "of": {"k": "held", "base": "assay", "side": 0}}],
+   "then": [
+    {"a": "weaken", "base": "assay", "flow": 0.0, "walls": 0.1},
+    {"a": "arrive", "squad": "loan2"},
+    {"a": "say", "who": "sefa", "text": "The Assay Yard's day shift has walked off. What's left of the walls is mostly doors."},
+    {"a": "say", "who": "kettle", "text": "Four more out of the paint shop. Still wet. Bring the bombers and a Mule, and go in behind them."}
+   ]
+  },
+  {
+   "id": "won",
+   "when": [{"k": "held", "base": "assay", "side": 0}],
+   "then": [
+    {"a": "goal", "id": "first", "state": "done"},
+    {"a": "goal", "id": "new", "state": "done"},
+    {"a": "goal", "id": "assay", "state": "done"},
+    {"a": "say", "who": "pask", "text": "Nobody is to tidy that office until I have been in it."},
+    {"a": "goal", "id": "keep", "state": "open"},
+    {"a": "say", "who": "sefa", "text": "Something's turned round on the north road. It was on its way here with this month's drawings. It's built them."}
+   ]
+  },
+  {
+   "id": "third",
+   "when": [{"k": "after", "trigger": "won", "s": 75}],
+   "then": [
+    {"a": "arrive", "squad": "third"},
+    {
+     "a": "say",
+     "who": "foreman",
+     "text": "Assay note, final. The drafter's habits are now well understood. Sending the corrected proof. I should like it back with comments."
+    },
+    {"a": "say", "who": "pask", "text": "By all means."}
+   ]
+  },
+  {
+   "id": "proofed",
+   "when": [{"k": "after", "trigger": "third", "s": 0}, {"k": "lost", "squad": "third"}],
+   "then": [{"a": "goal", "id": "keep", "state": "done"}, {"a": "say", "who": "pask", "text": "Returned with comments."}]
+  },
+  {"id": "win", "when": [{"k": "after", "trigger": "proofed", "s": 4}], "then": [{"a": "win"}]},
+  {
+   "id": "lost",
+   "when": [{"k": "not", "of": {"k": "held", "base": "slip4", "side": 0}}, {"k": "not", "of": {"k": "held", "base": "kiln", "side": 0}}],
+   "then": [{"a": "lose", "text": "Slip Four and Kiln are both gone. There is nothing left to draw on."}]
+  }
+ ],
+ "rewards": ["gunner", "torpedo"]
+}

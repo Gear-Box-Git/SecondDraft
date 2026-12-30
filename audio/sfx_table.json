@@ -1,0 +1,2260 @@
+{
+ "amb_clear": {
+  "bus": "Ambience",
+  "cap": "",
+  "cut": -10.2,
+  "files": [
+   "amb_clear"
+  ],
+  "got": [
+   -36.1
+  ],
+  "jitter": 0,
+  "len": 28.0,
+  "loop": true,
+  "loud": -36,
+  "peak": -24.0,
+  "prio": 9,
+  "reach": 0,
+  "use": "clear space: quiet air, a rare tick of cooling metal",
+  "voices": 1
+ },
+ "amb_dust": {
+  "bus": "Ambience",
+  "cap": "",
+  "cut": -9.7,
+  "files": [
+   "amb_dust"
+  ],
+  "got": [
+   -32.1
+  ],
+  "jitter": 0,
+  "len": 28.0,
+  "loop": true,
+  "loud": -32,
+  "peak": -17.5,
+  "prio": 9,
+  "reach": 0,
+  "use": "burning dust: hot grit running along the hull",
+  "voices": 1
+ },
+ "amb_giant": {
+  "bus": "Ambience",
+  "cap": "",
+  "cut": -12.7,
+  "files": [
+   "amb_giant"
+  ],
+  "got": [
+   -32.1
+  ],
+  "jitter": 0,
+  "len": 28.0,
+  "loop": true,
+  "loud": -32,
+  "peak": -16.0,
+  "prio": 9,
+  "reach": 0,
+  "use": "gas giant's edge: slow deep wind and a pull underfoot",
+  "voices": 1
+ },
+ "amb_ice": {
+  "bus": "Ambience",
+  "cap": "",
+  "cut": -9.0,
+  "files": [
+   "amb_ice"
+  ],
+  "got": [
+   -35.1
+  ],
+  "jitter": 0,
+  "len": 28.0,
+  "loop": true,
+  "loud": -35,
+  "peak": -21.1,
+  "prio": 9,
+  "reach": 0,
+  "use": "ice ring: thin ringing and long cold creaks",
+  "voices": 1
+ },
+ "amb_rocks": {
+  "bus": "Ambience",
+  "cap": "",
+  "cut": -14.9,
+  "files": [
+   "amb_rocks"
+  ],
+  "got": [
+   -34.1
+  ],
+  "jitter": 0,
+  "len": 28.0,
+  "loop": true,
+  "loud": -34,
+  "peak": -17.5,
+  "prio": 9,
+  "reach": 0,
+  "use": "dense rocks: slow heavy knocks, near and far",
+  "voices": 1
+ },
+ "amb_wreckfield": {
+  "bus": "Ambience",
+  "cap": "",
+  "cut": -17.0,
+  "files": [
+   "amb_wreckfield"
+  ],
+  "got": [
+   -34.0
+  ],
+  "jitter": 0,
+  "len": 28.0,
+  "loop": true,
+  "loud": -34,
+  "peak": -19.9,
+  "prio": 9,
+  "reach": 0,
+  "use": "wreckfield: loose metal turning over, a frame creaking",
+  "voices": 1
+ },
+ "amb_yard": {
+  "bus": "Ambience",
+  "cap": "",
+  "cut": -8.8,
+  "files": [
+   "amb_yard"
+  ],
+  "got": [
+   -36.1
+  ],
+  "jitter": 0,
+  "len": 28.0,
+  "loop": true,
+  "loud": -36,
+  "peak": -22.1,
+  "prio": 9,
+  "reach": 0,
+  "use": "the yard: a big quiet hall with work going on far away",
+  "voices": 1
+ },
+ "ammo_explosion_l": {
+  "bus": "Effects",
+  "cap": "[ammo store explodes{at}]",
+  "files": [
+   "ammo_explosion_l_1",
+   "ammo_explosion_l_2"
+  ],
+  "got": [
+   -12.2,
+   -12.4
+  ],
+  "jitter": 0.03,
+  "len": 4.19,
+  "loop": false,
+  "loud": -11.5,
+  "peak": -1.3,
+  "prio": 9,
+  "reach": 180,
+  "rev": "ammo_explosion_l_rev",
+  "use": "large ammo store goes up: blast, then rounds cooking off",
+  "voices": 2
+ },
+ "ammo_explosion_m": {
+  "bus": "Effects",
+  "cap": "[ammo store explodes{at}]",
+  "files": [
+   "ammo_explosion_m_1",
+   "ammo_explosion_m_2"
+  ],
+  "got": [
+   -12.6,
+   -12.7
+  ],
+  "jitter": 0.03,
+  "len": 3.22,
+  "loop": false,
+  "loud": -12.5,
+  "peak": -1.3,
+  "prio": 9,
+  "reach": 130,
+  "rev": "ammo_explosion_m_rev",
+  "use": "medium ammo store goes up: blast, then rounds cooking off",
+  "voices": 2
+ },
+ "ammo_explosion_s": {
+  "bus": "Effects",
+  "cap": "[ammo store explodes{at}]",
+  "files": [
+   "ammo_explosion_s_1",
+   "ammo_explosion_s_2"
+  ],
+  "got": [
+   -14.1,
+   -14.1
+  ],
+  "jitter": 0.03,
+  "len": 2.38,
+  "loop": false,
+  "loud": -14,
+  "peak": -1.4,
+  "prio": 9,
+  "reach": 90,
+  "rev": "ammo_explosion_s_rev",
+  "use": "small ammo store goes up: blast, then rounds cooking off",
+  "voices": 2
+ },
+ "back": {
+  "bus": "Interface",
+  "cap": "",
+  "files": [
+   "back"
+  ],
+  "got": [
+   -32.0
+  ],
+  "jitter": 0.02,
+  "len": 1.07,
+  "loop": false,
+  "loud": -32,
+  "peak": -14.5,
+  "prio": 3,
+  "reach": 0,
+  "use": "cancel, close, go back",
+  "voices": 2
+ },
+ "backup_on": {
+  "bus": "Effects",
+  "cap": "[backup computer takes over]",
+  "files": [
+   "backup_on"
+  ],
+  "got": [
+   -21.0
+  ],
+  "jitter": 0,
+  "len": 2.5,
+  "loop": false,
+  "loud": -21,
+  "peak": -8.7,
+  "prio": 8,
+  "reach": 90,
+  "rev": "backup_on_rev",
+  "use": "the backup computer takes over: two relays, a smaller steady tone",
+  "voices": 2
+ },
+ "base_gun": {
+  "bus": "Effects",
+  "cap": "",
+  "files": [
+   "base_gun_1",
+   "base_gun_2"
+  ],
+  "got": [
+   -13.3,
+   -13.3
+  ],
+  "jitter": 0.04,
+  "len": 2.21,
+  "loop": false,
+  "loud": -13,
+  "peak": -1.5,
+  "prio": 8,
+  "reach": 140,
+  "rev": "base_gun_rev",
+  "use": "a base's fixed gun: the biggest gun in the belt",
+  "voices": 3
+ },
+ "base_gun_lost": {
+  "bus": "Effects",
+  "cap": "[base gun destroyed]",
+  "files": [
+   "base_gun_lost"
+  ],
+  "got": [
+   -14.1
+  ],
+  "jitter": 0.04,
+  "len": 2.5,
+  "loop": false,
+  "loud": -14,
+  "peak": -3.0,
+  "prio": 7,
+  "reach": 130,
+  "rev": "base_gun_lost_rev",
+  "use": "a base gun is destroyed",
+  "voices": 2
+ },
+ "base_walls_down": {
+  "bus": "Effects",
+  "cap": "[base walls collapse]",
+  "files": [
+   "base_walls_down"
+  ],
+  "got": [
+   -12.4
+  ],
+  "jitter": 0,
+  "len": 6.6,
+  "loop": false,
+  "loud": -11.5,
+  "peak": -1.4,
+  "prio": 9,
+  "reach": 220,
+  "rev": "base_walls_down_rev",
+  "use": "a base's walls give way",
+  "voices": 1
+ },
+ "battle_start": {
+  "bus": "Interface",
+  "cap": "[battle stations]",
+  "files": [
+   "battle_start"
+  ],
+  "got": [
+   -13.0
+  ],
+  "jitter": 0,
+  "len": 4.47,
+  "loop": false,
+  "loud": -13,
+  "peak": -2.0,
+  "prio": 9,
+  "reach": 0,
+  "use": "two squads meet: shutters slam, the frame booms",
+  "voices": 1
+ },
+ "beam_l_fall": {
+  "bus": "Effects",
+  "cap": "",
+  "files": [
+   "beam_l_fall"
+  ],
+  "got": [
+   -20.1
+  ],
+  "jitter": 0,
+  "len": 1.53,
+  "loop": false,
+  "loud": -20,
+  "peak": -4.3,
+  "prio": 6,
+  "reach": 110,
+  "use": "large beam lance shuts off",
+  "voices": 4
+ },
+ "beam_l_loop": {
+  "bus": "Effects",
+  "cap": "",
+  "cut": -5.8,
+  "files": [
+   "beam_l_loop"
+  ],
+  "got": [
+   -18.1
+  ],
+  "jitter": 0,
+  "len": 2.0,
+  "loop": true,
+  "loud": -18,
+  "peak": -6.4,
+  "prio": 6,
+  "reach": 110,
+  "use": "large beam lance burning",
+  "voices": 4
+ },
+ "beam_l_rise": {
+  "bus": "Effects",
+  "cap": "",
+  "files": [
+   "beam_l_rise"
+  ],
+  "got": [
+   -19.0
+  ],
+  "jitter": 0,
+  "len": 0.58,
+  "loop": false,
+  "loud": -19,
+  "peak": -3.6,
+  "prio": 6,
+  "reach": 110,
+  "use": "large beam lance lights: play as the beam starts, then the loop",
+  "voices": 4
+ },
+ "beam_m_fall": {
+  "bus": "Effects",
+  "cap": "",
+  "files": [
+   "beam_m_fall"
+  ],
+  "got": [
+   -23.6
+  ],
+  "jitter": 0,
+  "len": 1.35,
+  "loop": false,
+  "loud": -23.5,
+  "peak": -9.0,
+  "prio": 5,
+  "reach": 70,
+  "use": "medium beam lance shuts off",
+  "voices": 4
+ },
+ "beam_m_loop": {
+  "bus": "Effects",
+  "cap": "",
+  "cut": -10.1,
+  "files": [
+   "beam_m_loop"
+  ],
+  "got": [
+   -21.5
+  ],
+  "jitter": 0,
+  "len": 2.0,
+  "loop": true,
+  "loud": -21.5,
+  "peak": -10.2,
+  "prio": 5,
+  "reach": 70,
+  "use": "medium beam lance burning",
+  "voices": 4
+ },
+ "beam_m_rise": {
+  "bus": "Effects",
+  "cap": "",
+  "files": [
+   "beam_m_rise"
+  ],
+  "got": [
+   -22.5
+  ],
+  "jitter": 0,
+  "len": 0.48,
+  "loop": false,
+  "loud": -22.5,
+  "peak": -10.5,
+  "prio": 5,
+  "reach": 70,
+  "use": "medium beam lance lights: play as the beam starts, then the loop",
+  "voices": 4
+ },
+ "beam_s_fall": {
+  "bus": "Effects",
+  "cap": "",
+  "files": [
+   "beam_s_fall"
+  ],
+  "got": [
+   -27.0
+  ],
+  "jitter": 0,
+  "len": 1.2,
+  "loop": false,
+  "loud": -27,
+  "peak": -11.5,
+  "prio": 4,
+  "reach": 45,
+  "use": "small beam lance shuts off",
+  "voices": 4
+ },
+ "beam_s_loop": {
+  "bus": "Effects",
+  "cap": "",
+  "cut": -5.3,
+  "files": [
+   "beam_s_loop"
+  ],
+  "got": [
+   -25.0
+  ],
+  "jitter": 0,
+  "len": 2.0,
+  "loop": true,
+  "loud": -25,
+  "peak": -14.3,
+  "prio": 4,
+  "reach": 45,
+  "use": "small beam lance burning",
+  "voices": 4
+ },
+ "beam_s_rise": {
+  "bus": "Effects",
+  "cap": "",
+  "files": [
+   "beam_s_rise"
+  ],
+  "got": [
+   -26.0
+  ],
+  "jitter": 0,
+  "len": 0.38,
+  "loop": false,
+  "loud": -26,
+  "peak": -13.9,
+  "prio": 4,
+  "reach": 45,
+  "use": "small beam lance lights: play as the beam starts, then the loop",
+  "voices": 4
+ },
+ "bomb_release": {
+  "bus": "Effects",
+  "cap": "",
+  "files": [
+   "bomb_release_1",
+   "bomb_release_2",
+   "bomb_release_3"
+  ],
+  "got": [
+   -21.1,
+   -21.1,
+   -21.0
+  ],
+  "jitter": 0.04,
+  "len": 1.79,
+  "loop": false,
+  "loud": -21,
+  "peak": -6.2,
+  "prio": 5,
+  "reach": 55,
+  "rev": "bomb_release_rev",
+  "use": "a bomb drops off its rack: shackles, slide, hollow bay",
+  "voices": 4
+ },
+ "booster_loop": {
+  "bus": "Effects",
+  "cap": "",
+  "cut": -9.0,
+  "files": [
+   "booster_loop"
+  ],
+  "got": [
+   -24.1
+  ],
+  "jitter": 0.03,
+  "len": 4.0,
+  "loop": true,
+  "loud": -24,
+  "peak": -9.0,
+  "prio": 3,
+  "reach": 50,
+  "use": "booster burning: harder and rougher than an engine",
+  "voices": 4
+ },
+ "breach": {
+  "bus": "Effects",
+  "cap": "[hull torn open{at}]",
+  "files": [
+   "breach_1",
+   "breach_2",
+   "breach_3"
+  ],
+  "got": [
+   -14.5,
+   -14.6,
+   -14.6
+  ],
+  "jitter": 0.04,
+  "len": 2.71,
+  "loop": false,
+  "loud": -14.5,
+  "peak": -1.7,
+  "prio": 7,
+  "reach": 80,
+  "rev": "breach_rev",
+  "use": "a shot gets inside: the wall tears and the air goes",
+  "voices": 3
+ },
+ "breakup_l": {
+  "bus": "Effects",
+  "cap": "[ship breaks up]",
+  "files": [
+   "breakup_l"
+  ],
+  "got": [
+   -11.8
+  ],
+  "jitter": 0.03,
+  "len": 6.58,
+  "loop": false,
+  "loud": -11.5,
+  "peak": -1.1,
+  "prio": 9,
+  "reach": 210,
+  "rev": "breakup_l_rev",
+  "use": "a large ship breaks up: frame groans, tears, goes",
+  "voices": 2
+ },
+ "breakup_m": {
+  "bus": "Effects",
+  "cap": "[ship breaks up]",
+  "files": [
+   "breakup_m"
+  ],
+  "got": [
+   -12.7
+  ],
+  "jitter": 0.03,
+  "len": 5.09,
+  "loop": false,
+  "loud": -12.5,
+  "peak": -1.2,
+  "prio": 9,
+  "reach": 150,
+  "rev": "breakup_m_rev",
+  "use": "a medium ship breaks up: frame groans, tears, goes",
+  "voices": 2
+ },
+ "breakup_s": {
+  "bus": "Effects",
+  "cap": "[ship breaks up]",
+  "files": [
+   "breakup_s_1",
+   "breakup_s_2"
+  ],
+  "got": [
+   -14.0,
+   -14.0
+  ],
+  "jitter": 0.03,
+  "len": 3.06,
+  "loop": false,
+  "loud": -14,
+  "peak": -1.6,
+  "prio": 9,
+  "reach": 100,
+  "rev": "breakup_s_rev",
+  "use": "a small ship breaks up: frame groans, tears, goes",
+  "voices": 2
+ },
+ "capture_done": {
+  "bus": "Interface",
+  "cap": "[base captured]",
+  "files": [
+   "capture_done"
+  ],
+  "got": [
+   -19.0
+  ],
+  "jitter": 0,
+  "len": 2.72,
+  "loop": false,
+  "loud": -19,
+  "peak": -9.3,
+  "prio": 8,
+  "reach": 0,
+  "use": "a base changes hands",
+  "voices": 1
+ },
+ "capture_tick": {
+  "bus": "Interface",
+  "cap": "",
+  "files": [
+   "capture_tick_1",
+   "capture_tick_2"
+  ],
+  "got": [
+   -31.0,
+   -31.0
+  ],
+  "jitter": 0.01,
+  "len": 1.2,
+  "loop": false,
+  "loud": -31,
+  "peak": -12.8,
+  "prio": 4,
+  "reach": 0,
+  "use": "once a second while a hauler holds a base",
+  "voices": 1
+ },
+ "click": {
+  "bus": "Interface",
+  "cap": "",
+  "files": [
+   "click_1",
+   "click_2",
+   "click_3"
+  ],
+  "got": [
+   -37.7,
+   -37.7,
+   -37.1
+  ],
+  "jitter": 0.03,
+  "len": 0.09,
+  "loop": false,
+  "loud": -32,
+  "peak": -12.9,
+  "prio": 3,
+  "reach": 0,
+  "use": "any ordinary button",
+  "voices": 3
+ },
+ "comm_computer": {
+  "bus": "Interface",
+  "cap": "",
+  "files": [
+   "comm_computer_1",
+   "comm_computer_2",
+   "comm_computer_3"
+  ],
+  "got": [
+   -31.0,
+   -31.0,
+   -30.9
+  ],
+  "jitter": 0.03,
+  "len": 0.45,
+  "loop": false,
+  "loud": -31,
+  "peak": -20.2,
+  "prio": 5,
+  "reach": 0,
+  "use": "a ship's computer: relay ticks and one steady tone",
+  "voices": 1
+ },
+ "comm_ember": {
+  "bus": "Interface",
+  "cap": "",
+  "files": [
+   "comm_ember_1",
+   "comm_ember_2",
+   "comm_ember_3"
+  ],
+  "got": [
+   -31.0,
+   -31.0,
+   -31.0
+  ],
+  "jitter": 0.03,
+  "len": 0.5,
+  "loop": false,
+  "loud": -31,
+  "peak": -14.4,
+  "prio": 5,
+  "reach": 0,
+  "use": "Ember speaker: low, rough, clipped",
+  "voices": 1
+ },
+ "comm_foreman": {
+  "bus": "Interface",
+  "cap": "",
+  "files": [
+   "comm_foreman_1",
+   "comm_foreman_2",
+   "comm_foreman_3"
+  ],
+  "got": [
+   -31.0,
+   -31.0,
+   -31.0
+  ],
+  "jitter": 0.03,
+  "len": 0.57,
+  "loop": false,
+  "loud": -31,
+  "peak": -18.7,
+  "prio": 5,
+  "reach": 0,
+  "use": "the Foreman: one low, unhurried tone over a bad line",
+  "voices": 1
+ },
+ "comm_halyard": {
+  "bus": "Interface",
+  "cap": "",
+  "files": [
+   "comm_halyard_1",
+   "comm_halyard_2",
+   "comm_halyard_3"
+  ],
+  "got": [
+   -30.9,
+   -30.9,
+   -30.9
+  ],
+  "jitter": 0.03,
+  "len": 0.48,
+  "loop": false,
+  "loud": -31,
+  "peak": -17.9,
+  "prio": 5,
+  "reach": 0,
+  "use": "Halyard speaker: clean, level, a fifth apart",
+  "voices": 1
+ },
+ "comm_hauler": {
+  "bus": "Interface",
+  "cap": "",
+  "files": [
+   "comm_hauler_1",
+   "comm_hauler_2",
+   "comm_hauler_3"
+  ],
+  "got": [
+   -31.0,
+   -30.9,
+   -30.9
+  ],
+  "jitter": 0.03,
+  "len": 0.39,
+  "loop": false,
+  "loud": -31,
+  "peak": -17.6,
+  "prio": 5,
+  "reach": 0,
+  "use": "hauler crews and neutral folk: small tinny set",
+  "voices": 1
+ },
+ "comm_yard": {
+  "bus": "Interface",
+  "cap": "",
+  "files": [
+   "comm_yard_1",
+   "comm_yard_2",
+   "comm_yard_3"
+  ],
+  "got": [
+   -30.9,
+   -30.9,
+   -31.0
+  ],
+  "jitter": 0.03,
+  "len": 0.43,
+  "loop": false,
+  "loud": -31,
+  "peak": -18.4,
+  "prio": 5,
+  "reach": 0,
+  "use": "your yard crew: warm intercom, a knock first",
+  "voices": 1
+ },
+ "computer_lost": {
+  "bus": "Effects",
+  "cap": "[main computer lost]",
+  "files": [
+   "computer_lost"
+  ],
+  "got": [
+   -18.0
+  ],
+  "jitter": 0,
+  "len": 2.82,
+  "loop": false,
+  "loud": -18,
+  "peak": -4.2,
+  "prio": 9,
+  "reach": 100,
+  "rev": "computer_lost_rev",
+  "use": "the main computer dies: relays stutter, tone falls, silence",
+  "voices": 2
+ },
+ "confirm": {
+  "bus": "Interface",
+  "cap": "",
+  "files": [
+   "confirm"
+  ],
+  "got": [
+   -27.0
+  ],
+  "jitter": 0,
+  "len": 1.17,
+  "loop": false,
+  "loud": -27,
+  "peak": -11.8,
+  "prio": 5,
+  "reach": 0,
+  "use": "accept, save, place an order for a ship",
+  "voices": 2
+ },
+ "contact": {
+  "bus": "Effects",
+  "cap": "[contact alarm]",
+  "files": [
+   "contact"
+  ],
+  "got": [
+   -20.0
+  ],
+  "jitter": 0,
+  "len": 2.37,
+  "loop": false,
+  "loud": -20,
+  "peak": -11.8,
+  "prio": 8,
+  "reach": 60,
+  "use": "an enemy squad is seen: two strokes of the hull horn",
+  "voices": 1
+ },
+ "crane_loop": {
+  "bus": "Interface",
+  "cap": "",
+  "cut": -5.2,
+  "files": [
+   "crane_loop"
+  ],
+  "got": [
+   -34.1
+  ],
+  "jitter": 0,
+  "len": 4.0,
+  "loop": true,
+  "loud": -34,
+  "peak": -21.3,
+  "prio": 4,
+  "reach": 0,
+  "use": "yard crane carrying a part; raise the pitch a little with speed",
+  "voices": 1
+ },
+ "drifting": {
+  "bus": "Effects",
+  "cap": "[ship is drifting]",
+  "files": [
+   "drifting"
+  ],
+  "got": [
+   -20.1
+  ],
+  "jitter": 0.02,
+  "len": 4.3,
+  "loop": false,
+  "loud": -20,
+  "peak": -8.5,
+  "prio": 8,
+  "reach": 100,
+  "rev": "drifting_rev",
+  "use": "nothing is flying the ship: engines run down and the frame settles",
+  "voices": 2
+ },
+ "drone_launch": {
+  "bus": "Effects",
+  "cap": "",
+  "files": [
+   "drone_launch"
+  ],
+  "got": [
+   -25.1
+  ],
+  "jitter": 0.04,
+  "len": 2.14,
+  "loop": false,
+  "loud": -25,
+  "peak": -12.3,
+  "prio": 4,
+  "reach": 60,
+  "use": "a scout drone is sent",
+  "voices": 2
+ },
+ "engine_l_loop": {
+  "bus": "Effects",
+  "cap": "",
+  "cut": -13.8,
+  "files": [
+   "engine_l_loop"
+  ],
+  "got": [
+   -26.0
+  ],
+  "jitter": 0.02,
+  "len": 4.0,
+  "loop": true,
+  "loud": -26,
+  "peak": -12.3,
+  "prio": 2,
+  "reach": 65,
+  "use": "cruiser and carrier engine hum; pitch 0.8 to 1.15 with thrust",
+  "voices": 6
+ },
+ "engine_m_loop": {
+  "bus": "Effects",
+  "cap": "",
+  "cut": -14.0,
+  "files": [
+   "engine_m_loop"
+  ],
+  "got": [
+   -28.1
+  ],
+  "jitter": 0.02,
+  "len": 4.0,
+  "loop": true,
+  "loud": -28,
+  "peak": -13.3,
+  "prio": 2,
+  "reach": 45,
+  "use": "destroyer and hauler engine hum; pitch 0.8 to 1.15 with thrust",
+  "voices": 6
+ },
+ "engine_s_loop": {
+  "bus": "Effects",
+  "cap": "",
+  "cut": -13.4,
+  "files": [
+   "engine_s_loop"
+  ],
+  "got": [
+   -30.1
+  ],
+  "jitter": 0.02,
+  "len": 4.0,
+  "loop": true,
+  "loud": -30,
+  "peak": -15.4,
+  "prio": 2,
+  "reach": 30,
+  "use": "corvette and bomber engine hum; pitch 0.8 to 1.15 with thrust",
+  "voices": 6
+ },
+ "error": {
+  "bus": "Interface",
+  "cap": "",
+  "files": [
+   "error"
+  ],
+  "got": [
+   -27.0
+  ],
+  "jitter": 0,
+  "len": 1.21,
+  "loop": false,
+  "loud": -27,
+  "peak": -14.0,
+  "prio": 6,
+  "reach": 0,
+  "use": "that cannot be done; always with a sentence on screen",
+  "voices": 1
+ },
+ "fighter_gun": {
+  "bus": "Effects",
+  "cap": "",
+  "files": [
+   "fighter_gun_1",
+   "fighter_gun_2",
+   "fighter_gun_3",
+   "fighter_gun_4"
+  ],
+  "got": [
+   -28.1,
+   -28.1,
+   -28.0,
+   -28.5
+  ],
+  "jitter": 0.07,
+  "len": 0.94,
+  "loop": false,
+  "loud": -28,
+  "peak": -8.7,
+  "prio": 1,
+  "reach": 25,
+  "use": "a fighter's light gun: three quick taps",
+  "voices": 4
+ },
+ "fighter_lost": {
+  "bus": "Effects",
+  "cap": "",
+  "files": [
+   "fighter_lost_1",
+   "fighter_lost_2"
+  ],
+  "got": [
+   -25.1,
+   -25.1
+  ],
+  "jitter": 0.04,
+  "len": 1.07,
+  "loop": false,
+  "loud": -25,
+  "peak": -7.0,
+  "prio": 2,
+  "reach": 40,
+  "use": "a fighter is shot down",
+  "voices": 3
+ },
+ "fighters_out": {
+  "bus": "Effects",
+  "cap": "[fighters away]",
+  "files": [
+   "fighters_out_1",
+   "fighters_out_2"
+  ],
+  "got": [
+   -22.0,
+   -22.0
+  ],
+  "jitter": 0.04,
+  "len": 2.08,
+  "loop": false,
+  "loud": -22,
+  "peak": -8.8,
+  "prio": 4,
+  "reach": 65,
+  "rev": "fighters_out_rev",
+  "use": "a hangar lets its fighters go",
+  "voices": 2
+ },
+ "fire_loop": {
+  "bus": "Effects",
+  "cap": "[fire aboard]",
+  "cut": -10.6,
+  "files": [
+   "fire_loop"
+  ],
+  "got": [
+   -28.0
+  ],
+  "jitter": 0.03,
+  "len": 6.0,
+  "loop": true,
+  "loud": -28,
+  "peak": -12.8,
+  "prio": 3,
+  "reach": 35,
+  "use": "a room is burning; one loop per ship is enough",
+  "voices": 4
+ },
+ "fire_out": {
+  "bus": "Effects",
+  "cap": "[fire out]",
+  "files": [
+   "fire_out"
+  ],
+  "got": [
+   -27.2
+  ],
+  "jitter": 0.04,
+  "len": 1.31,
+  "loop": false,
+  "loud": -27,
+  "peak": -11.3,
+  "prio": 2,
+  "reach": 40,
+  "use": "a fire is put out",
+  "voices": 2
+ },
+ "flak": {
+  "bus": "Effects",
+  "cap": "",
+  "files": [
+   "flak_1",
+   "flak_2",
+   "flak_3"
+  ],
+  "got": [
+   -20.0,
+   -20.0,
+   -20.0
+  ],
+  "jitter": 0.05,
+  "len": 1.5,
+  "loop": false,
+  "loud": -20,
+  "peak": -6.4,
+  "prio": 3,
+  "reach": 55,
+  "rev": "flak_rev",
+  "use": "medium point defence: two thuds and a shell bursting into fragments",
+  "voices": 4
+ },
+ "gun_l": {
+  "bus": "Effects",
+  "cap": "",
+  "files": [
+   "gun_l_1",
+   "gun_l_2",
+   "gun_l_3"
+  ],
+  "got": [
+   -14.1,
+   -14.0,
+   -14.1
+  ],
+  "jitter": 0.06,
+  "len": 1.82,
+  "loop": false,
+  "loud": -14,
+  "peak": -1.1,
+  "prio": 7,
+  "reach": 110,
+  "rev": "gun_l_rev",
+  "use": "large gun fires",
+  "voices": 4
+ },
+ "gun_m": {
+  "bus": "Effects",
+  "cap": "",
+  "files": [
+   "gun_m_1",
+   "gun_m_2",
+   "gun_m_3",
+   "gun_m_4"
+  ],
+  "got": [
+   -17.5,
+   -17.6,
+   -17.5,
+   -17.5
+  ],
+  "jitter": 0.06,
+  "len": 1.48,
+  "loop": false,
+  "loud": -17.5,
+  "peak": -2.7,
+  "prio": 5,
+  "reach": 70,
+  "rev": "gun_m_rev",
+  "use": "medium gun fires",
+  "voices": 5
+ },
+ "gun_s": {
+  "bus": "Effects",
+  "cap": "",
+  "files": [
+   "gun_s_1",
+   "gun_s_2",
+   "gun_s_3",
+   "gun_s_4"
+  ],
+  "got": [
+   -21.1,
+   -21.0,
+   -21.1,
+   -21.0
+  ],
+  "jitter": 0.06,
+  "len": 1.2,
+  "loop": false,
+  "loud": -21,
+  "peak": -4.5,
+  "prio": 3,
+  "reach": 45,
+  "rev": "gun_s_rev",
+  "use": "small gun fires",
+  "voices": 5
+ },
+ "hauler_load": {
+  "bus": "Effects",
+  "cap": "",
+  "files": [
+   "hauler_load_1",
+   "hauler_load_2"
+  ],
+  "got": [
+   -24.1,
+   -24.1
+  ],
+  "jitter": 0.04,
+  "len": 2.4,
+  "loop": false,
+  "loud": -24,
+  "peak": -6.2,
+  "prio": 4,
+  "reach": 60,
+  "use": "stock or salvage goes aboard a hauler",
+  "voices": 2
+ },
+ "hit_armour": {
+  "bus": "Effects",
+  "cap": "",
+  "files": [
+   "hit_armour_1",
+   "hit_armour_2",
+   "hit_armour_3",
+   "hit_armour_4"
+  ],
+  "got": [
+   -19.0,
+   -19.1,
+   -19.1,
+   -19.0
+  ],
+  "jitter": 0.06,
+  "len": 1.19,
+  "loop": false,
+  "loud": -19,
+  "peak": -1.3,
+  "prio": 4,
+  "reach": 60,
+  "rev": "hit_armour_rev",
+  "use": "a shot stops on armour plate: hard, bright, short",
+  "voices": 5
+ },
+ "hit_bomb": {
+  "bus": "Effects",
+  "cap": "",
+  "files": [
+   "hit_bomb_1",
+   "hit_bomb_2"
+  ],
+  "got": [
+   -13.1,
+   -13.3
+  ],
+  "jitter": 0.04,
+  "len": 2.48,
+  "loop": false,
+  "loud": -13,
+  "peak": -1.3,
+  "prio": 7,
+  "reach": 110,
+  "rev": "hit_bomb_rev",
+  "use": "a bomb goes off against a ship or base",
+  "voices": 3
+ },
+ "hit_hull": {
+  "bus": "Effects",
+  "cap": "",
+  "files": [
+   "hit_hull_1",
+   "hit_hull_2",
+   "hit_hull_3",
+   "hit_hull_4"
+  ],
+  "got": [
+   -17.6,
+   -17.6,
+   -17.6,
+   -17.6
+  ],
+  "jitter": 0.06,
+  "len": 1.43,
+  "loop": false,
+  "loud": -17.5,
+  "peak": -1.6,
+  "prio": 5,
+  "reach": 65,
+  "rev": "hit_hull_rev",
+  "use": "a shot bites the hull: deep, with metal folding",
+  "voices": 5
+ },
+ "hit_missile": {
+  "bus": "Effects",
+  "cap": "",
+  "files": [
+   "hit_missile_1",
+   "hit_missile_2",
+   "hit_missile_3"
+  ],
+  "got": [
+   -16.1,
+   -16.1,
+   -16.1
+  ],
+  "jitter": 0.05,
+  "len": 1.45,
+  "loop": false,
+  "loud": -16,
+  "peak": -1.4,
+  "prio": 6,
+  "reach": 80,
+  "rev": "hit_missile_rev",
+  "use": "a missile or torpedo bursts on a ship",
+  "voices": 4
+ },
+ "hit_rock": {
+  "bus": "Effects",
+  "cap": "",
+  "files": [
+   "hit_rock_1",
+   "hit_rock_2",
+   "hit_rock_3"
+  ],
+  "got": [
+   -22.1,
+   -22.1,
+   -22.1
+  ],
+  "jitter": 0.08,
+  "len": 1.2,
+  "loop": false,
+  "loud": -22,
+  "peak": -3.4,
+  "prio": 2,
+  "reach": 50,
+  "use": "a shot or a ship meets rock or ice",
+  "voices": 3
+ },
+ "hit_shield": {
+  "bus": "Effects",
+  "cap": "",
+  "files": [
+   "hit_shield_1",
+   "hit_shield_2",
+   "hit_shield_3",
+   "hit_shield_4"
+  ],
+  "got": [
+   -21.1,
+   -21.1,
+   -21.1,
+   -21.0
+  ],
+  "jitter": 0.07,
+  "len": 1.2,
+  "loop": false,
+  "loud": -21,
+  "peak": -2.2,
+  "prio": 3,
+  "reach": 55,
+  "rev": "hit_shield_rev",
+  "use": "a shot stops on a shield: a dull bow of force and static crawling off",
+  "voices": 5
+ },
+ "hover": {
+  "bus": "Interface",
+  "cap": "",
+  "files": [
+   "hover_1",
+   "hover_2",
+   "hover_3"
+  ],
+  "got": [
+   -49.3,
+   -47.1,
+   -48.9
+  ],
+  "jitter": 0.03,
+  "len": 0.06,
+  "loop": false,
+  "loud": -40,
+  "peak": -21.1,
+  "prio": 1,
+  "reach": 0,
+  "use": "pointer or focus moves onto a control",
+  "voices": 2
+ },
+ "intercept": {
+  "bus": "Effects",
+  "cap": "",
+  "files": [
+   "intercept_1",
+   "intercept_2",
+   "intercept_3"
+  ],
+  "got": [
+   -23.1,
+   -23.1,
+   -23.1
+  ],
+  "jitter": 0.06,
+  "len": 1.15,
+  "loop": false,
+  "loud": -23,
+  "peak": -6.7,
+  "prio": 2,
+  "reach": 45,
+  "use": "a missile is shot down short of its target",
+  "voices": 3
+ },
+ "launch": {
+  "bus": "Interface",
+  "cap": "[docking clamps release, engines rise]",
+  "files": [
+   "launch"
+  ],
+  "got": [
+   -17.0
+  ],
+  "jitter": 0,
+  "len": 4.88,
+  "loop": false,
+  "loud": -17,
+  "peak": -9.2,
+  "prio": 9,
+  "reach": 0,
+  "use": "send the fleet out: clamps, doors, engines take the load",
+  "voices": 1
+ },
+ "medal": {
+  "bus": "Interface",
+  "cap": "[medal struck]",
+  "files": [
+   "medal"
+  ],
+  "got": [
+   -20.0
+  ],
+  "jitter": 0,
+  "len": 2.96,
+  "loop": false,
+  "loud": -20,
+  "peak": -8.6,
+  "prio": 8,
+  "reach": 0,
+  "use": "a medal is stamped",
+  "voices": 1
+ },
+ "mine": {
+  "bus": "Effects",
+  "cap": "[mine goes off]",
+  "files": [
+   "mine_1",
+   "mine_2"
+  ],
+  "got": [
+   -14.1,
+   -14.1
+  ],
+  "jitter": 0.04,
+  "len": 1.86,
+  "loop": false,
+  "loud": -14,
+  "peak": -1.5,
+  "prio": 8,
+  "reach": 60,
+  "use": "a squad runs onto a mine",
+  "voices": 2
+ },
+ "mine_laid": {
+  "bus": "Effects",
+  "cap": "",
+  "files": [
+   "mine_laid"
+  ],
+  "got": [
+   -28.0
+  ],
+  "jitter": 0.04,
+  "len": 1.57,
+  "loop": false,
+  "loud": -28,
+  "peak": -11.8,
+  "prio": 2,
+  "reach": 60,
+  "use": "a mine is laid",
+  "voices": 2
+ },
+ "miss": {
+  "bus": "Effects",
+  "cap": "",
+  "files": [
+   "miss_1",
+   "miss_2",
+   "miss_3",
+   "miss_4"
+  ],
+  "got": [
+   -28.1,
+   -28.0,
+   -28.1,
+   -28.1
+  ],
+  "jitter": 0.1,
+  "len": 1.4,
+  "loop": false,
+  "loud": -28,
+  "peak": -12.2,
+  "prio": 1,
+  "reach": 30,
+  "use": "a shot goes past",
+  "voices": 3
+ },
+ "missile_l": {
+  "bus": "Effects",
+  "cap": "",
+  "files": [
+   "missile_l_1",
+   "missile_l_2",
+   "missile_l_3"
+  ],
+  "got": [
+   -17.1,
+   -17.1,
+   -17.1
+  ],
+  "jitter": 0.05,
+  "len": 1.61,
+  "loop": false,
+  "loud": -17,
+  "peak": -3.8,
+  "prio": 4,
+  "reach": 80,
+  "rev": "missile_l_rev",
+  "use": "large missile leaves its rack: clamp, then burn",
+  "voices": 5
+ },
+ "missile_m": {
+  "bus": "Effects",
+  "cap": "",
+  "files": [
+   "missile_m_1",
+   "missile_m_2",
+   "missile_m_3"
+  ],
+  "got": [
+   -19.7,
+   -19.6,
+   -19.7
+  ],
+  "jitter": 0.05,
+  "len": 1.42,
+  "loop": false,
+  "loud": -19.5,
+  "peak": -5.4,
+  "prio": 4,
+  "reach": 60,
+  "rev": "missile_m_rev",
+  "use": "medium missile leaves its rack: clamp, then burn",
+  "voices": 5
+ },
+ "missile_s": {
+  "bus": "Effects",
+  "cap": "",
+  "files": [
+   "missile_s_1",
+   "missile_s_2",
+   "missile_s_3"
+  ],
+  "got": [
+   -22.2,
+   -22.1,
+   -22.1
+  ],
+  "jitter": 0.05,
+  "len": 1.26,
+  "loop": false,
+  "loud": -22,
+  "peak": -8.2,
+  "prio": 4,
+  "reach": 45,
+  "rev": "missile_s_rev",
+  "use": "small missile leaves its rack: clamp, then burn",
+  "voices": 5
+ },
+ "mount_bolt": {
+  "bus": "Interface",
+  "cap": "",
+  "files": [
+   "mount_bolt_1",
+   "mount_bolt_2"
+  ],
+  "got": [
+   -23.5,
+   -23.5
+  ],
+  "jitter": 0.04,
+  "len": 1.75,
+  "loop": false,
+  "loud": -23.5,
+  "peak": -8.5,
+  "prio": 6,
+  "reach": 0,
+  "use": "bolt a part on outside: driver runs down, then bites",
+  "voices": 2
+ },
+ "mount_lost": {
+  "bus": "Effects",
+  "cap": "[outside part torn off{at}]",
+  "files": [
+   "mount_lost_1",
+   "mount_lost_2"
+  ],
+  "got": [
+   -17.5,
+   -17.5
+  ],
+  "jitter": 0.05,
+  "len": 1.89,
+  "loop": false,
+  "loud": -17.5,
+  "peak": -4.5,
+  "prio": 6,
+  "reach": 75,
+  "rev": "mount_lost_rev",
+  "use": "an outside part is torn off",
+  "voices": 3
+ },
+ "notice": {
+  "bus": "Interface",
+  "cap": "",
+  "files": [
+   "notice"
+  ],
+  "got": [
+   -28.0
+  ],
+  "jitter": 0,
+  "len": 1.47,
+  "loop": false,
+  "loud": -28,
+  "peak": -17.7,
+  "prio": 5,
+  "reach": 0,
+  "use": "a line of news on the map or in the yard",
+  "voices": 1
+ },
+ "objective": {
+  "bus": "Interface",
+  "cap": "[objective done]",
+  "files": [
+   "objective"
+  ],
+  "got": [
+   -23.0
+  ],
+  "jitter": 0,
+  "len": 1.97,
+  "loop": false,
+  "loud": -23,
+  "peak": -10.8,
+  "prio": 7,
+  "reach": 0,
+  "use": "an objective is done",
+  "voices": 1
+ },
+ "order": {
+  "bus": "Interface",
+  "cap": "",
+  "files": [
+   "order_1",
+   "order_2"
+  ],
+  "got": [
+   -31.0,
+   -31.0
+  ],
+  "jitter": 0.02,
+  "len": 1.17,
+  "loop": false,
+  "loud": -31,
+  "peak": -14.0,
+  "prio": 4,
+  "reach": 0,
+  "use": "an order is given to a squad",
+  "voices": 2
+ },
+ "part_pick": {
+  "bus": "Interface",
+  "cap": "",
+  "files": [
+   "part_pick_1",
+   "part_pick_2",
+   "part_pick_3"
+  ],
+  "got": [
+   -29.1,
+   -29.1,
+   -29.1
+  ],
+  "jitter": 0.04,
+  "len": 1.31,
+  "loop": false,
+  "loud": -29,
+  "peak": -12.4,
+  "prio": 4,
+  "reach": 0,
+  "use": "pick a part up from the shelf or the ship",
+  "voices": 2
+ },
+ "part_remove": {
+  "bus": "Interface",
+  "cap": "",
+  "files": [
+   "part_remove_1",
+   "part_remove_2",
+   "part_remove_3"
+  ],
+  "got": [
+   -26.1,
+   -26.1,
+   -26.1
+  ],
+  "jitter": 0.04,
+  "len": 1.35,
+  "loop": false,
+  "loud": -26,
+  "peak": -8.7,
+  "prio": 5,
+  "reach": 0,
+  "use": "take a part out",
+  "voices": 2
+ },
+ "part_seat_l": {
+  "bus": "Interface",
+  "cap": "",
+  "files": [
+   "part_seat_l_1",
+   "part_seat_l_2",
+   "part_seat_l_3"
+  ],
+  "got": [
+   -20.1,
+   -20.1,
+   -20.0
+  ],
+  "jitter": 0.03,
+  "len": 1.62,
+  "loop": false,
+  "loud": -20,
+  "peak": -2.6,
+  "prio": 6,
+  "reach": 0,
+  "use": "large (3x3) part drops into its squares: metal seat, then the latch",
+  "voices": 3
+ },
+ "part_seat_m": {
+  "bus": "Interface",
+  "cap": "",
+  "files": [
+   "part_seat_m_1",
+   "part_seat_m_2",
+   "part_seat_m_3"
+  ],
+  "got": [
+   -22.5,
+   -22.5,
+   -22.5
+  ],
+  "jitter": 0.03,
+  "len": 1.38,
+  "loop": false,
+  "loud": -22.5,
+  "peak": -5.0,
+  "prio": 6,
+  "reach": 0,
+  "use": "medium (2x2, 2x3) part drops into its squares: metal seat, then the latch",
+  "voices": 3
+ },
+ "part_seat_s": {
+  "bus": "Interface",
+  "cap": "",
+  "files": [
+   "part_seat_s_1",
+   "part_seat_s_2",
+   "part_seat_s_3"
+  ],
+  "got": [
+   -25.0,
+   -25.0,
+   -25.0
+  ],
+  "jitter": 0.03,
+  "len": 1.22,
+  "loop": false,
+  "loud": -25,
+  "peak": -9.6,
+  "prio": 6,
+  "reach": 0,
+  "use": "small (1x1) part drops into its squares: metal seat, then the latch",
+  "voices": 3
+ },
+ "pd_burst": {
+  "bus": "Effects",
+  "cap": "",
+  "files": [
+   "pd_burst_1",
+   "pd_burst_2",
+   "pd_burst_3",
+   "pd_burst_4"
+  ],
+  "got": [
+   -24.0,
+   -24.0,
+   -24.0,
+   -24.0
+  ],
+  "jitter": 0.05,
+  "len": 1.3,
+  "loop": false,
+  "loud": -24,
+  "peak": -9.7,
+  "prio": 2,
+  "reach": 35,
+  "rev": "pd_burst_rev",
+  "use": "small point defence: one burst of quick rounds",
+  "voices": 4
+ },
+ "plate_gone": {
+  "bus": "Effects",
+  "cap": "[armour plate gone{at}]",
+  "files": [
+   "plate_gone_1",
+   "plate_gone_2"
+  ],
+  "got": [
+   -20.0,
+   -20.1
+  ],
+  "jitter": 0.06,
+  "len": 1.38,
+  "loop": false,
+  "loud": -20,
+  "peak": -3.9,
+  "prio": 5,
+  "reach": 65,
+  "rev": "plate_gone_rev",
+  "use": "an armour plate is knocked away",
+  "voices": 3
+ },
+ "power_back": {
+  "bus": "Effects",
+  "cap": "[power restored]",
+  "files": [
+   "power_back"
+  ],
+  "got": [
+   -21.0
+  ],
+  "jitter": 0.02,
+  "len": 2.67,
+  "loop": false,
+  "loud": -21,
+  "peak": -5.6,
+  "prio": 6,
+  "reach": 70,
+  "rev": "power_back_rev",
+  "use": "power is restored: contactor in, hum climbs",
+  "voices": 2
+ },
+ "power_short": {
+  "bus": "Effects",
+  "cap": "[power sags, lights dim]",
+  "files": [
+   "power_short"
+  ],
+  "got": [
+   -19.1
+  ],
+  "jitter": 0.02,
+  "len": 2.76,
+  "loop": false,
+  "loud": -19,
+  "peak": -5.1,
+  "prio": 7,
+  "reach": 80,
+  "rev": "power_short_rev",
+  "use": "not enough power: contactor drops, hum sags, fans run down",
+  "voices": 2
+ },
+ "rail_l": {
+  "bus": "Effects",
+  "cap": "",
+  "files": [
+   "rail_l_1",
+   "rail_l_2",
+   "rail_l_3"
+  ],
+  "got": [
+   -13.1,
+   -13.0,
+   -13.0
+  ],
+  "jitter": 0.04,
+  "len": 1.88,
+  "loop": false,
+  "loud": -13,
+  "peak": -1.4,
+  "prio": 7,
+  "reach": 130,
+  "rev": "rail_l_rev",
+  "use": "large rail gun fires: the crack and the rails ringing",
+  "voices": 3
+ },
+ "rail_l_charge": {
+  "bus": "Effects",
+  "cap": "",
+  "files": [
+   "rail_l_charge"
+  ],
+  "got": [
+   -23.0
+  ],
+  "jitter": 0.02,
+  "len": 0.95,
+  "loop": false,
+  "loud": -23,
+  "peak": -11.6,
+  "prio": 4,
+  "reach": 91.0,
+  "use": "large rail gun charging: start it 0.90 s before the shot",
+  "voices": 3
+ },
+ "rail_m": {
+  "bus": "Effects",
+  "cap": "",
+  "files": [
+   "rail_m_1",
+   "rail_m_2",
+   "rail_m_3"
+  ],
+  "got": [
+   -16.1,
+   -16.0,
+   -16.0
+  ],
+  "jitter": 0.04,
+  "len": 1.37,
+  "loop": false,
+  "loud": -16,
+  "peak": -1.2,
+  "prio": 7,
+  "reach": 90,
+  "rev": "rail_m_rev",
+  "use": "medium rail gun fires: the crack and the rails ringing",
+  "voices": 3
+ },
+ "rail_m_charge": {
+  "bus": "Effects",
+  "cap": "",
+  "files": [
+   "rail_m_charge"
+  ],
+  "got": [
+   -26.0
+  ],
+  "jitter": 0.02,
+  "len": 0.6,
+  "loop": false,
+  "loud": -26,
+  "peak": -12.5,
+  "prio": 4,
+  "reach": 62.99999999999999,
+  "use": "medium rail gun charging: start it 0.55 s before the shot",
+  "voices": 3
+ },
+ "rewind_loop": {
+  "bus": "Interface",
+  "cap": "",
+  "cut": -11.2,
+  "files": [
+   "rewind_loop"
+  ],
+  "got": [
+   -31.1
+  ],
+  "jitter": 0,
+  "len": 2.0,
+  "loop": true,
+  "loud": -31,
+  "peak": -17.3,
+  "prio": 5,
+  "reach": 0,
+  "use": "under the battle while it runs backwards",
+  "voices": 1
+ },
+ "room_lost": {
+  "bus": "Effects",
+  "cap": "[room wrecked{at}]",
+  "files": [
+   "room_lost_1",
+   "room_lost_2",
+   "room_lost_3"
+  ],
+  "got": [
+   -17.1,
+   -17.0,
+   -17.1
+  ],
+  "jitter": 0.05,
+  "len": 1.77,
+  "loop": false,
+  "loud": -17,
+  "peak": -3.2,
+  "prio": 6,
+  "reach": 70,
+  "rev": "room_lost_rev",
+  "use": "a room is destroyed",
+  "voices": 3
+ },
+ "room_repaired": {
+  "bus": "Effects",
+  "cap": "",
+  "files": [
+   "room_repaired"
+  ],
+  "got": [
+   -28.0
+  ],
+  "jitter": 0.04,
+  "len": 1.51,
+  "loop": false,
+  "loud": -28,
+  "peak": -12.3,
+  "prio": 2,
+  "reach": 40,
+  "use": "a room is mended",
+  "voices": 2
+ },
+ "shield_down": {
+  "bus": "Effects",
+  "cap": "[shield fails{at}]",
+  "files": [
+   "shield_down"
+  ],
+  "got": [
+   -17.0
+  ],
+  "jitter": 0.02,
+  "len": 1.7,
+  "loop": false,
+  "loud": -17,
+  "peak": -3.3,
+  "prio": 8,
+  "reach": 90,
+  "rev": "shield_down_rev",
+  "use": "a shield side fails: breaker, then the field runs down",
+  "voices": 2
+ },
+ "shield_up": {
+  "bus": "Effects",
+  "cap": "[shield restored{at}]",
+  "files": [
+   "shield_up"
+  ],
+  "got": [
+   -22.0
+  ],
+  "jitter": 0.02,
+  "len": 2.43,
+  "loop": false,
+  "loud": -22,
+  "peak": -11.3,
+  "prio": 5,
+  "reach": 70,
+  "rev": "shield_up_rev",
+  "use": "a shield side comes back",
+  "voices": 2
+ },
+ "ship_built": {
+  "bus": "Interface",
+  "cap": "[ship ready]",
+  "files": [
+   "ship_built"
+  ],
+  "got": [
+   -21.0
+  ],
+  "jitter": 0,
+  "len": 2.07,
+  "loop": false,
+  "loud": -21,
+  "peak": -5.3,
+  "prio": 6,
+  "reach": 0,
+  "use": "a ship leaves the slip",
+  "voices": 1
+ },
+ "tab": {
+  "bus": "Interface",
+  "cap": "",
+  "files": [
+   "tab_1",
+   "tab_2"
+  ],
+  "got": [
+   -33.0,
+   -33.1
+  ],
+  "jitter": 0.02,
+  "len": 0.91,
+  "loop": false,
+  "loud": -33,
+  "peak": -14.0,
+  "prio": 3,
+  "reach": 0,
+  "use": "switch tab or page",
+  "voices": 2
+ },
+ "torpedo": {
+  "bus": "Effects",
+  "cap": "",
+  "files": [
+   "torpedo_1",
+   "torpedo_2"
+  ],
+  "got": [
+   -17.1,
+   -17.0
+  ],
+  "jitter": 0.03,
+  "len": 2.94,
+  "loop": false,
+  "loud": -17,
+  "peak": -2.6,
+  "prio": 6,
+  "reach": 90,
+  "rev": "torpedo_rev",
+  "use": "torpedo leaves its tube: a hollow shove, then a slow heavy motor",
+  "voices": 3
+ },
+ "undo": {
+  "bus": "Interface",
+  "cap": "",
+  "files": [
+   "undo_1",
+   "undo_2"
+  ],
+  "got": [
+   -31.0,
+   -31.0
+  ],
+  "jitter": 0.04,
+  "len": 1.12,
+  "loop": false,
+  "loud": -31,
+  "peak": -13.2,
+  "prio": 3,
+  "reach": 0,
+  "use": "undo or redo one step",
+  "voices": 2
+ },
+ "weapon_back": {
+  "bus": "Effects",
+  "cap": "[weapon back in action{at}]",
+  "files": [
+   "weapon_back"
+  ],
+  "got": [
+   -26.0
+  ],
+  "jitter": 0.03,
+  "len": 1.63,
+  "loop": false,
+  "loud": -26,
+  "peak": -14.5,
+  "prio": 3,
+  "reach": 50,
+  "use": "a weapon is working again",
+  "voices": 2
+ },
+ "weapon_silent": {
+  "bus": "Effects",
+  "cap": "[weapon falls silent{at}]",
+  "files": [
+   "weapon_silent"
+  ],
+  "got": [
+   -23.0
+  ],
+  "jitter": 0.03,
+  "len": 1.91,
+  "loop": false,
+  "loud": -23,
+  "peak": -9.2,
+  "prio": 6,
+  "reach": 60,
+  "rev": "weapon_silent_rev",
+  "use": "a weapon stops: dry click, click, servo sinks",
+  "voices": 3
+ },
+ "withdraw": {
+  "bus": "Effects",
+  "cap": "[squad withdraws]",
+  "files": [
+   "withdraw"
+  ],
+  "got": [
+   -20.0
+  ],
+  "jitter": 0,
+  "len": 3.28,
+  "loop": false,
+  "loud": -20,
+  "peak": -8.2,
+  "prio": 6,
+  "reach": 110,
+  "use": "a side breaks off and leaves",
+  "voices": 1
+ }
+}

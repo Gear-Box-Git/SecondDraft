@@ -182,6 +182,7 @@ version = "0.1.0"
 dependencies = [
  "godot",
  "sd_core",
+ "serde",
  "serde_json",
 ]
 

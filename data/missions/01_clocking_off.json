@@ -1,0 +1,267 @@
+{
+ "id": "clocking_off",
+ "name": "Clocking Off",
+ "act": 1,
+ "minutes": 15,
+ "minutes_to": 30,
+ "blurb": "Get out of the yard with one ship, one hauler and forty years of drawings.",
+ "teaches": "Reading a ship from the inside: an ammo store only feeds the guns if it reaches the lift.",
+ "brief": [
+  {
+   "who": "tarrow",
+   "text": "This is Wyn Tarrow, day shift. As of six o'clock there is no day shift. We have walked out, and we are taking the ships we were never paid for."
+  },
+  {"who": "pask", "text": "Half the ships. Let us be accurate. The other half were locked in."},
+  {
+   "who": "tarrow",
+   "text": "Nobody rides in these things. Computers fly them, and our lot went out on the early ferry. So nobody gets hurt tonight unless Ember shoots at Slip Nine, and they know their own people are still asleep there."
+  },
+  {
+   "who": "pask",
+   "text": "You will be drafting for us. I have seen your work. It is untidy and it floats. Start with Stubborn: she is ready to go, and every gun on her says it is empty."
+  },
+  {"who": "kettle", "text": "It's not empty. I loaded it myself. Four hundred shells, and I signed for them."}
+ ],
+ "debrief": [
+  {"who": "sefa", "text": "No lights behind us. Checked twice. They've stopped at the marker. And the ferry's through. Everybody's through."},
+  {"who": "tarrow", "text": "Then that's it. We've left. I thought it would feel like more."},
+  {"who": "kettle", "text": "I packed sandwiches. Nobody can eat them, they're on Long Division, but I like knowing they're there."},
+  {"who": "pask", "text": "Forty years of drawings, one hauler. Remind me to be frightened about that when there is time."}
+ ],
+ "size": [420, 260],
+ "sides": [{"name": "Halyard", "faction": "halyard", "tokens": 2}, {"name": "Ember", "faction": "ember", "unlocked": [], "ai": {"stance": "hold", "no_building": true}}],
+ "zones": [{"env": "rocks", "at": [255, 0, 95], "r": 46}, {"env": "dust", "at": [392, 0, 30], "r": 46}],
+ "bases": [{"key": "nine", "name": "Slip Nine", "kind": "slip", "side": 0, "at": [50, 0, 130], "walls": 0.6, "known": true, "stock": {"scrap": 400, "fuel": 180, "ammo": 700}}],
+ "squads": [
+  {
+   "key": "stubborn",
+   "side": 0,
+   "name": "Stubborn",
+   "ships": [
+    {
+     "name": "Stubborn",
+     "design": {
+      "name": "Stubborn",
+      "hull": "destroyer_lark",
+      "inside": [
+       {"part": "engine_l", "deck": 0, "x": 1, "z": 1, "rot": false},
+       {"part": "generator_l", "deck": 0, "x": 4, "z": 0, "rot": false},
+       {"part": "fuel_l", "deck": 0, "x": 4, "z": 3, "rot": false},
+       {"part": "battery_m", "deck": 0, "x": 9, "z": 2, "rot": false},
+       {"part": "engine_l", "deck": 1, "x": 1, "z": 1, "rot": false},
+       {"part": "computer_m", "deck": 1, "x": 5, "z": 1, "rot": false},
+       {"part": "shield_core_m", "deck": 1, "x": 5, "z": 3, "rot": false},
+       {"part": "repair_m", "deck": 1, "x": 9, "z": 2, "rot": false},
+       {"part": "generator_m", "deck": 1, "x": 7, "z": 0, "rot": false},
+       {"part": "ammo_l", "deck": 2, "x": 3, "z": 1, "rot": false},
+       {"part": "computer_s", "deck": 2, "x": 8, "z": 3, "rot": false},
+       {"part": "generator_m", "deck": 2, "x": 1, "z": 3, "rot": false}
+      ],
+      "outside": [
+       {"mount": "top1", "part": "gun_l"},
+       {"mount": "top2", "part": "gun_m"},
+       {"mount": "bottom1", "part": "gun_m"},
+       {"mount": "port2", "part": "emitter_m"},
+       {"mount": "starboard2", "part": "emitter_m"},
+       {"mount": "port3", "part": "missile_m"},
+       {"mount": "starboard3", "part": "missile_m"}
+      ],
+      "power_order": ["computer", "weapons", "shields", "engines", "repair", "sensors"],
+      "orders": {
+       "far": {"movement": "close_in", "target": "nearest", "fire": "fire_all"},
+       "middle": {"movement": "hold_range", "target": "nearest", "fire": "fire_all"},
+       "near": {"movement": "hold_range", "target": "nearest", "fire": "fire_all"}
+      },
+      "main": 5
+     }
+    }
+   ],
+   "dock": "nine"
+  },
+  {"key": "mule", "side": 0, "name": "Long Division", "ships": [{"stock": "mule_pack", "name": "Long Division"}], "dock": "nine", "locked": true},
+  {
+   "key": "clerks",
+   "steady": true,
+   "side": 1,
+   "name": "Night clerks",
+   "ships": [{"stock": "wren_picket", "hurt": 0.45}],
+   "at": [205, 0, 120],
+   "present": false,
+   "locked": true,
+   "task": {"k": "attack", "squad": "stubborn"}
+  },
+  {
+   "key": "bailiffs",
+   "steady": true,
+   "side": 1,
+   "name": "Bailiffs",
+   "ships": [{"stock": "wren_picket", "hurt": 0.4}, {"stock": "wren_cutter", "hurt": 0.45}],
+   "at": [350, 0, 150],
+   "present": false,
+   "locked": true,
+   "task": {"k": "attack", "squad": "stubborn"}
+  },
+  {
+   "key": "landlord",
+   "steady": true,
+   "side": 1,
+   "name": "The Landlord",
+   "ships": [{"stock": "bastion_town", "name": "Sole Owner"}],
+   "at": [6, 0, 40],
+   "present": false,
+   "locked": true,
+   "task": {"k": "attack", "squad": "mule"}
+  }
+ ],
+ "objectives": [
+  {
+   "id": "fix",
+   "text": "Give Stubborn's guns something to fire",
+   "hint": "Open Stubborn at Slip Nine. The ammo store on the upper deck stops two squares short of the lift. Slide it across until it touches.",
+   "main": true,
+   "shown": false,
+   "goal": {"k": "feed_guns"}
+  },
+  {
+   "id": "clerks",
+   "text": "See off the patrol",
+   "hint": "Send Stubborn out to meet it. Battles run themselves: what you drew is what you get.",
+   "main": true,
+   "shown": false,
+   "goal": {"k": "destroy", "squad": "clerks"}
+  },
+  {
+   "id": "mule",
+   "text": "Bring Long Division through the gap",
+   "hint": "The hauler flies its own course. Keep Stubborn close and between it and trouble.",
+   "main": true,
+   "shown": false,
+   "goal": {"k": "escort", "squad": "mule"}
+  },
+  {
+   "id": "gap",
+   "text": "Take Stubborn through the gap",
+   "hint": "The way out is at the far side of the rocks.",
+   "main": true,
+   "shown": false,
+   "goal": {"k": "reach", "at": [385, 0, 130], "r": 26, "squad": "stubborn"}
+  },
+  {"id": "clean", "text": "Leave nobody to follow: beat every patrol", "hint": "There are two patrols out tonight. The cruiser that comes later does not count.", "main": false, "shown": false, "goal": {"k": "none"}}
+ ],
+ "triggers": [
+  {
+   "id": "open",
+   "when": [{"k": "time", "s": 0}],
+   "then": [
+    {"a": "goal", "id": "fix", "state": "open"},
+    {"a": "goal", "id": "clean", "state": "open"},
+    {
+     "a": "say",
+     "who": "pask",
+     "text": "Stubborn's shells are on the upper deck. The lift that carries them to the guns is two squares further along. Somebody drew that. It was not me."
+    },
+    {"a": "say", "who": "tarrow", "text": "Slide the store over until it touches the lift. A few seconds with the crane. Then we go."}
+   ]
+  },
+  {
+   "id": "nag",
+   "when": [{"k": "time", "s": 65}, {"k": "not", "of": {"k": "after", "trigger": "fed", "s": 0}}, {"k": "not", "of": {"k": "guns_fed", "squad": "stubborn"}}],
+   "then": [
+    {"a": "say", "who": "sefa", "text": "Patrol's turning. One light. Not in a hurry yet."},
+    {"a": "say", "who": "pask", "text": "Upper deck. The big store. Towards the lift. I would do it myself, but then you would not learn."}
+   ]
+  },
+  {
+   "id": "late",
+   "when": [{"k": "time", "s": 135}, {"k": "not", "of": {"k": "after", "trigger": "fed", "s": 0}}, {"k": "not", "of": {"k": "guns_fed", "squad": "stubborn"}}],
+   "then": [
+    {"a": "arrive", "squad": "clerks"},
+    {"a": "say", "who": "sefa", "text": "That's them at the door. We still can't shoot."},
+    {"a": "say", "who": "tarrow", "text": "They won't fire on the slip, not with their own people in it. Fix the store. We've got a minute."}
+   ]
+  },
+  {
+   "id": "fed",
+   "when": [{"k": "guns_fed", "squad": "stubborn"}],
+   "then": [
+    {"a": "goal", "id": "fix", "state": "done"},
+    {"a": "goal", "id": "clerks", "state": "open"},
+    {"a": "arrive", "squad": "clerks"},
+    {"a": "say", "who": "pask", "text": "There. Shells, lift, guns. Remember it. Nine ships in ten that lose, lose from the inside."},
+    {"a": "say", "who": "sefa", "text": "Contact. One corvette. It's asking us for a pass."},
+    {"a": "say", "who": "tarrow", "text": "Show it one."}
+   ]
+  },
+  {
+   "id": "won1",
+   "when": [{"k": "lost", "squad": "clerks"}],
+   "then": [
+    {"a": "goal", "id": "clerks", "state": "done"},
+    {"a": "goal", "id": "mule", "state": "open"},
+    {"a": "goal", "id": "gap", "state": "open"},
+    {"a": "order", "squad": "mule", "task": {"k": "go", "path": [[150, 0, 150], [185, 0, 165]]}},
+    {"a": "say", "who": "kettle", "text": "That's my cue. Long Division's rolling. She's slow and she knows it, so please don't shout at her."},
+    {"a": "say", "who": "tarrow", "text": "Stay with her. Everything we know how to build is in that hold."}
+   ]
+  },
+  {
+   "id": "wrecks",
+   "when": [{"k": "after", "trigger": "won1", "s": 12}],
+   "then": [{"a": "say", "who": "pask", "text": "Leave the wreck. Tonight we are running. Other nights we will not be, and then I shall want every bolt."}]
+  },
+  {
+   "id": "ahead",
+   "when": [
+    {
+     "k": "any",
+     "of": [{"k": "reach", "at": [185, 0, 165], "r": 34, "side": 0, "squad": "stubborn"}, {"k": "reach", "at": [290, 0, 150], "r": 60, "side": 0, "squad": "stubborn"}]
+    }
+   ],
+   "then": [
+    {"a": "arrive", "squad": "bailiffs"},
+    {"a": "say", "who": "sefa", "text": "{N:bailiffs} more. By the gap. They were sitting dark behind the rocks. I should've heard that."},
+    {"a": "say", "who": "tarrow", "text": "You heard it now. Drafter, get Stubborn in front."}
+   ]
+  },
+  {
+   "id": "letter",
+   "when": [{"k": "after", "trigger": "won1", "s": 135}],
+   "then": [
+    {"a": "arrive", "squad": "landlord"},
+    {
+     "a": "say",
+     "who": "crane",
+     "text": "To the persons aboard my property. This is Aldous Crane. The doors will be open until eight. After that I shall have to describe this as theft."
+    },
+    {"a": "say", "who": "sefa", "text": "Cruiser. Behind us. Big. It's called Sole Owner."},
+    {"a": "say", "who": "tarrow", "text": "Of course it is. Don't fight that. Just don't be here."}
+   ]
+  },
+  {
+   "id": "won2",
+   "when": [{"k": "lost", "squad": "bailiffs"}],
+   "then": [
+    {"a": "order", "squad": "mule", "task": {"k": "go", "path": [[255, 0, 175], [385, 0, 130]]}},
+    {"a": "say", "who": "kettle", "text": "Lovely. That's the road clear. Not a scratch on her. Well. Not a new one."}
+   ]
+  },
+  {"id": "clean", "when": [{"k": "lost", "squad": "clerks"}, {"k": "lost", "squad": "bailiffs"}], "then": [{"a": "goal", "id": "clean", "state": "done"}]},
+  {
+   "id": "out",
+   "when": [{"k": "reach", "at": [385, 0, 130], "r": 28, "side": 0, "squad": "stubborn"}, {"k": "reach", "at": [385, 0, 130], "r": 28, "side": 0, "squad": "mule"}],
+   "then": [
+    {"a": "goal", "id": "mule", "state": "done"},
+    {"a": "goal", "id": "gap", "state": "done"},
+    {"a": "say", "who": "tarrow", "text": "That's the marker. Nobody's wanted the far side of it for years."},
+    {"a": "win"}
+   ]
+  },
+  {
+   "id": "lost1",
+   "when": [{"k": "lost", "squad": "stubborn"}],
+   "then": [{"a": "lose", "text": "Stubborn was the only ship with guns. Without her nobody leaves tonight."}]
+  },
+  {"id": "lost2", "when": [{"k": "lost", "squad": "mule"}], "then": [{"a": "lose", "text": "Long Division is gone, and forty years of drawings with it."}]}
+ ],
+ "rewards": ["dart"]
+}

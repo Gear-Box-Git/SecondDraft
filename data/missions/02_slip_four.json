@@ -1,0 +1,268 @@
+{
+ "id": "slip_four",
+ "name": "Slip Four",
+ "act": 1,
+ "minutes": 25,
+ "minutes_to": 55,
+ "blurb": "An empty slip on a rock nobody wanted. It will do.",
+ "teaches": "Bases: take one with a hauler, build from its stock, hold it, and hit back.",
+ "brief": [
+  {"who": "sefa", "text": "Found one. Slip Four. No lights, no walls, tower's still ticking over. Ember wrote it off when I was six."},
+  {"who": "kettle", "text": "I know Slip Four! I was sick there once. Lovely crane."},
+  {"who": "tarrow", "text": "A yard without a slip is a lot of cross people in a tin. We take it. Pask, how?"},
+  {
+   "who": "pask",
+   "text": "A hauler with a working computer sits at the tower for twenty seconds and tells it who we are. After that it is ours, with whatever is on the shelves."
+  },
+  {"who": "sefa", "text": "Two Ember corvettes parked beside it. Stripping copper, by the sound."}
+ ],
+ "debrief": [
+  {"who": "tarrow", "text": "First night with a roof. Somebody has found the kettle."},
+  {"who": "kettle", "text": "I'm right here."},
+  {
+   "who": "pask",
+   "text": "I have hung the drawings in the paint shop, where it is dry. Yours are by the window, drafter. Do not read anything into it. That is where there was a nail."
+  },
+  {"who": "crane", "text": "Slip Four is carried in our accounts at nil. I am having the figure looked at."}
+ ],
+ "size": [520, 320],
+ "sides": [{"name": "Halyard", "faction": "halyard", "tokens": 2}, {"name": "Ember", "faction": "ember", "unlocked": [], "ai": {"stance": "hold", "no_building": true}}],
+ "zones": [{"env": "rocks", "at": [170, 0, 95], "r": 55}, {"env": "ice", "at": [330, 0, 250], "r": 50}, {"env": "rocks", "at": [360, 0, 90], "r": 38}],
+ "bases": [
+  {
+   "key": "slip4",
+   "name": "Slip Four",
+   "kind": "slip",
+   "side": 2,
+   "at": [250, 0, 165],
+   "walls": 0.0,
+   "known": true,
+   "stock": {"scrap": 2300, "fuel": 200, "ammo": 800, "parts": {"gun_m": 2, "engine_m": 2, "generator_m": 1}}
+  },
+  {
+   "key": "shed",
+   "name": "The Tin Shed",
+   "kind": "depot",
+   "side": 1,
+   "at": [455, 0, 235],
+   "walls": 0.15,
+   "known": false,
+   "stock": {"scrap": 500, "fuel": 200, "ammo": 650, "parts": {"gun_m": 2, "emitter_m": 2}},
+   "guns": 1
+  }
+ ],
+ "squads": [
+  {
+   "key": "lark",
+   "side": 0,
+   "name": "Lark squad",
+   "ships": [{"stock": "lark_standard", "name": "Stubborn"}, {"stock": "wren_picket", "name": "Spare Oar"}],
+   "at": [38, 0, 165],
+   "carry": 1
+  },
+  {"key": "mules", "side": 0, "name": "Mule squad", "ships": [{"stock": "mule_pack", "name": "Long Division"}], "at": [22, 0, 172]},
+  {"key": "gleaners", "side": 1, "name": "Copper strippers", "ships": [{"stock": "wren_picket"}, {"stock": "wren_racks", "hurt": 0.2}], "at": [262, 0, 178]},
+  {
+   "key": "raid",
+   "side": 1,
+   "name": "Rent collectors",
+   "ships": [{"stock": "wren_picket", "n": 2}, {"stock": "anvil_drop"}, {"stock": "wren_racks"}],
+   "at": [505, 0, 150],
+   "present": false,
+   "locked": true,
+   "task": {"k": "raid", "base": "slip4"}
+  },
+  {"key": "shedders", "side": 1, "name": "Shed crew", "ships": [{"stock": "wren_picket"}, {"stock": "wren_racks", "hurt": 0.2}], "dock": "shed", "locked": true},
+  {
+   "key": "raid2",
+   "side": 1,
+   "name": "Final notice",
+   "ships": [{"stock": "lark_brawler", "hurt": 0.3}, {"stock": "wren_picket"}],
+   "at": [505, 0, 225],
+   "present": false,
+   "locked": true,
+   "task": {"k": "raid", "base": "slip4"}
+  }
+ ],
+ "wrecks": [
+  {
+   "key": "old",
+   "name": "Old crane barge",
+   "at": [140, 0, 250],
+   "from": 0,
+   "stock": {"scrap": 380, "fuel": 80, "ammo": 0, "parts": {"engine_m": 1, "cargo_m": 1, "emitter_m": 2}}
+  }
+ ],
+ "objectives": [
+  {
+   "id": "clear",
+   "text": "Clear the corvettes away from Slip Four",
+   "hint": "Two light ships. Stubborn can manage, if you keep the haulers well back until it is over.",
+   "main": true,
+   "shown": false,
+   "goal": {"k": "destroy", "squad": "gleaners"}
+  },
+  {
+   "id": "take",
+   "text": "Take Slip Four",
+   "hint": "Send a hauler to the tower and keep it there for twenty seconds.",
+   "main": true,
+   "shown": false,
+   "goal": {"k": "capture", "base": "slip4"}
+  },
+  {
+   "id": "build",
+   "text": "Build something at the slip",
+   "hint": "Parts on the shelf are free to use. Anything missing is made from scrap, which costs more and takes longer.",
+   "main": true,
+   "shown": false,
+   "goal": {"k": "build", "class": "corvette"}
+  },
+  {
+   "id": "hold",
+   "text": "Hold Slip Four against the raid",
+   "hint": "Ships in the dock fight beside the base's own guns.",
+   "main": true,
+   "shown": false,
+   "goal": {"k": "hold", "base": "slip4"}
+  },
+  {
+   "id": "shed",
+   "text": "Take the Tin Shed",
+   "hint": "Its walls are thin enough for guns. Beat the crew, wear the walls down, then send the hauler in.",
+   "main": true,
+   "shown": false,
+   "goal": {"k": "capture", "base": "shed"}
+  },
+  {"id": "barge", "text": "Cut up the old crane barge", "hint": "Only haulers can bring a wreck home.", "main": false, "shown": false, "goal": {"k": "salvage", "n": 1}}
+ ],
+ "triggers": [
+  {
+   "id": "open",
+   "when": [{"k": "time", "s": 0}],
+   "then": [
+    {"a": "goal", "id": "clear", "state": "open"},
+    {"a": "goal", "id": "take", "state": "open"},
+    {"a": "reveal", "at": [250, 0, 165], "r": 60},
+    {"a": "say", "who": "tarrow", "text": "Stubborn goes first. The Mule stays here until I say so."},
+    {"a": "say", "who": "kettle", "text": "She'd like it noted that she is not a coward. She is a specialist."}
+   ]
+  },
+  {
+   "id": "cleared",
+   "when": [{"k": "lost", "squad": "gleaners"}],
+   "then": [
+    {"a": "goal", "id": "clear", "state": "done"},
+    {"a": "goal", "id": "barge", "state": "open"},
+    {"a": "say", "who": "sefa", "text": "Quiet now. Tower's still ticking."},
+    {"a": "say", "who": "tarrow", "text": "Send the Mule in. Twenty seconds at the tower. Don't let anyone knock."}
+   ]
+  },
+  {
+   "id": "taken",
+   "when": [{"k": "held", "base": "slip4", "side": 0}],
+   "then": [
+    {"a": "goal", "id": "clear", "state": "done"},
+    {"a": "goal", "id": "take", "state": "done"},
+    {"a": "goal", "id": "build", "state": "open"},
+    {"a": "say", "who": "kettle", "text": "It said hello! It's got my old locker number and everything."},
+    {
+     "a": "say",
+     "who": "pask",
+     "text": "There are guns and engines on the shelf. Use those first: the time is already in them. What we lack, the foundry corner can cast from scrap, slowly."
+    },
+    {"a": "say", "who": "tarrow", "text": "Build something. It doesn't have to be good. It has to be tonight."}
+   ]
+  },
+  {
+   "id": "coming",
+   "when": [{"k": "after", "trigger": "taken", "s": 210}],
+   "then": [
+    {"a": "arrive", "squad": "raid"},
+    {"a": "goal", "id": "hold", "state": "open"},
+    {"a": "clock", "text": "Raid arrives", "s": 105},
+    {"a": "say", "who": "sefa", "text": "{N:raid}, from the east. One of them's fat and slow. Bomber."},
+    {
+     "a": "say",
+     "who": "pask",
+     "text": "Bombers are for walls. Our walls are up to my knee. Kill that one before it gets here, or keep everything in the dock and let the slip's guns help."
+    },
+    {"a": "say", "who": "tarrow", "text": "Your ships, your call."}
+   ]
+  },
+  {
+   "id": "built",
+   "when": [{"k": "built", "class": "any", "n": 1}],
+   "then": [{"a": "goal", "id": "build", "state": "done"}, {"a": "say", "who": "pask", "text": "It flies. I have three remarks about the wiring, and there is no wiring."}]
+  },
+  {
+   "id": "barge",
+   "when": [{"k": "salvaged", "n": 1}],
+   "then": [
+    {"a": "goal", "id": "barge", "state": "done"},
+    {"a": "say", "who": "kettle", "text": "Look at that. Free scrap. My gran used to say there's no such thing as rubbish, only shy furniture."}
+   ]
+  },
+  {
+   "id": "beaten",
+   "when": [{"k": "after", "trigger": "coming", "s": 0}, {"k": "lost", "squad": "raid"}],
+   "then": [
+    {"a": "goal", "id": "hold", "state": "done"},
+    {
+     "a": "say",
+     "who": "sorrel",
+     "text": "Slip Four, this is Marshal Sorrel, Ember Guard. That was tidier than I was told to expect. I will not make that mistake again."
+    },
+    {"a": "say", "who": "tarrow", "text": "She sounds all right."},
+    {"a": "say", "who": "sefa", "text": "She sounded like she was writing it down."},
+    {"a": "reveal", "at": [455, 0, 235], "r": 50},
+    {"a": "goal", "id": "shed", "state": "open"},
+    {"a": "say", "who": "sefa", "text": "They came from somewhere close. There's a shed behind the ice with its lights on. {N:shedders} ships home, one gun."},
+    {"a": "say", "who": "tarrow", "text": "So they'll be back tomorrow, and the night after. Unless we go round there first."}
+   ]
+  },
+  {
+   "id": "notice",
+   "when": [{"k": "after", "trigger": "beaten", "s": 260}, {"k": "not", "of": {"k": "held", "base": "shed", "side": 0}}],
+   "then": [
+    {"a": "arrive", "squad": "raid2"},
+    {"a": "say", "who": "sefa", "text": "{N:raid2} more, out of the shed. They've painted FINAL NOTICE on the front one."},
+    {"a": "say", "who": "pask", "text": "Somebody has to stay home and somebody has to go. That is what a second ship is for."}
+   ]
+  },
+  {
+   "id": "shed",
+   "when": [{"k": "held", "base": "shed", "side": 0}],
+   "then": [
+    {"a": "goal", "id": "shed", "state": "done"},
+    {"a": "say", "who": "kettle", "text": "Ooh, it IS tin. Guns on the shelf, and somebody's left a really good kettle."},
+    {"a": "say", "who": "tarrow", "text": "Leave them a note about the kettle."}
+   ]
+  },
+  {
+   "id": "win",
+   "when": [
+    {"k": "after", "trigger": "beaten", "s": 4},
+    {"k": "after", "trigger": "shed", "s": 4},
+    {"k": "any", "of": [{"k": "built", "class": "any", "n": 1}, {"k": "after", "trigger": "beaten", "s": 170}]}
+   ],
+   "then": [{"a": "goal", "id": "build", "state": "done"}, {"a": "win"}]
+  },
+  {
+   "id": "lost1",
+   "when": [
+    {"k": "lost", "squad": "mules"},
+    {"k": "not", "of": {"k": "held", "base": "slip4", "side": 0}},
+    {"k": "not", "of": {"k": "built", "class": "hauler", "n": 1}},
+    {"k": "time", "s": 840}
+   ],
+   "then": [{"a": "lose", "text": "Without a hauler nobody can talk to the tower, and the night is over."}]
+  },
+  {
+   "id": "lost2",
+   "when": [{"k": "after", "trigger": "taken", "s": 0}, {"k": "held", "base": "slip4", "side": 1}],
+   "then": [{"a": "lose", "text": "Slip Four has gone back to Ember."}]
+  }
+ ],
+ "rewards": ["drover"]
+}

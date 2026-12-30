@@ -1,0 +1,1209 @@
+use super::gen::*;
+use super::*;
+
+fn small(seed: u64) -> War {
+    War::new(&conquest(&ConquestSetup { size: MapSize::Small, seed, ..Default::default() }), seed, Difficulty::Journeyman)
+}
+fn play(w: &mut War, secs: f32) {
+    let end = w.t() + secs;
+    while w.t() < end && w.status == Status::Running {
+        w.step(5.0);
+        w.autoplay_with(standin::run);
+    }
+}
+#[test]
+fn wars_repeat_exactly_and_survive_saving() {
+    let mut a = small(4);
+    a.set_ai(0, Some(AiSpec::default()), Difficulty::Journeyman);
+    let mut b = a.clone();
+    play(&mut a, 200.0);
+    play(&mut b, 90.0);
+    b = War::from_save(&b.to_save()).unwrap();
+    while b.ticks < a.ticks {
+        b.step(TICK);
+        b.autoplay_with(standin::run);
+    }
+    b.last = None;
+    a.last = None;
+    assert_eq!(a.to_save(), b.to_save());
+}
+
+// ---- a small board to try single rules on ---------------------------------------------------
+fn board(j: serde_json::Value) -> War {
+    let mut base = serde_json::json!({"id": "board", "name": "Board", "size": [600.0, 400.0], "sides": [{"name": "Halyard"}, {"name": "Ember", "faction": "ember"}]});
+    for (k, v) in j.as_object().unwrap() {
+        base[k] = v.clone();
+    }
+    War::new(&serde_json::from_value(base).unwrap(), 7, Difficulty::Journeyman)
+}
+fn sq(key: &str, side: u8, x: f32, z: f32, ships: &[&str]) -> serde_json::Value {
+    let ships: Vec<_> = ships.iter().map(|s| serde_json::json!({"stock": s})).collect();
+    serde_json::json!({"key": key, "side": side, "name": key, "at": [x, 0.0, z], "ships": ships})
+}
+fn base(key: &str, kind: &str, side: u8, x: f32, z: f32) -> serde_json::Value {
+    serde_json::json!({"key": key, "name": key, "kind": kind, "side": side, "at": [x, 0.0, z], "stock": {"scrap": 5000.0, "fuel": 1500.0, "ammo": 4000.0}})
+}
+fn id(w: &War, k: &str) -> Id {
+    w.keys[k]
+}
+fn squad<'a>(w: &'a War, k: &str) -> &'a Squad {
+    w.squad(w.keys[k]).unwrap()
+}
+fn order(w: &mut War, k: &str, task: Task) -> Result<(), String> {
+    let s = squad(w, k);
+    let (squad, side) = (s.id, s.side);
+    w.command(side, Command::Task { squad, task })
+}
+fn to(x: f32, z: f32) -> Task {
+    Task::Go { path: vec![v3(x, 0.0, z)] }
+}
+fn run(w: &mut War, secs: f32) {
+    for _ in 0..(secs / TICK) as u32 {
+        w.step(TICK);
+    }
+}
+fn stock(id: &str) -> Design {
+    draw::stock(id).unwrap()
+}
+/// The waiting battle, played by the quick stand-in, with side 0 of the setup or side 1 made to win.
+fn settle(w: &mut War) -> crate::battle::Record {
+    let p = w.pending().expect("a battle is waiting");
+    let r = standin::run(&p.setup);
+    w.resolve(p.id, &r).unwrap();
+    r
+}
+
+// ---- moving -----------------------------------------------------------------------------------
+#[test]
+fn a_squad_goes_at_the_pace_of_its_slowest_ship() {
+    let mut w = board(serde_json::json!({"squads": [sq("fast", 0, 50.0, 50.0, &["wren_runner"]), sq("mixed", 0, 50.0, 200.0, &["wren_runner", "anvil_plated"]), sq("slow", 0, 50.0, 350.0, &["anvil_plated"])]}));
+    for (k, z) in [("fast", 50.0), ("mixed", 200.0), ("slow", 350.0)] {
+        order(&mut w, k, to(500.0, z)).unwrap();
+    }
+    run(&mut w, 40.0);
+    let x = |k: &str| squad(&w, k).pos.x - 50.0;
+    assert!((x("mixed") - x("slow")).abs() < 0.5 && x("fast") > x("mixed") * 1.5, "{} {} {}", x("fast"), x("mixed"), x("slow"));
+}
+#[test]
+fn heavier_ships_burn_more_and_an_empty_squad_crawls_home() {
+    let mut w = board(serde_json::json!({"squads": [sq("light", 0, 50.0, 50.0, &["wren_picket"]), sq("heavy", 0, 50.0, 200.0, &["bastion_town"]), sq("dry", 0, 50.0, 350.0, &["wren_picket"])]}));
+    let i = w.squad_ix(id(&w, "dry")).unwrap();
+    w.squads[i].ships[0].condition.fuel = 0.0;
+    w.squads[i].refresh();
+    for (k, z) in [("light", 50.0), ("heavy", 200.0), ("dry", 350.0)] {
+        order(&mut w, k, to(500.0, z)).unwrap();
+    }
+    run(&mut w, 40.0);
+    let burnt = |k: &str| { let q = squad(&w, k); (1.0 - q.ships[0].condition.fuel) * q.ships[0].sum.fuel / (q.pos.x - 50.0) };
+    let ratio = burnt("heavy") / burnt("light");
+    let mass = squad(&w, "heavy").ships[0].sum.mass / squad(&w, "light").ships[0].sum.mass;
+    assert!((ratio - mass).abs() < 0.1 * mass, "burn {ratio} mass {mass}");
+    let (a, b) = (squad(&w, "light").pos.x - 50.0, squad(&w, "dry").pos.x - 50.0);
+    assert!((b / a - CRAWL).abs() < 0.02, "crawls at a quarter: {b} of {a}");
+}
+#[test]
+fn rocks_slow_a_squad_unless_it_goes_over_them() {
+    let mut w = board(serde_json::json!({"zones": [{"env": "rocks", "at": [300.0, 0.0, 200.0], "r": 250.0}], "squads": [sq("in", 0, 100.0, 200.0, &["wren_picket"]), sq("over", 0, 100.0, 210.0, &["wren_picket"])]}));
+    let i = w.squad_ix(id(&w, "over")).unwrap();
+    w.squads[i].pos.y = BANDS[2];
+    order(&mut w, "in", to(500.0, 200.0)).unwrap();
+    order(&mut w, "over", Task::Go { path: vec![v3(500.0, BANDS[2], 210.0)] }).unwrap();
+    run(&mut w, 30.0);
+    let (a, b) = (squad(&w, "in").pos.x - 100.0, squad(&w, "over").pos.x - 100.0);
+    assert!((a / b - 0.6).abs() < 0.03, "{a} {b}");
+}
+
+// ---- seeing -----------------------------------------------------------------------------------
+#[test]
+fn dust_and_rocks_hide_and_what_was_seen_is_remembered_where_it_was() {
+    let mut w = board(serde_json::json!({
+        "zones": [{"env": "rocks", "at": [100.0, 0.0, 300.0], "r": 40.0}],
+        "squads": [sq("eye", 0, 60.0, 100.0, &["wren_picket"]), sq("open", 1, 110.0, 100.0, &["wren_picket"]), sq("eye2", 0, 40.0, 300.0, &["wren_picket"]), sq("shy", 1, 100.0, 300.0, &["wren_picket"])]
+    }));
+    run(&mut w, 5.0);
+    let v = w.view(0);
+    assert_eq!(v.enemies.iter().map(|e| e.id).collect::<Vec<_>>(), vec![id(&w, "open")], "the one lying still among rocks is not seen from the same distance");
+    let seen_at = squad(&w, "open").pos;
+    order(&mut w, "open", to(560.0, 100.0)).unwrap();
+    run(&mut w, 60.0);
+    let v = w.view(0);
+    let e = &v.enemies[0];
+    assert!(!e.now && e.age > 5.0 && e.pos.dist(squad(&w, "open").pos) > 30.0 && e.pos.dist(seen_at) < 40.0, "a ghost stays where it was last seen: {e:?}");
+}
+#[test]
+fn classes_show_only_from_close_by() {
+    let mut w = board(serde_json::json!({"squads": [sq("eye", 0, 60.0, 100.0, &["wren_picket"]), sq("them", 1, 118.0, 100.0, &["lark_standard", "wren_picket"])]}));
+    run(&mut w, 1.0);
+    let e = w.view(0).enemies[0].clone();
+    assert!(e.now && e.count == 2 && e.ships.is_empty() && e.name == "Unknown ships" && e.eta.is_some(), "{e:?}");
+    let i = w.squad_ix(id(&w, "them")).unwrap();
+    w.squads[i].pos.x = 90.0;
+    run(&mut w, 0.5);
+    let e = w.view(0).enemies[0].clone();
+    assert_eq!(e.ships.iter().map(|s| s.class.as_str()).collect::<Vec<_>>(), ["destroyer", "corvette"]);
+}
+#[test]
+fn the_fog_grid_keeps_what_was_explored() {
+    let mut w = board(serde_json::json!({"bases": [base("home", "slip", 0, 40.0, 360.0)], "squads": [sq("eye", 0, 80.0, 80.0, &["wren_runner"])]}));
+    order(&mut w, "eye", to(500.0, 300.0)).unwrap();
+    run(&mut w, 1.0);
+    let cell = |w: &War, x: f32, z: f32| { let v = w.view(0); let g = unbase64(&v.fog.cells); assert_eq!(g.len(), v.fog.w * v.fog.h); g[(z / 400.0 * FOG_H as f32) as usize * FOG_W + (x / 600.0 * FOG_W as f32) as usize] };
+    assert_eq!((cell(&w, 80.0, 80.0), cell(&w, 500.0, 300.0)), (2, 0));
+    run(&mut w, 240.0);
+    assert_eq!((cell(&w, 80.0, 80.0), cell(&w, 500.0, 300.0)), (1, 2));
+}
+/// The one that matters: whatever the enemy does out of sight, the view, and so the computer's orders, stay the same.
+#[test]
+fn the_computer_cannot_see_hidden_things() {
+    let mut a = small(11);
+    a.set_ai(0, Some(AiSpec::default()), Difficulty::Foreman);
+    play(&mut a, 260.0);
+    a.pending = None;
+    a.last = None;
+    let mut b = a.clone();
+    let mut changed = 0;
+    let sight = b.sight_of(1);
+    let seen_now: Vec<Id> = a.view(1).enemies.iter().filter(|e| e.now).map(|e| e.id).collect();
+    // Everything of side 0 that side 1 cannot see right now is turned upside down.
+    for q in b.squads.iter_mut().filter(|q| q.side == 0 && !seen_now.contains(&q.id)) {
+        q.ships.push(Ship::new(90_000 + q.id, "Secret", stock("bastion_town")));
+        q.ships.iter_mut().for_each(|s| s.condition.hull = 0.31);
+        q.task = Task::Idle;
+        q.name = "Hidden name".into();
+        changed += 1;
+    }
+    for x in b.bases.iter_mut().filter(|x| x.side == 0 && sight.iter().all(|s| s.pos.dist(x.pos) > s.r)) {
+        x.stock = Stock::new(9.0e5, 9.0e5, 9.0e5);
+        x.walls = 0.2;
+        x.queue.clear();
+        x.berth.push(Ship::new(91_000 + x.id, "Secret", stock("bastion_fort")));
+        changed += 1;
+    }
+    b.sides[0].unlocked.push("rail".into());
+    b.sides[0].tokens = 9;
+    b.mines.push(Mine { id: 99_999, side: 0, pos: v3(230.0, 0.0, 5.0) });
+    b.drones.retain(|d| d.side == 1);
+    a.drones.retain(|d| d.side == 1);
+    assert!(changed >= 2, "the test has to hide something");
+    assert_eq!(serde_json::to_string(&a.view(1)).unwrap(), serde_json::to_string(&b.view(1)).unwrap());
+    let mut mind = a.sides[1].ai.clone().unwrap();
+    let mut twin = b.sides[1].ai.clone().unwrap();
+    assert_eq!(mind.think(&a.view(1)), twin.think(&b.view(1)));
+    let s = serde_json::to_string(&b.view(1)).unwrap();
+    assert!(!s.contains("Secret") && !s.contains("Hidden name"));
+}
+#[test]
+fn difficulty_changes_thinking_and_stock_but_not_sight() {
+    let spec = conquest(&ConquestSetup { size: MapSize::Small, seed: 3, ..Default::default() });
+    let (a, b) = (War::new(&spec, 3, Difficulty::Apprentice), War::new(&spec, 3, Difficulty::Foreman));
+    assert_eq!(a.sight_of(1), b.sight_of(1));
+    assert_eq!(a.squads.iter().map(|q| q.ships.clone()).collect::<Vec<_>>(), b.squads.iter().map(|q| q.ships.clone()).collect::<Vec<_>>());
+    let scrap = |w: &War, s: u8| w.bases.iter().find(|b| b.side == s).unwrap().stock.scrap;
+    assert!(scrap(&a, 1) < scrap(&b, 1) && scrap(&a, 0) == scrap(&b, 0));
+}
+
+// ---- meeting ----------------------------------------------------------------------------------
+#[test]
+fn contact_makes_a_battle_with_conditions_and_surroundings_and_stops_the_clock() {
+    let mut w = board(serde_json::json!({"zones": [{"env": "ice", "at": [200.0, 0.0, 200.0], "r": 60.0}], "squads": [sq("us", 0, 190.0, 200.0, &["lark_standard"]), sq("them", 1, 206.0, 200.0, &["wren_picket"])]}));
+    let i = w.squad_ix(id(&w, "us")).unwrap();
+    w.squads[i].ships[0].condition.hull = 0.5;
+    order(&mut w, "us", to(206.0, 200.0)).unwrap();
+    run(&mut w, 20.0);
+    let p = w.pending().unwrap();
+    assert_eq!((p.setup.env, p.setup.ambush, p.setup.base.is_none()), (Env::Ice, None, true));
+    assert_eq!(p.setup.sides[0].ships[0].condition.as_ref().unwrap().hull, 0.5);
+    let t = w.t();
+    run(&mut w, 5.0);
+    assert_eq!(w.t(), t, "time waits for the battle");
+    assert!(w.view(0).battle.is_some() && w.view(1).battle.is_some());
+}
+#[test]
+fn waiting_unseen_in_dust_is_an_ambush() {
+    let mut w = board(serde_json::json!({"zones": [{"env": "dust", "at": [300.0, 0.0, 200.0], "r": 90.0}], "squads": [sq("us", 0, 300.0, 200.0, &["lark_standard"]), sq("them", 1, 420.0, 200.0, &["shrike_hunter"])]}));
+    order(&mut w, "us", Task::Ambush).unwrap();
+    run(&mut w, 5.0);
+    order(&mut w, "them", to(180.0, 200.0)).unwrap();
+    run(&mut w, 200.0);
+    let p = w.pending().unwrap();
+    assert_eq!((p.setup.ambush, p.setup.env), (Some(0), Env::Dust));
+    let mut w = board(serde_json::json!({"squads": [sq("us", 0, 300.0, 200.0, &["lark_standard"])]}));
+    assert!(order(&mut w, "us", Task::Ambush).unwrap_err().contains("nowhere to hide"));
+}
+#[test]
+fn a_raid_brings_the_base_and_the_ships_in_its_dock() {
+    let mut g = sq("guard", 1, 300.0, 200.0, &["wren_picket"]);
+    g["dock"] = "target".into();
+    let mut w = board(serde_json::json!({"bases": [base("home", "slip", 0, 60.0, 200.0), base("target", "yard", 1, 300.0, 200.0)], "squads": [sq("us", 0, 270.0, 200.0, &["anvil_drop", "lark_standard"]), g]}));
+    let b = id(&w, "target");
+    run(&mut w, 1.0);
+    order(&mut w, "us", Task::Raid { base: b }).unwrap();
+    run(&mut w, 60.0);
+    let p = w.pending().unwrap();
+    assert_eq!((p.base, p.sides, p.setup.sides[1].ships.len()), (Some(b), [0, 1], 1));
+    assert_eq!((p.setup.base.as_ref().unwrap().tier, p.setup.base.as_ref().unwrap().guns.len()), (2, 4));
+}
+/// A mission's raiders go again when there is something to fight, and go home when they are spent. They never just stand there.
+#[test]
+fn raiders_go_again_and_then_go_home() {
+    let start = |ammo: f32| {
+        let mut r = sq("raid", 1, 300.0, 200.0, &["wren_picket"]);
+        r["locked"] = true.into();
+        r["task"] = serde_json::json!({"k": "raid", "base": "home"});
+        let mut w = board(serde_json::json!({"bases": [base("home", "slip", 0, 60.0, 200.0)], "squads": [r]}));
+        w.set_ai(1, Some(AiSpec { stance: Stance::Hold, ..Default::default() }), Difficulty::Journeyman);
+        let i = w.squad_ix(id(&w, "raid")).unwrap();
+        w.squads[i].task = Task::Idle;
+        w.squads[i].ships[0].condition.ammo = ammo;
+        w.squads[i].refresh();
+        w
+    };
+    let mut w = start(1.0);
+    run(&mut w, 30.0);
+    assert_eq!(squad(&w, "raid").task, Task::Idle, "it waits a little first");
+    run(&mut w, 15.0);
+    assert!(matches!(squad(&w, "raid").task, Task::Raid { .. }));
+    let mut w = start(0.0);
+    run(&mut w, 60.0);
+    assert!(w.squad(id(&w, "raid")).is_none(), "nothing left to shoot, and it is where it came in");
+}
+/// Whoever thinks second sees what the first has just done, so the sides take turns at being first.
+#[test]
+fn neither_side_always_moves_first() {
+    // The same map with the two places exchanged: over many wars the first place must not be worth much.
+    let mut won = [0, 0];
+    for seed in 1..=24 {
+        let mut w = small(seed);
+        w.set_ai(0, Some(AiSpec::default()), Difficulty::Journeyman);
+        play(&mut w, 5400.0);
+        match w.status {
+            Status::Won => won[0] += 1,
+            Status::Lost => won[1] += 1,
+            _ => {}
+        }
+    }
+    assert!(won[0] >= 5 && won[1] >= 5, "{won:?}");
+}
+#[test]
+fn an_escort_takes_the_fight_for_its_hauler() {
+    let mut w = board(serde_json::json!({"squads": [sq("mule", 0, 200.0, 200.0, &["mule_pack"]), sq("guard", 0, 200.0, 212.0, &["lark_standard"]), sq("wolf", 1, 230.0, 200.0, &["wren_cutter"])]}));
+    let (m, g) = (id(&w, "mule"), id(&w, "guard"));
+    order(&mut w, "guard", Task::Escort { squad: m }).unwrap();
+    run(&mut w, 1.0);
+    order(&mut w, "wolf", Task::Attack { squad: m }).unwrap();
+    run(&mut w, 60.0);
+    assert_eq!(w.pending().unwrap().squads[0], vec![g]);
+}
+#[test]
+fn a_missions_own_escort_goes_to_refuel_and_comes_back() {
+    let mut w = board(serde_json::json!({"bases": [base("home", "slip", 0, 60.0, 200.0)], "squads": [sq("mule", 0, 200.0, 200.0, &["mule_pack"]),
+        {"key": "guard", "side": 0, "name": "Guard", "at": [190.0, 0.0, 200.0], "ships": [{"stock": "wren_picket"}], "fuel": 0.2, "locked": true, "task": {"k": "escort", "squad": "mule"}}]}));
+    let mut been = false;
+    for _ in 0..200 {
+        run(&mut w, 1.0);
+        been |= squad(&w, "guard").docked.is_some();
+    }
+    assert!(been, "gone for fuel");
+    let g = squad(&w, "guard");
+    assert!(g.docked.is_none() && g.fuel > 0.5 && g.pos.dist(squad(&w, "mule").pos) < 12.0, "and back: {:?} fuel {}", g.pos, g.fuel);
+}
+#[test]
+fn mines_hurt_but_never_kill() {
+    let mut w = board(serde_json::json!({"squads": [sq("them", 1, 100.0, 200.0, &["wren_picket"])]}));
+    for i in 0..12 {
+        w.mines.push(Mine { id: 500 + i, side: 0, pos: v3(140.0, 0.0, 195.0 + i as f32) });
+    }
+    order(&mut w, "them", to(200.0, 200.0)).unwrap();
+    run(&mut w, 60.0);
+    let h = squad(&w, "them").ships[0].condition.hull;
+    assert!(w.mines.is_empty() && h > 0.0 && h < 0.5, "hull {h}");
+}
+
+// ---- after a battle ---------------------------------------------------------------------------
+fn clash() -> War {
+    let mut w = board(serde_json::json!({"bases": [base("home", "slip", 0, 60.0, 200.0), base("far", "slip", 1, 540.0, 200.0)],
+        "squads": [sq("us", 0, 290.0, 200.0, &["bastion_town", "lark_standard"]), sq("them", 1, 310.0, 200.0, &["wren_racks", "wren_picket"])]}));
+    w.sides[0].tokens = 2;
+    order(&mut w, "us", to(310.0, 200.0)).unwrap();
+    run(&mut w, 10.0);
+    w
+}
+#[test]
+fn a_battle_leaves_wrecks_knowledge_conditions_and_a_breather() {
+    let mut w = clash();
+    let r = settle(&mut w);
+    assert_eq!(w.wrecks.len(), 2, "both corvettes are gone");
+    assert!(!w.keys.is_empty() && w.squad(id(&w, "them")).is_none());
+    let us = squad(&w, "us");
+    let x = r.outcome.ships.iter().find(|s| s.id == us.ships[0].id).unwrap();
+    assert!((us.ships[0].condition.hull - x.condition.hull).abs() < 1e-6 && us.safe_until > w.t());
+    // Only parts whose rooms lived are in the wreck.
+    for k in &w.wrecks {
+        let d = k.blueprint.as_ref().unwrap();
+        let c = r.outcome.ships.iter().find(|s| s.side == 1 && r.setup.sides[1].ships.iter().any(|q| q.id == s.id && q.name == k.name)).unwrap();
+        let alive = c.condition.rooms.iter().chain(&c.condition.mounts).filter(|v| **v > 0.35).count() as i32;
+        assert_eq!(k.stock.parts.values().sum::<i32>() + k.computer.is_some() as i32, alive, "{}", d.name);
+    }
+    assert_eq!(w.sides[0].known.len(), 2);
+    assert_eq!(w.sides[0].tally.kills, 2);
+}
+#[test]
+fn the_first_result_is_the_one_that_counts() {
+    let mut w = clash();
+    let p = w.pending().unwrap();
+    let r = standin::run(&p.setup);
+    w.resolve(p.id, &r).unwrap();
+    assert!(w.resolve(p.id, &r).is_err());
+    let mut other = r.clone();
+    other.setup.seed ^= 1;
+    assert!(w.resolve(p.id, &other).is_err());
+    // Loading the save does not open it again.
+    let mut s = War::from_save(&w.to_save()).unwrap();
+    let mut out = r.clone();
+    out.setup.withdraw = vec![crate::battle::Withdraw { tick: 100, side: 0 }];
+    assert!(s.resolve(p.id, &out).is_err());
+    // Before the map moves on, a withdrawal ordered while watching is accepted, once.
+    w.resolve(p.id, &out).unwrap();
+    run(&mut w, 1.0);
+    assert!(w.resolve(p.id, &out).is_err());
+    // A result for some other battle is not.
+    let mut w = clash();
+    let id = w.pending().unwrap().id;
+    assert!(w.resolve(id, &other).is_err());
+}
+#[test]
+fn a_redraft_token_buys_one_fresh_start_and_costs_a_token() {
+    let mut w = clash();
+    let before = w.pending().unwrap();
+    settle(&mut w);
+    assert_eq!(w.view(0).redraft, Some(before.id));
+    w.command(0, Command::Redraft { battle: before.id }).unwrap();
+    let again = w.pending().unwrap();
+    assert!(again.setup.seed != before.setup.seed && again.setup.sides == before.setup.sides && w.sides[0].tokens == 1 && w.wrecks.is_empty());
+    settle(&mut w);
+    assert!(w.command(0, Command::Redraft { battle: again.id }).unwrap_err().contains("already"));
+    assert_eq!(w.sides[0].tokens, 1);
+}
+#[test]
+fn salvage_brings_parts_drawings_and_what_the_computer_knew() {
+    let mut w = board(serde_json::json!({"bases": [base("home", "slip", 0, 60.0, 200.0)], "squads": [sq("mule", 0, 90.0, 200.0, &["mule_pack"]), sq("dog", 0, 90.0, 220.0, &["wren_picket"])],
+        "wrecks": [{"key": "w", "name": "Old Sort", "at": [120.0, 0.0, 200.0], "stock": {"scrap": 100.0, "parts": {"rail_m": 1}}, "ship": {"stock": "shrike_lance"}, "computer": ["computer_m", ["thrifty"]]}]}));
+    run(&mut w, 1.0);
+    let k = id(&w, "w");
+    assert!(order(&mut w, "dog", Task::Salvage { wreck: k }).is_err(), "only haulers can");
+    let had = w.bases[0].stock.clone();
+    order(&mut w, "mule", Task::Salvage { wreck: k }).unwrap();
+    run(&mut w, 120.0);
+    let s = &w.bases[0].stock;
+    assert_eq!((s.count("rail_m") - had.count("rail_m"), w.wrecks.len(), w.sides[0].tally.salvaged), (1, 0, 1));
+    assert_eq!(w.sides[0].computers, vec![("computer_m".to_string(), vec![Trait::Thrifty])]);
+    assert!(w.sides[0].unlocked.contains(&"shrike".to_string()) && w.sides[0].known.iter().any(|k| k.salvaged), "a wreck shows how it was built");
+}
+
+// ---- bases ------------------------------------------------------------------------------------
+fn yard() -> War {
+    let mut q = sq("us", 0, 60.0, 200.0, &["lark_standard"]);
+    q["dock"] = "home".into();
+    board(serde_json::json!({"bases": [base("home", "slip", 0, 60.0, 200.0), base("tank", "depot", 0, 60.0, 60.0)], "squads": [q]}))
+}
+#[test]
+fn building_uses_the_shelf_first_and_scrap_for_the_rest() {
+    let mut w = yard();
+    let b = id(&w, "home");
+    let d = stock("wren_picket");
+    let bare = w.quote(0, b, &d, None).unwrap();
+    assert!((bare.scrap - d.check().stats.scrap as f32).abs() < 1.0 && bare.from_stock.is_empty());
+    let part = d.outside[0].part.clone();
+    w.bases[0].stock.add_part(&part, 1);
+    let q = w.quote(0, b, &d, None).unwrap();
+    assert!((bare.scrap - q.scrap - part_scrap(&part)).abs() < 0.01 && q.seconds < bare.seconds);
+    let had = w.bases[0].stock.scrap;
+    w.command(0, Command::Build { base: b, design: d.clone(), name: "New Broom".into() }).unwrap();
+    assert!((had - w.bases[0].stock.scrap - q.scrap).abs() < 0.01 && w.bases[0].stock.count(&part) == 0);
+    // Cancelling gives everything back.
+    w.command(0, Command::CancelBuild { base: b, index: 0 }).unwrap();
+    assert!((had - w.bases[0].stock.scrap).abs() < 0.01 && w.bases[0].stock.count(&part) == 1);
+    w.command(0, Command::Build { base: b, design: d, name: "New Broom".into() }).unwrap();
+    run(&mut w, q.seconds + 1.0);
+    assert_eq!(w.bases[0].berth[0].name, "New Broom");
+}
+#[test]
+fn a_base_builds_only_what_it_can_and_knows() {
+    let mut w = yard();
+    let (b, tank) = (id(&w, "home"), id(&w, "tank"));
+    assert!(w.quote(0, tank, &stock("wren_picket"), None).unwrap_err().contains("depot"));
+    assert!(w.quote(0, b, &stock("bastion_town"), None).unwrap_err().contains("yard"));
+    assert!(w.quote(0, b, &stock("dart_twin"), None).unwrap_err().contains("drawings"));
+    w.sides[0].unlocked.push("dart".into());
+    assert!(w.quote(0, b, &stock("dart_twin"), None).is_ok());
+    let mut d = stock("wren_picket");
+    d.inside.clear();
+    assert!(w.quote(0, b, &d, None).is_err(), "a ship without a computer is not built");
+    w.bases[0].stock.scrap = 10.0;
+    assert!(w.command(0, Command::Build { base: b, design: stock("wren_picket"), name: String::new() }).unwrap_err().contains("scrap"));
+    assert!(w.command(1, Command::Build { base: b, design: stock("wren_picket"), name: String::new() }).is_err(), "not the other side's base");
+}
+#[test]
+fn a_refit_costs_time_and_the_difference_and_gives_the_old_parts_back() {
+    let mut w = yard();
+    let (b, s) = (id(&w, "home"), squad(&w, "us").ships[0].clone());
+    let same = w.quote(0, b, &s.design, Some(s.id)).unwrap();
+    assert!(same.scrap == 0.0 && same.back.is_empty());
+    let mut d = s.design.clone();
+    let gone = d.outside.pop().unwrap();
+    let q = w.quote(0, b, &d, Some(s.id)).unwrap();
+    assert_eq!((q.scrap, q.back.get(&gone.part).copied()), (0.0, Some(1)));
+    let i = w.squad_ix(id(&w, "us")).unwrap();
+    w.squads[i].ships[0].condition.hull = 0.99;
+    let had = w.bases[0].stock.count(&gone.part);
+    w.command(0, Command::Refit { base: b, ship: s.id, design: d.clone() }).unwrap();
+    assert!(order(&mut w, "us", to(200.0, 200.0)).unwrap_err().contains("refit"));
+    run(&mut w, q.seconds + 1.0);
+    assert_eq!((w.bases[0].stock.count(&gone.part) - had, &squad(&w, "us").ships[0].design), (1, &d));
+    assert!(w.quote(0, b, &stock("wren_picket"), Some(s.id)).unwrap_err().contains("hull"));
+    assert!(order(&mut w, "us", to(200.0, 200.0)).is_ok());
+}
+#[test]
+fn a_dock_mends_fuels_and_loads_out_of_its_stock() {
+    let mut w = yard();
+    let i = w.squad_ix(id(&w, "us")).unwrap();
+    let c = &mut w.squads[i].ships[0].condition;
+    (c.hull, c.fuel, c.ammo) = (0.5, 0.1, 0.1);
+    c.rooms[0] = 0.0;
+    let had = w.bases[0].stock.clone();
+    run(&mut w, 10.0);
+    let mid = squad(&w, "us").ships[0].condition.clone();
+    assert!(mid.fuel > 0.1 && mid.fuel < 1.0, "it takes time");
+    run(&mut w, 110.0);
+    let c = &squad(&w, "us").ships[0].condition;
+    assert!(c.hull == 1.0 && c.fuel == 1.0 && c.ammo == 1.0 && c.rooms[0] == 1.0, "{c:?}");
+    assert!(w.bases[0].stock.fuel < had.fuel + 120.0 * 2.0 && w.bases[0].stock.scrap < had.scrap + 120.0 * 4.0);
+}
+#[test]
+fn walls_and_guns_grow_back_slowly_after_the_shooting_stops() {
+    let mut w = yard();
+    w.bases[0].walls = 0.0;
+    w.bases[0].guns = vec![0.0; 3];
+    w.bases[0].raided = w.t();
+    run(&mut w, 100.0);
+    assert_eq!(w.bases[0].walls, 0.0);
+    run(&mut w, 470.0);
+    assert!((w.bases[0].walls - 0.5).abs() < 0.01, "{}", w.bases[0].walls);
+}
+fn prize(walls: f32, guard: bool) -> War {
+    let mut t = base("prize", "slip", 1, 200.0, 200.0);
+    t["walls"] = walls.into();
+    let mut g = sq("guard", 1, 200.0, 200.0, &["wren_picket"]);
+    g["dock"] = "prize".into();
+    let mut squads = vec![sq("mule", 0, 190.0, 200.0, &["mule_pack"]), sq("dog", 0, 60.0, 60.0, &["wren_picket"])];
+    if guard {
+        squads.push(g);
+    }
+    let mut w = board(serde_json::json!({"bases": [base("home", "slip", 0, 60.0, 60.0), t, base("other", "depot", 1, 560.0, 380.0)], "squads": squads}));
+    run(&mut w, 0.5);
+    w
+}
+#[test]
+fn a_hauler_takes_an_open_base_in_twenty_seconds_with_all_it_holds() {
+    let mut w = prize(0.0, false);
+    let b = id(&w, "prize");
+    assert!(order(&mut w, "dog", Task::Capture { base: b }).is_err(), "warships cannot");
+    let scrap = w.base(b).unwrap().stock.scrap;
+    order(&mut w, "mule", Task::Capture { base: b }).unwrap();
+    run(&mut w, 15.0);
+    assert_eq!(w.base(b).unwrap().side, 1);
+    run(&mut w, 10.0);
+    let x = w.base(b).unwrap();
+    assert!(x.side == 0 && x.stock.scrap >= scrap && x.walls >= 0.3);
+}
+#[test]
+fn walls_guards_or_a_dead_computer_stop_a_capture() {
+    for (mut w, why) in [(prize(0.8, false), "walls"), (prize(0.0, true), "warships"), ({
+        let mut w = prize(0.0, false);
+        let i = w.squad_ix(id(&w, "mule")).unwrap();
+        w.squads[i].ships[0].condition.rooms.iter_mut().for_each(|r| *r = 0.0);
+        w.squads[i].refresh();
+        w
+    }, "computer")] {
+        let b = id(&w, "prize");
+        order(&mut w, "mule", Task::Capture { base: b }).unwrap();
+        run(&mut w, 60.0);
+        assert_eq!(w.base(b).unwrap().side, 1, "{why}");
+        assert!(w.sides[0].notices.iter().any(|n| n.text.contains(why)), "says so: {why}");
+    }
+}
+#[test]
+fn an_open_base_under_guns_builds_nothing() {
+    let mut w = prize(0.0, false);
+    let i = w.base_ix(id(&w, "prize")).unwrap();
+    w.start_build(i, stock("wren_picket"), String::new()).unwrap();
+    let left = w.bases[i].queue[0].left;
+    let q = w.squad_ix(id(&w, "dog")).unwrap();
+    w.squads[q].pos = w.bases[i].pos + v3(20.0, 0.0, 0.0);
+    run(&mut w, 5.0);
+    assert!(w.bases[i].queue[0].left == left && w.view(1).bases.iter().any(|b| b.besieged));
+    w.squads[q].pos = v3(60.0, 0.0, 60.0);
+    run(&mut w, 5.0);
+    assert!(w.bases[i].queue[0].left < left);
+}
+#[test]
+fn nobody_is_ever_stuck() {
+    // A last base with nothing left finds scrap for a corvette and a hauler.
+    let mut w = board(serde_json::json!({"bases": [base("home", "slip", 0, 60.0, 200.0), base("far", "slip", 1, 540.0, 200.0)]}));
+    w.bases[0].stock = Stock::default();
+    run(&mut w, 200.0);
+    assert!(w.bases[0].stock.scrap > 1150.0, "{}", w.bases[0].stock.scrap);
+    // With no base at all there is a lifeboat, and nobody may touch it.
+    w.hand_over(0, 1);
+    run(&mut w, 5.0);
+    let l = w.bases.iter().find(|b| b.side == 0).unwrap().clone();
+    assert_eq!(l.kind, BaseKind::Lifeboat);
+    w.command(0, Command::Build { base: l.id, design: stock("wren_picket"), name: String::new() }).unwrap();
+    assert!(w.quote(0, l.id, &stock("lark_standard"), None).is_err());
+    run(&mut w, 60.0);
+    assert_eq!(w.bases.iter().find(|b| b.side == 0).unwrap().berth.len(), 1);
+    // A depot is a base, but it cannot build, so the lifeboat stays.
+    let id = w.id();
+    let mut d = w.bases[0].clone();
+    (d.id, d.kind, d.side) = (id, BaseKind::Depot, 1);
+    w.bases.push(d);
+    let k = w.base_ix(id).unwrap();
+    w.hand_over(k, 0);
+    run(&mut w, 5.0);
+    assert!(w.bases.iter().any(|b| b.kind == BaseKind::Lifeboat));
+    // It is put away when a slip is taken again, and its ships come ashore.
+    w.hand_over(0, 0);
+    assert!(w.bases.iter().all(|b| b.kind != BaseKind::Lifeboat) && w.bases[0].berth.len() == 1);
+}
+#[test]
+fn squads_are_formed_in_dock_and_have_limits() {
+    let mut w = yard();
+    let b = id(&w, "home");
+    for k in 0..8 {
+        let s = Ship::new(700 + k, &format!("S{k}"), stock("wren_picket"));
+        w.bases[0].berth.push(s);
+    }
+    assert!(w.command(0, Command::FormSquad { base: b, ships: (700..707).collect(), name: String::new(), into: None }).unwrap_err().contains("six"));
+    w.command(0, Command::FormSquad { base: b, ships: vec![700, 701], name: "Pair".into(), into: None }).unwrap();
+    let us = id(&w, "us");
+    w.command(0, Command::FormSquad { base: b, ships: vec![700, 702], name: String::new(), into: Some(us) }).unwrap();
+    assert_eq!((squad(&w, "us").ships.len(), w.bases[0].berth.len(), w.squads.len()), (3, 5, 2));
+    for k in 703..706 {
+        w.command(0, Command::FormSquad { base: b, ships: vec![k], name: String::new(), into: None }).unwrap();
+    }
+    assert!(w.command(0, Command::FormSquad { base: b, ships: vec![706], name: String::new(), into: None }).unwrap_err().contains("Five squads"));
+}
+#[test]
+fn a_haul_route_moves_stock_until_told_otherwise() {
+    let mut w = yard();
+    let (a, b) = (id(&w, "tank"), id(&w, "home"));
+    let mut m = Ship::new(800, "Mule", stock("mule_pack"));
+    m.condition.fuel = 1.0;
+    w.bases[0].berth.push(m);
+    w.command(0, Command::FormSquad { base: b, ships: vec![800], name: "Mules".into(), into: None }).unwrap();
+    w.bases[0].stock.fuel = 0.0;
+    let q = w.squads.last().unwrap().id;
+    w.command(0, Command::Task { squad: q, task: Task::Haul { from: a, to: b, repeat: true } }).unwrap();
+    let had = w.bases[1].stock.fuel;
+    run(&mut w, 400.0);
+    assert!(had > 1000.0 && w.bases[0].stock.fuel > 900.0, "its own pumps would have reached about 400: {}", w.bases[0].stock.fuel);
+    assert!(matches!(w.squad(q).unwrap().task, Task::Haul { .. }));
+}
+
+// ---- missions ---------------------------------------------------------------------------------
+fn refs(v: &serde_json::Value, f: &mut dyn FnMut(&str, &serde_json::Value)) {
+    match v {
+        serde_json::Value::Object(m) => m.iter().for_each(|(k, v)| { f(k, v); refs(v, f) }),
+        serde_json::Value::Array(a) => a.iter().for_each(|v| refs(v, f)),
+        _ => {}
+    }
+}
+#[test]
+fn every_name_in_every_mission_exists() {
+    let cast: Vec<&str> = campaign::book().cast.iter().map(|p| p.id.as_str()).collect();
+    let c = catalog();
+    let keys: BTreeSet<&str> = c.hulls.iter().filter_map(|h| h.unlock.as_deref()).chain(c.inside.iter().filter_map(|p| p.unlock.as_deref())).chain(c.outside.iter().filter_map(|p| p.unlock.as_deref())).collect();
+    let mut given: BTreeSet<String> = BTreeSet::new();
+    assert_eq!(campaign::missions().len(), 12);
+    let ways: [&[&str]; 3] = [&[], &["shared"], &["cut"]];
+    for (n, m, way) in campaign::missions().iter().enumerate().flat_map(|(n, m)| ways.iter().map(move |w| (n, m, w))) {
+        let flags: BTreeMap<String, i32> = way.iter().map(|f| (f.to_string(), 1)).collect();
+        let m = &m.after(&flags);
+        let w = War::with_past(m, 1, Difficulty::Journeyman, Past { flags, ..Default::default() });
+        let trig: Vec<&str> = m.triggers.iter().map(|t| t.id.as_str()).collect();
+        assert_eq!(trig.iter().collect::<BTreeSet<_>>().len(), trig.len(), "{}: two triggers with one name", m.id);
+        let known = |k: &str| m.squads.iter().any(|s| s.key == k) || m.bases.iter().any(|b| b.key == k) || m.wrecks.iter().any(|w| w.key == k);
+        refs(&serde_json::to_value(m).unwrap(), &mut |k, v| {
+            let Some(s) = v.as_str() else { return };
+            let ok = match k {
+                "who" => cast.contains(&s),
+                "squad" | "base" | "wreck" | "dock" => known(s),
+                "trigger" => trig.contains(&s),
+                "part" => c.inside(s).is_some() || c.outside(s).is_some(),
+                "stock" => draw::stock(s).is_some(),
+                "hull" => s.is_empty() || c.hull(s).is_some(),
+                _ => true,
+            };
+            assert!(ok, "{}: {k} \"{s}\" is not known", m.id);
+        });
+        for o in &m.objectives {
+            assert!(!o.text.is_empty() && w.objectives.iter().any(|x| x.id == o.id));
+        }
+        for t in &m.triggers {
+            for a in &t.then {
+                match a {
+                    Act::Goal { id, .. } => assert!(m.objectives.iter().any(|o| o.id == *id), "{}: goal {id}", m.id),
+                    Act::Ask { choice } => assert!(m.choices.iter().any(|c| c.id == *choice), "{}: choice {choice}", m.id),
+                    Act::Unlock { key } => { given.insert(key.clone()); }
+                    _ => {}
+                }
+            }
+        }
+        for b in &m.bases {
+            b.stock.parts.keys().for_each(|p| assert!(c.inside(p).is_some() || c.outside(p).is_some(), "{}: part {p}", m.id));
+        }
+        given.extend(m.rewards.iter().cloned());
+        assert!(m.triggers.iter().any(|t| t.then.contains(&Act::Win)) && m.triggers.iter().any(|t| t.then.iter().any(|a| matches!(a, Act::Lose { .. }))), "{}: can be won and lost", m.id);
+        assert!(m.squads.iter().filter(|s| s.side == 0 && s.present && !s.locked).count() <= MAX_SQUADS && m.minutes >= 10 && m.minutes < m.minutes_to && m.minutes_to <= 180, "mission {}", n + 1);
+        assert!(!m.brief.is_empty() && !m.debrief.is_empty() && !m.teaches.is_empty());
+    }
+    let missing: Vec<_> = keys.iter().filter(|k| !given.contains(**k)).collect();
+    assert!(missing.is_empty(), "nobody ever finds {missing:?}");
+    assert!(given.iter().all(|k| keys.contains(k.as_str())), "{given:?}");
+}
+#[test]
+fn the_first_ship_has_a_gun_that_cannot_be_fed_and_moving_the_store_mends_it() {
+    let w = War::new(&campaign::mission("clocking_off").unwrap(), 1, Difficulty::Journeyman);
+    let s = w.squads.iter().filter(|q| q.side == 0).flat_map(|q| &q.ships).find(|s| ai::feed_guns(&s.design).is_some()).expect("a ship with a hungry gun");
+    let st = s.design.check().stats;
+    assert!(st.ammo_total > 0.0 && st.ammo_fed < st.ammo_total);
+    let fixed = ai::feed_guns(&s.design).unwrap();
+    let after = fixed.check().stats;
+    assert!(after.ammo_fed == after.ammo_total && ai::feed_guns(&fixed).is_none() && fixed.check().buildable());
+    assert_eq!(fixed.inside.len(), s.design.inside.len());
+}
+#[test]
+fn the_first_mission_can_be_won_and_fights_within_three_minutes() {
+    let mut w = War::new(&campaign::mission("clocking_off").unwrap(), 2, Difficulty::Journeyman);
+    w.set_ai(0, Some(AiSpec::default()), Difficulty::Journeyman);
+    let mut first = None;
+    while w.status == Status::Running && w.t() < 900.0 {
+        w.step(1.0);
+        if w.pending.is_some() {
+            first = first.or(Some(w.t()));
+            w.autoplay();
+        }
+    }
+    assert_eq!(w.status, Status::Won, "{}", w.why);
+    assert!(first.unwrap() < 180.0);
+}
+#[test]
+fn triggers_objectives_and_choices_work() {
+    let mut w = board(serde_json::json!({
+        "bases": [base("home", "slip", 0, 60.0, 200.0)], "squads": [sq("us", 0, 60.0, 100.0, &["wren_picket"]), {"key": "late", "side": 1, "name": "Late", "at": [500.0, 0.0, 300.0], "ships": [{"stock": "wren_picket"}], "present": false}],
+        "objectives": [{"id": "go", "text": "Go", "main": true, "shown": true, "goal": {"k": "reach", "at": [100.0, 0.0, 100.0], "r": 10.0}}, {"id": "side", "text": "Later", "main": false}],
+        "choices": [{"id": "c", "who": "sefa", "text": "?", "options": [["A", "a"], ["B", "b"]]}],
+        "triggers": [
+            {"id": "there", "when": [{"k": "reach", "at": [100.0, 0.0, 100.0], "r": 10.0, "side": 0}], "then": [{"a": "goal", "id": "go", "state": "done"}, {"a": "goal", "id": "side", "state": "open"}, {"a": "arrive", "squad": "late"}, {"a": "ask", "choice": "c"}]},
+            {"id": "b", "when": [{"k": "chose", "choice": "c", "option": 1}], "then": [{"a": "flag", "flag": "cold", "n": 2}, {"a": "unlock", "key": "rail"}, {"a": "clock", "text": "Tea", "s": 60.0}]},
+            {"id": "end", "when": [{"k": "after", "trigger": "b", "s": 30.0}], "then": [{"a": "win"}]}]
+    }));
+    let state = |w: &War, k: &str| w.objectives.iter().find(|o| o.id == k).unwrap().state;
+    run(&mut w, 2.0);
+    assert!(w.view(0).objectives.len() == 1 && w.squads.len() == 1, "hidden things stay hidden");
+    order(&mut w, "us", to(100.0, 100.0)).unwrap();
+    run(&mut w, 60.0);
+    assert_eq!((state(&w, "go"), state(&w, "side"), w.squads.len()), (GoalState::Done, GoalState::Open, 2));
+    assert!(w.view(0).choice.is_some() && w.view(1).choice.is_none());
+    assert!(w.command(0, Command::Choose { choice: "c".into(), option: 7 }).is_err());
+    w.command(0, Command::Choose { choice: "c".into(), option: 1 }).unwrap();
+    run(&mut w, 2.0);
+    assert!(w.flags["cold"] == 2 && w.sides[0].unlocked.contains(&"rail".into()) && w.view(0).clock.is_some());
+    run(&mut w, 31.0);
+    assert_eq!(w.status, Status::Won);
+}
+
+/// Something of ours that has done well against Ember, for its Foreman to copy.
+fn met(id: &str, kills: u32) -> Known {
+    Known { design: stock(id), met: 2, kills, salvaged: false, last: 0.0 }
+}
+#[test]
+fn the_choice_at_timekeeping_changes_the_maps_that_follow() {
+    let map = |id: &str, f: &str| campaign::mission(id).unwrap().after(&[(f.to_string(), 1)].into());
+    for id in ["short_commons", "the_crucible"] {
+        let (a, b) = (map(id, "shared"), map(id, "cut"));
+        let keys = |m: &MapSpec| m.bases.iter().map(|b| (b.key.clone(), b.side)).collect::<Vec<_>>();
+        let jobs = |m: &MapSpec| m.objectives.iter().map(|o| (o.id.clone(), o.text.clone())).collect::<Vec<_>>();
+        assert!(keys(&a) != keys(&b) && jobs(&a) != jobs(&b) && a.squads != b.squads, "{id}");
+    }
+    let helped = |m: &MapSpec| m.squads.iter().filter(|q| q.key == "night" && q.side == 0).count();
+    assert_eq!((helped(&map("short_commons", "shared")), helped(&map("short_commons", "cut"))), (1, 0));
+}
+#[test]
+fn the_foreman_fields_your_best_drawings_and_owns_up() {
+    let past = Past { seen_by_ember: vec![met("lark_brawler", 0), met("shrike_hunter", 9), met("dart_twin", 3), met("mule_pack", 0)], ..Default::default() };
+    let w = War::with_past(&campaign::mission("foreman").unwrap(), 3, Difficulty::Journeyman, past);
+    let lead = &squad(&w, "copy").ships[0];
+    assert_eq!((lead.design.hull.as_str(), lead.name.as_str(), lead.design.name.as_str()), ("destroyer_shrike", "Second Opinion, corrected", "Foreman's Second Opinion"));
+    assert!(lead.design.check().buildable() && squad(&w, "copy").ships[1].design.hull == "corvette_dart");
+    let said = |w: &War| w.story.iter().map(|l| l.text.clone()).collect::<Vec<_>>().join("\n");
+    let mut w = w;
+    run(&mut w, 2.0);
+    assert!(said(&w).contains("Second Opinion, corrected") && said(&w).contains("This is your Second Opinion. I ") && !said(&w).contains('{'), "{}", said(&w));
+    // With nothing to copy the mission stands as written.
+    let mut w = War::new(&campaign::mission("foreman").unwrap(), 3, Difficulty::Journeyman);
+    assert_eq!(squad(&w, "copy").ships[0].name, "Stubborn, corrected");
+    run(&mut w, 2.0);
+    assert!(!said(&w).contains('{'));
+}
+#[test]
+fn a_copy_built_by_ember_is_recognised_once() {
+    for (flag, who) in [("shared", "foreman"), ("cut", "sefa")] {
+        let mut w = board(serde_json::json!({"squads": [sq("us", 0, 100.0, 100.0, &["wren_picket"]), sq("them", 1, 125.0, 100.0, &["wren_picket"])],
+            "objectives": [{"id": "x", "text": "x"}]}));
+        w.set_ai(1, Some(AiSpec { stance: Stance::Hold, ..Default::default() }), Difficulty::Journeyman);
+        let key = squad(&w, "them").ships[0].sum.key.clone();
+        w.sides[1].ai.as_mut().unwrap().notes.push((key, "This is your Doorstep. The Foreman filled the empty mount.".into()));
+        w.flags.insert(flag.into(), 1);
+        run(&mut w, 100.0);
+        assert_eq!(w.story.len(), 1, "{:?}", w.story);
+        assert!(w.story[0].who == who && w.story[0].text.contains("your Doorstep."), "{:?}", w.story[0]);
+    }
+}
+#[test]
+fn the_assay_yard_draws_against_what_it_has_seen() {
+    let seen = |id: &str| {
+        let w = War::with_past(&campaign::mission("marked_drawings").unwrap(), 3, Difficulty::Journeyman, Past { seen_by_ember: vec![met(id, 2)], ..Default::default() });
+        (squad(&w, "red").ships[0].design.clone(), w.notes["counter"].clone())
+    };
+    let (a, b) = (seen("lark_racks"), seen("lark_wall"));
+    assert!(a.0 != b.0 && a.1 != b.1, "{a:?} {b:?}");
+}
+
+// ---- campaign ---------------------------------------------------------------------------------
+#[test]
+fn the_campaign_carries_ships_drawings_and_choices_forward() {
+    let mut c = campaign::Campaign::new(5, Difficulty::Journeyman);
+    let mut w = c.start().unwrap();
+    assert!(c.finish(&w).is_err(), "not while it runs");
+    let mut lost = w.clone();
+    lost.status = Status::Lost;
+    let d = c.finish(&lost).unwrap();
+    assert!(!d.won && c.next == 0 && c.tries == 1 && !d.lines.is_empty());
+    let k = w.squads.iter().position(|q| q.side == 0 && q.armed()).unwrap();
+    w.squads[k].ships[0].battles = 3;
+    w.squads[k].ships[0].traits = vec![Trait::Slippery];
+    w.squads[k].ships[0].condition.hull = 0.2;
+    let vet = w.squads[k].ships[0].name.clone();
+    w.flags.insert("conduct".into(), 1);
+    w.status = Status::Won;
+    w.sides[0].unlocked.push("dart".into());
+    let d = c.finish(&w).unwrap();
+    assert!(d.won && c.next == 1 && d.veterans == [vet.clone()] && d.unlocked == ["dart"]);
+    let c = campaign::Campaign::from_save(&serde_json::to_string(&c).unwrap()).unwrap();
+    let w = c.start().unwrap();
+    let s = w.squads.iter().flat_map(|q| &q.ships).filter(|s| s.name == vet).collect::<Vec<_>>();
+    assert!(s.len() == 1 && s[0].traits == [Trait::Slippery] && s[0].condition.hull == 1.0, "mended, remembered, and only one of it");
+    assert!(w.flags["conduct"] == 1 && w.sides[0].unlocked.contains(&"dart".into()));
+}
+#[test]
+fn both_endings_can_be_reached_and_depend_on_choice_and_conduct() {
+    let f = |v: &[(&str, i32)]| campaign::ending(&v.iter().map(|(k, n)| (k.to_string(), *n)).collect());
+    assert_eq!(f(&[("shared", 1), ("conduct", 4)]), "open_yard");
+    assert_eq!(f(&[("shared", 1), ("conduct", 3)]), "new_owners");
+    assert_eq!(f(&[("cut", 1), ("conduct", 6)]), "new_owners");
+    assert_eq!(f(&[("cut", 1), ("conduct", 7)]), "open_yard");
+    let b = campaign::book();
+    for e in ["open_yard", "new_owners"] {
+        assert!(b.endings.iter().any(|x| x.id == e && x.lines.len() > 4));
+    }
+    let most: i32 = campaign::missions().iter().flat_map(|m| &m.triggers).flat_map(|t| &t.then).filter_map(|a| if let Act::Flag { flag, n } = a { (flag == "conduct").then_some(*n) } else { None }).sum();
+    assert!(most >= 9, "enough chances to behave well: {most}");
+}
+
+// ---- maps nobody drew -------------------------------------------------------------------------
+#[test]
+fn conquest_maps_are_fair_and_different() {
+    for size in [MapSize::Small, MapSize::Medium, MapSize::Large] {
+        let mut seen = BTreeSet::new();
+        for seed in 0..20 {
+            let m = conquest(&ConquestSetup { size, seed, density: (seed % 5) as f32 / 4.0, ..Default::default() });
+            let turned = |p: P| [m.size[0] - p[0], p[1], m.size[1] - p[2]];
+            for b in &m.bases {
+                let o = m.bases.iter().find(|o| p3(o.at).dist(p3(turned(b.at))) < 1.0).unwrap_or_else(|| panic!("seed {seed}: {} has no twin", b.name));
+                assert!(o.kind == b.kind && o.walls == b.walls && (b.side == 2) == (o.side == 2));
+            }
+            for z in &m.zones {
+                assert!(m.zones.iter().any(|o| o.env == z.env && o.r == z.r && p3(o.at).dist(p3(turned(z.at))) < 1.0), "seed {seed}");
+            }
+            seen.insert(serde_json::to_string(&m.bases).unwrap());
+        }
+        assert_eq!(seen.len(), 20);
+    }
+    let e = conquest(&ConquestSetup { faction: Faction::Ember, ..Default::default() });
+    assert!(e.sides[0].faction == Faction::Ember && e.sides[1].faction == Faction::Halyard && e.sides[0].ai.is_none());
+}
+#[test]
+fn conquest_is_won_by_leaving_the_other_side_no_base() {
+    let mut w = small(2);
+    w.sides[1].ai = None;
+    let k = w.bases.iter().position(|b| b.side == 1).unwrap();
+    w.hand_over(k, 0);
+    run(&mut w, 60.0);
+    assert_eq!(w.status, Status::Running);
+    assert!(w.view(1).baseless.is_some());
+    run(&mut w, BASELESS);
+    assert_eq!(w.status, Status::Won);
+}
+#[test]
+fn skirmish_and_range_refuse_what_cannot_fight() {
+    let d = stock("lark_standard");
+    assert!(skirmish(&Skirmish::default()).is_err());
+    assert!(skirmish(&Skirmish { fleets: [vec![d.clone(); 7], vec![d.clone()]], ..Default::default() }).is_err());
+    let mut broken = d.clone();
+    broken.inside.clear();
+    assert!(test_range(&broken, RangeTarget::Hulk, Env::Clear, 1).is_err());
+    for t in [RangeTarget::Hulk, RangeTarget::Runners, RangeTarget::Sparring, RangeTarget::Mirror] {
+        let s = test_range(&d, t, Env::Clear, 1).unwrap();
+        let armed = s.sides[1].ships.iter().any(|x| sum_up(&x.design).armed);
+        assert_eq!(armed, matches!(t, RangeTarget::Sparring | RangeTarget::Mirror), "{t:?}");
+    }
+    let r = crate::battle::run(&test_range(&d, RangeTarget::Hulk, Env::Clear, 1).unwrap());
+    assert!(r.outcome.ships.iter().filter(|s| s.side == 1).all(|s| s.damage_dealt == 0.0));
+}
+
+// ---- challenges -------------------------------------------------------------------------------
+#[test]
+fn challenge_enemies_sail_under_their_own_names() {
+    for c in super::challenges::challenges() {
+        let named = c.enemy_named();
+        assert_eq!(named.iter().map(|n| n.1.clone()).collect::<Vec<_>>(), c.enemy_ships());
+        assert!(named.iter().all(|n| !n.0.trim().is_empty()), "{}", c.id);
+    }
+    let c = super::challenges::challenge("three_small_problems").unwrap();
+    assert_eq!(c.enemy_named().iter().map(|n| n.0.as_str()).collect::<Vec<_>>(), ["Problem", "Problem 2", "Problem 3"]);
+}
+#[test]
+fn a_challenge_ship_has_a_name_of_its_own() {
+    // Review 3, R21: "Second Opinion" was a stock Shrike, a squad in mission 7 and a missile Lark.
+    use crate::drafting::{names, stock_designs};
+    let mut taken: BTreeSet<String> = stock_designs().iter().map(|s| s.design.name.clone()).collect();
+    for m in campaign::missions() {
+        let v = serde_json::to_value(m).unwrap();
+        fn walk(v: &serde_json::Value, out: &mut BTreeSet<String>) {
+            match v {
+                serde_json::Value::Object(o) => o.iter().for_each(|(k, x)| match x.as_str() {
+                    Some(n) if k == "name" => drop(out.insert(n.into())),
+                    _ => walk(x, out),
+                }),
+                serde_json::Value::Array(a) => a.iter().for_each(|x| walk(x, out)),
+                _ => {}
+            }
+        }
+        walk(&v, &mut taken);
+    }
+    taken.extend([names::HALYARD_SHIPS, names::EMBER_SHIPS, names::HALYARD_SQUADS, names::EMBER_SQUADS].concat().iter().map(|s| s.to_string()));
+    taken.remove("");
+    for c in super::challenges::challenges() {
+        for e in &c.enemy {
+            assert!(taken.insert(e.name.clone()), "{}: {} is used elsewhere", c.id, e.name);
+        }
+    }
+}
+#[test]
+fn medal_words_know_how_many_ships_there_are() {
+    use super::challenges::Target;
+    assert_eq!(Target::Hull { least: 0.5 }.words(1), "Finish with at least 50% of your hull left");
+    assert_eq!(Target::Hull { least: 0.5 }.words(4), "Finish with at least 50% of all your hulls left");
+    assert_eq!(Target::Lost { most: 0 }.words(1), "Bring your ship home");
+}
+#[test]
+fn twenty_four_challenges_with_rules_that_bite() {
+    use super::challenges::*;
+    let all = challenges();
+    assert_eq!(all.len(), 24);
+    assert_eq!(all.iter().map(|c| &c.id).collect::<BTreeSet<_>>().len(), 24);
+    for c in all {
+        assert!(campaign::book().cast.iter().any(|p| p.id == c.who) && !c.silver.is_empty() && !c.gold.is_empty() && !c.hint.is_empty(), "{}", c.id);
+        assert!(c.enemy_ships().iter().all(|d| d.check().buildable()) && (c.base.is_some() || !c.enemy.is_empty()), "{}", c.id);
+        assert!(c.limits.ships >= 1 && c.limits.ships <= SQUAD_SIZE && !c.limits.words().is_empty());
+        assert!(!c.refuse(&[]).is_empty() && !c.refuse(&vec![stock("rookery_wings"); 7]).is_empty(), "{}", c.id);
+    }
+    let c = challenge("no_shells").unwrap();
+    let why = c.refuse(&[stock("lark_standard")]);
+    assert!(why.iter().any(|w| w.contains("guns")) && c.setup(&[stock("lark_standard")]).is_err());
+    assert!(challenge("four_of_a_kind").unwrap().refuse(&[stock("lark_standard"), stock("lark_wall")]).iter().any(|w| w.contains("same drawing")));
+}
+#[test]
+fn medals_follow_the_record() {
+    use super::challenges::*;
+    let c = challenge("three_small_problems").unwrap();
+    let s = c.setup(&[stock("lark_standard")]).unwrap();
+    let mut r = crate::battle::run(&s);
+    let j = c.judge(&r);
+    assert_eq!(j, c.judge(&crate::battle::run(&s)), "the same fleet gets the same medal");
+    r.outcome.verdict = crate::battle::Verdict::Side0;
+    r.outcome.ticks = 20 * 10;
+    let j = c.judge(&r);
+    assert!(j.medal >= Medal::Silver && j.lines[0].2, "{j:?}");
+    r.outcome.ticks = 20 * 119;
+    assert_eq!(c.judge(&r).medal, Medal::Bronze);
+    r.outcome.verdict = crate::battle::Verdict::Draw;
+    assert_eq!(c.judge(&r).medal, Medal::None);
+}
+#[test]
+fn a_whole_small_war_ends() {
+    let mut w = small(6);
+    w.set_ai(0, Some(AiSpec::default()), Difficulty::Journeyman);
+    play(&mut w, 9000.0);
+    assert_ne!(w.status, Status::Running, "after {}", clock_text(w.t()));
+}
+
+// ---- found in review ---
+#[test]
+fn a_refit_that_finds_its_ship_gone_makes_no_parts_out_of_nothing() {
+    let mut w = yard();
+    let (b, s) = (id(&w, "home"), squad(&w, "us").ships[0].clone());
+    let mut d = s.design.clone();
+    let gone = d.outside.pop().unwrap();
+    w.command(0, Command::Refit { base: b, ship: s.id, design: d }).unwrap();
+    // The ship is lost before the crane is done with it.
+    w.squads.clear();
+    run(&mut w, 60.0);
+    assert_eq!((w.bases[0].queue.len(), w.bases[0].stock.count(&gone.part)), (0, 0));
+}
+#[test]
+fn a_refit_is_not_a_free_repair() {
+    let mut w = yard();
+    let (b, us) = (id(&w, "home"), id(&w, "us"));
+    let i = w.squad_ix(us).unwrap();
+    let mut s = w.squads[i].ships[0].clone();
+    // A gun is shot away. Taking it off gives scrap, not a new gun.
+    let gun = s.design.outside[0].part.clone();
+    let same = s.design.outside.iter().filter(|o| o.part == gun).count() as i32;
+    for (m, o) in s.design.outside.iter().enumerate() {
+        if o.part == gun {
+            s.condition.mounts[m] = 0.0;
+        }
+    }
+    w.squads[i].ships[0].condition = s.condition.clone();
+    let mut d = s.design.clone();
+    d.outside.retain(|o| o.part != gun);
+    let q = w.quote(0, b, &d, Some(s.id)).unwrap();
+    assert!(same > 0 && !q.back.contains_key(&gun), "{:?}", q.back);
+    // Moving a wrecked part one square along does not mend it.
+    let k = (0..s.design.inside.len()).find_map(|k| {
+        [(1, 0), (-1, 0), (0, 1), (0, -1)].iter().find_map(|(x, z)| {
+            let mut p = s.design.inside[k].clone();
+            p.x += x;
+            p.z += z;
+            s.design.cannot_place(&p, Some(k)).is_none().then_some((k, p))
+        })
+    });
+    let (k, p) = k.expect("some part has room to move");
+    let mut d = s.design.clone();
+    d.inside[k] = p;
+    let part = d.inside[k].part.clone();
+    for (r, x) in s.design.inside.iter().enumerate() {
+        if x.part == part {
+            s.condition.rooms[r] = 0.0;
+        }
+    }
+    let mut t = s.clone();
+    bases::refit(&mut t, d);
+    assert_eq!(t.condition.rooms[k], 0.0);
+}
+#[test]
+fn ids_only_go_up_even_after_a_redraft() {
+    let mut w = clash();
+    let p = w.pending().unwrap();
+    settle(&mut w);
+    let last = w.view(0).notices.last().unwrap().id;
+    w.command(0, Command::Redraft { battle: p.id }).unwrap();
+    settle(&mut w);
+    assert!(w.view(0).notices.last().unwrap().id > last, "the screen would not show the second result");
+}
+#[test]
+fn a_broken_clock_does_not_spoil_the_save() {
+    let mut w = small(3);
+    w.step(f32::NAN);
+    w.step(1.0);
+    assert!(w.t() > 0.5);
+    War::from_save(&w.to_save()).unwrap();
+}
+// ---- what the map screen asks -------------------------------------------------------------------
+#[test]
+fn asking_whether_an_order_is_possible_changes_nothing_and_agrees_with_giving_it() {
+    let mut w = prize(0.0, false);
+    let before = w.to_save();
+    let b = id(&w, "prize");
+    for k in ["mule", "dog"] {
+        for task in [Task::Capture { base: b }, Task::Dock { base: b }, Task::Dock { base: id(&w, "home") }, Task::Raid { base: b }, to(90.0, 90.0), Task::Salvage { wreck: 999_999 }] {
+            let s = id(&w, k);
+            let asked = w.may(0, s, &task);
+            assert_eq!(w.to_save(), before, "asking is free");
+            assert_eq!(asked, w.clone().command(0, Command::Task { squad: s, task }));
+        }
+    }
+    let s = id(&w, "mule");
+    assert!(w.may(1, s, &Task::Idle).is_err(), "not theirs to order");
+    w.step(TICK);
+}
+#[test]
+fn a_ship_in_the_queue_can_be_drawn_from_the_view() {
+    let mut w = prize(0.0, false);
+    let d = stock("wren_picket");
+    w.command(0, Command::Build { base: id(&w, "home"), design: d.clone(), name: "New Broom".into() }).unwrap();
+    let v = w.view(0);
+    assert_eq!(v.designs[&v.bases[0].queue[0].design], d);
+}
+#[test]
+fn a_fight_between_others_is_marked_as_none_of_ours() {
+    let mut n = base("nobody", "depot", 2, 300.0, 200.0);
+    n["walls"] = 0.6.into();
+    let mut w = board(serde_json::json!({"bases": [base("home", "slip", 0, 60.0, 60.0), base("far", "slip", 1, 560.0, 380.0), n], "squads": [sq("dogs", 1, 330.0, 200.0, &["lark_standard"])]}));
+    let b = id(&w, "nobody");
+    order(&mut w, "dogs", Task::Raid { base: b }).unwrap();
+    for _ in 0..400 {
+        w.step(TICK);
+        if w.pending().is_some() {
+            break;
+        }
+    }
+    let p = w.pending().expect("they meet the base's guns").clone();
+    assert!(!p.sides.contains(&0));
+    assert!(!w.view(0).battle.unwrap().ours && w.view(1).battle.unwrap().ours);
+}
+#[test]
+fn scrap_can_be_kept_for_building() {
+    let hurt = |on: bool| {
+        let mut w = yard();
+        let b = id(&w, "home");
+        w.command(0, Command::SaveScrap { base: b, on }).unwrap();
+        let i = w.squad_ix(id(&w, "us")).unwrap();
+        w.squads[i].ships[0].condition.hull = 0.2;
+        let had = w.bases[0].stock.scrap;
+        run(&mut w, 20.0);
+        (w.bases[0].stock.scrap - had, squad(&w, "us").ships[0].condition.hull)
+    };
+    let (spent, saved) = (hurt(false), hurt(true));
+    assert!(saved.0 > spent.0 && saved.1 > 0.2 && saved.1 < spent.1, "{spent:?} {saved:?}");
+}
+#[test]
+fn an_empty_base_says_so_once() {
+    let mut w = yard();
+    w.bases.retain(|b| b.kind != BaseKind::Depot);
+    w.bases[0].stock.fuel = 0.0;
+    let i = w.squad_ix(id(&w, "us")).unwrap();
+    w.squads[i].ships.iter_mut().for_each(|s| s.condition.fuel = 0.0);
+    run(&mut w, 60.0);
+    assert_eq!(w.sides[0].notices.iter().filter(|n| n.text.contains("out of fuel. Haul")).count(), 1);
+}
+#[test]
+fn the_setting_changes_what_comes_and_when_but_not_what_ships_are() {
+    let levels = [Difficulty::Apprentice, Difficulty::Journeyman, Difficulty::Master, Difficulty::Foreman];
+    let of = |m: &MapSpec, k: &str| m.squads.iter().find(|q| q.key == k).unwrap().clone();
+    let all: Vec<MapSpec> = levels.iter().map(|l| campaign::mission("two_kettles").unwrap().at_level(*l)).collect();
+    let n = |m: &MapSpec, k: &str| of(m, k).ships.iter().map(|s| s.n.unwrap_or(1)).sum::<u32>();
+    assert_eq!(all.iter().map(|m| n(m, "a2")).collect::<Vec<_>>(), [3, 4, 4, 5]);
+    assert!(all.windows(2).all(|m| of(&m[0], "a1").ships[1].hurt >= of(&m[1], "a1").ships[1].hurt));
+    // Fitting a map twice changes nothing more.
+    assert_eq!(all[3].at_level(Difficulty::Apprentice), all[3]);
+    for m in &all {
+        // A countdown ends when the squad it is about sets out, and what is said about its size is true.
+        let due = |id: &str| m.triggers.iter().find(|t| t.id == id).unwrap().when.iter().find_map(|c| if let Cond::Time { s } = c { Some(*s) } else { None }).unwrap();
+        let clock = |id: &str| m.triggers.iter().find(|t| t.id == id).unwrap().then.iter().find_map(|a| if let Act::Clock { s, .. } = a { Some(*s) } else { None }).unwrap();
+        assert!((clock("open") - due("a1")).abs() < 1.5 && (clock("a1") + due("a1") - due("a2")).abs() < 1.5);
+        assert!(due("a1") >= 60.0);
+        let says = serde_json::to_string(&m.triggers).unwrap();
+        assert!(says.contains(&format!("First wave. {}.", ["", "One", "Two", "Three", "Four"][n(m, "a1") as usize])), "{says}");
+    }
+    // A ship of the same drawing is the same ship on every setting.
+    let ships: Vec<ShipSum> = levels[..2].iter().map(|l| { let mut w = War::new(&campaign::mission("two_kettles").unwrap(), 4, *l); let q = of(&w.spec, "a1"); w.bring_in(&q); w.squads.last().unwrap().ships[0].sum.clone() }).collect();
+    assert_eq!(ships[0], ships[1]);
+    // Nothing in the words is left unfilled, in any mission.
+    for m in campaign::missions() {
+        for l in levels {
+            let t = serde_json::to_string(&m.at_level(l)).unwrap();
+            assert!(!t.contains("{n:") && !t.contains("{N:"), "{}", m.id);
+        }
+    }
+}
+/// Kiln's side job, with nothing but the orders a player has: go to the rocks it is said to rest by, and attack what is seen there.
+#[test]
+fn tanker_six_can_be_caught_from_home_and_from_kiln() {
+    for level in [Difficulty::Apprentice, Difficulty::Journeyman, Difficulty::Master, Difficulty::Foreman] {
+        for from in [[80.0, 0.0, 200.0], [470.0, 0.0, 150.0]] {
+            let mut w = War::new(&campaign::mission("kiln").unwrap(), 3, level);
+            let i = w.squad_ix(id(&w, "lark")).unwrap();
+            let lark = w.squads[i].id;
+            w.command(0, Command::Task { squad: lark, task: Task::Go { path: vec![p3(from)] } }).unwrap();
+            // Out of reach of Kiln's own guard while it waits.
+            w.squads.retain(|q| q.name != "Kiln guard");
+            while !w.fired.contains_key("tanker") {
+                w.step(1.0);
+                w.autoplay();
+            }
+            assert!(w.objectives.iter().any(|o| o.id == "tanker" && o.state == GoalState::Open && o.at.is_some()));
+            // Ten seconds to think about it.
+            run(&mut w, 10.0);
+            let i = w.squad_ix(lark).unwrap();
+            w.squads[i].pos = p3(from);
+            w.command(0, Command::Task { squad: lark, task: to(300.0, 340.0) }).unwrap();
+            while w.status == Status::Running && w.t() < 700.0 && w.objectives.iter().any(|o| o.id == "tanker" && o.state == GoalState::Open) {
+                w.step(1.0);
+                w.autoplay();
+                let v = w.view(0);
+                if let Some(e) = v.enemies.iter().find(|e| e.now && e.name == "Tanker Six") {
+                    let _ = w.command(0, Command::Task { squad: lark, task: Task::Attack { squad: e.id } });
+                }
+            }
+            assert!(w.objectives.iter().any(|o| o.id == "tanker" && o.state == GoalState::Done), "{level:?} from {from:?}");
+        }
+    }
+}
+#[test]
+fn a_wreck_asked_for_by_name_counts_only_for_whoever_strips_it() {
+    let mut w = War::new(&campaign::mission("finders").unwrap(), 3, Difficulty::Journeyman);
+    let k = id(&w, "partner");
+    assert!(!w.sides[0].wreck_seen.contains_key(&k), "nobody knows of it at first");
+    w.sides[0].tally.salvaged = 5;
+    run(&mut w, 10.0);
+    w.squads.retain(|q| q.name != "Weights and Measures");
+    run(&mut w, 5.0);
+    assert!(w.objectives.iter().any(|o| o.id == "partner" && o.state == GoalState::Open && o.at.is_some()));
+    w.fetched.insert(k, 1);
+    run(&mut w, 1.0);
+    assert!(w.objectives.iter().any(|o| o.id == "partner" && o.state == GoalState::Failed));
+    run(&mut w, 5.0);
+    assert_eq!(w.status, Status::Won, "the night still counts");
+}
+#[test]
+fn no_two_ships_share_a_name() {
+    let once = |w: &War, what: &str| {
+        let all: Vec<&String> = w.squads.iter().flat_map(|q| &q.ships).chain(w.bases.iter().flat_map(|b| &b.berth)).map(|s| &s.name).chain(w.bases.iter().flat_map(|b| &b.queue).filter(|q| q.refit.is_none()).map(|q| &q.name)).collect();
+        for (i, n) in all.iter().enumerate() {
+            assert!(!n.is_empty() && !all[..i].contains(n), "{what}: two ships called {n}");
+        }
+    };
+    for m in campaign::missions() {
+        for seed in 0..6 {
+            // Veterans with the names the mission had in mind, in an awkward order.
+            let veterans = ["Spare Oar", "Stubborn", "Early Bus", "Heavy Hand"].iter().enumerate().map(|(i, n)| Ship::new(900 + i as Id, n, stock(if i == 1 { "lark_gunline" } else { "wren_picket" }))).collect();
+            let mut w = War::with_past(m, seed, Difficulty::Foreman, Past { veterans, seen_by_ember: vec![met("lark_standard", 3), met("wren_picket", 1)], ..Default::default() });
+            for q in w.spec.squads.clone() {
+                if !w.keys.contains_key(&q.key) {
+                    w.bring_in(&q);
+                }
+            }
+            once(&w, &m.id);
+        }
+    }
+    let mut w = yard();
+    let b = id(&w, "home");
+    w.bases[0].stock.scrap = 9000.0;
+    for _ in 0..3 {
+        w.command(0, Command::Build { base: b, design: stock("wren_picket"), name: "Umbrella".into() }).unwrap();
+    }
+    assert_eq!(w.bases[0].queue.iter().map(|q| q.name.as_str()).collect::<Vec<_>>(), ["Umbrella", "Umbrella II", "Umbrella III"]);
+}

@@ -4,3 +4,20 @@
 //! moment, forwards or backwards, without simulating again.
 pub mod types;
 pub use types::*;
+pub mod samples;
+mod fire;
+mod fly;
+mod hurt;
+mod run;
+mod sim;
+mod tell;
+#[cfg(test)]
+mod tests;
+mod wing;
+pub use tell::{explain, follow};
+pub(crate) use tell::{mount_name, room_name, room_place};
+
+/// Fights the whole battle and returns everything there is to know about it.
+pub fn run(setup: &Setup) -> Record {
+    run::run(setup)
+}

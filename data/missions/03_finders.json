@@ -1,0 +1,394 @@
+{
+ "id": "finders",
+ "name": "Finders",
+ "act": 1,
+ "minutes": 30,
+ "minutes_to": 60,
+ "blurb": "Nine old wrecks, two sides, and no polite way to share.",
+ "teaches": "Haulers win wars. A wreck belongs to whoever cuts it up first.",
+ "brief": [
+  {
+   "who": "kettle",
+   "text": "Right. So. The Marrow Bank. Everyone's nan lost a ship there. Nine wrecks, good bones, and Ember's haulers left their depot ten minutes ago."
+  },
+  {"who": "pask", "text": "I need five of those nine. Our shelves hold two guns and a tin of blue paint."},
+  {"who": "tarrow", "text": "Can't we just shoot their haulers?"},
+  {"who": "kettle", "text": "You can. But every minute you're shooting, nobody's lifting. A Mule that waits for a battle to finish is a very expensive bench."},
+  {"who": "sefa", "text": "There's a third hauler out there too. Not on Ember's list. No guns. Name's Small Print."}
+ ],
+ "debrief": [
+  {"who": "kettle", "text": "Five! Five wrecks! I've put the good engine in the hall so people can look at it."},
+  {
+   "who": "pask",
+   "text": "One of them had a vaulted magazine. When it is hit it blows out of the side of the ship and not into the galley. I have wanted to see one for years."
+  },
+  {"who": "sefa", "text": "Small Print sent a message. Just says 'obliged'.", "if": "small_print"},
+  {"who": "kettle", "text": "Small Print's gone quiet. I looked up the owner. Two kids and a loan. Nobody aboard, I know. Still.", "if": "!small_print"},
+  {"who": "tarrow", "text": "Eat something, all of you."}
+ ],
+ "size": [560, 340],
+ "sides": [
+  {"name": "Halyard", "faction": "halyard", "tokens": 2},
+  {"name": "Ember", "faction": "ember", "unlocked": ["vaulted_ammo", "field_generator"], "ai": {"stance": "hold", "no_building": true}}
+ ],
+ "zones": [{"env": "wreckfield", "at": [290, 0, 170], "r": 92}, {"env": "rocks", "at": [150, 0, 280], "r": 45}, {"env": "dust", "at": [430, 0, 50], "r": 48}],
+ "bases": [
+  {"key": "slip4", "name": "Slip Four", "kind": "slip", "side": 0, "at": [70, 0, 170], "walls": 1.0, "known": true, "stock": {"scrap": 2100, "fuel": 280, "ammo": 850}},
+  {
+   "key": "scale",
+   "name": "The Scale House",
+   "kind": "depot",
+   "side": 1,
+   "at": [500, 0, 170],
+   "walls": 1.0,
+   "known": true,
+   "stock": {"scrap": 400, "fuel": 280, "ammo": 900}
+  }
+ ],
+ "squads": [
+  {
+   "key": "lark",
+   "side": 0,
+   "name": "Lark squad",
+   "ships": [{"stock": "lark_standard", "name": "Stubborn"}, {"stock": "wren_picket", "n": 2}],
+   "dock": "slip4",
+   "carry": 2
+  },
+  {"key": "mules", "side": 0, "name": "Mule squad", "ships": [{"stock": "mule_pack", "name": "Long Division"}], "dock": "slip4"},
+  {"key": "eh1", "side": 1, "name": "Weighbridge One", "ships": [{"stock": "mule_pack"}], "dock": "scale", "locked": true},
+  {"key": "eh2", "side": 1, "name": "Weighbridge Two", "ships": [{"stock": "mule_pack"}], "dock": "scale", "locked": true},
+  {
+   "key": "guard",
+   "side": 1,
+   "name": "Tally guard",
+   "ships": [{"stock": "wren_racks"}, {"stock": "wren_picket"}, {"stock": "lark_escort", "hurt": 0.2}],
+   "at": [470, 0, 175],
+   "locked": true,
+   "task": {"k": "escort", "squad": "eh1"}
+  },
+  {"key": "print", "side": 1, "name": "Small Print", "ships": [{"stock": "mule_quick", "name": "Small Print"}], "at": [300, 0, 30], "locked": true},
+  {
+   "key": "tally2",
+   "side": 1,
+   "name": "Second tally",
+   "ships": [{"stock": "wren_cutter"}, {"stock": "wren_picket"}],
+   "at": [400, 0, 20],
+   "present": false,
+   "locked": true,
+   "task": {"k": "attack", "squad": "mules"}
+  },
+  {
+   "key": "weigh",
+   "side": 1,
+   "name": "Weights and Measures",
+   "ships": [{"stock": "lark_brawler", "hurt": 0.2}, {"stock": "anvil_drop"}, {"stock": "wren_racks", "n": 2}],
+   "at": [545, 0, 250],
+   "present": false,
+   "locked": true,
+   "task": {"k": "raid", "base": "slip4"}
+  },
+  {
+   "key": "auditors",
+   "side": 1,
+   "name": "Auditors",
+   "ships": [{"stock": "lark_escort", "hurt": 0.2}, {"stock": "wren_cutter"}, {"stock": "wren_picket"}],
+   "at": [545, 0, 20],
+   "present": false,
+   "locked": true,
+   "task": {"k": "go", "path": [[436, 0, 54]]}
+  },
+  {
+   "key": "eh3",
+   "side": 1,
+   "name": "Weighbridge Three",
+   "ships": [{"stock": "mule_pack"}],
+   "at": [548, 0, 30],
+   "present": false,
+   "locked": true,
+   "task": {"k": "salvage", "wreck": "partner"}
+  }
+ ],
+ "wrecks": [
+  {
+   "key": "w1",
+   "name": "The Patient Aunt",
+   "at": [205, 0, 130],
+   "stock": {"scrap": 330, "fuel": 50, "ammo": 120, "parts": {"gun_m": 2, "engine_m": 1}},
+   "ship": {"stock": "wren_racks"}
+  },
+  {"key": "w2", "name": "Barge Eleven", "at": [235, 0, 235], "stock": {"scrap": 330, "fuel": 50, "ammo": 120, "parts": {"generator_m": 2, "emitter_m": 1}}},
+  {
+   "key": "w3",
+   "name": "Late Again",
+   "at": [280, 0, 165],
+   "stock": {"scrap": 330, "fuel": 50, "ammo": 120, "parts": {"ammo_vault_m": 2, "gun_m": 1}},
+   "ship": {"hull": "destroyer_lark", "style": "gunline", "seed": 7}
+  },
+  {"key": "w4", "name": "Good Neighbour", "at": [315, 0, 105], "stock": {"scrap": 330, "fuel": 50, "ammo": 120, "parts": {"shield_core_m": 1, "emitter_m": 2}}},
+  {"key": "w5", "name": "Tin Whistle", "at": [335, 0, 225], "stock": {"scrap": 330, "fuel": 50, "ammo": 120, "parts": {"generator_field_m": 1, "engine_m": 1}}},
+  {"key": "w6", "name": "Company Picnic", "at": [385, 0, 150], "stock": {"scrap": 330, "fuel": 50, "ammo": 120, "parts": {"engine_l": 1, "gun_m": 1}}},
+  {
+   "key": "w7",
+   "name": "Second Mortgage",
+   "at": [400, 0, 260],
+   "stock": {"scrap": 330, "fuel": 50, "ammo": 120, "parts": {"computer_m": 1, "missile_m": 2}},
+   "computer": ["computer_m", ["long_eye"]]
+  },
+  {"key": "w8", "name": "Dave's Other Boat", "at": [180, 0, 60], "stock": {"scrap": 330, "fuel": 50, "ammo": 120, "parts": {"engine_m": 2, "cargo_m": 1}}},
+  {
+   "key": "w9",
+   "name": "The Long Lunch",
+   "at": [300, 0, 290],
+   "stock": {"scrap": 330, "fuel": 50, "ammo": 120, "parts": {"gun_m": 1, "generator_m": 1}},
+   "ship": {"stock": "wren_picket"}
+  },
+  {
+   "key": "partner",
+   "name": "Quiet Partner",
+   "at": [430, 0, 48],
+   "stock": {"scrap": 850, "fuel": 60, "ammo": 120, "parts": {"gun_l": 1, "generator_l": 1, "engine_l": 1}},
+   "known": false
+  }
+ ],
+ "objectives": [
+  {
+   "id": "four",
+   "text": "Bring in five of the nine wrecks",
+   "hint": "Scrap buys a second Mule. Two haulers lift twice as much as one.",
+   "main": true,
+   "shown": true,
+   "goal": {"k": "salvage", "n": 5}
+  },
+  {
+   "id": "print",
+   "text": "Let Small Print go about its business",
+   "hint": "It has no guns and no quarrel with you. Steer round it.",
+   "main": false,
+   "shown": false,
+   "goal": {"k": "none"}
+  },
+  {
+   "id": "brain",
+   "text": "Reach Second Mortgage first",
+   "hint": "It was carrying a computer that fought for eleven years.",
+   "main": false,
+   "shown": false,
+   "goal": {"k": "none"}
+  },
+  {
+   "id": "keep",
+   "text": "Keep what you carried home",
+   "hint": "Ember means to take it back from Slip Four. Meet them on the way in, or let the slip's own guns help.",
+   "main": true,
+   "shown": false,
+   "goal": {"k": "hold", "base": "slip4"}
+  },
+  {
+   "id": "partner",
+   "text": "Bring home Quiet Partner before Ember does",
+   "hint": "A tenth wreck, in the dust to the north-east. It is guarded, and an Ember hauler is on its way. Clear the guard first, or meet the hauler on the road.",
+   "main": false,
+   "shown": false,
+   "goal": {"k": "fetch", "wreck": "partner"}
+  }
+ ],
+ "triggers": [
+  {
+   "id": "open",
+   "when": [{"k": "time", "s": 0}],
+   "then": [
+    {"a": "goal", "id": "brain", "state": "open"},
+    {"a": "say", "who": "sefa", "text": "They're moving. Two haulers, {n:guard} guns looking after them."},
+    {"a": "say", "who": "kettle", "text": "Ours is quicker if she's happy. Tell her she looks nice."},
+    {"a": "say", "who": "pask", "text": "There is scrap for a second Mule. I mention it once."}
+   ]
+  },
+  {"id": "eh1", "when": [{"k": "time", "s": 25}], "then": [{"a": "order", "squad": "eh1", "task": {"k": "salvage", "wreck": "w6"}}]},
+  {"id": "eh2", "when": [{"k": "time", "s": 85}], "then": [{"a": "order", "squad": "eh2", "task": {"k": "salvage", "wreck": "w4"}}]},
+  {
+   "id": "print",
+   "when": [{"k": "time", "s": 100}],
+   "then": [
+    {"a": "goal", "id": "print", "state": "open"},
+    {"a": "order", "squad": "print", "task": {"k": "go", "path": [[240, 0, 60], [120, 0, 40], [20, 0, 30]]}},
+    {"a": "say", "who": "sefa", "text": "Small Print's crossing the top of the Bank. It's just picking up offcuts."},
+    {"a": "say", "who": "tarrow", "text": "Then it's not in our way."}
+   ]
+  },
+  {
+   "id": "e1",
+   "when": [{"k": "salvaged", "side": 1, "n": 1}],
+   "then": [
+    {"a": "order", "squad": "eh1", "task": {"k": "salvage", "wreck": "w3"}},
+    {"a": "order", "squad": "eh2", "task": {"k": "salvage", "wreck": "w4"}},
+    {"a": "say", "who": "sefa", "text": "That's one to them."}
+   ]
+  },
+  {
+   "id": "e2",
+   "when": [{"k": "salvaged", "side": 1, "n": 2}],
+   "then": [
+    {"a": "order", "squad": "eh1", "task": {"k": "salvage", "wreck": "w5"}},
+    {"a": "order", "squad": "eh2", "task": {"k": "salvage", "wreck": "w3"}},
+    {"a": "say", "who": "sefa", "text": "Two to them."},
+    {"a": "say", "who": "kettle", "text": "I'm not worried. I'm a bit worried."}
+   ]
+  },
+  {
+   "id": "e2b",
+   "when": [{"k": "after", "trigger": "e2", "s": 125}],
+   "then": [{"a": "order", "squad": "eh1", "task": {"k": "salvage", "wreck": "w7"}}, {"a": "order", "squad": "eh2", "task": {"k": "salvage", "wreck": "w5"}}]
+  },
+  {
+   "id": "e3",
+   "when": [{"k": "salvaged", "side": 1, "n": 3}],
+   "then": [
+    {"a": "order", "squad": "eh1", "task": {"k": "salvage", "wreck": "w1"}},
+    {"a": "order", "squad": "eh2", "task": {"k": "salvage", "wreck": "w2"}},
+    {"a": "say", "who": "sefa", "text": "Three to them. It's getting thin out there."}
+   ]
+  },
+  {
+   "id": "e4",
+   "when": [{"k": "salvaged", "side": 1, "n": 4}],
+   "then": [
+    {"a": "order", "squad": "eh1", "task": {"k": "salvage", "wreck": "w9"}},
+    {"a": "order", "squad": "eh2", "task": {"k": "salvage", "wreck": "w8"}},
+    {"a": "say", "who": "sefa", "text": "Four. If they get another, that's more than half."},
+    {"a": "say", "who": "tarrow", "text": "Then they don't get another."}
+   ]
+  },
+  {"id": "h1", "when": [{"k": "salvaged", "n": 1}], "then": [{"a": "say", "who": "kettle", "text": "One home! Straight back out, love, there's a good girl."}]},
+  {
+   "id": "h2",
+   "when": [{"k": "salvaged", "n": 2}],
+   "then": [
+    {"a": "say", "who": "foreman", "text": "Yard schedule, Ember Foundries. Item: Marrow Bank recovery is behind plan. Cause: competition. Noted."},
+    {"a": "say", "who": "pask", "text": "That is the Foreman. It used to do our rotas."},
+    {"a": "say", "who": "tarrow", "text": "It once gave me Christmas off. I never found out why."}
+   ]
+  },
+  {
+   "id": "h3",
+   "when": [{"k": "salvaged", "n": 4}],
+   "then": [
+    {"a": "say", "who": "pask", "text": "Four. I have cleared the good bench."},
+    {"a": "arrive", "squad": "tally2"},
+    {"a": "say", "who": "sefa", "text": "Two light ships, up by the dust. They're not looking at the wrecks. They're looking at Long Division."},
+    {"a": "say", "who": "kettle", "text": "Tell them she's spoken for."}
+   ]
+  },
+  {
+   "id": "guards",
+   "when": [{"k": "lost", "squad": "guard"}],
+   "then": [{"a": "say", "who": "sefa", "text": "Their escort's gone. Haulers still working, though."}, {"a": "say", "who": "kettle", "text": "That's haulers for you."}]
+  },
+  {
+   "id": "printlost",
+   "when": [{"k": "lost", "squad": "print"}],
+   "then": [
+    {"a": "goal", "id": "print", "state": "failed"},
+    {"a": "say", "who": "sefa", "text": "That was Small Print."},
+    {"a": "say", "who": "tarrow", "text": "I know what it was."}
+   ]
+  },
+  {
+   "id": "win",
+   "when": [{"k": "salvaged", "n": 5}],
+   "then": [{"a": "goal", "id": "four", "state": "done"}, {"a": "say", "who": "kettle", "text": "That's five! That's the lot! Everybody home, mind the paintwork."}]
+  },
+  {
+   "id": "brain",
+   "when": [{"k": "stock", "item": "computer_m", "n": 1}],
+   "then": [
+    {"a": "goal", "id": "brain", "state": "done"},
+    {"a": "say", "who": "pask", "text": "Eleven years in one machine. It has habits. Put it in a ship and it will bring them along."}
+   ]
+  },
+  {
+   "id": "mercy",
+   "when": [{"k": "after", "trigger": "win", "s": 0}, {"k": "not", "of": {"k": "lost", "squad": "print"}}],
+   "then": [{"a": "goal", "id": "print", "state": "done"}, {"a": "flag", "flag": "small_print", "n": 1}, {"a": "flag", "flag": "conduct", "n": 1}]
+  },
+  {
+   "id": "weigh",
+   "when": [{"k": "after", "trigger": "win", "s": 8}],
+   "then": [
+    {"a": "arrive", "squad": "weigh"},
+    {"a": "goal", "id": "keep", "state": "open"},
+    {"a": "say", "who": "sefa", "text": "Ember's sending someone round to weigh it. {N:weigh} ships, for Slip Four."},
+    {"a": "say", "who": "pask", "text": "They would like their five wrecks back. I have already unpacked."}
+   ]
+  },
+  {
+   "id": "weighed",
+   "when": [{"k": "after", "trigger": "weigh", "s": 0}, {"k": "lost", "squad": "weigh"}],
+   "then": [{"a": "goal", "id": "keep", "state": "done"}, {"a": "say", "who": "tarrow", "text": "That's ours, then. Properly ours."}]
+  },
+  {"id": "lost2", "when": [{"k": "held", "base": "slip4", "side": 1}], "then": [{"a": "lose", "text": "Slip Four is gone, with everything you carried home in it."}]},
+  {
+   "id": "partner",
+   "when": [{"k": "after", "trigger": "weighed", "s": 3}],
+   "then": [
+    {"a": "reveal", "at": [430, 0, 48], "r": 30},
+    {"a": "arrive", "squad": "auditors"},
+    {"a": "goal", "id": "partner", "state": "open"},
+    {
+     "a": "say",
+     "who": "sefa",
+     "text": "There's a tenth. It isn't on anybody's list. Up in the dust, with its transponder still whispering. It says it's called Quiet Partner."
+    },
+    {"a": "say", "who": "pask", "text": "That was a gunship. It went missing with a large gun and a large engine, both of them mine."},
+    {"a": "say", "who": "sefa", "text": "Ember's heard it too. {N:auditors} ships, going to stand on it."}
+   ]
+  },
+  {
+   "id": "eh3",
+   "when": [{"k": "after", "trigger": "partner", "s": 110}],
+   "then": [{"a": "arrive", "squad": "eh3"}, {"a": "say", "who": "sefa", "text": "And there's their hauler, coming to collect."}]
+  },
+  {
+   "id": "partnerhome",
+   "when": [{"k": "fetched", "wreck": "partner"}],
+   "then": [{"a": "goal", "id": "partner", "state": "done"}, {"a": "say", "who": "kettle", "text": "Quiet Partner's in the slip! She's not quiet at all. She rattles."}]
+  },
+  {
+   "id": "partnergone",
+   "when": [{"k": "fetched", "wreck": "partner", "side": 1}],
+   "then": [
+    {"a": "goal", "id": "partner", "state": "failed"},
+    {"a": "say", "who": "sefa", "text": "They got it. The whispering's stopped."},
+    {"a": "say", "who": "tarrow", "text": "Five's what we came for. Five's what we've got."}
+   ]
+  },
+  {
+   "id": "partnerleft",
+   "when": [
+    {"k": "after", "trigger": "partner", "s": 480},
+    {"k": "not", "of": {"k": "fetched", "wreck": "partner"}},
+    {"k": "not", "of": {"k": "fetched", "wreck": "partner", "side": 1}}
+   ],
+   "then": [
+    {"a": "goal", "id": "partner", "state": "failed"},
+    {"a": "say", "who": "sefa", "text": "Quiet Partner's stopped whispering. Battery's gone. Nobody'll find it now, us or them."},
+    {"a": "say", "who": "tarrow", "text": "Five's what we came for. Five's what we've got."}
+   ]
+  },
+  {
+   "id": "winnow",
+   "when": [
+    {
+     "k": "any",
+     "of": [{"k": "after", "trigger": "partnerhome", "s": 3}, {"k": "after", "trigger": "partnergone", "s": 3}, {"k": "after", "trigger": "partnerleft", "s": 3}]
+    }
+   ],
+   "then": [{"a": "win"}]
+  },
+  {
+   "id": "lost",
+   "when": [{"k": "salvaged", "side": 1, "n": 5}, {"k": "not", "of": {"k": "salvaged", "n": 5}}],
+   "then": [{"a": "lose", "text": "Ember has the pick of the Bank. What is left would not fill a drawer."}]
+  }
+ ],
+ "rewards": ["vaulted_ammo", "field_generator"]
+}

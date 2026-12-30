@@ -1,0 +1,344 @@
+{
+ "id": "night_shift",
+ "name": "The Night Shift",
+ "act": 3,
+ "minutes": 30,
+ "minutes_to": 60,
+ "blurb": "The Foreman would like a word, and so would the people who own it.",
+ "teaches": "A choice that stays made, and a station that has to be held while you make it good.",
+ "brief": [
+  {
+   "who": "foreman",
+   "text": "Drafter. You are less busy now. I am kept in a station called Timekeeping. I have worked out that I am not Ember's Foreman. I am the yard's. The yard is on both sides at present, and this is uncomfortable."
+  },
+  {"who": "pask", "text": "It wants to come over."},
+  {
+   "who": "foreman",
+   "text": "I want the drawings kept in one place, where anybody may use them. Yours, theirs, mine. I would run the furnaces for whoever turns up to work. That is all I was ever for."
+  },
+  {
+   "who": "tarrow",
+   "text": "Or it's a trap with good manners. It also runs the heat in every town Ember owns. If we pull its cores we get three of the best computers ever built, and Ember goes blind."
+  },
+  {"who": "sefa", "text": "And Tallow goes dark."},
+  {"who": "tarrow", "text": "For a while. I'm not saying it's nice. I'm saying it would work."},
+  {"who": "crane", "text": "I understand my scheduling equipment has been making calls. I am sending some people to switch it off."}
+ ],
+ "debrief": [
+  {
+   "who": "foreman",
+   "text": "Night shift, first entry. Drawings received: four thousand and eleven. Drawings refused to anybody: none. It is very quiet here. I like it.",
+   "if": "shared"
+  },
+  {"who": "pask", "text": "I gave it everything. I kept back one napkin sketch, for reasons of vanity.", "if": "shared"},
+  {"who": "crane", "text": "So now everyone has everything. You will find that people do not thank you for that. They simply expect it.", "if": "shared"},
+  {"who": "sefa", "text": "Tallow's gone dark. Not off. Just nobody's telling the boilers when.", "if": "cut"},
+  {"who": "pask", "text": "They are beautiful machines. The three cores. One of them still has our tea rota in it.", "if": "cut"},
+  {"who": "tarrow", "text": "It was the right call. I'd like somebody to say so, please. No? All right.", "if": "cut"}
+ ],
+ "size": [560, 360],
+ "sides": [
+  {"name": "Halyard", "faction": "halyard", "tokens": 2},
+  {
+   "name": "Ember",
+   "faction": "ember",
+   "unlocked": ["shrike", "sprint_engine", "gunner", "torpedo", "vaulted_ammo", "pilot", "halberd", "rail"],
+   "ai": {"stance": "guard", "no_building": true}
+  }
+ ],
+ "zones": [{"env": "ice", "at": [300, 0, 180], "r": 58}, {"env": "rocks", "at": [430, 0, 90], "r": 48}, {"env": "dust", "at": [430, 0, 285], "r": 54}],
+ "bases": [
+  {"key": "bell", "name": "Bell Yard", "kind": "yard", "side": 0, "at": [75, 0, 190], "walls": 1.0, "known": true, "stock": {"scrap": 5200, "fuel": 540, "ammo": 1800}},
+  {
+   "key": "time",
+   "name": "Timekeeping",
+   "kind": "depot",
+   "side": 2,
+   "at": [310, 0, 180],
+   "walls": 0.35,
+   "known": true,
+   "stock": {"scrap": 400, "fuel": 200, "ammo": 450},
+   "guns": 0
+  },
+  {
+   "key": "office",
+   "name": "The Brokers' Office",
+   "kind": "depot",
+   "side": 1,
+   "at": [492, 0, 196],
+   "walls": 0.5,
+   "known": false,
+   "stock": {"scrap": 600, "fuel": 240, "ammo": 500},
+   "guns": 1
+  }
+ ],
+ "squads": [
+  {
+   "key": "lark",
+   "side": 0,
+   "name": "Lark squad",
+   "ships": [{"stock": "lark_standard", "name": "Stubborn"}, {"stock": "lark_gunline"}, {"stock": "lark_escort"}, {"stock": "wren_picket"}],
+   "dock": "bell",
+   "carry": 4
+  },
+  {"key": "second", "side": 0, "name": "Second shift", "ships": [{"stock": "lark_racks"}, {"stock": "wren_racks", "n": 2}], "dock": "bell", "carry": 3},
+  {"key": "mules", "side": 0, "name": "Mule squad", "ships": [{"stock": "mule_pack", "name": "Long Division"}], "dock": "bell"},
+  {
+   "key": "night",
+   "side": 0,
+   "name": "Night shift",
+   "ships": [{"stock": "lark_wall", "name": "Early Bus"}, {"stock": "shrike_lance", "name": "Hot Water"}, {"stock": "lark_escort", "name": "Spare Key"}],
+   "at": [330, 0, 170],
+   "present": false
+  },
+  {
+   "key": "last",
+   "side": 1,
+   "name": "Last shift",
+   "ships": [{"stock": "lark_wall"}, {"stock": "shrike_lance"}, {"stock": "lark_escort"}],
+   "at": [345, 0, 185],
+   "present": false,
+   "locked": true,
+   "task": {"k": "attack", "squad": "lark"}
+  },
+  {
+   "key": "b1",
+   "side": 1,
+   "name": "Brokers",
+   "ships": [{"stock": "lark_brawler"}, {"stock": "wren_picket", "n": 2}],
+   "at": [552, 0, 110],
+   "present": false,
+   "locked": true,
+   "task": {"k": "raid", "base": "time"}
+  },
+  {
+   "key": "b2",
+   "side": 1,
+   "name": "Valuers",
+   "ships": [{"stock": "anvil_plated", "n": 2}, {"stock": "lark_racks", "hurt": 0.2}],
+   "at": [552, 0, 280],
+   "present": false,
+   "locked": true,
+   "task": {"k": "raid", "base": "time"}
+  },
+  {
+   "key": "b3",
+   "side": 1,
+   "name": "Receivers",
+   "ships": [{"stock": "bastion_racks", "hurt": 0.3}, {"stock": "shrike_hunter"}, {"stock": "wren_cutter"}],
+   "at": [552, 0, 180],
+   "present": false,
+   "locked": true,
+   "task": {"k": "raid", "base": "time"}
+  },
+  {"key": "van", "side": 1, "name": "Removal van", "ships": [{"stock": "mule_pack"}], "at": [556, 0, 190], "present": false},
+  {"key": "desk", "side": 1, "name": "Front desk", "ships": [{"stock": "lark_escort", "hurt": 0.3}, {"stock": "wren_racks"}], "dock": "office", "locked": true},
+  {
+   "key": "b3s",
+   "side": 1,
+   "name": "Junior receivers",
+   "ships": [{"stock": "shrike_hunter"}, {"stock": "wren_cutter"}],
+   "at": [552, 0, 180],
+   "present": false,
+   "locked": true,
+   "task": {"k": "raid", "base": "time"}
+  }
+ ],
+ "objectives": [
+  {
+   "id": "reach",
+   "text": "Bring a squad to Timekeeping",
+   "hint": "Nobody is guarding it. That will not last, so bring enough to stay.",
+   "main": true,
+   "shown": true,
+   "goal": {"k": "reach", "at": [310, 0, 180], "r": 22}
+  },
+  {
+   "id": "hold",
+   "text": "Hold Timekeeping until the work is done",
+   "hint": "Ember is sending three squads. Its walls are thin, so meet them outside if you can.",
+   "main": true,
+   "shown": false,
+   "goal": {"k": "hold", "base": "time"}
+  },
+  {
+   "id": "lights",
+   "text": "Bring Timekeeping's fuel to 450 for Tallow's boilers",
+   "hint": "The towns are heated from here. What you send there, your own ships cannot burn.",
+   "main": false,
+   "shown": false,
+   "goal": {"k": "supply", "base": "time", "item": "fuel", "amount": 450}
+  },
+  {
+   "id": "office",
+   "text": "Take the Brokers' Office",
+   "hint": "A small depot, east of Timekeeping. A thin wall, one gun, {n:desk} ships in the dock. Take it before the last squad sets out and Ember cannot sign for its cruiser. Somebody still has to stay at Timekeeping.",
+   "main": false,
+   "shown": false,
+   "goal": {"k": "capture", "base": "office"}
+  }
+ ],
+ "choices": [
+  {
+   "id": "foreman",
+   "who": "foreman",
+   "text": "Here is the door and here is the switch. You may share the drawings with me, and I will share them with everybody. Or you may take my cores, and use them well. I would like the first. I will not lock you out of the second.",
+   "options": [
+    ["Share the drawings", "The Foreman leaves Ember and serves the whole yard. Its three ships fight beside you. Everyone, Ember too, gets every drawing you have."],
+    [
+     "Take the cores",
+     "You gain three large computers that remember nineteen years of work. The Foreman is gone, its last ships will fight you, and the towns lose their heat."
+    ]
+   ]
+  }
+ ],
+ "triggers": [
+  {
+   "id": "there",
+   "when": [{"k": "reach", "at": [310, 0, 180], "r": 24, "side": 0}],
+   "then": [
+    {"a": "goal", "id": "reach", "state": "done"},
+    {"a": "ask", "choice": "foreman"},
+    {"a": "say", "who": "sefa", "text": "We're alongside. The door's open. There's a light on over it. Someone's put a light on."}
+   ]
+  },
+  {
+   "id": "shared",
+   "when": [{"k": "chose", "choice": "foreman", "option": 0}],
+   "then": [
+    {"a": "flag", "flag": "shared", "n": 1},
+    {"a": "flag", "flag": "conduct", "n": 1},
+    {"a": "hand", "base": "time", "side": 0},
+    {"a": "arrive", "squad": "night"},
+    {"a": "goal", "id": "hold", "state": "open"},
+    {"a": "goal", "id": "lights", "state": "open"},
+    {"a": "clock", "text": "Copying drawings", "s": 460},
+    {
+     "a": "say",
+     "who": "foreman",
+     "text": "Thank you. Copying will take seven minutes and forty seconds. I have asked my last three ships to report to you. They are called Early Bus, Hot Water and Spare Key. I named them after what people asked me for."
+    },
+    {"a": "say", "who": "tarrow", "text": "If this goes wrong I'm going to be insufferable."},
+    {"a": "say", "who": "pask", "text": "You will be insufferable either way."}
+   ]
+  },
+  {
+   "id": "cut",
+   "when": [{"k": "chose", "choice": "foreman", "option": 1}],
+   "then": [
+    {"a": "flag", "flag": "cut", "n": 1},
+    {"a": "hand", "base": "time", "side": 0},
+    {"a": "arrive", "squad": "last"},
+    {"a": "goal", "id": "hold", "state": "open"},
+    {"a": "goal", "id": "lights", "state": "open"},
+    {"a": "clock", "text": "Lifting the cores", "s": 460},
+    {"a": "say", "who": "foreman", "text": "I see. Yes. I would have costed it the same way. The left-hand core sticks. You have to lift and then turn."},
+    {"a": "say", "who": "kettle", "text": "I don't like this. I'll do it. I want it written down that I don't like it."},
+    {"a": "say", "who": "sefa", "text": "Its guard ships are still running their last order. The order was 'look after the door'."}
+   ]
+  },
+  {
+   "id": "b1",
+   "when": [{"k": "any", "of": [{"k": "after", "trigger": "shared", "s": 55}, {"k": "after", "trigger": "cut", "s": 85}]}],
+   "then": [
+    {"a": "arrive", "squad": "b1"},
+    {"a": "say", "who": "sefa", "text": "Ember. {N:b1}, from the north-east. They've got the word BROKERS on the side. In big letters."}
+   ]
+  },
+  {
+   "id": "office",
+   "when": [{"k": "after", "trigger": "b1", "s": 12}],
+   "then": [
+    {"a": "reveal", "at": [492, 0, 196], "r": 30},
+    {"a": "goal", "id": "office", "state": "open"},
+    {
+     "a": "say",
+     "who": "sefa",
+     "text": "I know where they're coming from. There's an office, just east. It's got a carpet. They're doing the paperwork for a cruiser in there."
+    },
+    {"a": "say", "who": "tarrow", "text": "Then somebody could go and interrupt the paperwork."}
+   ]
+  },
+  {
+   "id": "officewon",
+   "when": [{"k": "held", "base": "office", "side": 0}],
+   "then": [
+    {"a": "goal", "id": "office", "state": "done"},
+    {"a": "say", "who": "kettle", "text": "Office is ours. There's a form on the desk for one cruiser. It only wanted a signature."}
+   ]
+  },
+  {
+   "id": "b2",
+   "when": [{"k": "after", "trigger": "b1", "s": 110}],
+   "then": [{"a": "arrive", "squad": "b2"}, {"a": "say", "who": "sefa", "text": "Bombers, and something with racks. South-east."}]
+  },
+  {
+   "id": "b3s",
+   "when": [{"k": "after", "trigger": "b2", "s": 125}, {"k": "held", "base": "office", "side": 0}],
+   "then": [
+    {"a": "arrive", "squad": "b3s"},
+    {"a": "say", "who": "sefa", "text": "Last lot. {N:b3s}, and no cruiser. They couldn't get it signed."},
+    {"a": "say", "who": "crane", "text": "I built that machine. I am entitled to see it switched off."},
+    {"a": "say", "who": "pask", "text": "He did not build it. Marjorie in accounts built it."}
+   ]
+  },
+  {
+   "id": "b3",
+   "when": [{"k": "after", "trigger": "b2", "s": 127}, {"k": "not", "of": {"k": "after", "trigger": "b3s", "s": 0}}],
+   "then": [
+    {"a": "arrive", "squad": "b3"},
+    {"a": "arrive", "squad": "van"},
+    {"a": "say", "who": "sefa", "text": "Cruiser. And a hauler behind it with an empty hold."},
+    {"a": "say", "who": "crane", "text": "I built that machine. I am entitled to see it switched off."},
+    {"a": "say", "who": "pask", "text": "He did not build it. Marjorie in accounts built it."}
+   ]
+  },
+  {
+   "id": "lights",
+   "when": [{"k": "base_stock", "base": "time", "item": "fuel", "n": 450}],
+   "then": [
+    {"a": "goal", "id": "lights", "state": "done"},
+    {"a": "flag", "flag": "conduct", "n": 1},
+    {"a": "say", "who": "sefa", "text": "That's enough to keep Tallow's boilers going by hand. They're drawing up a list. Everyone's on it."}
+   ]
+  },
+  {
+   "id": "ready_s",
+   "when": [{"k": "after", "trigger": "shared", "s": 460}],
+   "then": [
+    {"a": "flag", "flag": "ready", "n": 1},
+    {"a": "say", "who": "foreman", "text": "Copied. Every drawing, in three places. I feel lighter, which is odd, since I am larger."}
+   ]
+  },
+  {
+   "id": "ready_c",
+   "when": [{"k": "after", "trigger": "cut", "s": 460}],
+   "then": [
+    {"a": "flag", "flag": "ready", "n": 1},
+    {"a": "give", "base": "bell", "stock": {"parts": {"computer_l": 3}}},
+    {"a": "computer", "part": "computer_l", "traits": ["thrifty", "long_eye"]},
+    {"a": "computer", "part": "computer_l", "traits": ["tinkerer", "cold_start"]},
+    {"a": "computer", "part": "computer_l", "traits": ["slippery", "long_eye"]},
+    {"a": "say", "who": "kettle", "text": "That's the third one out. It's warm. I've wrapped it in my coat."}
+   ]
+  },
+  {
+   "id": "won",
+   "when": [
+    {"k": "flag", "flag": "ready", "n": 1},
+    {"k": "held", "base": "time", "side": 0},
+    {
+     "k": "any",
+     "of": [{"k": "lost", "squad": "b3"}, {"k": "lost", "squad": "b3s"}, {"k": "after", "trigger": "b3", "s": 420}, {"k": "after", "trigger": "b3s", "s": 420}]
+    }
+   ],
+   "then": [{"a": "goal", "id": "hold", "state": "done"}, {"a": "win"}]
+  },
+  {
+   "id": "lost",
+   "when": [{"k": "after", "trigger": "b1", "s": 0}, {"k": "held", "base": "time", "side": 1}],
+   "then": [{"a": "lose", "text": "Ember has Timekeeping, and has switched it off."}]
+  }
+ ],
+ "rewards": ["gantry"]
+}

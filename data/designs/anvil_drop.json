@@ -1,0 +1,283 @@
+{
+  "id": "anvil_drop",
+  "about": "The standard answer to a base with too many guns.",
+  "good_at": "A belly full of bombs for walls and slow ships.",
+  "weak_at": "Quick ships will simply step aside.",
+  "unlock": null,
+  "design": {
+    "name": "Drop Hammer",
+    "hull": "bomber_anvil",
+    "inside": [
+      {
+        "part": "computer_m",
+        "deck": 1,
+        "x": 0,
+        "z": 1,
+        "rot": false
+      },
+      {
+        "part": "generator_m",
+        "deck": 0,
+        "x": 0,
+        "z": 1,
+        "rot": false
+      },
+      {
+        "part": "computer_s",
+        "deck": 0,
+        "x": 8,
+        "z": 2,
+        "rot": false
+      },
+      {
+        "part": "ammo_l",
+        "deck": 0,
+        "x": 2,
+        "z": 1,
+        "rot": false
+      },
+      {
+        "part": "bomb_bay_long",
+        "deck": 1,
+        "x": 2,
+        "z": 3,
+        "rot": false
+      },
+      {
+        "part": "engine_l",
+        "deck": 1,
+        "x": 2,
+        "z": 0,
+        "rot": false
+      },
+      {
+        "part": "generator_s",
+        "deck": 1,
+        "x": 1,
+        "z": 0,
+        "rot": false
+      },
+      {
+        "part": "shield_core_m",
+        "deck": 0,
+        "x": 6,
+        "z": 1,
+        "rot": false
+      },
+      {
+        "part": "generator_s",
+        "deck": 1,
+        "x": 0,
+        "z": 3,
+        "rot": false
+      },
+      {
+        "part": "fuel_s",
+        "deck": 1,
+        "x": 1,
+        "z": 4,
+        "rot": false
+      },
+      {
+        "part": "repair_s",
+        "deck": 1,
+        "x": 1,
+        "z": 3,
+        "rot": false
+      },
+      {
+        "part": "battery_s",
+        "deck": 1,
+        "x": 8,
+        "z": 2,
+        "rot": false
+      },
+      {
+        "part": "bomb_bay_long",
+        "deck": 1,
+        "x": 6,
+        "z": 1,
+        "rot": true
+      },
+      {
+        "part": "generator_s",
+        "deck": 0,
+        "x": 1,
+        "z": 0,
+        "rot": false
+      },
+      {
+        "part": "fuel_s",
+        "deck": 0,
+        "x": 1,
+        "z": 4,
+        "rot": false
+      },
+      {
+        "part": "repair_s",
+        "deck": 0,
+        "x": 2,
+        "z": 4,
+        "rot": false
+      },
+      {
+        "part": "engine_s",
+        "deck": 0,
+        "x": 0,
+        "z": 3,
+        "rot": false
+      },
+      {
+        "part": "engine_s",
+        "deck": 0,
+        "x": 1,
+        "z": 3,
+        "rot": false
+      },
+      {
+        "part": "shield_core_s",
+        "deck": 1,
+        "x": 5,
+        "z": 0,
+        "rot": false
+      },
+      {
+        "part": "engine_s",
+        "deck": 0,
+        "x": 3,
+        "z": 4,
+        "rot": false
+      },
+      {
+        "part": "generator_s",
+        "deck": 0,
+        "x": 7,
+        "z": 3,
+        "rot": false
+      },
+      {
+        "part": "engine_s",
+        "deck": 0,
+        "x": 2,
+        "z": 0,
+        "rot": false
+      },
+      {
+        "part": "engine_s",
+        "deck": 0,
+        "x": 3,
+        "z": 0,
+        "rot": false
+      },
+      {
+        "part": "fuel_s",
+        "deck": 0,
+        "x": 5,
+        "z": 4,
+        "rot": false
+      },
+      {
+        "part": "shield_core_s",
+        "deck": 0,
+        "x": 4,
+        "z": 0,
+        "rot": false
+      },
+      {
+        "part": "engine_s",
+        "deck": 0,
+        "x": 4,
+        "z": 4,
+        "rot": false
+      },
+      {
+        "part": "ammo_s",
+        "deck": 1,
+        "x": 5,
+        "z": 1,
+        "rot": false
+      },
+      {
+        "part": "engine_s",
+        "deck": 0,
+        "x": 5,
+        "z": 0,
+        "rot": false
+      },
+      {
+        "part": "repair_s",
+        "deck": 0,
+        "x": 6,
+        "z": 3,
+        "rot": false
+      },
+      {
+        "part": "generator_s",
+        "deck": 0,
+        "x": 5,
+        "z": 1,
+        "rot": false
+      }
+    ],
+    "outside": [
+      {
+        "mount": "top1",
+        "part": "gun_m"
+      },
+      {
+        "mount": "bottom1",
+        "part": "gun_s"
+      },
+      {
+        "mount": "port1",
+        "part": "missile_m"
+      },
+      {
+        "mount": "starboard1",
+        "part": "missile_m"
+      },
+      {
+        "mount": "port2",
+        "part": "emitter_s"
+      },
+      {
+        "mount": "starboard2",
+        "part": "emitter_s"
+      }
+    ],
+    "power_order": [
+      "computer",
+      "weapons",
+      "shields",
+      "engines",
+      "repair",
+      "sensors"
+    ],
+    "orders": {
+      "far": {
+        "movement": "close_in",
+        "target": "biggest",
+        "fire": "fire_all"
+      },
+      "middle": {
+        "movement": "close_in",
+        "target": "biggest",
+        "fire": "fire_all"
+      },
+      "near": {
+        "movement": "get_above",
+        "target": "biggest",
+        "fire": "fire_all"
+      },
+      "condition": [
+        "hull_below_half",
+        {
+          "movement": "keep_away",
+          "target": "nearest",
+          "fire": "fire_all"
+        }
+      ]
+    },
+    "main": null
+  }
+}

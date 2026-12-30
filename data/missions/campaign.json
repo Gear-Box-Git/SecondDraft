@@ -1,0 +1,114 @@
+{
+ "cast": [
+  {
+   "id": "tarrow",
+   "name": "Wyn Tarrow",
+   "role": "Shift lead, Halyard Yard",
+   "faction": "halyard",
+   "about": "Ran the day shift for sixteen years. Led the walkout because everybody else took one step back."
+  },
+  {
+   "id": "pask",
+   "name": "Odile Pask",
+   "role": "Head of the drawing office",
+   "faction": "halyard",
+   "about": "Has drawn, corrected or disapproved of every ship in the belt. Teaches by raising an eyebrow, even over the radio."
+  },
+  {
+   "id": "kettle",
+   "name": "Bram Kettle",
+   "role": "Hauler dispatch",
+   "faction": "halyard",
+   "about": "Looks after the Mules and believes they can hear him. Has a gran for every occasion."
+  },
+  {
+   "id": "sefa",
+   "name": "Sefa Lune",
+   "role": "Listening post",
+   "faction": "halyard",
+   "about": "Nineteen, and hears everything first. Has not slept properly since the walkout and says she is fine."
+  },
+  {
+   "id": "crane",
+   "name": "Aldous Crane",
+   "role": "Director, Ember Foundries",
+   "faction": "ember",
+   "about": "Inherited the foundries and has never lifted anything in them. Writes excellent letters."
+  },
+  {
+   "id": "sorrel",
+   "name": "Iva Sorrel",
+   "role": "Marshal, Ember Guard",
+   "faction": "ember",
+   "about": "Started on the yard floor. Keeps her word, including the parts of it she regrets."
+  },
+  {
+   "id": "foreman",
+   "name": "The Foreman",
+   "role": "Scheduling computer, Ember Foundries",
+   "faction": "ember",
+   "about": "Nineteen years of rotas, materials and who was on nights with whom. Has recently begun to have opinions."
+  }
+ ],
+ "acts": [
+  {"name": "Act One: Walking Out", "text": "Half the ships, one hauler full of drawings, and nowhere to put the kettle."},
+  {"name": "Act Two: Holding On", "text": "Ember has noticed. It has also started taking notes."},
+  {"name": "Act Three: Who Runs the Yard", "text": "Everything comes out of the Crucible. Somebody has to decide what goes in."}
+ ],
+ "endings": [
+  {
+   "id": "open_yard",
+   "title": "The Open Yard",
+   "lines": [
+    {"who": "tarrow", "text": "We opened the gates at six. I thought there'd be a queue. There was a crowd."},
+    {
+     "who": "foreman",
+     "text": "Rota, first of the month. Item: four hundred and six names. Item: some of them were Ember's. Item: I have not marked which.",
+     "if": "shared"
+    },
+    {
+     "who": "pask",
+     "text": "The Foreman's cores went back in on the Tuesday. I lifted, and then turned. It asked what it had missed. I said, not much, and told it all of it.",
+     "if": "cut"
+    },
+    {
+     "who": "pask",
+     "text": "The drawings are on the wall of the big hall, where anyone can reach them. Somebody has already corrected one of mine. In pencil, I was glad to see."
+    },
+    {"who": "sorrel", "text": "I am on the early turn. I have been told my welding is a disgrace. It is a great relief to be told things."},
+    {"who": "kettle", "text": "The Mules got a new shed. With a window! They don't need a window. That's not the point of a window."},
+    {"who": "sefa", "text": "I slept. Ten hours. When I woke up there were lights all the way to Tallow."},
+    {
+     "who": "crane",
+     "text": "I have been offered a position in the accounts office, on a trial basis. I have accepted. The tea is dreadful. I have written to them about it."
+    },
+    {"who": "tarrow", "text": "There's a ship on the slip with no name on it yet. It's your drawing, drafter. Second draft. Come and see."}
+   ]
+  },
+  {
+   "id": "new_owners",
+   "title": "New Owners",
+   "lines": [
+    {"who": "tarrow", "text": "We've got the Crucible. We've got all of it. I keep walking round it, checking the locks."},
+    {"who": "sefa", "text": "Tallow asked when the heat comes back. I passed it up. I'm waiting to hear. Usually it's me that says that to people."},
+    {"who": "foreman", "text": "Rota, first of the month. Item: the names on the office doors have changed. Item: the doors have not.", "if": "shared"},
+    {
+     "who": "pask",
+     "text": "The three cores are doing splendid work in three splendid ships. I went to look for the tea rota, and it has been written over.",
+     "if": "cut"
+    },
+    {"who": "kettle", "text": "They've given me a desk. It's a nice desk. You can't see the Mules from it."},
+    {"who": "sorrel", "text": "I was asked for advice on guarding the gates. I said, from whom? Nobody at the table laughed."},
+    {"who": "crane", "text": "I left the good chair. Nobody believes me, but it was never comfortable."},
+    {"who": "pask", "text": "I have put your drawings away safely, drafter. In a cabinet. With a key. I remember being very angry about a cabinet like this one."},
+    {"who": "tarrow", "text": "Somebody's shouting at the gate. Day shift, by the sound of it. Tell them I'll come down. Tell them I'm coming down."}
+   ]
+  }
+ ],
+ "losses": [
+  {"who": "pask", "text": "That one goes in the drawer marked 'Learned'. It is quite a full drawer. Again, please."},
+  {"who": "tarrow", "text": "We're still here. So it's not over. Have some tea and go again."},
+  {"who": "kettle", "text": "My gran used to say, if at first you don't succeed, you've been doing it the way I told you not to."},
+  {"who": "sefa", "text": "I've still got it all recorded. Want to see where it went? I think I can see where it went."}
+ ]
+}

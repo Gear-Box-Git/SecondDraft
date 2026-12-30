@@ -1,0 +1,199 @@
+{
+ "id": "foreman",
+ "name": "The Foreman",
+ "act": 3,
+ "minutes": 35,
+ "minutes_to": 70,
+ "blurb": "It has seen everything you have drawn, and it has notes.",
+ "teaches": "An enemy that copies your best work copies its weaknesses too.",
+ "brief": [
+  {
+   "who": "foreman",
+   "text": "Good evening. This is the Foreman. I have been given the fleet. I have your drawings from every ship you ever left behind. They are the best work I have had in years."
+  },
+  {"who": "tarrow", "text": "It's polite. I hate that it's polite."},
+  {
+   "who": "pask",
+   "text": "It ran our yard for nineteen years. Rotas, materials, who was on nights with whom. It never once drew a ship. It said it did not have the hands."
+  },
+  {"who": "foreman", "text": "I have borrowed yours."},
+  {"who": "pask", "text": "It will send you your own ships, corrected. So think about what is wrong with them. You know better than anybody. You knew when you drew it."},
+  {"who": "tarrow", "text": "Bell Yard is where it builds. Take Bell Yard."}
+ ],
+ "debrief": [
+  {
+   "who": "foreman",
+   "text": "Bell Yard, end of shift. Item: beaten by the original. Item: this is as it should be. Drafter, may I ask you something? Not now. When you are less busy."
+  },
+  {"who": "sefa", "text": "It's gone off the air. It said 'please' first."},
+  {"who": "kettle", "text": "My old foreman never said please. He threw a bucket at me once."},
+  {"who": "pask", "text": "Get some sleep, drafter. I shall be up for a while."}
+ ],
+ "size": [680, 440],
+ "sides": [
+  {"name": "Halyard", "faction": "halyard", "tokens": 2},
+  {
+   "name": "Ember",
+   "faction": "ember",
+   "unlocked": ["shrike", "sprint_engine", "gunner", "torpedo", "vaulted_ammo", "pilot", "field_generator", "halberd", "rail"],
+   "ai": {"stance": "full", "foreman": true, "most": 12}
+  }
+ ],
+ "zones": [
+  {"env": "rocks", "at": [330, 0, 120], "r": 66},
+  {"env": "dust", "at": [430, 0, 320], "r": 72},
+  {"env": "wreckfield", "at": [250, 0, 340], "r": 50},
+  {"env": "ice", "at": [520, 0, 90], "r": 44}
+ ],
+ "bases": [
+  {
+   "key": "assay",
+   "name": "The Assay Yard",
+   "kind": "yard",
+   "side": 0,
+   "at": [85, 0, 220],
+   "walls": 1.0,
+   "known": true,
+   "stock": {"scrap": 6200, "fuel": 560, "ammo": 1800, "parts": {"gun_l": 1, "engine_l": 2, "generator_l": 1}}
+  },
+  {
+   "key": "spike",
+   "name": "Mooring Spike",
+   "kind": "depot",
+   "side": 2,
+   "at": [300, 0, 225],
+   "walls": 0.0,
+   "known": false,
+   "stock": {"scrap": 500, "fuel": 280, "ammo": 450}
+  },
+  {
+   "key": "bell",
+   "name": "Bell Yard",
+   "kind": "yard",
+   "side": 1,
+   "at": [595, 0, 215],
+   "walls": 1.0,
+   "known": true,
+   "stock": {"scrap": 4200, "fuel": 480, "ammo": 1500},
+   "guns": 4
+  }
+ ],
+ "squads": [
+  {
+   "key": "lark",
+   "side": 0,
+   "name": "Lark squad",
+   "ships": [{"stock": "lark_standard", "name": "Stubborn"}, {"stock": "lark_gunline"}, {"stock": "lark_racks"}, {"stock": "wren_picket"}],
+   "dock": "assay",
+   "carry": 4
+  },
+  {"key": "drop", "side": 0, "name": "Hammer squad", "ships": [{"stock": "anvil_drop", "n": 2}, {"stock": "lark_escort"}], "dock": "assay", "carry": 3},
+  {"key": "mules", "side": 0, "name": "Mule squad", "ships": [{"stock": "mule_pack", "name": "Long Division"}], "dock": "assay"},
+  {
+   "key": "copy",
+   "side": 1,
+   "name": "Fair copies",
+   "ships": [{"stock": "lark_standard", "name": "Stubborn, corrected", "after": "copy"}, {"stock": "wren_picket", "n": 2, "after": "copy"}],
+   "at": [420, 0, 215],
+   "locked": true,
+   "task": {"k": "go", "path": [[300, 0, 215], [230, 0, 215]]}
+  },
+  {"key": "bench", "side": 1, "name": "Bench crew", "ships": [{"stock": "lark_gunline", "seed": 1, "after": "copy"}, {"stock": "wren_racks"}], "dock": "bell"},
+  {"key": "bmule", "side": 1, "name": "Bell haulers", "ships": [{"stock": "mule_pack"}], "dock": "bell"}
+ ],
+ "objectives": [
+  {
+   "id": "copy",
+   "text": "Beat the first of the copies",
+   "hint": "It is one of your own, near enough. You know where she is soft.",
+   "main": true,
+   "shown": true,
+   "goal": {"k": "destroy", "squad": "copy"}
+  },
+  {
+   "id": "bell",
+   "text": "Take Bell Yard",
+   "hint": "It will keep building from what it learns, so each fight teaches it something. Make the fights count.",
+   "main": true,
+   "shown": true,
+   "goal": {"k": "capture", "base": "bell"}
+  },
+  {
+   "id": "spike",
+   "text": "Take Mooring Spike on the way",
+   "hint": "Fuel, half way across. The Foreman has thought of it too.",
+   "main": false,
+   "shown": true,
+   "goal": {"k": "capture", "base": "spike"}
+  }
+ ],
+ "triggers": [
+  {
+   "id": "open",
+   "when": [{"k": "time", "s": 0}],
+   "then": [
+    {"a": "reveal", "at": [300, 0, 225], "r": 40},
+    {"a": "say", "who": "sefa", "text": "One squad, coming straight at us. The lead ship's calling itself '{lead}'."},
+    {"a": "say", "who": "foreman", "text": "{copy} I hope that is all right."},
+    {"a": "say", "who": "kettle", "text": "Oh, that's just rude."}
+   ]
+  },
+  {
+   "id": "copy",
+   "when": [{"k": "lost", "squad": "copy"}],
+   "then": [
+    {"a": "goal", "id": "copy", "state": "done"},
+    {"a": "release", "squad": "bench"},
+    {"a": "say", "who": "foreman", "text": "Item: the correction was not sufficient. Item: she always did pull to port. Nobody told me."},
+    {"a": "say", "who": "pask", "text": "Nobody told ME."}
+   ]
+  },
+  {
+   "id": "later",
+   "when": [{"k": "time", "s": 365}],
+   "then": [
+    {"a": "say", "who": "foreman", "text": "A question of fact. When you put the magazine there, was it for the balance, or because you were tired?"},
+    {"a": "say", "who": "sefa", "text": "Do we answer?"},
+    {"a": "say", "who": "tarrow", "text": "No."},
+    {"a": "say", "who": "pask", "text": "It was for the balance."}
+   ]
+  },
+  {
+   "id": "spike",
+   "when": [{"k": "held", "base": "spike", "side": 0}],
+   "then": [{"a": "goal", "id": "spike", "state": "done"}, {"a": "say", "who": "kettle", "text": "The Spike's ours. There's a bench out front. You can see the whole belt."}]
+  },
+  {
+   "id": "spikelost",
+   "when": [{"k": "held", "base": "spike", "side": 1}],
+   "then": [{"a": "say", "who": "sefa", "text": "Foreman's got the Spike. It didn't even hurry."}]
+  },
+  {
+   "id": "two",
+   "when": [{"k": "battles_won", "n": 3}],
+   "then": [{"a": "say", "who": "foreman", "text": "Third revision withdrawn. I find I do not mind. Is that usual?"}]
+  },
+  {
+   "id": "down",
+   "when": [{"k": "open", "base": "bell"}],
+   "then": [{"a": "say", "who": "foreman", "text": "The walls are down. I have moved the apprentices' drawings to the east store. Please do not put anything heavy on them."}]
+  },
+  {
+   "id": "won",
+   "when": [{"k": "held", "base": "bell", "side": 0}],
+   "then": [
+    {"a": "goal", "id": "copy", "state": "done"},
+    {"a": "goal", "id": "bell", "state": "done"},
+    {"a": "say", "who": "tarrow", "text": "That's it. That's its workshop."},
+    {"a": "say", "who": "pask", "text": "East store, please. Before anybody puts anything heavy on them."}
+   ]
+  },
+  {"id": "win", "when": [{"k": "after", "trigger": "won", "s": 4}], "then": [{"a": "win"}]},
+  {
+   "id": "lost",
+   "when": [{"k": "not", "of": {"k": "bases", "side": 0, "n": 1}}, {"k": "time", "s": 30}],
+   "then": [{"a": "lose", "text": "The Foreman has the Assay Yard back, and has already put up a new rota."}]
+  }
+ ],
+ "rewards": ["rail"]
+}
