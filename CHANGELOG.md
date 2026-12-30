@@ -17,13 +17,23 @@ A few missions could go on for more than an hour when both sides were worn out. 
 - **Short Commons:** Patience is out of the slip in time for the spring fleet. The clock says when the fleet comes. Take the Larder, and Ember's ships run short of fuel. If the first removal van is lost, a second one comes.
 - **The Crucible:** after half an hour four ships and more fuel arrive. Take warships where the foundry's day shift can see you, and it walks out: no more ships are built there. After that Marshal Sorrel comes out to meet you, and a last Mule waits at the goods entrance.
 
+### Keeping bases supplied
+Short Commons could not be finished by doing what the game told you to do: the standing order stopped long before Bell Yard had enough.
+
+- **"Keep bringing stock"** now brings what a job asks for, and nothing else until the job is done. After that it fills the base's tanks and magazines. The base it fetches from keeps 300 fuel and 900 ammo for the ships that fill up there, or more if a job asked for more.
+- When no more can be brought, the game says why, and names another base that has some. When everything has arrived, it says that the haulers are free.
+- A single load for a base with a job waiting takes only what is still wanted.
+- The news of an unloading says what was unloaded, fuel and ammo as well as scrap.
+- **Short Commons:** the job for Tallow says where its fuel is, and that Bell Yard needs the same fuel.
+- **"What to do next"** has been gone over for every mission. It names the right order for haulers, sends squads together against a strong base, keeps ships home when a big fleet is coming, and no longer changes its mind every few seconds.
+
 ### What people say is so
 Some lines and clocks were only true for a player of the usual speed. They now fit what you did, early or late.
 
 - **Short Commons:** fill Bell Yard after 30:00 and the clock stays as it is. Fill it with the spring fleet already there and no clock starts. Beat the fleet first and that job is done; then fill the yard. Tallow makes no fuel of its own any more, so its lamps are lit only if you send some.
 - **Slip Four:** the clock for the raid was 40 seconds too long. It now ends as the raid arrives. Only the old crane barge counts as the old crane barge.
-- **Finders:** finding the tenth wreck early no longer ends the mission early. Small Print sends its thanks only if you leave it alone to the end.
-- **Dust Rules:** only the two wage haulers have crates in them. The end says whether you brought any home.
+- **Finders:** finding the tenth wreck early no longer ends the mission early. Small Print sends its thanks only if you leave it alone to the end. If Ember takes the tenth wreck before anybody has spoken of it, nobody mentions it.
+- **Dust Rules:** only the two wage haulers have crates in them. The end says whether you brought any home, also in a mission saved in the beta.
 - **Dead Weight:** the ferry can still be helped after Patience is home.
 - **Clocking Off:** beating the second patrol before the first no longer leaves Long Division waiting for ever.
 - **The Crucible:** if you let Marshal Sorrel go home, she goes home.

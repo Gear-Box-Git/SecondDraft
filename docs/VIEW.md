@@ -9,6 +9,7 @@
 - **Time** is in map seconds. `t` stands still while `battle` is set, and while `choice` waits for a player.
 - **`fog.cells`** is base64 of `w * h` bytes, row by row from z = 0: 0 never seen, 1 seen before, 2 in sight. Draw the bright edge from the `sight` circles, not from the grid.
 - **`squads`, `bases`**: your own, in full. `locked` squads follow the mission; commands to them are refused. `ships[].design` is a key into `designs`.
+- **`squads[].waiting`** (new, additive): on a standing haul, at the source, with no load to spare there. `doing` says so in words.
 - **`enemies`**: `now` false means a ghost, `age` seconds old, drawn where it was last seen. `ships` is empty and `name` is "Unknown ships" until seen from close by.
   `text` is ready to show. `near` is the own squad or base that `eta` counts to.
 - **`sites`**: other people's bases that have been seen (`owner` 0, 1, or 2 for nobody). `walls`, `guns`, `guards` are as last seen. Walls at 0 mean a hauler can take it.

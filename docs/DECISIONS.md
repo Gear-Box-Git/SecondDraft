@@ -351,3 +351,15 @@ Newest last. One or two lines each: what, why.
 - **After a lost challenge the other medals are left open**, with a grey dot. Met or not, they count for nothing without the win, and a cross beside a limit that was kept is untrue.
 - **Two sorts of advice have no "Try it on"**: a ship that did well, and one that went in hurt. No change to its drawing answers either. The ship can still be chosen from the row below.
 - **In the first view of a battle nobody is cut by the edge**, even if that means a wider and calmer view than two ships close by. Later views may still cut a ship that is not what they are about. A window squarer than 16:9 stands a little further off in every view.
+
+## Supply, and advice that can be followed (after review 8)
+- **Why Short Commons stuck.** "Keep bringing stock" evened two bases out, and stopped when they were level. Bell Yard wants 2,500 fuel, and Kiln never had twice that. The hint named an order that could not do the job.
+- **The order was mended, not the mission.** It brings what a job asks for at that base first and alone, then fills fuel and ammo to what the store holds, and evens out scrap and parts as before. It never takes the last of a base: 300 fuel and 900 ammo stay, enough to fill a squad, or whatever a job asked of that base.
+- **An order that can do no more says so**, with the reason and another base that has some, once in ten minutes. The squad stays on the route, because the pumps go on. When the job is done, the squad is free, and that is said too.
+- **A delivery counts when it is unloaded.** Ships in the same dock used to fill their tanks from it before the job was reckoned.
+- **Conquest and the computer are unchanged.** The computer never gives the standing order. 20 small wars and seven missions (6 plays each at Apprentice, Journeyman and Foreman) came out the same, play for play, before and after.
+- **"What to do next" moved from the screen into `core/src/war/advice.rs`.** The screen only words it for mouse or pad. So it can be tested: a reader who does what the line says, and nothing else, plays every mission. Before, that reader could not finish Finders, Dead Weight or Marked Drawings, and hardly ever Two Kettles.
+- **Measured** by that reader. Short Commons, 20 plays each way at each of the four settings: 158 of 160 won. The other eleven missions, 5 plays each: 234 of 240. The six lost were lost in battle, in The Foreman and The Crucible. All at Apprentice, the only setting that shows the line, were won.
+- **The tests ask for less than all** at the harder settings (3 of 4 in Short Commons at Foreman, 2 of 3 elsewhere above Apprentice). Someone with no plan of their own may lose a battle there. What may never happen is a job that the advice cannot do, an order that the rules refuse, or a squad ordered about more than five times in ten seconds.
+- **Conquest is mostly lost by the advice alone.** There it is a help, not a plan. No job is out of reach.
+- **The pay in Dust Rules.** A mission begun in the beta has a script that never notes it. The campaign now reads it from the jobs that are done.

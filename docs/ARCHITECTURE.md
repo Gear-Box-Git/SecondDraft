@@ -47,6 +47,7 @@ War::step(&mut self, dt)                           // fixed 0.25 s inner ticks; 
 MapSpec::at_level(Difficulty) -> MapSpec           // a mission as this setting plays it; numbers in core/src/war/level.rs
 War::command(&mut self, side, Command) -> Result<(), String>       // Err is a plain sentence for the player
 War::view(&self, side) -> View                     // only what that side may know
+war::advice::next(&View) -> Option<Step>           // "What to do next": reads the player's own view, gives no orders. by_the_book.rs plays every mission by it
 War::pending(&self) -> Option<PendingBattle{ id, setup, squads, base }>
 War::resolve(&mut self, battle_id, &Record)        // applies results, makes wrecks, grants traits
 ```
@@ -55,7 +56,7 @@ War::resolve(&mut self, battle_id, &Record)        // applies results, makes wre
 All cold data is JSON text. Every call returns `{"ok":true,"v":..}` or `{"ok":false,"error":"plain sentence"}` unless noted.
 `catalog()`, `check(design)`, `cannot_place(design, placed, skip)`, `cannot_mount(design, mount, part)`, `autofill(design, style)`,
 `draft(hull, style, unlocked, seed)`, `to_code(kind, json)`, `from_code(kind, text)`,
-`run_battle(setup) -> SdBattle` (call from a thread), `war_new/war_load/war_save/war_step/war_command/war_view/war_pending/war_resolve`,
+`run_battle(setup) -> SdBattle` (call from a thread), `war_new/war_load/war_save/war_step/war_command/war_view/war_pending/war_resolve`, `war_advice()` (a Step, or null),
 `version()`.
 `SdBattle`: `info()` JSON of the record without frames and shots, `ships_at(t) -> PackedFloat32Array` (interpolated, stride documented in `ext`),
 `fighters_at(t)`, `shots_between(t0,t1)`/`shots_alive(t) -> PackedFloat32Array`, `room_state(ship,t) -> PackedFloat32Array` (rooms then mounts, 0..1), `breaches(ship,t)`.
