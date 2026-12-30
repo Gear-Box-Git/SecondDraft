@@ -16,6 +16,11 @@ The newest version comes first.
 - The Anvil costs more. The Dart and the Kestrel are stronger. Rails and great rails do a little less damage.
 - Battles play out differently from the beta, so replays shared from the beta no longer open. Campaigns, wars and drawings from the beta do.
 
+### The other side on the map
+- A war that is won now ends. Before, Ember or Halyard could send one small ship after another at a last yard with one good ship in its dock, and lose them all for ever.
+- The computer now saves up for ships that can beat what guards a base, gathers its squads and sends them together. A lone picket no longer turns a raid back.
+- Its haulers come as soon as a base stands open. If your walls are down, drive off what stands outside or get a ship into the dock.
+
 ### Picture
 - The planet behind the front line shows its ring.
 
