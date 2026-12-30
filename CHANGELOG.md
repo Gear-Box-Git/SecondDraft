@@ -5,7 +5,8 @@ The newest version comes first.
 
 ### Ships
 - All twelve hulls are longer and lower, in both liveries. Decks are drawn closer together, the tall part of the hull runs further forward, prows are fuller, and bridges and masts are lower.
-- Nothing about how ships fight has changed. Rooms, mounts, shields and holes are where they were on the ship, and drawings, saves and replays still open.
+- Nothing about how ships fight has changed. Rooms, mounts and shields are where they were on the ship, and drawings, saves and replays still open.
+- Holes open in the plating you see. On some hulls, most of all the big ones and the Lark, many were lost inside.
 
 ### Missions that dragged on
 A few missions could go on for more than an hour when both sides were worn out. Each of them now has a last push, with something to go and do. No mission is won by waiting. Your saves from the beta still open, and a mission you have half done goes on as it was when you began it.
@@ -15,6 +16,18 @@ A few missions could go on for more than an hour when both sides were worn out. 
 - **The Foreman:** after 18 minutes its haulers stop cutting up wrecks. Three apprentices leave Bell Yard and want to be met at the Mooring Spike. Meet them, and Bell Yard builds no more ships. Later Patience comes to help.
 - **Short Commons:** Patience is out of the slip in time for the spring fleet. The clock says when the fleet comes. Take the Larder, and Ember's ships run short of fuel. If the first removal van is lost, a second one comes.
 - **The Crucible:** after half an hour four ships and more fuel arrive. Take warships where the foundry's day shift can see you, and it walks out: no more ships are built there. After that Marshal Sorrel comes out to meet you, and a last Mule waits at the goods entrance.
+
+### What people say is so
+Some lines and clocks were only true for a player of the usual speed. They now fit what you did, early or late.
+
+- **Short Commons:** fill Bell Yard after 30:00 and the clock stays as it is. Fill it with the spring fleet already there and no clock starts. Beat the fleet first and that job is done; then fill the yard. Tallow makes no fuel of its own any more, so its lamps are lit only if you send some.
+- **Slip Four:** the clock for the raid was 40 seconds too long. It now ends as the raid arrives. Only the old crane barge counts as the old crane barge.
+- **Finders:** finding the tenth wreck early no longer ends the mission early. Small Print sends its thanks only if you leave it alone to the end.
+- **Dust Rules:** only the two wage haulers have crates in them. The end says whether you brought any home.
+- **Dead Weight:** the ferry can still be helped after Patience is home.
+- **Clocking Off:** beating the second patrol before the first no longer leaves Long Division waiting for ever.
+- **The Crucible:** if you let Marshal Sorrel go home, she goes home.
+- Smaller things of the same kind in the other missions. A job you did not do is no longer marked as done.
 
 ### The other side on the map
 - Its haulers, once on the way to an open base, no longer turn back as soon as the walls begin to mend.

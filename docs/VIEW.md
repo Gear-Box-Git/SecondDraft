@@ -17,7 +17,7 @@
 - **`battle`**: a battle has to be fought. Take `pending()`, run its `setup`, call `resolve` with the record *before* showing it, save, then show it. `we` is our side in the setup. `ours` is false when the other side is raiding a base that is nobody's: settle it and say nothing.
 - **`redraft`**: id for `Command::Redraft` while a token can still be used (within 20 map seconds, tokens left, not used on this battle before).
 - **`notices`** and **`story`**: ids only go up; show what is newer than the last one shown. `who` is a cast id from `campaign::book()`.
-- **`objectives`**: `goal` says what it is about in map terms, `at` where to point, `count` is (so far, needed) or (0, 0).
+- **`objectives`**: `goal` says what it is about in map terms, `at` where to point (for `salvage` only when the mission wants certain wrecks), `count` is (so far, needed) or (0, 0).
 - **`clock`**: (words, seconds left). **`baseless`**: seconds left to take a base in Conquest.
 
 ## Commands
@@ -290,6 +290,7 @@ The rules put decks 2.0 apart on squares of 1. Drawn like that, hulls came out t
 `RISE` = 0.72 of the rules' height. Length and width are unchanged, and the rules know nothing about it.
 - **From the rules' place to the drawn place** there is one step, `(x, y * RISE, z)` in the ship's own frame. Use `Models.drawn(p)` in the game, `Look::drawn` in the extension, `DRAWN` in `art/hulls.py`.
   Mounts, muzzles, hits, holes, shields, call-outs and the rooms seen through a hole all go through it. A place that skips it sits too high on the upper decks and too low on the bottom.
+- **Holes** are then brought out to the plating if they lie too deep for it (`ShipBody._on_plating`). `at` in `_breaches` stays the record's place; `hole` is where the plating opens.
 - **Squeezed**: the shell, and the decks and rooms while they are seen inside it. **Only moved, never squeezed**: guns, racks, emitters, mount rings, engine bells.
 - **The drawing board and See inside** lift the decks out of the hull, and show rooms at their full height.
 - **`RISE` stands in two places**, `art/hulls.py` and `game/world/models.gd`; the game hands it to the extension through `set_look`. Change both, then rebuild the hulls and the hulks.

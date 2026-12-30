@@ -328,3 +328,16 @@ Newest last. One or two lines each: what, why.
 - **Less flashing is measured, not assumed.** The first measurement showed that the setting did next to nothing (swing 1.37 against 1.41). Light from blasts, shells and lamps is now capped, not only dimmed. The yardstick is WCAG 2.3.1: no more than a quarter of any third-by-third window may flash more than three times a second. The first guess at a limit was a fortieth of the whole picture; it was dropped for the published one while the test was being written. Frames without effects are subtracted, so that camera cuts do not count. Without the setting a ship lost close by is far over the limit, so the setting matters.
 - **Colours are checked by calculation** for red, green and blue blindness at full strength (Machado and others, 2009), and need a distance of 30 (CIE 1976) between things that must be told apart. Good and bad also differ by icon.
 - **The film test is not part of the usual smoke run**, because it needs a drawn picture and about five minutes: `tools/flashes.sh`.
+
+## Lines, clocks and holes that are true (after review 7)
+- **A line is said by the trigger that knows it is true.** Where a line depended on the player's speed, the event keeps its trigger and its words moved to small ones after it: one for each way it can have gone, each barring the others.
+- **Short Commons.** Filled before 30:00, the fleet comes in five minutes, as before. From 30:00 it comes at 35:00 whatever is done, so the clock is left alone. With the fleet there, no clock. Beating the fleet is marked as done when it is done, full yard or not.
+- **The raid on Slip Four** takes 63 seconds at every setting. The clock said 105; it says 65.
+- **Jobs closed because they no longer matter are hidden, not ticked** (`goal` with `hidden`). A win used to tick "Build something" for a player who built nothing.
+- **Wrecks by name.** Any wreck used to count as the crane barge, Exhibit Nine or the pay. New and additive: the condition `stripped`, `from` on the goal `salvage` (which also marks the wreck on the map), and `stripped` in the save. The computer's haulers go for a marked wreck first.
+- **Tallow is `dry`** (new and additive, for a base). Its own pumps used to finish "Send 400 fuel to Tallow" in under four minutes with nobody at the controls. Its two points of conduct now have to be earned.
+- **Tanker Six is the tanker.** Its escort getting away is no longer the tanker getting away.
+- **Measured** with the computer playing both sides: seven missions, 6 plays each at Journeyman and Foreman. 84 of 84 won, 83 before. Mean lengths moved by five minutes at most, but for Short Commons at Foreman (32 minutes, 42 before).
+- **Old saves** carry their own script, so a mission half done says what it said when it was begun. RULES_VERSION stays at 2.
+- **Holes.** The record says where a shot met the decks, and the plating stands off from them. A hole deeper than 0.7 of its own radius is brought out from the middle line of the hull, the way the shader cuts, to that depth and no further. With no plating near that way it goes to the nearest, on the side of the shot if possible. The record, the shots and the call-outs are untouched.
+- **Nearer still looked worse.** The shader also bends the corners of long plates near a hole, and at 0.35 whole strips of the Lark's deck stood up.

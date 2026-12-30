@@ -13,6 +13,7 @@ func run(s: Node) -> void:
 	for id: String in v.mounts:
 		s.ok(v.mounts[id]["node"].position.distance_to(_place(v.shell, "mount_" + id)) < NEAR, "the drawing board's ring %s is on its socket" % id)
 	await _battle(s)
+	await _holes(s)
 
 
 static func _place(top: Node3D, name: String) -> Vector3:
@@ -90,3 +91,97 @@ func _battle(s: Node) -> void:
 		for m in x._mounts.size():
 			s.ok(x.mount_place(m).distance_to(_place(hull, "mount_" + x._mounts[m]["id"])) < NEAR, "%s: part %d is on its socket" % [x.ship_name, m])
 		hull.free()
+
+
+## Holes open in the plating that is seen, on every hull, and near the place where the record says the hit was.
+## HOLES=<file> also writes them down, with the hulls, for measuring by other means.
+func _holes(s: Node) -> void:
+	var out := {}
+	for id: String in Core.hulls:
+		var n := 0
+		var lost := 0
+		var far := 0.0
+		var deep := 0.0
+		var rows := []
+		var shut := [0, 0]
+		for k in 4:
+			var sides := []
+			for q in 2:
+				var foe := "cruiser_halberd" if Core.hull(id)["class"] in ["cruiser", "carrier"] else "destroyer_lark"
+				var ships := []
+				for j in 2:
+					var d: Variant = Core.draft(id, ["gunline", "balanced", "lancer", "brawler"][k], [], k * 7 + j) if q == k % 2 else Core.draft(foe, ["gunline", "missileer"][j], [], k + j)
+					ships.append({"id": q * 10 + j, "name": "S%d%d" % [q, j], "design": d})
+				sides.append({"faction": ["halyard", "ember"][q], "name": "", "ships": ships})
+			var b := await Core.run_battle({"rules": Core.version["rules"], "seed": 11 + k, "env": "clear", "sides": sides})
+			s.ok(b != null, "a battle for the holes of %s: %s" % [id, Core.error])
+			if b == null: continue
+			var info := Core.info(b)
+			for i in info["ships"].size():
+				var at: Array = info["ships"][i]
+				var ship: Dictionary = info["setup"]["sides"][at[0]]["ships"][at[1]]
+				if ship["design"]["hull"] != id:
+					continue
+				var body := ShipBody.new()
+				App.add_child(body)
+				body.setup(i, at[0], ship, at[0] == 1, 1.0, info["events"])
+				for h: Dictionary in body._breaches:
+					var r := ShipBody._hole_size(h["r"])
+					var was: Vector3 = h["at"] - h["dir"] * 0.7
+					var off := _depth(ShipBody.skin(id), h["hole"])
+					n += 1
+					lost += int(off > r)
+					deep = maxf(deep, off / r)
+					far += was.distance_to(h["hole"]) / r
+					for v in 2:
+						shut[v] += int(_opened(ShipBody.skin(id), [was, h["hole"]][v], h["dir"], r) < 0.1)
+					rows.append([was.x, was.y, was.z, h["hole"].x, h["hole"].y, h["hole"].z, r, h["at"].x, h["at"].y, h["at"].z])
+				body.free()
+		s.ok(n > 5 and lost == 0, "%s: %d of %d holes too deep to see, the worst %.2f of its size down" % [id, lost, n, deep])
+		s.ok(shut[1] <= shut[0], "%s: %d holes hardly open the plating as the shot saw it, %d where the record has them" % [id, shut[1], shut[0]])
+		if OS.get_environment("LOUD") != "":
+			print("%s: %d holes, %d too deep, worst %.2f, moved %.2f of their size, %d hardly open (%d unmoved)" % [id, n, lost, deep, far / maxi(1, n), shut[1], shut[0]])
+		if OS.has_environment("HOLES"):
+			var mesh := func(low: bool) -> Array:
+				var st := SurfaceTool.new()
+				st.begin(Mesh.PRIMITIVE_TRIANGLES)
+				var top := Models.hull(id, low)
+				ShipBody._append(st, top, top, Transform3D.IDENTITY)
+				top.free()
+				return Array(st.commit().generate_triangle_mesh().get_faces()).map(func(v: Vector3) -> Array: return [v.x, v.y, v.z])
+			out[id] = {"holes": rows, "low": mesh.call(true), "full": mesh.call(false)}
+	if OS.has_environment("HOLES"):
+		FileAccess.open(OS.get_environment("HOLES"), FileAccess.WRITE).store_string(JSON.stringify(out))
+
+
+## About how far a place is from the plating: rays both ways in many directions.
+static func _depth(hull: TriangleMesh, at: Vector3) -> float:
+	var best := INF
+	for k in 200:
+		var y := 1.0 - (k + 0.5) / 100.0
+		var u := Vector3(cos(k * 2.39996) * sqrt(1.0 - y * y), y, sin(k * 2.39996) * sqrt(1.0 - y * y))
+		var hit := hull.intersect_ray(at, u)
+		if not hit.is_empty():
+			best = minf(best, at.distance_to(hit["position"]))
+	return best
+
+
+## How much of the plating behind a disc the size of the hole is cut away, looking along the shot. The rule is hull.gdshader's,
+## without its ragged edge.
+static func _opened(hull: TriangleMesh, at: Vector3, dir: Vector3, r: float) -> float:
+	var ax := (Vector3(0, at.y, at.z) + Vector3(1e-3, 1e-3, 0)).normalized()
+	var way := dir.normalized()
+	var a := way.cross(Vector3.UP if absf(way.y) < 0.9 else Vector3.RIGHT).normalized()
+	var b := way.cross(a)
+	var met := 0
+	var cut := 0
+	for k in 40:
+		var p := at + (a * cos(k * 2.39996) + b * sin(k * 2.39996)) * r * sqrt((k + 0.5) / 40.0)
+		var hit := hull.intersect_ray(p - way * 40.0, way)
+		if hit.is_empty():
+			continue
+		met += 1
+		var o: Vector3 = hit["position"] - at
+		var along := o.dot(ax)
+		cut += int(maxf((o - ax * along).length() / r, absf(along) / (r * 1.6 + 0.8)) < 0.85)
+	return float(cut) / maxi(1, met)
