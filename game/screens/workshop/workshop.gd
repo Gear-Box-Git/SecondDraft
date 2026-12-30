@@ -237,7 +237,7 @@ func _foot(kind: String, data: Dictionary) -> void:
 		"design":
 			row.add_child(UI.button("Open on the board", func() -> void: App.go("designer", {"id": x["id"]})))
 		"fleet":
-			row.add_child(UI.button("Take to a skirmish", func() -> void: App.go("skirmish", {"mine": data})))
+			row.add_child(UI.button("Take to a skirmish", func() -> void: Fights.to_skirmish({"mine": data})))
 			row.add_child(UI.button("Rename", func() -> void:
 				var n := await UI.ask_text("Name this fleet", x["name"], "Name it", 28)
 				if n != "":
@@ -246,7 +246,7 @@ func _foot(kind: String, data: Dictionary) -> void:
 					_fill(true)))
 		"setup":
 			if not data.is_empty():
-				row.add_child(UI.button("Change the fleets", func() -> void: App.go("skirmish", {"setup": data}), "Tab", "Opens the same battle as a skirmish, dice and all."))
+				row.add_child(UI.button("Change the fleets", func() -> void: Fights.to_skirmish({"setup": data}), "Tab", "Opens the same battle as a skirmish, dice and all."))
 			row.add_child(UI.button("Rename", func() -> void:
 				var n := await UI.ask_text("Name this battle", x["name"], "Name it", 40)
 				if n != "":
@@ -427,7 +427,7 @@ func _foot_incoming(kind: String) -> void:
 		row.add_child(UI.button("Watch", func() -> void: Fights.watch(data, "A shared battle"), "Go"))
 	row.add_child(UI.button("Keep it", keep_incoming, "Go" if kind != "setup" else "Tab"))
 	if kind == "fleet":
-		row.add_child(UI.button("Fight it", func() -> void: App.go("skirmish", {"theirs": _six(data)}), "TabEmber", "Puts it on the other side in a skirmish."))
+		row.add_child(UI.button("Fight it", func() -> void: Fights.to_skirmish({"theirs": _six(data)}), "TabEmber", "Puts it on the other side in a skirmish."))
 	row.add_child(UI.button("Put it aside", func() -> void:
 		_incoming = {}
 		_fill(true)

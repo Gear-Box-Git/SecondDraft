@@ -6,6 +6,7 @@ The newest version comes first.
 ### Your progress is safer
 - Opening an old save of a mission no longer writes over a campaign that has gone further. The later one is put aside whole, with its half done mission, and can be had back under Load on the campaign page. The game asks first.
 - The same now goes for Conquest. Opening another save, from the Conquest page, from inside a war or with Continue, asks first and puts the war in progress aside. It is under Load on the Conquest page.
+- Taking a kept battle or a shared fleet to a skirmish no longer throws away the fleets you had there. The game asks, and puts them under Fleets. Calling up a kept fleet can be undone.
 - When you save by hand, the game's own save goes along, so it is never behind yours.
 - A damaged file can no longer stand in for a campaign that was to be put aside.
 - "New campaign" says plainly that the old one is deleted, and when.

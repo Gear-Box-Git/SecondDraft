@@ -397,6 +397,33 @@ func _workshop() -> void:
 	ok(last.get("purpose", "") == "replay", "a battle can be watched again")
 	await _play()
 	ok(App.screen_name == "workshop", "and back to the workshop")
+	# Taking a battle to the skirmish page keeps the line-ups that make way for it.
+	var mine := FleetDraw.fleet(3000, DraftRules.new(), 21)
+	var theirs := FleetDraw.fleet(3000, DraftRules.new(), 22, true)
+	mine.name = "Old Hands"
+	theirs.name = "Visitors"
+	Saves.profile["skirmish"] = {"mine": mine.data(), "theirs": theirs.data()}
+	Saves.profile["fleets"] = {}
+	await _push("Change the fleets")
+	ok(UI.top_sheet() != null and UI.top_sheet().find_children("*", "Label", true, false).any(func(l: Label) -> bool: return "\"Old Hands\" and \"Visitors\"" in l.text and "under Fleets" in l.text), "it asks first, and says what makes way")
+	await _push("Leave it")
+	ok(App.screen_name == "workshop" and Fleet.kept().is_empty() and Saves.profile["skirmish"]["mine"] == mine.data(), "saying no changes nothing")
+	await _push("Change the fleets")
+	await _push("Take it there")
+	await dev.frames(8)
+	ok(App.screen_name == "skirmish" and App.screen.mine.ships[0]["name"] == b["sides"][0]["ships"][0]["name"], "saying yes brings the battle's fleets")
+	ok(Fleet.kept().size() == 2 and Fleet.kept().all(func(e: Dictionary) -> bool: return e["fleet"]["ships"] in [mine.data()["ships"], theirs.data()["ships"]]), "and the two that were there are on the shelf")
+	FleetSheets.shelf(App.screen.desk, 0)
+	await dev.frames(2)
+	ok(UI.top_sheet().find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == "Old Hands"), "where Fleets shows them")
+	var now: Dictionary = App.screen.mine.data()
+	await _push("Send these")
+	ok(App.screen.mine.data() != now, "a kept fleet takes the place of the one on the page")
+	await _push("Undo")
+	ok(App.screen.mine.data() == now, "which one press brings back")
+	ok(Fights.makes_way({"setup": b}).is_empty() and Fights.makes_way({"mine": theirs.data()}).size() == 1 and Fights.makes_way({"theirs": mine.data()}).size() == 1, "only a side that is replaced, and by something else, makes way")
+	Saves.profile["skirmish"]["mine"] = mine.data()
+	ok(Fights.makes_way({"mine": theirs.data()}).is_empty(), "nor is a fleet kept twice")
 	for r in Replays.list(): Replays.remove(r["id"])
 	App.allow_saves = false
 

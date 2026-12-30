@@ -267,7 +267,9 @@ Newest last. One or two lines each: what, why.
 - **Within one mission of a campaign** going back is still only asked about, as decided before. The words say that what came after is lost.
 - **Saving by hand also writes the game's own save.** Otherwise Continue, which takes the newest, could open a slot and find an older war in its way.
 - **Starting a new war or giving one up** still ends the one in progress, because the question says so.
-- **The other modes** keep nothing that opening a save could replace: each kept battle has its own file, and drawings and fleets their own entry.
+- **Skirmish had the same fault**: a kept battle or a shared fleet taken there replaced the line-ups on the page without a word. They now go on the fleet shelf first, unless they are there already, and the game asks. The place and the dice are not kept.
+- **Calling up a kept fleet** on the page, or your winners in a challenge, can be undone, as drawing a fleet already could.
+- **Duel, test range and kept battles** have nothing that opening a file replaces.
 - **"Next" slides a store that is cut off** when there is a place for it on its deck, before the yard offers a second one. This is the drawing board's doing; `suggest` in the rules is unchanged.
 - **The ship on show is made to fit** the space beside the cards at every turn, from the size of its model and plume, rather than moved further right.
 - **A teaching note keeps 16 from panels and the usual margin from the edge.** It weighs this against covering things on the map, so in a very full picture it may still come nearer.
