@@ -2,6 +2,8 @@
 // origin = where it starts, first column = to where it ends, second column = half width at each end and the kind of line.
 shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled, skip_vertex_transform, fog_disabled;
+/** 0 with "Less flashing" on. */
+uniform float flash : hint_range(0.0, 1.0) = 1.0;
 varying vec2 at;
 varying flat float kind;
 varying flat float slim;
@@ -70,5 +72,7 @@ void fragment() {
 	} else { // a spark
 		c *= (exp(-x * x * 1.6)) * smoothstep(0.0, 0.5, at.x);
 	}
-	ALBEDO = c * a;
+	c *= a;
+	if (flash < 0.5) { c *= 0.25; c *= 0.07 / (0.07 + dot(c, vec3(0.2126, 0.7152, 0.0722))); }
+	ALBEDO = c;
 }

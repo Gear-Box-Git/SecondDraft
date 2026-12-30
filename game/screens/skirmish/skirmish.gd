@@ -27,10 +27,11 @@ func open() -> void:
 		if args.has(k):
 			state[k] = args[k]
 			args.erase(k)
+	# First visit: something worth watching is already there, unless a fleet was brought along.
 	if not state.has("mine"):
-		# First visit: something worth watching is already there.
-		var free := DraftRules.new()
 		state["mine"] = _first_fleet().data()
+	if not state.has("theirs"):
+		var free := DraftRules.new()
 		state["theirs"] = FleetDraw.fleet(Fleet.make(state["mine"]).cost(), free, 4, true).data()
 	mine = Fleet.make(state["mine"])
 	theirs = Fleet.make(state["theirs"])

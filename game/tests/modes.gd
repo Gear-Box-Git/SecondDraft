@@ -440,6 +440,21 @@ func _workshop() -> void:
 		var why: String = s.look_inside(bad)
 		ok(why.length() > 8 and why.ends_with(".") and not why.contains("json"), "refused in words: %s -> %s" % [bad.left(16), why])
 		ok(s._incoming.is_empty(), "and nothing is shown")
+	# From other versions of the game. Drawings outlive the rules; battles do not.
+	var rules := int(Core.version["rules"])
+	var cat := int(Core.catalog["version"])
+	ok(other_version("D", d, rules, cat).begins_with("SD1-D") and s.look_inside(other_version("D", d, rules, cat)) == "", "a code made here by hand is a real one: " + Core.error)
+	ok(s.look_inside(other_version("D", d, rules - 1, cat)) == "" and s.look_inside(other_version("F", Core.from_code("fleet", codes["fleet"]), rules - 1, cat)) == "", "a drawing and a fleet from older rules open")
+	s._incoming = {}
+	for x in [[other_version("R", b, rules - 1, cat), "older rules"], [other_version("R", b, rules + 1, cat), "newer version"], [other_version("D", d, rules, cat + 1), "newer version"], ["SD2-Dabcdefgh", "different version"]]:
+		var why: String = s.look_inside(x[0])
+		ok(why.contains(x[1]) and s._incoming.is_empty(), "and what cannot be opened says why: " + why)
+	# Every single letter that goes missing or changes is noticed.
+	var let_in := 0
+	for i in range(0, codes["design"].length(), 7):
+		for bad: String in [codes["design"].erase(i), codes["design"].left(i) + ("x" if codes["design"][i] != "x" else "y") + codes["design"].substr(i + 1)]:
+			if s.look_inside(bad) == "": let_in += 1
+	ok(let_in == 0, "no code with one letter wrong gets in: %d did" % let_in)
 	var raw := FileAccess.open(path, FileAccess.WRITE)
 	raw.store_buffer(PackedByteArray([0, 255, 254, 13, 80, 75, 3, 4]))
 	raw.close()
@@ -467,6 +482,16 @@ func _workshop() -> void:
 	ok(last.get("purpose", "") == "replay", "a battle can be watched again")
 	await _play()
 	ok(App.screen_name == "workshop", "and back to the workshop")
+	# A shared fleet is there on the very first visit to the skirmish page as well.
+	Saves.profile.erase("skirmish")
+	s = App.screen
+	ok(s.look_inside(codes["fleet"]) == "", "a fleet's code opens")
+	await dev.frames(2)
+	await _push("Fight it")
+	await dev.frames(6)
+	ok(App.screen_name == "skirmish" and App.screen.theirs.ships.map(func(x: Dictionary) -> String: return x["name"]) == f.ships.map(func(x: Dictionary) -> String: return x["name"]) and not App.screen.mine.ships.is_empty(), "the shared fleet stands on the other side: " + App.screen.theirs.name)
+	await App.go("workshop", {"tab": "replays"})
+	await dev.frames(3)
 	# Taking a battle to the skirmish page keeps the line-ups that make way for it.
 	var mine := FleetDraw.fleet(3000, DraftRules.new(), 21)
 	var theirs := FleetDraw.fleet(3000, DraftRules.new(), 22, true)
@@ -496,6 +521,22 @@ func _workshop() -> void:
 	ok(Fights.makes_way({"mine": theirs.data()}).is_empty(), "nor is a fleet kept twice")
 	for r in Replays.list(): Replays.remove(r["id"])
 	App.allow_saves = false
+
+
+## A code as a version with these rules and this catalogue would have written it. The middle is packed without being pressed smaller.
+static func other_version(letter: String, data: Dictionary, rules: int, cat: int) -> String:
+	var json := JSON.stringify({"rules": rules, "catalog": cat, "data": data}).to_utf8_buffer()
+	var bytes := PackedByteArray([1, json.size() & 255, json.size() >> 8, ~json.size() & 255, (~json.size() >> 8) & 255]) + json
+	var body := letter + Marshalls.raw_to_base64(bytes).replace("+", "-").replace("/", "_").replace("=", "")
+	var crc := 0xFFFFFFFF
+	for x in body.to_ascii_buffer():
+		crc ^= x
+		for i in 8:
+			crc = (crc >> 1) ^ (0xEDB88320 if crc & 1 else 0)
+	crc ^= 0xFFFFFFFF
+	for i in 5:
+		body += "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"[(crc >> (i * 6)) & 63]
+	return "SD1-" + body
 
 
 # ---- by gamepad alone ----
@@ -572,7 +613,7 @@ func _sizes() -> void:
 	Saves.profile["designs"] = {}
 	for s in Core.stock_designs().slice(0, 4): Saves.put_design(s["design"])
 	Settings.set_v("play/captions", true)
-	for size in [Vector2i(1600, 900), Vector2i(1280, 800)]:
+	for size in [Vector2i(1600, 900), Vector2i(1280, 800), Vector2i(1280, 720), Vector2i(2560, 1080)]:
 		dev.get_window().size = size
 		for k: float in [0.8, 1.6]:
 			Settings.set_v("access/text_scale", k)

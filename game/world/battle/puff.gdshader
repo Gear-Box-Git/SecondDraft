@@ -5,6 +5,7 @@ render_mode unshaded, blend_premul_alpha, cull_disabled, depth_draw_never, shado
 uniform sampler2D noise_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
 /** Smoke picks up a little of the light of the place. */
 uniform vec3 air : source_color = vec3(0.10, 0.07, 0.06);
+/** 0 with "Less flashing" on: fire is an ember glow, and nothing goes white. */
 uniform float flash : hint_range(0.0, 1.0) = 1.0;
 varying flat vec4 tint;
 varying flat vec3 cus;
@@ -46,7 +47,7 @@ void fragment() {
 		float edge = min(0.16 + 0.85 * ray, 1.15);
 		float body = smoothstep(edge, edge * 0.15, r) * smoothstep(1.15, 0.35, r);
 		float core = exp(-r * r * 34.0);
-		c = (tint.rgb * body + mix(tint.rgb, vec3(max(tint.r, tint.g)), 0.75) * core * 1.6) * tint.a * mix(0.45, 1.0, flash);
+		c = (tint.rgb * body + mix(tint.rgb, vec3(max(tint.r, tint.g)), 0.75) * core * 1.6) * tint.a;
 	} else if (kind < 2.5) { // burning gas: white, then yellow, orange, red, gone
 		vec2 u = UV * 0.16 + vec2(seed * 7.13, seed * 3.7);
 		float w = texture(noise_tex, u * 0.8 - vec2(0.0, age * 0.03)).g - 0.5;
@@ -63,13 +64,20 @@ void fragment() {
 		float w = texture(noise_tex, u * 0.7 + age * 0.02).g - 0.5;
 		float n = texture(noise_tex, u + w * 0.25).r * 0.65 + texture(noise_tex, u * 2.3 + w * 0.2).g * 0.35;
 		float d = smoothstep(0.02, 0.62, 1.0 - r + (n - 0.5) * 1.5) * smoothstep(1.24, 0.8, r);
-		cover = d * tint.a;
+		cover = d * tint.a * mix(0.6, 1.0, flash); // a dark cloud that opens over bright dust is a flash too
 		c = (tint.rgb * (0.55 + 0.9 * n) + air * (0.4 + 0.6 * UV.y * 0.5)) * cover;
 	} else { // a ring of pressure
 		float n = texture(noise_tex, vec2(atan(UV.y, UV.x + 1e-5) / TAU * 2.0 + seed, 0.3 + seed)).g;
 		float w = 0.025 + 0.06 * age;
 		float g = exp(-pow((r - 0.86) / w, 2.0)) * (0.5 + 0.9 * n);
 		c = tint.rgb * g * tint.a;
+	}
+	// Dimmed and held to a low ceiling: a blast is so far above white that a tenth of it is still white, and several lie on one another.
+	if (flash < 0.5 && (kind < 2.5 || kind > 3.5)) {
+		bool fire = kind > 1.5 && kind < 2.5;
+		float most = fire ? 0.07 : 0.025;
+		c *= fire ? 0.3 : 0.12;
+		c *= most / (most + dot(c, vec3(0.2126, 0.7152, 0.0722)));
 	}
 	ALBEDO = c;
 	ALPHA = clamp(cover, 0.0, 1.0);

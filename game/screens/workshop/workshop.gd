@@ -346,7 +346,7 @@ func _ask_code() -> void:
 			else: try_it.call(t))))
 	s.body.add_child(row)
 	s.body.add_child(said)
-	s.show_up(paste)
+	s.show_up(paste if Settings.pad else line)
 
 
 func _dropped(files: PackedStringArray) -> void:

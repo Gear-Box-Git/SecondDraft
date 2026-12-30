@@ -33,6 +33,7 @@ var fussy := -1
 
 var _turned := 0.0
 var _lamps := 0.0
+var _calm := false
 var _sun_was := Basis.IDENTITY
 var _rim_was := Basis.IDENTITY
 var _mm := {}
@@ -286,9 +287,10 @@ func _make_effects() -> void:
 		if k == "access/reduced_flashing": calm(Settings.get_v(k)))
 
 
-## Softer flashes for those who ask.
+## Softer flashes for those who ask. How much softer is measured from pictures: tests/flashes.gd.
 func calm(on: bool) -> void:
-	for n in ["puffs", "shells"]:
+	_calm = on
+	for n in ["puffs", "shells", "streaks"]:
 		(get_node(n).material_override as ShaderMaterial).set_shader_parameter("flash", 0.0 if on else 1.0)
 
 
@@ -426,12 +428,18 @@ func show_at(t: float) -> void:
 		if on:
 			_lights[i].position = Vector3(l[i * 8], l[i * 8 + 1], l[i * 8 + 2])
 			_lights[i].light_color = Color(l[i * 8 + 3], l[i * 8 + 4], l[i * 8 + 5])
-			_lights[i].light_energy = l[i * 8 + 6]
+			_lights[i].light_energy = soft_light(l[i * 8 + 6], l[i * 8 + 7]) if _calm else l[i * 8 + 6]
 			_lights[i].omni_range = l[i * 8 + 7]
 	for k in _hulks:
 		_hulks[k][0].visible = t < _hulks[k][1] + 0.12
 	if base:
 		_show_base(t)
+
+
+## What "Less flashing" makes of a lamp. A fire (reach 13, see `lights` in ext/src/battle/fx.rs) glows steadily instead of flickering
+## three and five times a second; a muzzle, a hit or a blast lights the plating at a small part of its strength.
+static func soft_light(energy: float, reach: float) -> float:
+	return 0.8 if is_equal_approx(reach, 13.0) else minf(energy * 0.12, 1.2)
 
 
 func _show_base(t: float) -> void:
