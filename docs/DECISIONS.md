@@ -341,7 +341,6 @@ Newest last. One or two lines each: what, why.
 - **Old saves** carry their own script, so a mission half done says what it said when it was begun. RULES_VERSION stays at 2.
 - **Holes.** The record says where a shot met the decks, and the plating stands off from them. A hole deeper than 0.7 of its own radius is brought out from the middle line of the hull, the way the shader cuts, to that depth and no further. With no plating near that way it goes to the nearest, on the side of the shot if possible. The record, the shots and the call-outs are untouched.
 - **Nearer still looked worse.** The shader also bends the corners of long plates near a hole, and at 0.35 whole strips of the Lark's deck stood up.
-- **The film test is not part of the usual smoke run**, because it needs a drawn picture and some minutes: `tools/flashes.sh`.
 - **Sparks and shots are held lower still with "Less flashing".** In an ice battle, with nothing bright behind, they were most of what still flashed over a blast: 34% of the worst third before, 22% after, and 3% with none drawn at all. Shots keep more light than sparks, because they say who fires at whom.
 
 ## The war map with large words, and small mends after review 7

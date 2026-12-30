@@ -2076,6 +2076,26 @@ fn finders_told_as_it_happens() {
     sink(&mut w, "weigh");
     calm(&mut w, 5.0);
     assert_eq!((w.status, said(&w, "There's a tenth"), w.flags.get("small_print")), (Status::Won, 0, None));
+    // Ember finding the tenth is news only to somebody who has heard of it.
+    for heard in [true, false] {
+        let mut w = opened("finders", &[]);
+        if !heard {
+            cut_up(&mut w, "Quiet Partner", 1);
+        }
+        later(&mut w, 110.0);
+        w.sides[0].tally.salvaged = 5;
+        calm(&mut w, 1.0);
+        later(&mut w, 10.0);
+        sink(&mut w, "weigh");
+        calm(&mut w, 4.0);
+        if heard {
+            cut_up(&mut w, "Quiet Partner", 1);
+        }
+        calm(&mut w, 4.0);
+        let n = heard as usize;
+        assert_eq!((w.status, said(&w, "There's a tenth"), said(&w, "whispering's stopped")), (Status::Won, n, n));
+        assert_eq!(state(&w, "partner"), if heard { GoalState::Failed } else { GoalState::Hidden });
+    }
     // Small Print shot down after the fifth wreck sends no thanks.
     for spared in [true, false] {
         let mut w = opened("finders", &[]);
@@ -2143,6 +2163,21 @@ fn dust_rules_told_as_it_happens() {
         let end = campaign::said(&w.spec.debrief, &w.flags);
         assert_eq!(end.iter().filter(|l| l.text.starts_with("The pay was real")).count(), 1);
         assert_eq!(end.iter().any(|l| l.text.contains("Crates of it")), crates);
+    }
+}
+/// The beta's script never raised the flag that its new closing talk asks for.
+#[test]
+fn a_beta_save_of_dust_rules_ends_with_what_happened() {
+    for home in ["crates", "barge", ""] {
+        let mut c = campaign::Campaign::new(5, Difficulty::Journeyman);
+        c.next = campaign::missions().iter().position(|m| m.id == "dust_rules").unwrap();
+        let mut w = c.start().unwrap();
+        w.spec.triggers.iter_mut().for_each(|t| t.then.retain(|a| !matches!(a, Act::Flag { flag, .. } if flag == "crates")));
+        w.objectives.iter_mut().filter(|o| o.id == home).for_each(|o| o.state = GoalState::Done);
+        w.act(Act::Win);
+        let end = c.finish(&w).unwrap().lines;
+        assert_eq!(end.iter().filter(|l| l.text.starts_with("The pay was real")).count(), 1);
+        assert_eq!(end.iter().any(|l| l.text.contains("still out there")), home.is_empty(), "{home}");
     }
 }
 #[test]

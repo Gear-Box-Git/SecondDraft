@@ -366,6 +366,11 @@
   {
    "id": "partnergone",
    "when": [{"k": "fetched", "wreck": "partner", "side": 1}],
+   "then": []
+  },
+  {
+   "id": "partnerlost",
+   "when": [{"k": "after", "trigger": "partner", "s": 0}, {"k": "after", "trigger": "partnergone", "s": 0}],
    "then": [
     {"a": "goal", "id": "partner", "state": "failed"},
     {"a": "say", "who": "sefa", "text": "They got it. The whispering's stopped."},
