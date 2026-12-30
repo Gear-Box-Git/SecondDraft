@@ -470,7 +470,7 @@ def destroyer_lark(low):
     deckhouse(s, 2.5, 6.2, 3.5, 4.0, 1.2, .8, .5, 1.6)
     ridge(s, (6.3, 2.5, 0), (13.6, 1.12, 0), .42, .34, PAINT, z=.7)
     s.mounts()
-    tower(g, (-1.0, 3.62, 0), (1.95, 1.55, 2.5), rake=.45, wing=.55, tiers=2, mast_h=2.2)
+    tower(g, (-1.0, 3.62, 0), (2.0, 2.3, 2.7), rake=.35, wing=.55, tiers=2, mast_h=2.4)
     for sd in (1, -1):
         pipes(g, rect(v(-2.2, 3.55, sd * 2.62), X, Y, 12.5, .3), 2, .05)
         g.cyl((5.8, -2.6, sd * 1.9), (9.4, -2.5, sd * 1.7), .2, 10, GUNMETAL, ch=.03); g.cyl((9.4, -2.5, sd * 1.7), (12.0, -2.4, sd * 1.5), .10, 8, STEEL)
