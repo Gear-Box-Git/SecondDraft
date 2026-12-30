@@ -264,6 +264,7 @@ func go_back() -> void:
 
 ## Kept models and pictures are let go before the engine counts what is left.
 func _exit_tree() -> void:
+	_stack.clear() # what waits here may hold functions of screens long gone
 	Models.forget()
 	DeckView.forget()
 	Thumbs.forget()

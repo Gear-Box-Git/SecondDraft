@@ -27,13 +27,10 @@ func run() -> int:
 			for e in _ears.errors.slice(0, 5):
 				ok(false, "error: " + e)
 			print("%s %s (%d ms)" % ["ok  " if _failed == before else "FAIL", t, Time.get_ticks_msec() - start])
-	if "play" in only.split(","): # long, so only when asked for: see tools/play.sh
-		var p: Node = load("res://tests/war_campaign.gd").new()
-		p.smoke = self
-		p.dev = dev
-		add_child(p)
-		await p.run()
-		p.queue_free()
+	for long: Array in [["play", "war_campaign"], ["long", "long_session"]]: # only when asked for: see tools/play.sh and long_session.gd
+		if not long[0] in only.split(","):
+			continue
+		await _part(long[1])
 		for e in _ears.errors.slice(0, 5):
 			ok(false, "error: " + e)
 	await load("res://tests/battle_smoke.gd").new().run(self, only)
@@ -157,22 +154,17 @@ func test_war() -> void:
 
 
 func test_saves() -> void:
-	App.allow_saves = true
-	var name := "smoke_test"
-	Saves.remove(name)
-	for i in 3:
-		ok(Saves.write(name, {"n": i, "deep": [1, 2.5, "three"]}), "writes")
-	ok(Saves.read(name) == {"n": 2, "deep": [1, 2.5, "three"]}, "reads back the same")
-	var f := FileAccess.open(Saves.path_of(name), FileAccess.READ_WRITE)
-	f.seek(f.get_length() - 6)
-	f.store_string("??")
-	f.close()
-	var r: Variant = Saves.read(name)
-	ok(r is Dictionary and r["n"] == 1, "a damaged file falls back to the copy before")
-	ok(Saves.write(name, "text \"as is\" 18446744073709551615") and Saves.read(name) == "text \"as is\" 18446744073709551615", "text comes back untouched")
-	Saves.remove(name)
-	DirAccess.remove_absolute(Saves.path_of(name) + ".damaged")
-	App.allow_saves = false
+	await _part("saves_test")
+
+
+## Runs a file of tests that is a node with `smoke`, `dev` and `run()`.
+func _part(file: String) -> void:
+	var p: Node = load("res://tests/%s.gd" % file).new()
+	p.smoke = self
+	p.dev = dev
+	add_child(p)
+	await p.run()
+	p.queue_free()
 
 
 # ---- screens ----

@@ -40,6 +40,10 @@ pub(crate) fn reply<T: Serialize>(f: impl FnOnce() -> Res<T>) -> GString {
     };
     GString::from(v.to_string().as_str())
 }
+/// As JSON with numbers written the short way, 0.35 and not 0.3499999940395355, so that a file read and written again stays the same.
+fn short<T: Serialize>(v: &T) -> Res<Value> {
+    serde_json::to_string(v).and_then(|s| serde_json::from_str(&s)).map_err(|_| OOPS.to_string())
+}
 /// Godot reads every JSON number as a 64-bit float, which would spoil seeds. Whole numbers too big for that travel as `"u64:.."`.
 fn tag_big(v: &mut Value) {
     match v {
@@ -126,7 +130,7 @@ impl SdCore {
     /// A design read from the player's own library, whole and in shape, without parts this version does not have.
     #[func]
     fn design_today(&self, design: GString) -> GString {
-        reply(|| war::design_today(parse::<Design>("drawing", &design)?).ok_or_else(|| "This version has no such hull.".into()))
+        reply(|| short(&war::design_today(parse::<Design>("drawing", &design)?).ok_or("This version has no such hull.")?))
     }
     /// Numbers, problems, fed ammo stores, main computer, and whether it can be built.
     #[func]
@@ -245,7 +249,7 @@ impl SdCore {
     /// A kept battle, whole and in shape, for a screen to show. `rules` in it still says which rules it was fought under.
     #[func]
     fn setup_today(&self, setup: GString) -> GString {
-        reply(|| war::setup_today(parse("battle", &setup)?).ok_or_else(|| "This battle is damaged.".into()))
+        reply(|| short(&war::setup_today(parse("battle", &setup)?).ok_or("This battle is damaged.")?))
     }
     /// Runs a battle and waits for it. Returns null on failure; `last_error` then says why.
     #[func]

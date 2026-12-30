@@ -37,7 +37,7 @@ static func tidy(p: Dictionary) -> int:
 	p["unlocks"] = p["unlocks"].filter(func(u: Variant) -> bool: return u is String)
 	for id: Variant in p["medals"].keys():
 		var m: Variant = p["medals"][id]
-		if m is Dictionary and m.get("medal") in ["none", "bronze", "silver", "gold"]:
+		if m is Dictionary and str(m.get("medal")) in ["none", "bronze", "silver", "gold"]:
 			_shape(m, MEDAL)
 			m.merge({"tries": 0, "losses": 0})
 			if m.has("fleet") and fleet(m["fleet"]).is_empty():
@@ -48,7 +48,7 @@ static func tidy(p: Dictionary) -> int:
 		if p["skirmish"] is Dictionary:
 			var s: Dictionary = p["skirmish"]
 			_shape(s, SKIRMISH)
-			if not Places.ALL.any(func(x: Dictionary) -> bool: return x["id"] == s.get("env")):
+			if not Places.ALL.any(func(x: Dictionary) -> bool: return x["id"] == str(s.get("env"))):
 				s.erase("env")
 			var two := [fleet(s.get("mine")), fleet(s.get("theirs"))]
 			for i in 2:
@@ -65,7 +65,7 @@ static func tidy(p: Dictionary) -> int:
 			var n: Array = d.get("names", [])
 			if n.size() != 2 or not n[0] is String or not n[1] is String:
 				d.erase("names")
-			if not Places.ALL.any(func(x: Dictionary) -> bool: return x["id"] == d.get("env")):
+			if not Places.ALL.any(func(x: Dictionary) -> bool: return x["id"] == str(d.get("env"))):
 				d.erase("env")
 		else:
 			p.erase("duel")
@@ -73,11 +73,11 @@ static func tidy(p: Dictionary) -> int:
 	_shape(c, {"conquest": {}, "conquest_level": "", "endings": {}})
 	var q: Dictionary = c.get("conquest", {})
 	_shape(q, CONQUEST)
-	if q.get("size") not in ["small", "medium", "large"]:
+	if str(q.get("size")) not in ["small", "medium", "large"]:
 		q.erase("size")
-	if q.get("faction") not in ["halyard", "ember"]:
+	if str(q.get("faction")) not in ["halyard", "ember"]:
 		q.erase("faction")
-	if not WarGame.LEVELS.any(func(l: Array) -> bool: return l[0] == c.get("conquest_level")):
+	if not WarGame.LEVELS.any(func(l: Array) -> bool: return l[0] == str(c.get("conquest_level"))):
 		c.erase("conquest_level")
 	if not aside.is_empty():
 		if not p.get("set_aside") is Array:
@@ -93,14 +93,16 @@ static func _entry(e: Variant) -> Dictionary:
 	var d := Core.design_today(e.get("design"))
 	if d.is_empty():
 		return {}
-	var out := {"design": d, "time": _number(e.get("time")), "star": e.get("star") == true, "versions": []}
+	var out := {"design": d, "time": _number(e.get("time")), "versions": []}
+	if e.has("star"):
+		out["star"] = yes(e["star"])
 	var v: Variant = e.get("versions")
 	for x: Variant in v if v is Array else []:
 		if x is Dictionary:
 			var old := Core.design_today(x.get("design"))
 			if not old.is_empty():
 				var one := {"name": str(x.get("name", "")), "time": _number(x.get("time")), "design": old}
-				if x.get("auto") == true:
+				if yes(x.get("auto")):
 					one["auto"] = true
 				out["versions"].append(one)
 	return out
@@ -113,12 +115,16 @@ static func fleet(f: Variant) -> Dictionary:
 	var out := {"name": str(f.get("name", "Fleet")), "why": str(f.get("why", "")), "ships": []}
 	for k in ["time", "star"]:
 		if f.has(k):
-			out[k] = _number(f[k]) if k == "time" else f[k] == true
+			out[k] = _number(f[k]) if k == "time" else yes(f[k])
 	for s: Variant in f["ships"].slice(0, Fleet.MOST):
 		var d := Core.design_today(s.get("design")) if s is Dictionary else {}
 		if not d.is_empty():
 			out["ships"].append({"name": str(s.get("name", d["name"])), "design": d, "id": str(s.get("id", ""))})
 	return out if not out["ships"].is_empty() or f["ships"].is_empty() else {}
+
+
+static func yes(v: Variant) -> bool:
+	return v is bool and v
 
 
 static func _number(v: Variant) -> int:

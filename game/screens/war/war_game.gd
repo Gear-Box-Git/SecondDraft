@@ -202,7 +202,7 @@ static func load_from(name: String) -> bool:
 		if not x is Dictionary or not x.get("war") is String or not x.get("campaign", "") is String:
 			return false
 		var was := Core.campaign_save()
-		if x.get("kind") == "campaign" and not Core.campaign_load(x["campaign"]):
+		if str(x.get("kind")) == "campaign" and not Core.campaign_load(x["campaign"]):
 			why[0] = Core.error
 			return false
 		if Core.war_load(x["war"]):
@@ -215,8 +215,8 @@ static func load_from(name: String) -> bool:
 		Core.war_close()
 		Core.error = Saves.error if why[0] == "" or Saves.newer(name) else why[0]
 		return false
-	_fresh("campaign" if d.get("kind") == "campaign" else "conquest")
-	difficulty = d["difficulty"] if LEVELS.any(func(l: Array) -> bool: return l[0] == d.get("difficulty")) else "journeyman"
+	_fresh("campaign" if str(d.get("kind")) == "campaign" else "conquest")
+	difficulty = d["difficulty"] if LEVELS.any(func(l: Array) -> bool: return l[0] == str(d.get("difficulty"))) else "journeyman"
 	_remember(d.get("memo"))
 	kept = name
 	owed = false

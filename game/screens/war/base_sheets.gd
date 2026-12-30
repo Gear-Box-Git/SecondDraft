@@ -95,6 +95,7 @@ static func ships(w: Node, id: int) -> void:
 	var tools := UI.flow(8)
 	var body := UI.vbox(10)
 	var fill := [Callable()]
+	s.tree_exited.connect(fill.clear) # it holds itself, and would never be let go
 	var act := func(c: Dictionary) -> void:
 		if w.command(c):
 			picked.clear()
@@ -205,6 +206,7 @@ static func stock(w: Node, id: int) -> void:
 	var body := UI.vbox(8)
 	s.body.add_child(body)
 	var fill := [Callable()]
+	s.tree_exited.connect(fill.clear) # it holds itself, and would never be let go
 	fill[0] = func() -> void:
 		for c in body.get_children():
 			body.remove_child(c)

@@ -245,6 +245,7 @@ static func _draw(d: FleetDesk, page: Control, side: int, left: int, take: Calla
 			now["hull"] = h["id"]
 			if rules.scrap == 0: break
 	var paint := [Callable()]
+	out.tree_exited.connect(paint.clear) # it holds itself, and would never be let go
 	var styles := UI.vbox(4)
 	var hull_line := UI.wrapped("", "Small", UI.DIM, 330 * UI.text_scale())
 	var set_styles := func() -> void:

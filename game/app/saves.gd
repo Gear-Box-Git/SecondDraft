@@ -88,7 +88,8 @@ func write(name: String, data: Variant, about := {}) -> bool:
 		"rules": Core.version.get("rules", 0), "game": Core.version.get("game", "")}
 	var path := path_of(name)
 	var tmp := path + ".tmp"
-	DirAccess.make_dir_recursive_absolute(dir) # somebody may have tidied it away
+	if not DirAccess.dir_exists_absolute(dir): # somebody may have tidied it away
+		DirAccess.make_dir_recursive_absolute(dir)
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:
 		return _failed("The game may not write in its save folder. Check that the folder is not read-only and that the disk has room. The last good save is untouched.")
@@ -215,7 +216,7 @@ static func _about(v: Variant) -> Dictionary:
 	if v is Dictionary:
 		for k: Variant in v:
 			if k in ["auto", "keep", "star"]:
-				out[k] = v[k] == true
+				out[k] = ProfileCheck.yes(v[k])
 			elif k == "key":
 				out[k] = ProfileCheck._number(v[k])
 			elif v[k] is String:
@@ -234,10 +235,15 @@ func _parse(path: String, only_whole := false) -> Dictionary:
 	if f == null or f.get_length() > MAX_SIZE:
 		return {}
 	var b := f.get_buffer(f.get_length())
-	var body := b.slice(b.find(10) + 1).get_string_from_utf8()
-	if head["sha"] != body.sha256_text():
+	b = b.slice(b.find(10) + 1)
+	var sum := HashingContext.new()
+	sum.start(HashingContext.HASH_SHA256)
+	if not b.is_empty():
+		sum.update(b)
+	if head["sha"] != sum.finish().hex_encode():
 		return {}
-	if only_whole or head.get("text") == true:
+	var body := b.get_string_from_utf8()
+	if only_whole or ProfileCheck.yes(head.get("text")):
 		return {"head": head, "data": body}
 	var j := JSON.new()
 	if j.parse(body) != OK:
