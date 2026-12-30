@@ -1295,3 +1295,178 @@ fn a_lifeboat_alone_is_enough_to_take_a_slip_back() {
     assert_eq!(w.base(home).unwrap().side, 0, "{:?}", w.squads.iter().map(|q| (&q.name, q.pos)).collect::<Vec<_>>());
     assert!(w.bases.iter().all(|b| b.kind != BaseKind::Lifeboat));
 }
+
+// ---- a war that is won has to end ------------------------------------------------------------
+/// Nobody plays side 0. Its yard keeps one good ship in the dock, which used to beat a long line of lone corvettes for ever.
+#[test]
+fn a_war_against_nobody_ends() {
+    for (size, seed) in [(MapSize::Small, 1), (MapSize::Small, 3), (MapSize::Small, 5), (MapSize::Medium, 1), (MapSize::Large, 1)] {
+        for level in [Difficulty::Journeyman, Difficulty::Foreman] {
+            let mut w = War::new(&conquest(&ConquestSetup { size, seed, ..Default::default() }), seed, level);
+            while w.t() < 5400.0 && w.status == Status::Running {
+                w.step(5.0);
+                w.autoplay();
+            }
+            assert_eq!(w.status, Status::Lost, "{size:?} {seed} {level:?} after {}: built {:?}, lost {}", clock_text(w.t()), w.sides[1].tally.built, w.sides[1].tally.ships_lost);
+        }
+    }
+}
+/// Two quiet minutes in, side 1 thinks once about a slip of side 0 with its walls down.
+fn thoughts(j: serde_json::Value) -> (War, Vec<Command>) {
+    let mut w = board(j);
+    run(&mut w, 120.0);
+    let k = w.base_ix(id(&w, "home")).unwrap();
+    let t = w.t();
+    w.bases[k].walls = 0.0;
+    w.bases[k].raided = t;
+    run(&mut w, 1.0);
+    let v = w.view(1);
+    let c = ai::Ai::new(AiSpec::default(), Difficulty::Journeyman, 3).think(&v);
+    (w, c)
+}
+fn docked(mut q: serde_json::Value, at: &str) -> serde_json::Value {
+    q["dock"] = at.into();
+    q
+}
+fn tasks(c: &[Command]) -> String {
+    format!("{:?}", c.iter().filter(|c| matches!(c, Command::Task { .. })).collect::<Vec<_>>())
+}
+fn raiders(w: &War, c: &[Command]) -> Vec<String> {
+    c.iter().filter_map(|c| if let Command::Task { squad, task: Task::Raid { .. } } = c { w.squad(*squad).map(|q| q.name.clone()) } else { None }).collect()
+}
+#[test]
+fn the_computer_goes_for_a_guarded_dock_together_or_not_at_all() {
+    let bases = serde_json::json!([base("home", "slip", 0, 100.0, 200.0), base("far", "yard", 1, 520.0, 200.0)]);
+    let guard = docked(sq("guard", 0, 100.0, 200.0, &["lark_standard"]), "home");
+    let three = ["wren_picket"; 3];
+    let side = |b: serde_json::Value| thoughts(serde_json::json!({"bases": bases, "squads": [guard, sq("a", 1, 135.0, 190.0, &three), b]}));
+    // Two squads side by side can wear the guard down between them.
+    let (w, c) = side(sq("b", 1, 135.0, 210.0, &three));
+    assert_eq!(raiders(&w, &c), ["a", "b"], "{}", tasks(&c));
+    // The same two, one of them still at home: the first waits for the second.
+    let (w, c) = side(docked(sq("b", 1, 520.0, 200.0, &three), "far"));
+    assert!(raiders(&w, &c).is_empty(), "{}", tasks(&c));
+    assert!(c.iter().any(|c| matches!(c, Command::Task { squad, task: Task::Dock { base } } if *squad == id(&w, "a") && *base == id(&w, "far"))), "{}", tasks(&c));
+}
+#[test]
+fn the_computer_counts_ships_that_stand_beside_a_base() {
+    let bases = serde_json::json!([base("home", "slip", 0, 100.0, 200.0), base("far", "yard", 1, 520.0, 200.0)]);
+    let guard = docked(sq("guard", 0, 100.0, 200.0, &["wren_picket"]), "home");
+    let ours = sq("a", 1, 150.0, 200.0, &["lark_gunline"]);
+    let (w, c) = thoughts(serde_json::json!({"bases": bases, "squads": [guard, ours]}));
+    assert_eq!(raiders(&w, &c), ["a"], "{}", tasks(&c));
+    let (w, c) = thoughts(serde_json::json!({"bases": bases, "squads": [guard, ours, sq("watch", 0, 115.0, 200.0, &["bastion_town"])]}));
+    assert!(raiders(&w, &c).is_empty(), "{}", tasks(&c));
+}
+#[test]
+fn the_computer_saves_for_a_ship_that_can_beat_the_guard() {
+    let mut far = base("far", "yard", 1, 520.0, 200.0);
+    far["stock"]["scrap"] = 200.0.into();
+    let guard = docked(sq("guard", 0, 100.0, 200.0, &["lark_standard"]), "home");
+    let squads = serde_json::json!([guard, docked(sq("a", 1, 520.0, 200.0, &["wren_picket", "wren_picket"]), "far"), sq("eye", 1, 150.0, 200.0, &["mule_pack"]), docked(sq("m", 1, 520.0, 200.0, &["mule_pack"]), "far")]);
+    let built = |c: &[Command]| c.iter().filter_map(|c| if let Command::Build { design, .. } = c { design.hull().map(|h| class_word(h.class)) } else { None }).collect::<Vec<_>>();
+    // Another corvette could be had at once, and would change nothing.
+    let (_, c) = thoughts(serde_json::json!({"bases": [base("home", "slip", 0, 100.0, 200.0), far.clone()], "squads": squads}));
+    assert!(built(&c).is_empty(), "{:?}", built(&c));
+    far["stock"]["scrap"] = 5000.0.into();
+    let (_, c) = thoughts(serde_json::json!({"bases": [base("home", "slip", 0, 100.0, 200.0), far], "squads": squads}));
+    assert_eq!(built(&c), ["destroyer"]);
+}
+#[test]
+fn the_computers_bombers_follow_ships_with_guns() {
+    let builds = |ships: &[&str]| {
+        let mut w = board(serde_json::json!({"bases": [base("home", "slip", 0, 100.0, 200.0), base("far", "slip", 1, 520.0, 200.0)], "squads": [
+            docked(sq("a", 1, 520.0, 200.0, ships), "far"), docked(sq("m", 1, 520.0, 200.0, &["mule_pack"]), "far"), sq("eye", 1, 150.0, 200.0, &["mule_pack"])]}));
+        run(&mut w, 1.0);
+        let c = ai::Ai::new(AiSpec::default(), Difficulty::Journeyman, 3).think(&w.view(1));
+        c.iter().find_map(|c| if let Command::Build { design, .. } = c { design.hull().map(|h| class_word(h.class)) } else { None })
+    };
+    assert_eq!(builds(&["anvil_drop"]), Some("destroyer"));
+    assert_eq!(builds(&["anvil_drop", "lark_standard"]), Some("bomber"));
+}
+#[test]
+fn the_computers_haulers_drop_everything_for_an_open_base() {
+    let bases = serde_json::json!([base("home", "slip", 0, 100.0, 200.0), base("far", "yard", 1, 520.0, 200.0), base("mid", "depot", 1, 300.0, 200.0)]);
+    let mut mules = sq("mules", 1, 300.0, 230.0, &["mule_pack"]);
+    mules["task"] = serde_json::json!({"k": "haul", "from": "mid", "to": "far"});
+    let ours = sq("a", 1, 115.0, 200.0, &["lark_standard", "lark_standard"]);
+    let takes = |guard: &[&str]| {
+        let mut squads = vec![mules.clone(), ours.clone()];
+        if !guard.is_empty() {
+            squads.push(docked(sq("guard", 0, 100.0, 200.0, guard), "home"));
+        }
+        let (w, c) = thoughts(serde_json::json!({"bases": bases, "squads": squads}));
+        assert!(matches!(squad(&w, "mules").task, Task::Haul { .. }));
+        c.iter().any(|c| matches!(c, Command::Task { squad, task: Task::Capture { base } } if *squad == id(&w, "mules") && *base == id(&w, "home")))
+    };
+    assert!(takes(&[]));
+    // One fresh corvette is no reason to stay away when the warships are there to see to it. Three cruisers are.
+    assert!(takes(&["wren_picket"]));
+    assert!(!takes(&["bastion_town"; 3]));
+}
+#[test]
+fn the_computer_fills_up_before_a_raid_and_brings_fuel_to_a_dry_dock() {
+    let mut dry = base("far", "yard", 1, 400.0, 200.0);
+    dry["stock"]["fuel"] = 0.0.into();
+    let bases = serde_json::json!([base("home", "slip", 0, 100.0, 200.0), dry, base("mid", "depot", 1, 300.0, 330.0)]);
+    let at = |fuel: f32| {
+        let mut ours = sq("a", 1, 160.0, 200.0, &["lark_standard", "lark_gunline"]);
+        ours["fuel"] = fuel.into();
+        let guard = docked(sq("guard", 0, 100.0, 200.0, &["wren_picket"]), "home");
+        let resting = docked(sq("b", 1, 400.0, 200.0, &["wren_picket"]), "far");
+        thoughts(serde_json::json!({"bases": bases, "squads": [guard, ours, resting, docked(sq("mules", 1, 400.0, 200.0, &["mule_pack"]), "far")]}))
+    };
+    let (w, c) = at(1.0);
+    assert_eq!(raiders(&w, &c), ["a"], "{}", tasks(&c));
+    assert!(c.iter().any(|c| matches!(c, Command::Task { task: Task::Haul { from, to, .. }, .. } if *from == id(&w, "mid") && *to == id(&w, "far"))), "{}", tasks(&c));
+    let (w, c) = at(0.33);
+    assert!(raiders(&w, &c).is_empty(), "{:?} {}", squad(&w, "a").range(), tasks(&c));
+}
+#[test]
+fn a_raid_that_is_nearly_there_does_not_turn_back_for_fuel() {
+    let out = |x: f32| {
+        let mut ours = sq("a", 1, x, 200.0, &["lark_standard", "lark_gunline"]);
+        ours["fuel"] = 0.3.into();
+        ours["task"] = serde_json::json!({"k": "raid", "base": "home"});
+        let w = board(serde_json::json!({"bases": [base("home", "slip", 0, 100.0, 200.0), base("far", "yard", 1, 520.0, 200.0)], "squads": [ours, sq("eye", 1, 120.0, 230.0, &["mule_pack"])]}));
+        let c = ai::Ai::new(AiSpec::default(), Difficulty::Journeyman, 3).think(&w.view(1));
+        !c.iter().any(|c| matches!(c, Command::Task { squad, task: Task::Dock { .. } } if *squad == id(&w, "a")))
+    };
+    assert!(out(200.0));
+    assert!(!out(400.0));
+}
+/// A yard behind a stream of single pickets is still a yard: a raid that met one on the way goes on to the walls.
+#[test]
+fn a_picket_met_on_the_way_does_not_call_off_a_raid() {
+    let mut w = board(serde_json::json!({"bases": [base("home", "slip", 0, 100.0, 200.0), base("far", "yard", 1, 520.0, 200.0)], "squads": [
+        docked(sq("a", 1, 520.0, 200.0, &["lark_gunline"; 6]), "far"), sq("picket", 0, 330.0, 200.0, &["wren_picket"])]}));
+    let k = id(&w, "home");
+    w.sides[1].base_seen.insert(k, BaseSeen { name: "home".into(), kind: BaseKind::Slip, side: 0, walls: 1.0, guns: 3, guards: 0, t: 0.0, now: false });
+    let mut a = ai::Ai::new(AiSpec { no_building: true, ..Default::default() }, Difficulty::Journeyman, 3);
+    let mut met = false;
+    for _ in 0..200 {
+        for c in a.think(&w.view(1)) {
+            // It would sooner chase the picket; here it is on its way to the slip.
+            if !matches!(c, Command::Task { task: Task::Attack { .. }, .. }) {
+                let _ = w.command(1, c);
+            }
+        }
+        run(&mut w, 4.0);
+        if w.pending().is_some() {
+            settle(&mut w);
+            met = true;
+            break;
+        }
+    }
+    assert!(met && w.base(k).unwrap().walls == 1.0);
+    w.squads.retain(|q| q.side == 1);
+    w.sides[1].ghosts.clear();
+    run(&mut w, 1.0);
+    // Two thoughts: one to judge the raid, one to act on it.
+    for _ in 0..2 {
+        for c in a.think(&w.view(1)) {
+            let _ = w.command(1, c);
+        }
+    }
+    assert_eq!(squad(&w, "a").task, Task::Raid { base: k });
+}

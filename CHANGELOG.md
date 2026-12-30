@@ -1,7 +1,8 @@
 # What is new
 The newest version comes first.
 
-## Unreleased
+## 0.9.0-beta.2
+The first beta on GitHub. Beta 1 was only handed round as a zip.
 
 ### Your progress is safer
 - Opening an old save of a mission no longer writes over a campaign that has gone further. The later one is put aside whole, with its half done mission, and can be had back under Load on the campaign page. The game asks first.
@@ -24,6 +25,11 @@ The newest version comes first.
 ### Learning the game
 - In the first lesson "Next" says to slide the ammo store that is there, and carries it for you, instead of offering another. The lesson is no longer given twice.
 - Notes about a deck go away when you look at the outside. Notes on the map keep clear of the edge and of the panels.
+
+### The other side on the map
+- A war that is won now ends. Before, Ember or Halyard could send one small ship after another at a last yard with one good ship in its dock, and lose them all for ever.
+- The computer now saves up for ships that can beat what guards a base, gathers its squads and sends them together. A lone picket no longer turns a raid back.
+- Its haulers come as soon as a base stands open. If your walls are down, drive off what stands outside or get a ship into the dock.
 
 ### Picture
 - The planet behind the front line shows its ring.

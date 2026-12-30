@@ -280,3 +280,13 @@ Newest last. One or two lines each: what, why.
 - **A bomb or torpedo that strikes a base gets a larger blast** with a light, a ring, sparks and a pillar of smoke. One in the record is one on screen: nothing is added to make a raid look busier.
 - **The result has a view of its own** that is only used at the final instant, so watching never cuts to it. The words under it are about the ship that was lost.
 - **Names in See inside stand beside the decks.** Eight at most; stacking them over the rooms hid what they named.
+## The strategic computer finishes wars (review 5, P4)
+- **What was wrong.** The review thought Ember won every battle and forgot to send a hauler. In fact the player's destroyer in the dock won every battle. Ember bought a corvette whenever it could pay for one, grew bolder with time, and sent each in alone, so it never saved enough for a ship that could win.
+- **No timer.** Nothing hands out a win. The computer still acts only through `view` and `command`.
+- **What guards a base is counted**: ships seen in the dock for what they are, 1,500 each when not seen close, and squads standing beside it. Waiting makes the computer bold about walls much sooner than about guards while its fleet can still grow.
+- **Only what arrives together counts**, and only that is sent. Small squads meet at one slip and become a whole one.
+- **It saves for a destroyer** when a guarded base has its walls down, and builds no more than one bomber ahead of its ships with guns.
+- **Haulers leave a load for an enemy base that stands open**, and bring fuel to a dry dock where warships wait before they fetch more wrecks.
+- **A raid** needs fuel for the trip and the road home before it sets out, does not turn back when the base is nearer than home, and is judged by the walls only if it reached them. Before, a picket met on the way called it off for five minutes.
+- **RULES_VERSION stays at 2.** It counts changes that make a battle play out differently. These change orders on the map only; the golden battles are the same, replays still open, and a war save goes on with the new computer.
+- **Tried on seeds nobody had looked at.** Some earlier versions did well on the first seeds and worse on fresh ones, so `BALANCE.md` gives both.
