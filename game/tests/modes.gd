@@ -245,6 +245,10 @@ func _challenges() -> void:
 	ok(s.shelf_open(1) and not s.shelf_open(2), "four wins open the second shelf")
 	for j in [{"won": true, "secs": 72.0, "scrap": 2300, "lost": 1, "hull": 0.4, "lines": [["bronze", "Win", true], ["silver", "Win within 1:05", false]]}]:
 		ok(s.next_goal(j).contains("1:05") and s.next_goal(j).contains("1:12"), "the next goal says how near it was: " + s.next_goal(j))
+	var lost := {"won": false, "secs": 29.0, "scrap": 601, "lost": 1, "hull": 0.0, "lines": [["bronze", "Win", false]]}
+	ok(s.next_goal(lost).begins_with("Win it first"), "a first loss says to win it first")
+	lost["before"] = "silver"
+	ok(s.next_goal(lost).begins_with("Your silver stays") and not s.next_goal(lost).contains("Win it first"), "a loss after a win says the medal stays: " + s.next_goal(lost))
 
 
 # ---- duel ----
@@ -371,6 +375,24 @@ func _range() -> void:
 	var id := Saves.put_design(Core.stock_designs()[0]["design"])
 	await App.go("test_range")
 	await dev.frames(3)
+	# On a gamepad the directions belong to the focus; the dice have their own button, and the hint shows it.
+	await dev.step("device pad")
+	App._focus_first()
+	var luck: int = App.screen.luck
+	await dev.step("pad dpad_right")
+	await dev.frames(2)
+	ok(App.screen.luck == luck, "a direction on the gamepad does not roll new dice")
+	ok(App.screen.hints()[0][0] == "order", "the hint shows the button that does")
+	luck = App.screen.luck
+	await dev.step("pad x")
+	await dev.frames(2)
+	ok(App.screen.luck == luck + 1, "and that button rolls them")
+	await dev.step("device mouse")
+	await dev.step("key N")
+	await dev.frames(2)
+	ok(App.screen.luck == luck + 2, "so does N on a keyboard")
+	await App.go("test_range", {"id": id})
+	await dev.frames(3)
 	var depth: int = App._stack.size()
 	await _push("Change ship")
 	await dev.frames(4)
@@ -449,6 +471,8 @@ func _workshop() -> void:
 	for x in [[other_version("R", b, rules - 1, cat), "older rules"], [other_version("R", b, rules + 1, cat), "newer version"], [other_version("D", d, rules, cat + 1), "newer version"], ["SD2-Dabcdefgh", "different version"]]:
 		var why: String = s.look_inside(x[0])
 		ok(why.contains(x[1]) and s._incoming.is_empty(), "and what cannot be opened says why: " + why)
+		if x[1] != "older rules":
+			ok(why.contains("Update the game") or why.contains("You have version"), "and what to do about it")
 	# Every single letter that goes missing or changes is noticed.
 	var let_in := 0
 	for i in range(0, codes["design"].length(), 7):

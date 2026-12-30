@@ -40,7 +40,12 @@ func music() -> String:
 
 
 func hints() -> Array:
-	return [["next_moment", "New dice"], ["go_back", "Back"]]
+	return [[_dice_action(), "New dice"], ["go_back", "Back"]]
+
+
+## On a gamepad the directions change what stands under the focus, so the dice have a button of their own.
+func _dice_action() -> String:
+	return "order" if Settings.pad else "next_moment"
 
 
 func open() -> void:
@@ -396,6 +401,6 @@ func choose(what: String, how := "own", where := "clear") -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
-	if e.is_action_pressed("next_moment"):
+	if e.is_action_pressed(_dice_action()):
 		again()
 		get_viewport().set_input_as_handled()

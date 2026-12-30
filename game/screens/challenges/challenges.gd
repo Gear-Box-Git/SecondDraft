@@ -398,6 +398,8 @@ func _look_back(j: Dictionary) -> void:
 ## What the next medal still wants, with how near this try was.
 static func next_goal(j: Dictionary) -> String:
 	if not j["won"]:
+		if Medal.RANK[j.get("before", "none")] > 0:
+			return "Your %s stays. \"Call back your winners\" brings the fleet that won it. The battle, seen again, says what went wrong and what to change." % Medal.WORDS[j["before"]].to_lower()
 		return "Win it first; the medals ask for more after that. The battle, seen again, says what went wrong and what to change."
 	for l in j["lines"]:
 		if not l[2]:
