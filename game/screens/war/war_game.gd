@@ -201,15 +201,10 @@ static func load_from(name: String) -> bool:
 	var d: Variant = Saves.read(name, func(x: Variant) -> bool:
 		if not x is Dictionary or not x.get("war") is String or not x.get("campaign", "") is String:
 			return false
-		var was := Core.campaign_save()
-		if str(x.get("kind")) == "campaign" and not Core.campaign_load(x["campaign"]):
-			why[0] = Core.error
-			return false
-		if Core.war_load(x["war"]):
+		# The war first: a save that does not open must not leave its older campaign in hand, to be written over the real one.
+		if Core.war_load(x["war"]) and (str(x.get("kind")) != "campaign" or Core.campaign_load(x["campaign"])):
 			return true
 		why[0] = Core.error
-		if was != "":
-			Core.campaign_load(was)
 		return false)
 	if d == null:
 		Core.war_close()
@@ -219,7 +214,8 @@ static func load_from(name: String) -> bool:
 	difficulty = d["difficulty"] if LEVELS.any(func(l: Array) -> bool: return l[0] == str(d.get("difficulty"))) else "journeyman"
 	_remember(d.get("memo"))
 	kept = name
-	owed = false
+	if kind == "campaign":
+		owed = false # the campaign in hand is now the one from this save
 	var rules := Saves.rules_of(name)
 	if rules > 0 and rules < Core.version["rules"]:
 		UI.toast.call_deferred("This war began under older rules. It goes on as it was, and battles from here on use today's.")

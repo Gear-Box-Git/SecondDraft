@@ -328,7 +328,34 @@ func wars() -> void:
 	forge("war_slot_1", JSON.stringify(o, "", false, true))
 	ok(not WarGame.load_from("war_slot_1") and "newer version" in Core.error, "one from newer rules does not: " + Core.error)
 	Saves.remove("war_slot_1")
+	campaigns(good)
 	await spoilt()
+
+
+## Opening some other save never costs the campaign.
+func campaigns(conquest: Dictionary) -> void:
+	WarGame.next_seed = 3
+	ok(WarGame.campaign_new("journeyman") and WarGame.start_mission() and WarGame.save_as("war_slot_2"), "a mission: " + Core.error)
+	# A mission's end that is still owed to the disk stays owed when a conquest is opened.
+	forge("war_slot_1", JSON.stringify(conquest, "", false, true))
+	WarGame.owed = true
+	ok(WarGame.load_from("war_slot_1") and WarGame.owed, "opening a conquest does not forget a campaign that is not written yet")
+	WarGame.owed = false
+	# A save with a sound campaign and a broken war, when no campaign has been opened yet.
+	var d: Dictionary = Saves.read("war_slot_2")
+	d["war"] = "{}"
+	forge("war_slot_2", JSON.stringify(d, "", false, true))
+	for i in range(1, 4): DirAccess.remove_absolute(Saves.path_of("war_slot_2", i))
+	var engine := Core.sd
+	Core.sd = SdCore.new()
+	ok(not WarGame.load_from("war_slot_2"), "a broken war does not open")
+	plain(Core.error, "it")
+	ok(Core.campaign_view().is_empty(), "and leaves no campaign behind")
+	Core.sd = engine
+	for n in ["war_slot_1", "war_slot_2", "campaign", "war_campaign"]: Saves.remove(n)
+	WarGame.live = false
+	said.clear()
+	UI.clear_toasts()
 
 
 ## The rules engine breaks off half way: the war is never saved again, and the last save is offered.
