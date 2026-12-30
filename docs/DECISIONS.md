@@ -215,3 +215,15 @@ Newest last. One or two lines each: what, why.
 - **Part sizes** is a page under More on the drawing board: all three sizes side by side.
 - **The gantry is as long as the real hull**, so no post stands before the prow.
 - `lift_car` and `wall_corner` are gone; `wall_tall` and `doorway` build the Foreman's room.
+
+## Saves, versions and long sessions
+- **A change of rules never ends a campaign.** Old saves go on under today's rules, with one line to say so. Only replays are tied to their rules.
+- **A test, not a habit, raises the rules version.** It fails when battles change and the number does not, and says what to do.
+- **A broken war is thrown away, not mended.** After a panic nobody knows what is half done, so the last save is the only honest way on. The words say it was the game's mistake.
+- **Older copies are spoken of every time.** The one exception is a swap that was cut off after the new file was whole: nothing was lost, so nothing is said.
+- **Files from a newer version are never written over**, not even when the player picks that slot. A newer profile means nothing new is kept until the game is updated, and the game says so at the start.
+- **Things in the profile that cannot be used are put aside in the same file**, never deleted.
+- **When the campaign cannot be written** at the end of a mission, the mission's own save stays, the report says so, and the game tries again at every step and before quitting.
+- **Tests own their folder inside the game itself**, not only in the scripts, so `--smoke` in a player's build is harmless.
+- **Long session, headless, 60 rounds:** 870 screens, 821 battles, 8 hours of map time. Objects 3751 at round 10 and 3764 at round 60, nodes 198 throughout, no orphans; all memory 318 MB, then 367. Without a picture the engine itself keeps about 50 bytes for each control ever made (175.7 to 195.4 MB); drawn, 440,000 controls cost nothing.
+- **Found on the way:** each fight held on to itself through its own arguments, four sheets did the same, and pictures of ships were kept without end.

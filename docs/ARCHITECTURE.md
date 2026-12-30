@@ -60,6 +60,35 @@ All cold data is JSON text. Every call returns `{"ok":true,"v":..}` or `{"ok":fa
 `SdBattle`: `info()` JSON of the record without frames and shots, `ships_at(t) -> PackedFloat32Array` (interpolated, stride documented in `ext`),
 `fighters_at(t)`, `shots_between(t0,t1)`/`shots_alive(t) -> PackedFloat32Array`, `room_state(ship,t) -> PackedFloat32Array` (rooms then mounts, 0..1), `breaches(ship,t)`.
 
+`SdCore` also has `design_today(json)` and `setup_today(json)` (a drawing or a kept battle from disk, whole and in shape),
+`war_spoilt()`, `war_close()`, `settle_file(path)` (asks the system to put a file on the disk now) and, for tests, `war_trip()`.
+If `war_step`, `war_command` or `war_resolve` panics, the war is **spoilt**: it can no longer be seen, changed or saved, only
+replaced by loading. The map screen then says so and offers the last save. All other calls leave everything as it was.
+
+## Rules version, saves and replays
+`battle::RULES_VERSION` counts the changes that make a battle play out differently, in the rules or in `data/catalog.json`.
+- **Raise it with every such change.** The test `golden_hashes` compares test battles with `core/src/battle/golden.txt`, which has
+  one line for each version. If the battles changed and the version did not, it fails and prints the line to add. Old lines are never edited.
+- After raising it, run `cargo test --release -p sd_core keep_saves_of_this_version -- --ignored` once and commit the two files it
+  writes to `core/old_saves/`. Another test opens the saves of **every** version so far and plays on.
+- **Wars and campaigns outlive a change of rules.** A save is state. `War::from_save` and `Campaign::from_save` (`core/src/war/save.rs`)
+  accept every older version, give the save today's version, and from then on battles use today's rules. So: new fields need
+  `#[serde(default)]`; ids of hulls, parts, traits and missions are not taken away. (A part that has gone is left out of its ship;
+  a ship whose hull has gone would end the war.)
+- **Replays do not.** A battle belongs to its rules. Codes and kept battles from older rules are refused in plain words, by the
+  engine too (`start_battle`), but the fleets in a kept battle can still be used.
+- **Newer than this game:** always refused politely, never overwritten.
+
+## Files on disk (`game/app/saves.gd`)
+One header line (format, checksum, time, rules, game version, words for lists), then the body. A write goes to `.tmp`, is put on the disk,
+read back and checked, then renamed over the old file. `.1`, `.2`, `.3` are older copies, at least 0, 5 and 60 minutes apart; a damaged file never becomes one.
+- `Saves.read` falls back to the copies when the newest is missing, torn, or refused by its reader, and always tells the player which copy was opened.
+  `list` and `exists` count the copies. `Saves.error` is a sentence for the player. Nothing empty is ever written.
+- `ProfileCheck.tidy` puts the profile in shape before any screen sees it. What cannot be used moves to `set_aside` in the same file.
+- A finished mission's save is deleted only once the campaign is on the disk (`WarGame.owed`, `campaign_settle`).
+- Driven by developer arguments (`--smoke`, `--shot`, `--do`, `--script-file`) the game uses a new temporary folder and removes it afterwards, or the
+  folder in `SD_SAVES`. If it can have neither it stops with code 2. It never opens the player's saves.
+
 ## Axes
 Rules and Godot share axes: +x bow, +y up, +z starboard, 1 unit = 1 deck square. Models are exported so that this holds in Godot with no fix-up.
 
@@ -74,4 +103,6 @@ Fonts: Barlow (OFL). Colours: panel `#080a0f` at 88%, text `#f4eee4`, Halyard `#
 Balance: `sdsim balance <table>` measures hulls, styles, weapon families, part sizes, computers, orders, places, ambushes, raids and answers at equal scrap with margins; `sdsim balance report` prints all of them for `docs/BALANCE.md`. `sdsim balance tune --hull lark` looks for yard habits (`data/yard.json`, one JSON line each) that make a hull's styles even; `sdsim balance motion` measures how computers fly; `sdsim balance swap --from booster_m --to sensor_m` puts one part in place of another and compares. `sdsim reports --n 40` prints battle reports to read; `sdsim advice [--finished]` takes every piece of advice and counts what it was worth. `sdsim turns` counts how often each kind of turning point happens and is told, `sdsim turns place` compares a computer deep inside with one at the plating. To try a number without changing the catalogue, put a changed copy in a file and set `SD_NUMBERS=<file>`. `sdsim war missions --campaign --n 12` plays whole campaigns; `sdsim war conquest --flip` exchanges the two starting places; `sdsim war levels --n 12` puts one player through every mission at every setting and counts wins, losses and waits for supplies.
 
 Battle tuning: `sdsim duel anvil kestrel 7 clear --events` prints one fight; `sdsim mass random 300` (or `mirror`, `families`, `computers`, `orders`, `sizes`, `places`, `raids`, `speed`) prints balance tables.
+Saves under attack: `SMOKE=saves tools/smoke.sh`, more rounds with `HARM=300`; `HARM=12000 cargo test --release -p sd_core hostile` for the rules; `SD_FULL=<folder on a tiny disk>` also tries a full disk.
+A long evening (about eight minutes; not part of the usual run): `SMOKE=long SMOKE_TIMEOUT=900 tools/smoke.sh`, `ROUNDS=60`.
 Screenshots without a screen: `xvfb-run -s "-screen 0 1600x900x24" godot --path game ...` (software Vulkan, slow but true).

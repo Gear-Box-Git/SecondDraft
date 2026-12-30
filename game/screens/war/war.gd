@@ -950,6 +950,13 @@ func dev_room(option := -1, secs := 2.5) -> void:
 		room.dev_after(option, secs)
 
 
+## For scripts: the rules break off half way, as they never should.
+func dev_break() -> void:
+	WarGame.save_auto()
+	Core.sd.war_trip()
+	Core.war_step(0.25)
+
+
 func dev_look(x: float, z: float, d: float) -> void:
 	belt.look_at_place(Vector3(x, 0, z), d, true)
 
