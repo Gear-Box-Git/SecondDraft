@@ -9,7 +9,7 @@ extends Node
 ##   --bench                          play the fixed battle of "Measure speed" with the player's settings, print the figures, quit.
 ##                                    Also takes --size and --set (neither is kept). Add --stay to look at the result.
 ##   --smoke                          run res://tests/smoke.gd and quit with 0 or 1
-## All of these but --screen and --args use a save folder of their own, never the player's: a new one that is taken away
+## All of these but --screen, --args and --bench use a save folder of their own, never the player's: a new one that is taken away
 ## afterwards, or the one named in the environment variable SD_SAVES.
 ## Steps: wait <seconds> | frames <n> | click <x> <y> [right] | move <x> <y> | drag <x> <y> <x2> <y2> | wheel <x> <y> <n>
 ##   press <action> | hold <action> <seconds> | key <Ctrl+Z> | pad <a|dpad_up|ls:left..> | type <words> | shot <file>

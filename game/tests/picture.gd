@@ -105,6 +105,8 @@ func _battle() -> void:
 	s.ok(App.screen.playing, "the measured battle plays")
 	App.screen.t = speed.FROM
 	await s.dev.frames(12)
+	var players := FileAccess.get_file_as_string("user://speed.txt") if FileAccess.file_exists("user://speed.txt") else "none"
 	App.screen._finish()
+	s.ok(players == (FileAccess.get_file_as_string("user://speed.txt") if FileAccess.file_exists("user://speed.txt") else "none") and FileAccess.file_exists(Saves.dir + "/speed.txt"), "a test leaves the player's own figures alone")
 	await s.dev.frames(2)
 	s.ok(App.screen.result["pictures"] > 5 and App.screen.first_focus() != null, "and ends in a result")

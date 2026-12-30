@@ -170,7 +170,7 @@ func _finish() -> void:
 		"system": OS.get_name() + " " + OS.get_version(), "game": Core.version["game"]})
 	var text := as_text(result)
 	print(text)
-	var f := FileAccess.open("user://speed.txt", FileAccess.WRITE)
+	var f := FileAccess.open(Saves.dir.path_join("speed.txt") if App.is_scripted() else "user://speed.txt", FileAccess.WRITE)
 	if f:
 		f.store_string(text + "\n")
 		f.close()
