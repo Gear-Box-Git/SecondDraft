@@ -246,10 +246,19 @@ func screens() -> void:
 		await dev.frames(2)
 		var n := 0
 		while App.screen_name == "ending" and n < 40:
-			dev.find_button("Next line" if has_button("Next line") else "Credits").pressed.emit()
+			dev.find_button("Next line" if has_button("Next line") else "Main menu").pressed.emit()
 			await dev.frames(2)
 			n += 1
-		ok(await on_screen("credits"), "%s ends in the credits" % e["title"])
+		ok(await on_screen("main_menu"), "%s ends at the main menu" % e["title"])
+		await App.go("campaign")
+		await dev.frames(2)
+		App.screen._ending(e)
+		await dev.frames(4)
+		App.home()
+		App.home() # pressed twice
+		await dev.frames(6)
+		var menus := App.get_tree().root.get_children().filter(func(c: Node) -> bool: return c is Screen and not c.is_queued_for_deletion())
+		ok(App.screen_name == "main_menu" and menus.size() == 1, "two presses open one main menu: %d" % menus.size())
 	App.allow_saves = false
 
 

@@ -72,7 +72,6 @@ func open() -> void:
 	_list.add_child(pairs)
 	var row := UI.hbox()
 	row.add_child(UI.button("Settings", func() -> void: App.go("settings"), "Chip"))
-	row.add_child(UI.button("Credits", func() -> void: App.go("credits"), "Chip"))
 	row.add_child(UI.button("Quit", _quit, "Chip"))
 	left.add_child(UI.spacer(8))
 	left.add_child(row)

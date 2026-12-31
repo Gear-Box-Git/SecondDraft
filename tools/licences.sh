@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Gathers the licences of everything that ships inside the game. Run it after changing Godot, Rust or a crate, and commit the result.
-# game/licences/ can be read inside the game (Credits); licences/ holds the long ones. tools/export.sh puts both beside the program.
+# tools/export.sh puts game/licences/ and licences/ beside the program. "Read me first.txt" there is written by hand.
 # Needs cargo, godot, and Debian's or Ubuntu's gcc-mingw-w64-x86-64 for its notices. usage: tools/licences.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."

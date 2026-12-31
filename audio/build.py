@@ -31,7 +31,7 @@ CUE_USE = {
     "menu": "title screen", "yard": "yard and designer", "map": "the belt; calm, under way, tense", "battle": "battles",
     "foreman": "battles against the Foreman", "rewind": "aftermath, report and rewinding", "victory": "battle or mission won, then `rewind`",
     "defeat": "battle or mission lost, then `rewind`", "ending_mend": "ending: the belt is made whole (settled, major)",
-    "ending_forge": "ending: keep building (strong, open)", "credits": "credits, then `menu`"}
+    "ending_forge": "ending: keep building (strong, open)", "credits": "after an ending's own music, then `menu`"}
 
 
 def main():

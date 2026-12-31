@@ -76,6 +76,9 @@ Some lines and clocks were only true for a player of the usual speed. They now f
 - Messages no longer cover the buttons at the top of a line-up.
 - A code from another version of the game says what to do about it.
 
+### No credits
+- The Credits page is gone from the main menu, and an ending leads back to the main menu. The licences are text files in the download, beside the game.
+
 ### Buttons
 - A button tapped very quickly springs back to its size.
 

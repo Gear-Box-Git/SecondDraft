@@ -103,6 +103,8 @@ func back(extra := {}) -> void:
 
 ## Straight to the main menu, forgetting the way here.
 func home() -> void:
+	if _busy:
+		return # pressed twice: already on the way
 	if screen and not await screen.can_leave():
 		return
 	_stack.clear()
