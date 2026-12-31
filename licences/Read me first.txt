@@ -9,5 +9,7 @@ Copyright (c) Bromeon and contributors. Mozilla Public License 2.0. Its source i
 
 Rust and its libraries: the rules of the game are written in it. MIT or Apache 2.0 licence.
 
+mingw-w64 and GCC runtime: small parts are inside sd_ext.dll on Windows. Their own terms, and GPL 3.0 with the GCC Runtime Library Exception.
+
 Barlow: the typeface.
 Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow). SIL Open Font License 1.1.

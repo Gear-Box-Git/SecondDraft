@@ -42,7 +42,7 @@ func open() -> void:
 	v.add_child(name)
 	_make_panel()
 	_scene.shot(0)
-	Music.play("ending_mend" if e["id"] == "open_yard" else "ending_forge", "menu")
+	Music.play("ending_mend" if e["id"] == "open_yard" else "ending_forge")
 	if UI.still() or App.is_scripted():
 		_dark.color.a = 0.0
 	else:
