@@ -103,7 +103,7 @@ func _make_panel() -> void:
 	h.add_child(b)
 	_next = UI.button("Next line", go_on, "Go")
 	b.add_child(_next)
-	_skip = UI.button("Skip", func() -> void: App.go("credits", {}, true), "Chip", "Straight to the credits.")
+	_skip = UI.button("Skip", App.home, "Chip", "Straight to the main menu.")
 	_skip.size_flags_horizontal = Control.SIZE_SHRINK_END
 	b.add_child(_skip)
 	_panel.modulate.a = 0.0
@@ -113,10 +113,10 @@ func finished() -> bool:
 	return _at >= _lines.size() - 1
 
 
-## The next line, or the credits after the last.
+## The next line, or the main menu after the last.
 func go_on() -> void:
 	if finished():
-		App.go("credits", {}, true)
+		App.home()
 		return
 	_at += 1
 	var l: Dictionary = _lines[_at]
@@ -139,7 +139,7 @@ func go_on() -> void:
 		else:
 			create_tween().tween_property(_panel, "modulate:a", 1.0, 0.5)
 	if finished():
-		_next.text = "Credits"
+		_next.text = "Main menu"
 		_skip.visible = false
 	var s := _scene.shot_for(_at, _lines.size())
 	if s != _scene.now:

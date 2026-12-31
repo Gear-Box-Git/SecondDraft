@@ -246,10 +246,10 @@ func screens() -> void:
 		await dev.frames(2)
 		var n := 0
 		while App.screen_name == "ending" and n < 40:
-			dev.find_button("Next line" if has_button("Next line") else "Credits").pressed.emit()
+			dev.find_button("Next line" if has_button("Next line") else "Main menu").pressed.emit()
 			await dev.frames(2)
 			n += 1
-		ok(await on_screen("credits"), "%s ends in the credits" % e["title"])
+		ok(await on_screen("main_menu"), "%s ends at the main menu" % e["title"])
 	App.allow_saves = false
 
 

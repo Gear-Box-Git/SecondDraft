@@ -60,7 +60,7 @@ Loudness is LUFS over the whole cue with every layer up (colour layers left out)
 | Cue | Use | Length | Tempo | Loop | Loudness | Peak | Layers (alone, LUFS) |
 |---|---|---|---|---|---|---|---|
 | `battle` | battles | 154 s | 112 | yes | -18.0 | -1.8 | `battle_1` -24.0, `battle_2` -23.3, `battle_3` -21.4, `battle_ember` -23.8, `battle_halyard` -22.7 |
-| `credits` | credits, then `menu` | 167 s | 84 | no | -18.0 | -2.6 | `credits` -18.0 |
+| `credits` | after an ending's own music, then `menu` | 167 s | 84 | no | -18.0 | -2.6 | `credits` -18.0 |
 | `defeat` | battle or mission lost, then `rewind` | 38 s | 60 | no | -18.0 | -2.9 | `defeat` -18.0 |
 | `ending_forge` | ending: keep building (strong, open) | 98 s | 84 | no | -18.0 | -5.0 | `ending_forge` -18.0 |
 | `ending_mend` | ending: the belt is made whole (settled, major) | 100 s | 72 | no | -18.0 | -4.4 | `ending_mend` -18.0 |

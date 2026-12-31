@@ -2,7 +2,7 @@ extends Node
 ## A long evening: hundreds of screens, dozens of battles, hours of map time, with what it costs written down as it goes.
 ## SMOKE=long SMOKE_TIMEOUT=900 tools/smoke.sh     ROUNDS=40 how many times round.
 
-const PLACES := ["designs", "designer", "workshop", "skirmish", "challenges", "duel", "conquest", "campaign", "settings", "test_range", "credits", "main_menu"]
+const PLACES := ["designs", "designer", "workshop", "skirmish", "challenges", "duel", "conquest", "campaign", "settings", "test_range", "main_menu"]
 const HULLS := ["destroyer_lark", "corvette_wren", "cruiser_bastion", "destroyer_shrike", "carrier_rookery", "bomber_anvil"]
 
 var smoke: Node

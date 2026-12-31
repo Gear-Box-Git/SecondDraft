@@ -1,0 +1,13 @@
+Second Draft uses the work of others. This is what it uses, and on what terms.
+The full licences are the other files in this folder.
+
+Godot Engine: draws the picture and plays the sound.
+Copyright (c) 2014-present Godot Engine contributors. Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur. MIT licence.
+
+godot-rust: joins the engine to the rules.
+Copyright (c) Bromeon and contributors. Mozilla Public License 2.0. Its source is at https://github.com/godot-rust/gdext
+
+Rust and its libraries: the rules of the game are written in it. MIT or Apache 2.0 licence.
+
+Barlow: the typeface.
+Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow). SIL Open Font License 1.1.

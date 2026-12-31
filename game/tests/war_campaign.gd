@@ -214,10 +214,10 @@ func campaign() -> void:
 			await press("How it ends")
 			var n := 0
 			while App.screen_name in ["campaign", "ending"] and n < 40:
-				dev.find_button("Next line" if dev.find_button("Next line") != null else "Credits").pressed.emit()
+				dev.find_button("Next line" if dev.find_button("Next line") != null else "Main menu").pressed.emit()
 				await dev.frames(2)
 				n += 1
-			ok(await on("credits"), "the ending leads to the credits")
+			ok(await on("main_menu"), "the ending leads to the main menu")
 			print("     ENDING %s, flags %s" % [e, Core.campaign_view()["flags"]])
 			rows.append({"id": "ending", "name": e, "status": "won"})
 			_keep(notes)

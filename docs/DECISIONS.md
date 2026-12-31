@@ -368,3 +368,6 @@ Newest last. One or two lines each: what, why.
 - **Views of two ships are no longer offered at the start.** They cut ships off, and showed the foe as a speck. A fit seen from the side of one fleet gives the same picture, one ship near and large and the other beyond it.
 - **The base only by its near third.** The whole rock would push the camera far back, and the rest of it is scenery.
 - **At least 2.4 seconds.** In an ambush the first hit could cut in after less than one. A moment that falls in that time is seen from the first view, or its close view starts late.
+
+## No credits
+- **There is no Credits page**, because the owner asked for none. An ending leads to the main menu. The notices that the licences ask for are in the `licences` folder of the download, with `Read me first.txt` saying what is used and where godot-rust's source is.

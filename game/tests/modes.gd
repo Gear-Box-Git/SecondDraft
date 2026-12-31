@@ -14,7 +14,7 @@ func run(smoke: Node) -> void:
 	Saves.profile["seen"] = {"designer": true, "ammo": true, "computer": true, "core": true, "suggest": true}
 	Fights.stand_in = func(a: Dictionary) -> void:
 		last = a
-		App.go("credits", {"battle": a}) # any other screen, so that going back is the real thing
+		App.go("settings", {"battle": a}) # any other screen, so that going back is the real thing
 	await _rules()
 	await _skirmish()
 	await _challenges()
@@ -600,7 +600,7 @@ func _by_pad() -> void:
 	await dev.step("pad b")
 	await dev.frames(2)
 	ok(not App.screen.args["answer"], "pad: B goes to the shelves")
-	for name in ["skirmish", "duel", "workshop", "challenges", "main_menu", "designs", "settings", "credits"]:
+	for name in ["skirmish", "duel", "workshop", "challenges", "main_menu", "designs", "settings"]:
 		await App.go(name)
 		await dev.frames(3)
 		_all_reachable(name)
@@ -678,7 +678,7 @@ func _sizes() -> void:
 				await App.go(at[0], at[1].duplicate())
 				await dev.frames(5)
 				_inside("%s at %d%% on %s" % [at[0], k * 100, size])
-			for name in ["main_menu", "designs", "settings", "credits"]:
+			for name in ["main_menu", "designs", "settings"]:
 				await App.go(name)
 				await dev.frames(4)
 				_buttons_inside("%s at %d%% on %s" % [name, k * 100, size])
